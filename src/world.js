@@ -25,7 +25,7 @@ function interior(Hh,key){
     const bm=pmat(T.wood,.6);B(dw,.08,.02,bm,cx,y0+.04,z0+.03,g);B(.02,.08,dz,bm,x0+.03,y0+.04,cz,g);B(.02,.08,dz,bm,x1-.03,y0+.04,cz,g)}
   const f0=B(dw,.04,dz,FM,cx,b-.019,cz,Hh.lv[0]);f0.userData.fl=0;Hh.floors[0].push(f0);
   for(let l=1;l<NL;l++){const y=b+l*F,[hx0,hx1,hz0,hz1]=L.holes[l];for(const[a,bb,c0,c1]of[[hx1,x1,z0,z1],[x0,hx1,hz1,z1],[x0,hx1,z0,hz0],[x0,hx0,hz0,hz1]]){if(bb-a<.01||c1-c0<.01)continue;const s=B(bb-a,.2,c1-c0,FM,(a+bb)/2,y-.1,(c0+c1)/2,Hh.lv[l]);s.userData.fl=l;Hh.floors[l].push(s);B(bb-a,.01,c1-c0,IW,(a+bb)/2,y-.206,(c0+c1)/2,Hh.lv[l]);Hh.sur.push([a,bb,c0,c1,y])}}
-  for(const st of L.st){if(st.L+1>=NL)continue;const run=.25,rise=F/st.n,y0=b+st.L*F,g=Hh.lv[st.L];
+  for(const st0 of L.st){if(st0.L+1>=NL)continue;if(S.stair==='spiral'){spiralStair(Hh,st0,b,F,FM,T);continue}const st=S.stair==='float'?{...st0,open:1}:st0;const run=.25,rise=F/st.n,y0=b+st.L*F,g=Hh.lv[st.L];
     const sw=st.x[1]-st.x[0],sx0=(st.x[0]+st.x[1])/2;if(st.open){const Ls=Math.hypot(st.n*run,F),pl=B(sw,.14,Ls,IW,sx0,y0+F/2-.2,st.z0+st.d*st.n*run/2,g);pl.rotation.x=-st.d*Math.atan2(F,st.n*run)}
     for(let i=0;i<st.n;i++){const hh=rise*(i+1),za=st.z0+st.d*run*i,zb=st.z0+st.d*run*(i+1),zc=(za+zb)/2;B(sw,.05,run+.02,FM,sx0,y0+hh-.025,zc,g);if(st.open){B(sw,rise-.05,.02,IW,sx0,y0+hh-rise/2-.025,za+st.d*.01,g);Hh.sur.push([st.x[0],st.x[1],Math.min(za,zb),Math.max(za,zb),y0+hh]);continue}B(sw,hh-.05,run,IW,sx0,y0+(hh-.05)/2,zc,g);
       Hh.sur.push([st.x[0],st.x[1],Math.min(za,zb),Math.max(za,zb),y0+hh]);if(hh>.9)Hh.sol.push([st.x[0],st.x[1],Math.min(za,zb),Math.max(za,zb),y0,y0+hh-.5])}}
@@ -44,6 +44,14 @@ function interior(Hh,key){
       Hh.idoors.push({pv:l1,L:0,a:0,cx:(bd.x0+bd.x1)/2,cz:zc,f:a=>{l1.rotation.y=1.4*a;l2.rotation.y=-1.4*a}})}}
   for(let l=0;l<NL;l++)shadowAll(Hh.lv[l]);
 }
+function spiralStair(Hh,st,b,F,FM,T){const run=.25,n=Math.max(13,st.n),rise=F/n,y0=b+st.L*F,g=Hh.lv[st.L],sx0=(st.x[0]+st.x[1])/2,zt=st.z0+st.d*run*st.n,cz=zt-st.d*.95,R=.95,mt=pmat('#2b2b2b',.4,.6);
+  C(.07,.07,F+1,mt,sx0,y0+(F+1)/2,cz,g,12);Hh.sol.push([sx0-.12,sx0+.12,cz-.12,cz+.12,y0,y0+F+1]);
+  const aEnd=st.d>0?0:PI,span=PI*1.75;
+  for(let i=0;i<n;i++){const a=aEnd-span+span*(i+.5)/n,hh=rise*(i+1),tr=B(R-.08,.05,.42,FM,0,0,0,g);tr.position.set(sx0+Math.sin(a)*(R/2+.04),y0+hh-.025,cz+Math.cos(a)*(R/2+.04));tr.rotation.y=a+PI/2;
+    const px=sx0+Math.sin(a)*(R-.04),pz=cz+Math.cos(a)*(R-.04);C(.012,.012,.9,mt,px,y0+hh+.45,pz,g,5);
+    const sx=sx0+Math.sin(a)*.55,sz=cz+Math.cos(a)*.55;Hh.sur.push([sx-.2,sx+.2,sz-.2,sz+.2,y0+hh])}
+  const pts=[];for(let i=0;i<=40;i++){const a=aEnd-span+span*i/40;pts.push(new T3.Vector3(sx0+Math.sin(a)*(R-.04),y0+rise*n*i/40+.92,cz+Math.cos(a)*(R-.04)))}
+  const rl=new T3.Mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3(pts),60,.025,6),pmat(T.wood||'#6b4a2e',.5));g.add(rl)}
 function inStair(o){const L=LAY[fkey()],m=.3;const h=L.holes[o.L];if(h&&o.L<HOME.NL&&o.x>h[0]-m&&o.x<h[1]+m&&o.z>h[2]-m&&o.z<h[3]+m)return true;for(const st of L.st){if(st.L!==o.L||st.L+1>=HOME.NL)continue;const z1=st.z0+st.d*st.n*.25;if(o.x>st.x[0]-m&&o.x<st.x[1]+m&&o.z>Math.min(st.z0,z1)-m&&o.z<Math.max(st.z0,z1)+m)return true}return false}
 function addF(i){const o=fdata()[i];if(!o||o.L>=HOME.NL||(o.k!=='pendant'&&!o.placed&&inStair(o)))return null;const g=mkFurn(o);try{lived(g,o,i)}catch(e){}g.position.set(o.x*HOME.sx,HOME.b+o.L*HOME.F+(o.y||0),o.z*HOME.sz);g.rotation.y=o.r||0;g.userData.fi=i;g.userData.y0=g.position.y;HOME.flv[o.L].add(g);HOME.fobj[i]=g;fsolOf(i);return g}
 function buildHome(){

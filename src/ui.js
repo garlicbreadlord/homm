@@ -16,7 +16,7 @@ function init3d(){
   sunL=new T3.DirectionalLight(0xffffff,2.4);sunL.castShadow=true;sunL.shadow.mapSize.set(4096,4096);Object.assign(sunL.shadow.camera,{left:-45,right:45,top:45,bottom:-45,far:300});sunL.shadow.bias=-.0003;sunL.shadow.normalBias=.035;W3.add(sunL,sunL.target);
   ov=document.createElement('div');ov.className='ov';
   ov.innerHTML='<span class="hint" id="hint"></span><span class="xh"></span><button class="fs" id="fsBtn">Full screen</button><div class="hand" id="hand"><span id="handT"></span><button id="handR">Rotate</button><button id="handX">Cancel</button></div><div class="pad"><button data-k="w" aria-label="Forward">↑</button><button data-k="arrowleft" aria-label="Turn left">←</button><button data-k="s" aria-label="Back">↓</button><button data-k="arrowright" aria-label="Turn right">→</button></div>'+
-   '<div class="pop" id="pop"><div class="pt"><span id="popT"></span><button id="popX" aria-label="Close">×</button></div><div class="pl" id="popVL">Model</div><div class="cards" id="popV"></div><div class="pl">Color</div><div class="chips" id="popC"></div><div id="popFB"><div class="pl">Wood and metal finish</div><div class="chips" id="popF"></div></div><div class="row" style="margin-top:14px"><button class="btn ghost sm" id="popR">Rotate</button><button class="btn ghost sm" id="popM">Move</button><button class="btn ghost sm" id="popD">Remove</button></div></div>'+
+   '<div class="pop" id="pop"><div class="pt"><span id="popT"></span><button id="popX" aria-label="Close">×</button></div><div class="pl" id="popVL">Model</div><div class="cards" id="popV"></div><div class="pl">Color</div><div class="chips" id="popC"></div><div id="popFB"><div class="pl">Wood and metal finish</div><div class="chips" id="popF"></div></div><div class="row" style="margin-top:14px"><button class="btn sm" id="popS">Sit here</button><button class="btn ghost sm" id="popR">Rotate</button><button class="btn ghost sm" id="popM">Move</button><button class="btn ghost sm" id="popD">Remove</button></div></div>'+
    '<div class="shop" id="shop"><div class="sh"><span>Furniture shop</span><button id="shopX" aria-label="Close">×</button></div><p class="note" style="margin:0 16px 6px">Sample prices. Pick a color, then Take it and click the floor to place it.</p><div class="cats" id="cats"></div><div class="items" id="items"></div></div>';
   for(const b of ov.querySelectorAll('.pad button')){const k=b.dataset.k;b.onpointerdown=e=>{e.stopPropagation();keys.add(k)};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys.delete(k)}
   ov.querySelector('#popX').onclick=closePop;
@@ -71,6 +71,7 @@ function pickAt(e){
   if(!HOME)return;const r=R.domElement.getBoundingClientRect();setRay((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
   if(HAND){placeHand();return}
   if(BLD&&bldPick(e))return;
+  if(OVER){ovPick();return}
   for(const h of ray.intersectObject(HOME.root,true)){let o=h.object;if(!vis(o)||(o.material&&o.material.transparent&&!o.material.opacity))continue;if(o.material&&o.material.transparent&&o.material.opacity<.5)continue;
     const role=partRole(h.object.material);
     while(o&&o!==HOME.root&&o.userData.fi==null&&o.userData.fl==null&&!o.userData.door)o=o.parent;
@@ -128,13 +129,14 @@ function openPop(i){closePart();sel=i;const o=fdata()[i],{v,c}=fspec(o),role=ROL
   [...$('popV').querySelectorAll('img')].forEach((im,j)=>furnThumb(o.k,j,c,u=>im.src=u,o.f));
   $('popC').innerHTML=PAL[role].map(([n,h])=>`<button class="chip${h===c?' on':''}" style="background:${h}" data-c="${h}" aria-label="${n}" title="${n}"></button>`).join('')+`<label class="chip pick" title="Pick any color"><input type="color" id="popAny" value="${/^#[0-9a-f]{6}$/i.test(c)?c:'#888888'}" aria-label="Pick any color"></label>`;$('popAny').onchange=e=>changeF({c:e.target.value});
   const fin=!/^(rug|plant|tub)$/.test(o.k);$('popFB').style.display=fin?'':'none';if(fin)$('popF').innerHTML=FIN.map(([n,h])=>`<button class="chip${h===o.f?' on':''}" style="background:${h}" data-c="${h}" aria-label="${n}" title="${n}"></button>`).join('');
+  $('popS').style.display=SEAT[o.k]?'':'none';$('popS').textContent=/bed/.test(o.k)?'Lie down':'Sit here';
   for(const g of HOME.fobj)if(g)g.userData.lift=0;const g=HOME.fobj[i];if(g)g.userData.lift=.35;$('pop').classList.add('on')}
 function closePop(){$('pop')&&$('pop').classList.remove('on');if(HOME&&sel>=0&&HOME.fobj[sel])HOME.fobj[sel].userData.lift=0;sel=-1}
 function changeF(p){const i=sel,o=fdata()[i];if(!o)return;Object.assign(o,p);const old=HOME.fobj[i];if(old)old.parent.remove(old);const g=addF(i);g.position.y=g.userData.y0+.35;g.scale.setScalar(.55);g.userData.grow=1;g.userData.lift=0;$('pop').classList.remove('on');sel=-1;lampLights()}
 function fsolOf(i){const g=HOME.fobj[i];if(!g){HOME.fsol[i]=null;return}g.updateMatrixWorld(true);const s=g.scale.x;g.scale.setScalar(1);g.updateMatrixWorld(true);const b=new T3.Box3();g.traverse(o=>{if(o.isMesh&&o.material!==BLOBM)b.expandByObject(o)});g.scale.setScalar(s);HOME.fsol[i]=b.isEmpty()?null:[b.min.x+.06,b.max.x-.06,b.min.z+.06,b.max.z-.06,g.userData.y0+(b.min.y-g.position.y),g.userData.y0+(b.max.y-g.position.y)]}
 // shop and hand
-const CATS=[['Seating',['sofa','armchair','chair']],['Tables',['dining','coffee','side','desk']],['Lighting',['floorlamp','tablelamp','pendant']],['Bedroom',['bed','night']],['Storage',['credenza','shelf']],['Media',['tv','record']],['Kitchen and bath',['counter','island','vanity','tub']],['Decor',['art','plant','rug']]];
-const PRICE={tv:900,record:650,art:180,sofa:1890,armchair:790,chair:240,dining:1250,coffee:480,side:190,desk:640,floorlamp:290,tablelamp:140,pendant:220,bed:1490,night:260,credenza:1150,shelf:420,counter:2400,island:1900,vanity:880,tub:1600,plant:85,rug:390};
+const CATS=[['Seating',['sofa','armchair','chair']],['Tables',['dining','coffee','side','desk']],['Lighting',['floorlamp','tablelamp','pendant']],['Bedroom',['bed','night']],['Storage',['credenza','shelf']],['Media',['tv','record']],['Kitchen and bath',['counter','island','vanity','tub']],['Decor',['art','plant','rug']],['Stairs and lifts',['elevator']]];
+const PRICE={elevator:28500,tv:900,record:650,art:180,sofa:1890,armchair:790,chair:240,dining:1250,coffee:480,side:190,desk:640,floorlamp:290,tablelamp:140,pendant:220,bed:1490,night:260,credenza:1150,shelf:420,counter:2400,island:1900,vanity:880,tub:1600,plant:85,rug:390};
 let shopC=0;
 function openShop(){if(!mount('v3'))return;closePop();$('shop').classList.add('on');shopCat(shopC)}
 function shopCat(i){shopC=+i;$('cats').innerHTML=CATS.map(([n],j)=>`<button data-c="${j}" class="${j===shopC?'on':''}">${n}</button>`).join('');const T=TH();
@@ -165,10 +167,11 @@ function beams(sI,el){if(!HOME)return;if(BEAMS){BEAMS.parent&&BEAMS.parent.remov
 // movement
 const keys=new Set();
 function groundAt(x,z,feet){let g=0;for(const L of[WSUR,HOME.sur])for(const s of L)if(x>=s[0]&&x<=s[1]&&z>=s[2]&&z<=s[3]&&s[4]<=feet+.5&&s[4]>g)g=s[4];return g}
-function blocked(x,z,feet){if(x<BND[0]||x>BND[1]||z<BND[2]||z>BND[3])return true;const r=.25,y0=feet+.35,y1=feet+1.7;
+function blocked(x,z,feet){if(x<BND[0]||x>BND[1]||z<BND[2]||z>BND[3])return true;const r=.16,y0=feet+.35,y1=feet+1.7;
   for(const L of[WSOL,HOME.sol,HOME.fsol||[]])for(const s of L)if(s&&x>s[0]-r&&x<s[1]+r&&z>s[2]-r&&z<s[3]+r&&s[4]<y1&&s[5]>y0)return true;
   const d=HOME.door;if(d&&HOME.da<.55){const dx=d.position.x*HOME.sx;if(x>dx-.6*HOME.sx-r&&x<dx+.6*HOME.sx+r&&z>-.3*HOME.sz-r&&z<.02+r&&HOME.b<y1&&HOME.b+2.4>y0)return true}return false}
 function walkStep(dt){
+  if(SIT){const mv=['w','a','s','d','arrowup','arrowdown'].some(k=>keys.has(k));if(!mv){if(keys.has('arrowleft'))PL.yaw+=dt*1.8;if(keys.has('arrowright'))PL.yaw-=dt*1.8;cam.position.set(SIT.x,SIT.y,SIT.z);cam.rotation.set(PL.pitch,PL.yaw,0);return}standUp()}
   let f=0,s=0;if(keys.has('w')||keys.has('arrowup'))f++;if(keys.has('s')||keys.has('arrowdown'))f--;if(keys.has('a'))s--;if(keys.has('d'))s++;
   if(keys.has('arrowleft'))PL.yaw+=dt*1.8;if(keys.has('arrowright'))PL.yaw-=dt*1.8;
   const d=HOME.door;if(d&&(f||s)&&Math.hypot(PL.x-d.position.x*HOME.sx,PL.z+.1)<1.7&&Math.abs(PL.feet-HOME.b)<.7)HOME.dt=1;
@@ -192,7 +195,7 @@ function applyMode(){if(!HOME||!R)return;const plan=mode==='plan';
   W3.background=plan?new T3.Color(1,1,1):null;if(plan){PLN.r=Math.max(HOME.D,HOME.W*1.6)*1.25;PLN.th=0;PLN.ph=.001}if(BEAMS)BEAMS.visible=!plan;W3.fog=plan?null:FOG;cam.fov=mode==='tour'?(TOUR.fov||62):mode==='walk'?(PL.fov||72):mode==='fly'?60:mode==='plan'?40:50;cam.updateProjectionMatrix();
   if(mounted){mounted.classList.toggle('walk',mode==='walk');mounted.classList.toggle('tour',mode==='tour')}stripUI();size();
   showHint(mode==='tour'?'Drag to look around. Pick a view below, or choose Walk to explore on your own.':mode==='orbit'?'Drag to orbit, scroll to zoom. W A S D to move around, Q and E for down and up.':mode==='fly'?'Fly mode. Drag to look, W A S D to fly, E or Space up, Q down, Shift for speed, scroll to dash.':mode==='walk'?'Drag to look, W A S D to walk, scroll to zoom. Doors open as you walk in. Click furniture to change it.':'Blueprint. Drag to rotate it in 3D, scroll to zoom. Click furniture to change it, or the floor to stand there.');
-  if(plan)setLvl(bpL)}
+  if(plan)setLvl(bpL);if(OVER)ovApply()}
 const fv=new T3.Vector3();
 function setSun(){
   const h=S.sun,t=(h-6)/14,el=Math.sin(t*PI),day=Math.min(1,Math.max(0,(el+.04)/.3)),dark=1-day,wx=WXL[S.wx]||WXL.summer;
@@ -298,3 +301,16 @@ function sketchProps(g,t){const gm=pmat('#f4f4f2',.9),tm=pmat('#9aa79a',.9),bm=p
   B(w+14,.04,18,gm,cx,-.02,bb.max.z-6,g);B(1.3,.02,6,pmat('#e2e0da',.9),cx-(t==='row'?1.8:1.2),.01,bb.max.z+3,g);
   if(t!=='row'){for(const[x,z,s]of[[bb.min.x-2.6,bb.max.z-1.5,1],[bb.max.x+2.4,bb.min.z+2,1.25]]){C(.12,.16,2.4*s,bm,x,1.2*s,z,g,6);SP(1.5*s,tm,x,3.1*s,z,g,10,8);SP(1.1*s,tm,x+.6*s,3.9*s,z-.3,g,9,7)}}
   else{C(.08,.11,3,bm,cx+2.2,1.5,bb.max.z+2.2,g,6);SP(1.2,tm,cx+2.2,3.6,bb.max.z+2.2,g,10,8)}}
+
+// ===== sitting: pick a seat, the camera drops to seated eye height facing the way the seat faces =====
+const SEAT={sofa:.45,armchair:.45,chair:.47,stool:.68,bench:.46,bed:.62,loveseat:.45,sectional:.45,ottoman:.42,dchair:.47,lounger:.4};
+let SIT=null;
+function sitOn(i){const o=fdata()[i],g=HOME.fobj[i];if(!o||!g||!SEAT[o.k])return;closePop();g.userData.lift=0;const bb=new T3.Box3().setFromObject(g),c=bb.getCenter(new T3.Vector3()),lie=/bed/.test(o.k),fy=bb.min.y;
+  const yaw=(g.rotation.y||0)+PI,back=lie?0:.12,sx=c.x+Math.sin(yaw)*back,sz=c.z+Math.cos(yaw)*back;
+  if(mode!=='walk'){mode='walk';applyMode()}S.where='in';Object.assign(PL,{x:sx-Math.sin(yaw)*.45,z:sz-Math.cos(yaw)*.45,feet:fy,yaw,pitch:lie?.25:-.06});
+  SIT={x:sx,z:sz,y:fy+(lie?SEAT[o.k]+.35:SEAT[o.k]+.72),i};showHint(lie?'Lying down. Press W or any arrow to get up.':'Sitting. Look around with the mouse. Press W to stand up.');studioUI()}
+function standUp(){if(!SIT)return;SIT=null;if(blocked(PL.x,PL.z,PL.feet)){for(let a=0;a<8;a++){const x=PL.x+Math.cos(a*PI/4)*.7,z=PL.z+Math.sin(a*PI/4)*.7;if(!blocked(x,z,PL.feet)){PL.x=x;PL.z=z;break}}}}
+document.addEventListener('click',e=>{if(e.target.closest('#popS')&&sel>=0)sitOn(sel)});
+// pressing a move key on a guided view starts walking (on the ground) or flying (up high)
+addEventListener('keydown',e=>{if(S.step!==3||!HOME||!R||BLD||HAND||mode!=='tour'||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(!/^(w|a|s|d)$/.test(k))return;
+  const c=cam.position,low=camIn()||c.y-groundAt(c.x,c.z,c.y-.5)<3.2,b=document.querySelector('#move [data-m="'+(low?'walk':'fly')+'"]');if(b)b.click();showHint(low?'Walking. Use W A S D, and drag to look.':'Flying. W A S D to move, Space and Shift for up and down.')},{capture:true});

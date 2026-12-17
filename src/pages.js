@@ -45,7 +45,9 @@ let tab3='style';function setTab(t){tab3=t;for(const b of $('tabs3').children)b.
 function setStyle(k){const c=SD()[k],r=rec(S.type,k);Object.assign(S,{style:k,mat:c.mat,fc:c.fc,tc:c.tc,dc:c.dc,rc:c.rc||'#4b4c50',rm:c.rk||(r[1]&&r[1][0])||'slate',gr:1,sh:c.shut?1:0})}
 function closeMenus(){for(const m of document.querySelectorAll('.menu.on'))m.classList.remove('on')}
 function lvlBtns(){const n=HOME?HOME.NL:1;$('lvl').innerHTML=n>1?['Floor 1','Floor 2','Floor 3'].slice(0,n).map((t,i)=>`<button data-l="${i}"${i===0?' class="on"':''}>${t}</button>`).join(''):'';$('lvl').style.display=n>1?'':'none'}
-function interiorCards(){$('istCards').innerHTML=Object.entries(THEMES).map(([k,v])=>`<button class="card2${k===S.ist?' on':''}" data-ist="${k}"><img alt="" src="${themePic(k)}"><span>${v.n}</span></button>`).join('')}
+function stairCards(){const el=$('stairBox');if(!el)return;const o=[['straight','Straight','Classic flight along the wall'],['float','Floating','Open treads, no risers'],['spiral','Spiral','Compact, winds around a pole']];el.innerHTML=o.map(([k,n,dd])=>`<button class="card2${(S.stair||'straight')===k?' on':''}" data-stair="${k}"><span>${n}</span><small style="display:block;font-size:12px;opacity:.7;margin-top:2px">${dd}</small></button>`).join('')+'<p class="note" style="grid-column:1/-1;margin:4px 0 0">Want an elevator? Open Shop, then Stairs and lifts.</p>'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-stair]');if(!b)return;S.stair=b.dataset.stair;stairCards();if(HOME)busy(()=>buildHome())});
+function interiorCards(){stairCards();$('istCards').innerHTML=Object.entries(THEMES).map(([k,v])=>`<button class="card2${k===S.ist?' on':''}" data-ist="${k}"><img alt="" src="${themePic(k)}"><span>${v.n}</span></button>`).join('')}
 function wxCards(){$('mwx').innerHTML=Object.entries(WX).map(([k,v])=>`<button class="wxo${k===S.wx?' on':''}" data-wx="${k}"><img alt="" src="${wxPic(k)}">${v[0]}</button>`).join('');}
 function timeLbl(){const h=S.sun;if($('timeBtn'))$('timeBtn').textContent=(Math.floor(h)%12||12)+':'+String(Math.round(h%1*60)).padStart(2,'0')+(h<12?' AM':' PM')+' ▾'}
 // ===== build estimate: regional cost per sq ft (2026-27 RSMeans-based state ranges; NYC from RLB Q2 2026), adjusted for materials and style =====
@@ -93,11 +95,11 @@ function picks(){if(window.THREE)init3d();const row=S.type==='row',a=S.addr||'Yo
   $('swapType').textContent=row?'Not right? Show standalone homes instead':'Not right? Show city row houses instead';
   $('picks').innerHTML=(row?'':`<button class="pick dyo" data-dyo="1"><div class="dyoi">${dyoArt()}</div><span>Design your own</span><small>Snap rooms, wings, a garage and a porch together on your lot.</small></button>`)+Object.entries(SD()).map(([k,v])=>`<button class="pick" data-pick="${k}"><img alt=""><span>${v.n}</span><small>${v.d}</small></button>`).join('');
   for(const b of $('picks').querySelectorAll('[data-pick]')){const im=b.querySelector('img');houseSketch(S.type,b.dataset.pick,u=>im.src=u,null,lineArtHD)}}
-function studioUI(){if(S.step!==3)return;const plan=mode==='plan',w=plan?'plan':S.where;seg('where',w,'w');const n=HOME?HOME.NL:1;$('lvl').style.display=(S.where==='in'||plan)&&n>1?'':'none';
+function studioUI(){if(S.step!==3)return;const plan=mode==='plan',w=OVER?'over':plan?'plan':S.where;seg('where',w,'w');const n=HOME?HOME.NL:1;$('lvl').style.display=(S.where==='in'||plan)&&n>1?'':'none';
   $('shopBtn').style.display=S.where==='in'||plan?'':'none';$('move').style.display=plan?'none':'';seg('move',mode==='walk'||mode==='fly'?mode:'tour','m');
   $('stTitle').textContent=S.custom&&S.type!=='row'?'Your own design.':'Your '+SD()[S.style].n+'.';$('sttN').textContent=S.custom&&S.type!=='row'?'Your own design':SD()[S.style].n;$('sttA').textContent=(fmtAddr(S.addr)||'').split(',').slice(0,2).join(',');$('dyoBtn').style.display=S.custom&&S.type!=='row'?'':'none';$('dyoBtn').classList.toggle('on',!!BLD);$('st3').classList.toggle('bldon',!!BLD);estChip()}
 window.studioUI=studioUI;
-function setWhere(w){if(!R||!HOME)return;closePop();if(HAND)cancelHand();
+function setWhere(w){if(!R||!HOME)return;closePop();if(HAND)cancelHand();if(w==='over'){ovEnter();return}ovExit();
   if(w==='plan'){bpL=S.where==='in'&&mode==='tour'&&TOUR.list[TOUR.i]?TOUR.list[TOUR.i][6]||0:S.where==='in'?curL():0;S.where='in';mode='plan';applyMode();studioUI();return}
   S.where=w;mode='tour';HOME.dt=w==='in'?1:0;setTour(0,1);applyMode();if(w==='in')lvlBtns();studioUI()}
 function insideHouse(){const c=cam.position;if(HOME&&HOME.cviews)return cps().some(q=>{if(!BLDGK(q.k))return false;const o=bx(q);return c.x>o.x0&&c.x<o.x1&&c.z>o.z0&&c.z<o.z1&&c.y>HOME.b-.5});return HOME&&Math.abs(c.x)<HOME.W/2&&c.z<-.1&&c.z>-HOME.D&&c.y>HOME.b-.5}
@@ -109,7 +111,7 @@ function go(n){
   if(n===3){controls();interiorCards();wxCards();lt();$('dock3').classList.remove('on');
     if(init3d()){const key=S.type+'|'+S.style+(S.custom&&S.type!=='row'?'|c':''),needW=!HOME||!BUILT||BUILT.split('|')[0]!==S.type||BUILT.endsWith('|c')!==!!(S.custom&&S.type!=='row'),needH=needW||BUILT!==key;
       loadRun($('st3'),[['Setting up the view',()=>mount('v3')],needW&&['Laying out the street',()=>buildWorld()],needH&&['Building your home',()=>buildHome()],
-        ['Turning on the lights',()=>{BUILT=key;if(S.where!=='in')S.where='out';mode='tour';HOME.dt=S.where==='in'?1:0;setTour(0,1);applyMode();lvlBtns();setSun();studioUI();try{R.compile(W3,cam)}catch(e){}if(S.autoMax){S.autoMax=0;toggleMax(true)}if(S.bldGo){S.bldGo=0;setBld(1)}}]].filter(Boolean))}}
+        ['Turning on the lights',()=>{BUILT=key;if(S.where!=='in')S.where='out';mode='tour';HOME.dt=S.where==='in'?1:0;setTour(0,1);applyMode();lvlBtns();setSun();studioUI();try{R.compile(W3,cam)}catch(e){}if(S.autoMax){S.autoMax=0;toggleMax(true)}if(S.bldGo){S.bldGo=0;setBld(1)}else if(S.where!=='in')ovEnter()}]].filter(Boolean))}}
   if(n!==3){if($('shop'))$('shop').classList.remove('on');if(HAND)cancelHand();if(MAXED)toggleMax(false)}
   if(n===4)summary();
   scrollTo({top:0});
@@ -146,7 +148,7 @@ function start(d){if(d&&d.v!==9)Object.assign(d,{lw:20,fy:-5,by:8,hd:1.15,v:9});
   $('addrForm').onsubmit=async e=>{e.preventDefault();if(ASUG.length){pickAddr(ASUG[Math.max(0,AI)]);return}const raw=$('addr').value.trim();if(raw&&!NOLOOK){await suggest(raw);if(ASUG.length){pickAddr(ASUG[0]);return}}S.addr=nycFill(raw);if(!S.addr){$('addr').focus();return}S.lot=null;const t=guessType(S.addr);if(t!==S.type){S.type=t;setStyle(t==='row'?'brown':(SS.trad?'trad':Object.keys(SS)[0]))}go(2)};
   $('sun').oninput=e=>{S.sun=+e.target.value;setSun();timeLbl()};
   $('where').onclick=e=>{const b=e.target.closest('[data-w]');if(b)setWhere(b.dataset.w)};
-  $('move').onclick=e=>{const b=e.target.closest('[data-m]');if(!b||!R||!HOME)return;closePop();const m=b.dataset.m;if(m===mode)return;const c=cam.position;
+  $('move').onclick=e=>{const b=e.target.closest('[data-m]');if(!b||!R||!HOME)return;closePop();if(OVER&&b.dataset.m!=='tour'){ovExit();S.where='out'}else if(OVER){setWhere('out');return}const m=b.dataset.m;if(m===mode)return;const c=cam.position;
     if(m==='tour'){S.where=camIn()?'in':'out';mode='tour';setTour(0,1);applyMode();studioUI();return}
     if(m==='fly'){Object.assign(FLY,{x:c.x,y:c.y,z:c.z,yaw:cam.rotation.y,pitch:cam.rotation.x});mode='fly';applyMode();studioUI();return}
     if(camIn()){const L=Math.max(0,Math.min(HOME.NL-1,Math.floor((c.y-HOME.b+.3)/HOME.F)));Object.assign(PL,{x:c.x,z:c.z,feet:HOME.b+L*HOME.F,yaw:cam.rotation.y,pitch:0});S.where='in'}

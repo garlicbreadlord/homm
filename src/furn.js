@@ -5,6 +5,10 @@ function glow(c){const m=emat(c,'#ffd9a0',.35,1.3);m.userData.glow=1;return m}
 function leg(g,x,z,h,m,r=.025,sp=0){const l=C(r,r*.6,h,m,x,h/2,z,g,8);if(sp){l.rotation.z=Math.sign(x)*sp;l.rotation.x=-Math.sign(z)*sp}return l}
 function legs4(g,w,d,h,m,r,sp){for(const s of[-1,1])for(const t of[-1,1])leg(g,s*w,t*d,h,m,r,sp)}
 const VAR={
+ elevator:[['Cabin with doors',(g,c,T)=>{const m=pmat(c,.5),st=pmat('#b9bcbf',.3,.85),dk=pmat('#2b2b2b',.5,.4);B(1.4,2.5,1.4,m,0,1.25,0,g);B(1.2,2.15,.04,st,0,1.08,.71,g);B(.02,2.15,.05,dk,0,1.08,.73,g);B(1.4,.25,.08,m,0,2.38,.72,g);
+   B(.1,.22,.03,st,.82,1.15,.71,g);SP(.025,emat('#ffffff','#9fd3ff',.2,1.3),.82,1.2,.73,g,8,6);SP(.025,emat('#ffffff','#9fd3ff',.2,.6),.82,1.1,.73,g,8,6);B(.5,.08,.03,emat('#111111','#ff9a3a',.2,.8),0,2.38,.77,g)}],
+  ['Glass tube',(g,c,T)=>{const st=pmat('#c8ccd0',.25,.9),gl=GLT;const t=new T3.Mesh(new T3.CylinderGeometry(.68,.68,2.5,28,1,true),gl);t.position.y=1.25;g.add(t);C(.72,.72,.1,st,0,.05,0,g,28);C(.72,.72,.1,st,0,2.5,0,g,28);
+   for(let a=0;a<6;a++)C(.02,.02,2.5,st,Math.sin(a*PI/3)*.7,1.25,Math.cos(a*PI/3)*.7,g,6);B(.08,.25,.04,st,.75,1.15,.3,g);SP(.025,emat('#ffffff','#9fd3ff',.2,1.3),.75,1.2,.33,g,8,6)}]],
  sofa:[['Mid-century',(g,c,T)=>{const w=wd(T.wood),f=fab(c);B(2.1,.08,.85,w,0,.3,0,g);for(const s of[-1,1]){B(.98,.16,.75,f,s*.5,.42,.04,g);const bk=B(.98,.42,.16,f,s*.5,.68,-.33,g);bk.rotation.x=-.12;B(.08,.22,.8,w,s*1.02,.45,0,g)}legs4(g,.95,.33,.3,w,.03,.12)}],
   ['Block',(g,c,T)=>{const f=fab(c);B(2.2,.36,.95,f,0,.26,0,g);B(1.72,.14,.72,f,0,.51,.08,g);B(2.2,.5,.24,f,0,.68,-.36,g);for(const s of[-1,1])B(.24,.62,.95,f,s*.98,.39,0,g);B(2.1,.08,.85,pmat(T.metal,.4,.6),0,.04,0,g)}],
   ['Rolled arm',(g,c,T)=>{const f=fab(c);B(2.1,.34,.9,f,0,.3,0,g);B(1.6,.14,.72,f,0,.54,.06,g);B(2.1,.55,.22,f,0,.75,-.34,g);for(const s of[-1,1]){B(.22,.42,.9,f,s*1,.4,0,g);const r=C(.16,.16,.9,f,s*1,.66,0,g);r.rotation.x=P2;for(const t of[-1,1])SP(.06,wd(T.wood),s*.95,.06,t*.38,g,10,8)}}],

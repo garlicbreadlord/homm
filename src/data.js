@@ -118,9 +118,9 @@ const PAL={
  rug:[['Cream','#e9e1cf'],['Rust','#9c4a2e'],['Gray','#9a9894'],['Navy','#25344f'],['Mustard','#d39a2c'],['Sage','#93a38a']],
  white:[['White','#f4f2ee'],['Black','#2b2b2b'],['Pink','#d8a7a0'],['Mint','#a9c9b6']]
 };
-const ROLE={sofa:'fabric',armchair:'fabric',dining:'wood',coffee:'wood',side:'wood',chair:'wood',floorlamp:'shade',tablelamp:'shade',pendant:'shade',bed:'fabric',night:'wood',counter:'cab',island:'cab',credenza:'wood',shelf:'wood',plant:'pot',rug:'rug',tub:'white',vanity:'cab',desk:'wood'};
+const ROLE={elevator:'white',sofa:'fabric',armchair:'fabric',dining:'wood',coffee:'wood',side:'wood',chair:'wood',floorlamp:'shade',tablelamp:'shade',pendant:'shade',bed:'fabric',night:'wood',counter:'cab',island:'cab',credenza:'wood',shelf:'wood',plant:'pot',rug:'rug',tub:'white',vanity:'cab',desk:'wood'};
 const TROLE={armchair:'accent'};
-const NAMES={sofa:'Sofa',armchair:'Armchair',dining:'Dining table',coffee:'Coffee table',side:'Side table',chair:'Chair',floorlamp:'Floor lamp',tablelamp:'Table lamp',pendant:'Pendant light',bed:'Bed',night:'Nightstand',counter:'Kitchen counter',island:'Kitchen island',credenza:'Credenza',shelf:'Bookshelf',plant:'Plant',rug:'Rug',tub:'Bathtub',vanity:'Vanity',desk:'Desk'};
+const NAMES={sofa:'Sofa',armchair:'Armchair',dining:'Dining table',coffee:'Coffee table',side:'Side table',chair:'Chair',floorlamp:'Floor lamp',tablelamp:'Table lamp',pendant:'Pendant light',bed:'Bed',night:'Nightstand',counter:'Kitchen counter',island:'Kitchen island',credenza:'Credenza',shelf:'Bookshelf',plant:'Plant',rug:'Rug',tub:'Bathtub',vanity:'Vanity',desk:'Desk',elevator:'Home elevator'};
 const P2=Math.PI/2,PI=Math.PI;
 const DEFF={
  row:[['art',2.75,-3.2,0,-P2],['art',-1.88,-7,0,P2],['plant',2.35,-8.65,0],['art',1.05,-4.96,1,0],['art',1.05,-11.74,1,0],['plant',-1.3,-11.4,1],['art',-2.75,-7.5,2,P2],['art',1.05,-11.74,2,0],['rug',.5,-3,0],['sofa',.5,-4.4,0],['coffee',.5,-3,0],['armchair',-1.3,-2.6,0,P2],['armchair',2.3,-2.4,0,-P2],['side',2.3,-4.45,0],['tablelamp',2.3,-4.45,0,0,.58],['floorlamp',-1.55,-4.5,0],['credenza',-2.55,-2.5,0,P2],['tv',-2.72,-2.5,0,P2],['plant',2.35,-.65,0],

@@ -185,6 +185,14 @@ button,input,select,textarea{font-family:var(--ff);color:var(--ink)}
 .stage.bldon .estp,.stage.bldon .mv,.stage.bldon .stt,.stage.bldon .lvlv{display:none!important}
 #st3 .stt,#st3 .tb,#st3 .tbr,#st3 .vstrip,#st3 .estp,#st3 .mv,#st3 .lvlv{transition:opacity .6s}
 #st3.idle .stt,#st3.idle .tb,#st3.idle .tbr,#st3.idle .vstrip,#st3.idle .estp,#st3.idle .mv,#st3.idle .lvlv{opacity:0;pointer-events:none}
+.ovl{position:absolute;inset:0;pointer-events:none;z-index:3}
+.ovl button{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;border:0;border-radius:99px;padding:8px 14px;background:rgba(255,255,255,.92);box-shadow:0 4px 14px rgba(0,0,0,.14);font:600 13px/1 var(--ff);color:#1d1d1f;cursor:pointer;white-space:nowrap;transition:opacity .2s}
+.ovl button.on{background:#1d1d1f;color:#fff}
+.ovp{display:none;position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:5;align-items:center;gap:10px;padding:8px 8px 8px 18px;border-radius:99px;background:rgba(255,255,255,.9);backdrop-filter:blur(14px);box-shadow:0 6px 22px rgba(0,0,0,.14);font-size:14px}
+.ovp.on{display:flex}.ovp b{font-size:15px}.ovp span{color:#556}
+.ovp button{border:0;border-radius:99px;min-height:38px;padding:0 16px;background:#2a7fc4;color:#fff;font:600 14px/1 var(--ff);cursor:pointer}.ovp button.gh{background:#eef1f4;color:#1d1d1f}
+#st3:has(.ovp.on) .vstrip,#st3:has(.ovp.on) .mv{display:none!important}
+#st3:has(.ovp.on) .stt{color:#1d1d1f;text-shadow:none}
 /* builder: bottom tray, thin stats line, floating tools */
 .bpal{left:50%!important;transform:translateX(-50%);top:auto!important;bottom:16px!important;width:auto!important;max-width:calc(100% - 28px);height:auto!important;flex-direction:row!important;align-items:stretch;gap:6px!important;padding:8px!important;border-radius:22px!important;background:rgba(255,255,255,.8)!important;backdrop-filter:blur(14px);overflow-x:auto}
 .bpal .bh{display:none}
@@ -231,7 +239,7 @@ button,input,select,textarea{font-family:var(--ff);color:var(--ink)}
   <div class="stage bigv" id="st3"><div class="v3" id="v3"></div><div class="vstrip" id="vs"></div>
     <div class="stt" id="stt"><b id="sttN"></b><small id="sttA"></small></div>
     <div class="tb">
-      <div class="seg sm" id="where"><button data-w="out">Outside</button><button data-w="in">Inside</button><button data-w="plan">Blueprint</button></div>
+      <div class="seg sm" id="where"><button data-w="over">Overview</button><button data-w="out">Outside</button><button data-w="in">Inside</button><button data-w="plan">Blueprint</button></div>
     </div>
     <div class="seg sm lvlv" id="lvl"></div>
     <div class="tbr">
@@ -242,7 +250,7 @@ button,input,select,textarea{font-family:var(--ff);color:var(--ink)}
       <button class="tbb hi" id="shopBtn">Shop</button>
     </div>
     <div class="seg sm mv" id="move"><button data-m="tour" class="on">Views</button><button data-m="walk">Walk</button><button data-m="fly">Fly</button></div>
-    <div class="estp" id="estp"><span id="estP"></span><button data-go="4">Reserve</button></div>
+    <div class="ovl" id="ovl"></div><div class="ovp" id="ovp"></div><div class="estp" id="estp"><span id="estP"></span><button data-go="4">Reserve</button></div>
     <div class="dock" id="dock3">
       <div class="dh"><b>Customize</b><button class="dx" data-dock="dock3" aria-label="Close">×</button></div>
       <div class="dtabs" id="tabs3"><button data-tab="style" class="on">Style</button><button data-tab="ext">Outside</button><button data-tab="colors">Colors</button><button data-tab="int">Inside</button><button data-tab="yard">Yard</button><button data-tab="lot">Size</button><button data-tab="light">Light</button><button data-shop="1">Shop</button></div>
@@ -250,7 +258,7 @@ button,input,select,textarea{font-family:var(--ff);color:var(--ink)}
         <div class="pane on" data-pane="style"><div class="grid2" id="styleCards"></div></div>
         <div class="pane" data-pane="ext"><div class="dl">Siding</div><div class="grid2" id="matCards"></div><div id="roofBox"><div class="dl">Roof</div><div class="grid2" id="rmCards"></div></div><div class="dl">Windows</div><div class="tg" id="tgBox"></div></div>
         <div class="pane" data-pane="colors"><div class="dl">Walls</div><div id="fc"></div><div class="dl">Trim</div><div id="tc"></div><div class="dl">Front door and shutters</div><div id="dc"></div><div id="rcBox"><div class="dl">Roof</div><div id="rc"></div></div><p class="note">The first color is what this style usually has. Tap the rainbow circle to pick any color at all.</p></div>
-        <div class="pane" data-pane="int"><div class="dl">Wall paint</div><div id="iwBox"></div><div class="dl">Floors</div><div id="iflBox"></div><div class="dl">Furniture style</div><div class="grid2" id="istCards"></div></div>
+        <div class="pane" data-pane="int"><div class="dl">Stairs</div><div class="grid2" id="stairBox"></div><div class="dl">Wall paint</div><div id="iwBox"></div><div class="dl">Floors</div><div id="iflBox"></div><div class="dl">Furniture style</div><div class="grid2" id="istCards"></div></div>
         <div class="pane" data-pane="yard"><div class="ylist" id="yardBox"></div><p class="note" id="yardNote"></p></div>
         <div class="pane" data-pane="lot"><div id="lotBox"></div></div>
         <div class="pane" data-pane="light">
