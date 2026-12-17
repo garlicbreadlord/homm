@@ -1,0 +1,8 @@
+# Assembles ../index.html from the parts in this folder. Run: python3 src/asm.py
+import os
+d=os.path.dirname(os.path.abspath(__file__))+'/'
+r=lambda f:open(d+f).read()
+parts=['head.part','html.part','data.js','svg.part','core.js','build.js','furn.js','furn_extra.js','furn_extra2.js','art.js','decor.js','lived.js','yard.js','world.js','ui.js','addr.js','pages.js']
+out=''.join(r(f) for f in parts)
+open(d+'../index.html','w').write(out)
+print(len(out),'bytes written to index.html')

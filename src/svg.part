@@ -1,0 +1,65 @@
+// ---------- house drawing ----------
+function win(x,y,w,h,arch,T,st){
+  const f=st.facade===Wh?'#fff':'#fff';
+  let s='';
+  if(arch) s+=`<path d="M${x} ${y+h}V${y+w/2}a${w/2} ${w/2} 0 0 1 ${w} 0V${y+h}Z" fill="${f}" stroke="${K}" stroke-width="3"/>`;
+  else s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="${K}" stroke-width="3"/>`;
+  s+=`<path d="M${x+w/2} ${y+(arch?w/4:0)}V${y+h}M${x} ${y+h*.55}H${x+w}" stroke="${K}" stroke-width="2"/>`;
+  return s;
+}
+function house(st,x0=0,gnd=400){
+  const k=st.style,F=st.facade,T=st.trim,W=200;
+  const stroke=`stroke="${K}" stroke-width="3" stroke-linejoin="round"`;
+  const fl={greek:3,federal:3,brown:4,tudor:2,modern:3,brut:3,fairy:2}[k];
+  const fh=k==='brown'?58:70, stoop=k==='brown'?40:0;
+  const top=gnd-stoop-fl*fh-10;
+  let s='';
+  // roofs behind body
+  if(k==='federal') s+=`<path d="M${x0} ${top}L${x0+30} ${top-50}H${x0+W-30}L${x0+W} ${top}Z" fill="${T}" ${stroke}/><rect x="${x0+80}" y="${top-46}" width="40" height="36" fill="${F}" ${stroke}/>`+win(x0+88,top-40,24,26,0,T,st);
+  if(k==='tudor') s+=`<path d="M${x0-6} ${top+4}L${x0+W/2} ${top-110}L${x0+W+6} ${top+4}Z" fill="${F}" ${stroke}/>`;
+  if(k==='fairy') s+=`<path d="M${x0-10} ${top+6}C${x0+40} ${top-10} ${x0+70} ${top-60} ${x0+W/2} ${top-120}C${x0+130} ${top-60} ${x0+160} ${top-10} ${x0+W+10} ${top+6}Z" fill="${T}" ${stroke}/><path d="M${x0+140} ${top-62}l4 -40h22l-2 58" fill="${F}" ${stroke}/><circle cx="${x0+W/2}" cy="${top-40}" r="18" fill="#fff" ${stroke}/>`;
+  // body
+  s+=`<rect x="${x0}" y="${top}" width="${W}" height="${gnd-top}" fill="${F}" ${stroke}/>`;
+  if(k==='tudor') for(let i=1;i<6;i++){const x=x0+i*W/6;s+=`<path d="M${x} ${top}V${gnd}" stroke="${T===F?K:T}" stroke-width="6"/>`}
+  if(k==='tudor') s+=`<path d="M${x0} ${top+fh}H${x0+W}M${x0+W/2-40} ${top-30}L${x0+W/2} ${top-80}L${x0+W/2+40} ${top-30}" stroke="${T===F?K:T}" stroke-width="6" fill="none"/>`;
+  // cornices
+  if(k==='greek'||k==='brown') {
+    s+=`<rect x="${x0-8}" y="${top-22}" width="${W+16}" height="24" fill="${T}" ${stroke}/>`;
+    for(let i=0;i<(k==='greek'?12:5);i++){const x=x0+4+i*(k==='greek'?16.4:47);s+=k==='greek'?`<rect x="${x}" y="${top-6}" width="8" height="8" fill="${K}"/>`:`<path d="M${x} ${top+2}v18l10 -10v-8z" fill="${T}" ${stroke}/>`}
+  }
+  if(k==='brut') s+=`<rect x="${x0-14}" y="${top-28}" width="${W+28}" height="30" fill="${T}" ${stroke}/><rect x="${x0-6}" y="${gnd-fh-6}" width="${W+12}" height="12" fill="${T}" ${stroke}/>`;
+  if(k==='modern') s+=`<rect x="${x0}" y="${top-8}" width="${W}" height="8" fill="${T}" ${stroke}/>`;
+  // windows per floor
+  for(let f=0;f<fl;f++){
+    const y=gnd-stoop-(f+1)*fh+12, h=fh-26;
+    if(k==='modern'){ if(f>0) s+=`<rect x="${x0+18}" y="${y}" width="${W-36}" height="${h}" fill="#fff" ${stroke}/>`+[1,2,3].map(i=>`<path d="M${x0+18+i*(W-36)/4} ${y}V${y+h}" stroke="${K}" stroke-width="2"/>`).join(''); continue }
+    for(let b=0;b<3;b++){
+      if(f===0&&b===0) continue;
+      const x=x0+22+b*58, w=k==='brut'?20:k==='tudor'?34:36;
+      if(k==='brut'){s+=`<rect x="${x+2}" y="${y-2}" width="${w+12}" height="${h+4}" fill="${T}" ${stroke}/>`+`<rect x="${x+8}" y="${y+4}" width="${w}" height="${h-8}" fill="#fff" ${stroke}/>`;continue}
+      if(k==='federal'||k==='greek') s+=`<rect x="${x-4}" y="${y-8}" width="${w+8}" height="7" fill="${T}" ${stroke}/>`;
+      s+=win(x,y,w,h,k==='brown'||k==='fairy',T,st);
+    }
+  }
+  // door + stoop
+  const dx=x0+22, dw=38, dh=fh-14, dy=gnd-stoop-dh;
+  if(stoop){for(let i=0;i<4;i++)s+=`<rect x="${dx-8-i*6}" y="${gnd-stoop+i*10}" width="${dw+16+i*12}" height="10" fill="${T}" ${stroke}/>`}
+  if(k==='greek') s+=`<rect x="${dx-10}" y="${dy-14}" width="${dw+20}" height="14" fill="${T}" ${stroke}/><rect x="${dx-10}" y="${dy}" width="8" height="${dh}" fill="${T}" ${stroke}/><rect x="${dx+dw+2}" y="${dy}" width="8" height="${dh}" fill="${T}" ${stroke}/>`;
+  const arched=k==='federal'||k==='brown'||k==='fairy';
+  s+=arched?`<path d="M${dx} ${gnd-stoop}V${dy+dw/2}a${dw/2} ${dw/2} 0 0 1 ${dw} 0V${gnd-stoop}Z" fill="${O===F?K:O}" ${stroke}/>`:`<rect x="${dx}" y="${dy}" width="${dw}" height="${dh}" fill="${O===F?K:O}" ${stroke}/>`;
+  s+=`<circle cx="${dx+dw-9}" cy="${gnd-stoop-dh/2}" r="3" fill="#fff"/>`;
+  return s;
+}
+function ghost(x,gnd,h){return `<rect x="${x}" y="${gnd-h}" width="200" height="${h}" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="3"/>`+[0,1,2].map(b=>[1,2,3].filter(f=>f*70<h).map(f=>`<rect x="${x+24+b*58}" y="${gnd-f*70+14}" width="34" height="42" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="2"/>`).join('')).join('')}
+function scene(st,vw,sun){
+  const g=400; let s=`<svg viewBox="0 0 ${vw} 460" role="img" aria-label="${styles[st.style].n} row house">`;
+  if(sun!=null){const t=(sun-6)/14,cx=60+t*(vw-120),cy=150-Math.sin(t*Math.PI)*110;s+=`<circle cx="${cx}" cy="${cy}" r="26" fill="${O}" opacity="${.35+Math.sin(t*Math.PI)*.65}"/>`}
+  const c=vw/2-100;
+  for(let x=c-200;x>-200;x-=200)s+=ghost(x,g,[250,320,280][((c-x)/200)%3]);
+  for(let x=c+200;x<vw;x+=200)s+=ghost(x,g,[300,240,330][((x-c)/200)%3]);
+  s+=house(st,c,g);
+  if(sun!=null){const t=(sun-6)/14;s+=`<rect x="0" y="0" width="${vw}" height="${g}" fill="${K}" opacity="${(Math.abs(t-.5)*.5).toFixed(2)}" pointer-events="none"/>`}
+  s+=`<path d="M0 ${g}H${vw}" stroke="currentColor" stroke-width="3"/><rect x="0" y="${g+2}" width="${vw}" height="12" fill="${O}" opacity=".9"/>`;
+  return s+'</svg>';
+}
+
