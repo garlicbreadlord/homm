@@ -81,17 +81,17 @@ function variants(t,k){const c=(t==='row'?RS:SS)[k],r=rec(t,k),U=a=>[...new Set(
   for(let i=1;out.length<10&&i<80;i++){const v={mat:mats[(i*3+(i>>2))%mats.length],fc:fcs[(i*7+(i>>1))%fcs.length],tc:tcs[(i*5+(i>>3))%tcs.length],dc:dcs[(i*3+1)%dcs.length],rm:rms[i%rms.length],rc:rcs[(i*2+(i>>2))%rcs.length],sh:c.shut?(i%3?1:0):0,gr:i%4?1:0};
     if(v.fc===v.tc&&v.mat!=='concrete'&&v.mat!=='stucco')continue;const key=JSON.stringify(v);if(seen.has(key))continue;seen.add(key);out.push({n:cname(v.fc)+' '+MATS[v.mat].toLowerCase()+', '+cname(v.dc).toLowerCase()+' door',...v})}
   return out}
-function picks(){if(window.THREE&&init3d()&&!BUILT)BUILT=S.type+'|'+S.style;const row=S.type==='row',a=S.addr||'Your lot';
+function picks(){if(window.THREE)init3d();const row=S.type==='row',a=S.addr||'Your lot';
   if(PICK&&!SD()[PICK])PICK=null;
-  if(PICK){const c=SD()[PICK],V=variants(S.type,PICK);$('fitNote').innerHTML='';$('fitNote').append(c.d+' Here are '+V.length+' ways to build it. Every one is still fully customizable.');
+  if(PICK){if($('lotCard'))$('lotCard').style.display='none';const c=SD()[PICK],V=variants(S.type,PICK);$('fitNote').innerHTML='';$('fitNote').append(c.d+' Here are '+V.length+' ways to build it. Every one is still fully customizable.');
     $('swapType').textContent='← All styles';
     $('picks').innerHTML=V.map((v,i)=>`<button class="pick" data-var="${i}"><img alt=""><span>${i?c.n:c.n+', the classic'}</span><small>${i?v.n:'The way it usually looks.'}</small></button>`).join('');
-    [...$('picks').children].forEach((b,i)=>{const im=b.querySelector('img'),{n,...o}=V[i];houseSketch(S.type,PICK,u=>im.src=u,o)});$('picksH').textContent=c.n+'.';return}
+    [...$('picks').children].forEach((b,i)=>{const im=b.querySelector('img'),{n,...o}=V[i];houseSketch(S.type,PICK,u=>im.src=u,o,watercolor)});$('picksH').textContent=c.n+'.';return}
   const fa=fmtAddr(S.addr);$('picksH').textContent=fa?'Homes for '+fa.split(',')[0]+'.':'Homes for your lot.';
-  $('fitNote').textContent=(fa?fa+'. ':'')+(row?'Row houses that share walls with their neighbors. ':'Detached homes with their own yard. ')+lotLine();
+  $('fitNote').textContent=(fa?fa+'. ':'')+(row?'Row houses that share walls with their neighbors. ':'Detached homes with their own yard. ')+lotLine();lotCard();
   $('swapType').textContent=row?'Not right? Show standalone homes instead':'Not right? Show city row houses instead';
   $('picks').innerHTML=Object.entries(SD()).map(([k,v])=>`<button class="pick" data-pick="${k}"><img alt=""><span>${v.n}</span><small>${v.d}</small></button>`).join('');
-  for(const b of $('picks').children){const im=b.querySelector('img');houseSketch(S.type,b.dataset.pick,u=>im.src=u)}}
+  for(const b of $('picks').children){const im=b.querySelector('img');houseSketch(S.type,b.dataset.pick,u=>im.src=u,null,lineArt)}}
 function studioUI(){if(S.step!==3)return;const plan=mode==='plan',w=plan?'plan':S.where;seg('where',w,'w');const n=HOME?HOME.NL:1;$('lvl').style.display=(S.where==='in'||plan)&&n>1?'':'none';
   $('shopBtn').style.display=S.where==='in'||plan?'':'none';$('move').style.display=plan?'none':'';seg('move',mode==='walk'||mode==='fly'?mode:'tour','m');
   $('stTitle').textContent='Your '+SD()[S.style].n+'.';estChip()}
@@ -106,8 +106,9 @@ function go(n){
   $('nav').innerHTML=steps.slice(1).map((s,i)=>`<button data-go="${i+1}" class="${n===i+1?'on':''}"${i>0&&!S.addr?' disabled':''}>${s}</button>`).join('');
   if(n===2){PICK=null;picks()}
   if(n===3){controls();interiorCards();wxCards();lt();$('dock3').classList.remove('on');
-    if(mount('v3')){const key=S.type+'|'+S.style;if(BUILT&&BUILT!==key){if(BUILT.split('|')[0]!==S.type)buildWorld();buildHome()}BUILT=key;
-      if(S.where!=='in')S.where='out';mode='tour';HOME.dt=S.where==='in'?1:0;setTour(0,1);applyMode();lvlBtns();setSun();studioUI()}}
+    if(init3d()){const key=S.type+'|'+S.style,needW=!HOME||!BUILT||BUILT.split('|')[0]!==S.type,needH=needW||BUILT!==key;
+      loadRun($('st3'),[['Setting up the view',()=>mount('v3')],needW&&['Laying out the street',()=>buildWorld()],needH&&['Building your home',()=>buildHome()],
+        ['Turning on the lights',()=>{BUILT=key;if(S.where!=='in')S.where='out';mode='tour';HOME.dt=S.where==='in'?1:0;setTour(0,1);applyMode();lvlBtns();setSun();studioUI();try{R.compile(W3,cam)}catch(e){}}]].filter(Boolean))}}
   if(n!==3){if($('shop'))$('shop').classList.remove('on');if(HAND)cancelHand();if(MAXED)toggleMax(false)}
   if(n===4)summary();
   scrollTo({top:0});
@@ -117,7 +118,7 @@ function start(d){if(d&&d.v!==9)Object.assign(d,{lw:20,fy:-5,by:8,hd:1.15,v:9});
   $('heroStreet').innerHTML=scene({style:'brown',facade:O,trim:Wh},1200,null);
   $('addr').value=S.addr;$('nm').value=S.nm;$('em').value=S.em;
   document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){e.preventDefault();go(+g.dataset.go)}});
-  const rebuild=()=>{controls();if(HOME)buildHome();estChip()};
+  const rebuild=()=>{controls();estChip();if(HOME)busy(()=>buildHome())};
   document.querySelector('#dock3').addEventListener('click',e=>{const t=e.target.closest('[data-style],[data-mat],[data-rm],.chip');if(!t||t.classList.contains('pick'))return;
     if(t.dataset.style){setStyle(t.dataset.style);rebuild()}else if(t.dataset.mat){S.mat=t.dataset.mat;rebuild()}else if(t.dataset.rm){S.rm=t.dataset.rm;rebuild()}else if(t.dataset.k){S[t.dataset.k]=t.dataset.c;rebuild()}});
   document.querySelector('#dock3').addEventListener('change',e=>{if(e.target.dataset.ck){controls();return}const t=e.target.dataset.t;if(t){S[t]=e.target.checked?1:0;rebuild()}const l=e.target.dataset.lot;if(l){S[l]=+e.target.value;controls();if(R){buildWorld();buildHome();if(mode==='tour')setTour(TOUR.i,1)}}});
@@ -141,7 +142,7 @@ function start(d){if(d&&d.v!==9)Object.assign(d,{lw:20,fy:-5,by:8,hd:1.15,v:9});
   $('lampOn').onchange=e=>{S.lampOn=e.target.checked?1:0;updLights()};$('warm').oninput=e=>{S.warm=+e.target.value;updLights()};$('bright').oninput=e=>{S.bright=+e.target.value;updLights()};
   $('home').onclick=()=>go(0);
   addrUI();
-  $('addrForm').onsubmit=e=>{e.preventDefault();if(ASUG.length){pickAddr(ASUG[Math.max(0,AI)]);return}S.addr=$('addr').value.trim();if(!S.addr){$('addr').focus();return}S.lot=null;const t=guessType(S.addr);if(t!==S.type){S.type=t;setStyle(t==='row'?'brown':(SS.trad?'trad':Object.keys(SS)[0]))}go(2)};
+  $('addrForm').onsubmit=async e=>{e.preventDefault();if(ASUG.length){pickAddr(ASUG[Math.max(0,AI)]);return}const raw=$('addr').value.trim();if(raw&&!NOLOOK){await suggest(raw);if(ASUG.length){pickAddr(ASUG[0]);return}}S.addr=nycFill(raw);if(!S.addr){$('addr').focus();return}S.lot=null;const t=guessType(S.addr);if(t!==S.type){S.type=t;setStyle(t==='row'?'brown':(SS.trad?'trad':Object.keys(SS)[0]))}go(2)};
   $('sun').oninput=e=>{S.sun=+e.target.value;setSun();timeLbl()};
   $('where').onclick=e=>{const b=e.target.closest('[data-w]');if(b)setWhere(b.dataset.w)};
   $('move').onclick=e=>{const b=e.target.closest('[data-m]');if(!b||!R||!HOME)return;closePop();const m=b.dataset.m;if(m===mode)return;const c=cam.position;

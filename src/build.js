@@ -8,12 +8,28 @@ function stoop(Hh,M,dx,b,w=1.7,iron=1){const n=Math.round(b/.19);if(n<1)return;c
 // rear door: cut the ground-floor back wall, then a deck or patio with steps down to the yard
 function rearCut(g,m,xa,xb,zc,t,y0,F,bx0,bx1,dh,sol,s0,s1,o0,o1){B(bx0-xa,F,t,m,(xa+bx0)/2,y0+F/2,zc,g);B(xb-bx1,F,t,m,(bx1+xb)/2,y0+F/2,zc,g);B(bx1-bx0,F-dh,t,m,(bx0+bx1)/2,y0+dh+(F-dh)/2,zc,g);
   sol.push([o0,bx0,s0,s1,y0,y0+F],[bx1,o1,s0,s1,y0,y0+F],[bx0,bx1,s0,s1,y0+dh,y0+F])}
-function backSteps(Hh,M,x0,x1,zt,b,deck,wood){const e=Hh.ext,dm=wood?pmat('#8a6a4a',.75):M.stone,n=Math.max(0,Math.round(b/.18));
-  if(deck>0){B(x1-x0,.08,deck,dm,(x0+x1)/2,b-.04,zt-deck/2,e);if(b>.3)for(const x of[x0+.1,x1-.1])for(const z of[zt-.1,zt-deck+.1])B(.12,b,.12,dm,x,b/2,z,e);Hh.sur.push([x0,x1,zt-deck,zt,b]);
-    if(b>.5){const rm=wood?dm:M.iron;for(const x of[x0+.03,x1-.03]){B(.05,.05,deck,rm,x,b+.95,zt-deck/2,e);for(let z=zt-.1;z>zt-deck;z-=.14)B(.03,.95,.03,rm,x,b+.47,z,e);Hh.sol.push([x-.06,x+.06,zt-deck,zt,b,b+1.1])}}}
-  if(!n)return;const rise=b/n,run=.28,sw=Math.min(1.3,x1-x0),sx=x1-sw/2-.05,z0=zt-deck;for(let i=1;i<=n;i++){const hh=b-i*rise,zc=z0-(i-.5)*run;if(hh>0)B(sw,hh,run,dm,sx,hh/2,zc,e);Hh.sur.push([sx-sw/2,sx+sw/2,z0-i*run,z0-(i-1)*run,Math.max(hh,0)])}}
+function backSteps(Hh,M,x0,x1,zt,b,deck,wood){const e=Hh.ext,dm=wood?pmat('#8a6a4a',.75):M.stone,n=Math.max(0,Math.round(b/.18)),rise=n?b/n:0,run=.28,sw=Math.min(1.3,x1-x0),sx=x1-sw/2-.05;
+  if(deck>0){const W=x1-x0,cx=(x0+x1)/2,zc=zt-deck/2;
+    if(wood){const bd=fmat('plank','#a07a55'),fa=pmat('#6e5038',.7),cap=pmat('#7a5a40',.6),dk=pmat('#3a2c20',.9);
+      B(W,.05,deck,bd,cx,b-.025,zc,e);B(W+.04,.2,.04,fa,cx,b-.1,zt-deck-.02,e);for(const x of[x0-.02,x1+.02])B(.04,.2,deck,fa,x,b-.1,zc,e);
+      if(b>.3){const np=Math.max(2,Math.round(W/1.8));for(let k=0;k<=np;k++){const x=x0+.08+(W-.16)*k/np;B(.14,b-.2,.14,fa,x,(b-.2)/2,zt-deck+.1,e);B(.14,b-.2,.14,fa,x,(b-.2)/2,zt-.15,e)}
+        for(let x=x0+.06;x<x1;x+=.09)B(.07,b-.22,.02,dk,x,(b-.22)/2,zt-deck+.16,e)}
+      if(b>.3){const rails=[[x0+.03,'z'],[x1-.03,'z'],[zt-deck+.03,'x']],gap=[sx-sw/2-.05,sx+sw/2+.05];
+        for(const[v,ax]of rails){const seg=ax==='z'?[[zt-deck,zt]]:[[x0,gap[0]],[gap[1],x1]];for(const[a,c]of seg){const L=c-a;if(L<.15)continue;const m=(a+c)/2;
+          if(ax==='z'){B(.12,.04,L,cap,v,b+1,m,e);B(.05,.05,L,fa,v,b+.12,m,e);for(let z=a+.1;z<c;z+=.12)B(.035,.86,.035,fa,v,b+.55,z,e);Hh.sol.push([v-.07,v+.07,a,c,b,b+1.1])}
+          else{B(L,.04,.12,cap,m,b+1,v,e);B(L,.05,.05,fa,m,b+.12,v,e);for(let x=a+.06;x<c;x+=.12)B(.035,.86,.035,fa,x,b+.55,v,e);Hh.sol.push([a,c,v-.07,v+.07,b,b+1.1])}
+          for(const p of[a,c]){const px=ax==='z'?v:p,pz=ax==='z'?p:v;B(.11,1.05,.11,fa,px,b+.52,pz,e);B(.15,.04,.15,cap,px,b+1.06,pz,e);SP(.035,emat('#fff3dc','#ffd9a0',.3,1.4),px,b+1.11,pz,e,8,6)}}}}
+      if(deck>2.8){const pm=pmat('#b5653d',.75);for(const x of[x0+.45,x1-.45]){C(.26,.2,.42,pm,x,b+.21,zt-deck+.45,e,14);const s=SP(.3,pmat('#4d6a39',.9),x,b+.62,zt-deck+.45,e,10,8);s.scale.y=.85;Hh.sol.push([x-.3,x+.3,zt-deck+.15,zt-deck+.75,b,b+1])}
+        const ch=pmat('#e9e2d4',.7);const qx=x1-1.6;for(const k of[-1,1]){const x=qx+k*.75,g=new T3.Group();g.position.set(x,b,zc-.1);g.rotation.y=PI+k*.3;e.add(g);B(.66,.06,.6,ch,0,.38,0,g);const bk=B(.66,.8,.05,ch,0,.75,-.36,g);bk.rotation.x=-.32;for(const s of[-1,1]){B(.07,.05,.72,ch,s*.36,.6,.02,g);B(.06,.58,.06,ch,s*.3,.29,.24,g);B(.06,.48,.06,ch,s*.3,.24,-.24,g)}Hh.sol.push([x-.4,x+.4,zc-.5,zc+.3,b,b+.9])}
+        C(.22,.22,.03,pmat('#2b2b2b',.5,.3),qx,b+.5,zc-.1,e,16);C(.03,.03,.5,pmat('#2b2b2b',.5,.3),qx,b+.25,zc-.1,e,6)}}
+    else{B(W,.08,deck,dm,cx,b-.04,zc,e);if(b>.3)for(const x of[x0+.1,x1-.1])for(const z of[zt-.1,zt-deck+.1])B(.12,b,.12,dm,x,b/2,z,e);
+      if(b>.5){const rm=M.iron;for(const x of[x0+.03,x1-.03]){B(.05,.05,deck,rm,x,b+.95,zc,e);for(let z=zt-.1;z>zt-deck;z-=.14)B(.03,.95,.03,rm,x,b+.47,z,e);Hh.sol.push([x-.06,x+.06,zt-deck,zt,b,b+1.1])}}}
+    Hh.sur.push([x0,x1,zt-deck,zt,b])}
+  if(!n)return;const z0=zt-deck,tm=wood?fmat('plank','#a07a55'):dm,sm=wood?pmat('#6e5038',.7):dm;
+  for(let i=1;i<=n;i++){const hh=b-i*rise,zc=z0-(i-.5)*run;if(hh>0){B(sw,.04,run+.02,tm,sx,hh-.02,zc,e);if(!wood)B(sw,hh,run,dm,sx,hh/2,zc,e);else B(sw-.04,rise-.04,.02,sm,sx,hh-rise/2,zc+run/2-.01,e)}Hh.sur.push([sx-sw/2,sx+sw/2,z0-i*run,z0-(i-1)*run,Math.max(hh,0)])}
+  if(wood&&n>1){const L=Math.hypot(n*run,b),a=Math.atan2(b,n*run);for(const s of[-1,1]){const st=B(.05,.25,L,sm,sx+s*(sw/2-.03),b/2-.08,z0-n*run/2,e);st.rotation.x=-a;const rl=B(.05,.05,L,pmat('#7a5a40',.6),sx+s*(sw/2+.02),b/2+.92,z0-n*run/2,e);rl.rotation.x=-a;for(const t of[.05,.95]){const zz=z0-n*run*t,yy=b*(1-t);B(.08,.95,.08,sm,sx+s*(sw/2+.02),yy+.47,zz,e)}}}}
 function rowHome(st,o={}){
-  WG=st.gr!=null?st.gr:1;const c=RS[st.style]||RS.brown,Hh=newH(),{ext,lv}=Hh,W=6,D=12,F=st.F||3.6,b=c.base,H=b+c.fl*F,M=mats(st,c),sh=o.shell,simple=o.simple;
+  WG=st.gr!=null?st.gr:1;const c=RS[st.style]||RS.brown,Hh=newH(),{ext,lv}=Hh,W=6,D=12,F=st.F||3.6,b=c.base,H=b+c.fl*F,M=(Hh.M=mats(st,c)),sh=o.shell,simple=o.simple;
   Hh.b=b;Hh.F=F;Hh.W=W;Hh.D=D;
   const NL=sh?Math.min(c.fl,3):0,th=sh?.24:.18;Hh.NL=NL;const gl=f=>f<NL?GLT:pick(GLN);
   if(!sh){B(W-.02,H,D-th,M.wall,0,H/2,-D/2-th/2,ext);Hh.sol.push([-3,3,-D,0,0,H+4])}
@@ -79,7 +95,7 @@ function rowHome(st,o={}){
   return Hh;
 }
 function subHome(st,o={}){
-  WG=st.gr!=null?st.gr:1;const c=SS[st.style]||SS.midcentury,Hh=newH(),{ext,lv}=Hh,W=12,D=9,F=st.F||3.05,b=c.base,H=b+c.fl*F,M=mats(st,c),sh=o.shell,simple=o.simple,ov=c.o,p=c.p||.4;
+  WG=st.gr!=null?st.gr:1;const c=SS[st.style]||SS.midcentury,Hh=newH(),{ext,lv}=Hh,W=12,D=9,F=st.F||3.05,b=c.base,H=b+c.fl*F,M=(Hh.M=mats(st,c)),sh=o.shell,simple=o.simple,ov=c.o,p=c.p||.4;
   Hh.b=b;Hh.F=F;Hh.W=W;Hh.D=D;const NL=sh?Math.min(c.fl,2):0,th=sh?.24:.18;Hh.NL=NL;const gl=f=>f<NL?GLT:pick(GLN),dx=-2;
   if(!sh){B(W,H,D-th,M.wall,0,H/2,-D/2-th/2,ext);Hh.sol.push([-6,6,-D,0,0,H+4])}
   else{if(b>.02){B(W,b-.03,D-th,M.wall,0,(b-.03)/2,-D/2-th/2,ext);for(const s of[-1,1])B(.24,.05,D,M.wall,s*5.88,b-.025,-D/2,ext);B(W,.05,.24,M.wall,0,b-.025,-D+.12,ext)}Hh.sur.push([-6,6,-D,0,b]);

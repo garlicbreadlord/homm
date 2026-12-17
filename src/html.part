@@ -126,6 +126,16 @@ button,input,select,textarea{font-family:var(--ff);color:var(--ink)}
 .ylist{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ylist button{display:flex;flex-direction:column;gap:2px;text-align:left;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff;cursor:pointer;font:600 15px/1.25 var(--ff);color:var(--ink);position:relative}
 .ylist button small{font:400 12.5px/1.3 var(--ff);color:#666}.ylist button.on{border-color:#7cc4ff;background:#eef7ff}.ylist button.on::after{content:"✓";position:absolute;right:12px;top:10px;color:#2a7fc4;font-weight:700}
 .dtabs{flex-wrap:wrap}
+.lotc{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:6px 0 28px}
+.lc{border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:2px}.lc span{font:500 13px/1.2 var(--ff);color:#555}.lc b{font:700 26px/1.15 var(--ff);letter-spacing:-.02em;color:var(--ink)}.lc small{font:400 13px/1.3 var(--ff);color:#555}
+.lc.c0{background:#e3f6e8}.lc.c1{background:#fff1dc}.lc.c2{background:#e4f1fd}.lc.c3{background:#f1e9fb}.lsrc{grid-column:1/-1;margin:0;font:400 13px/1.4 var(--ff);color:#666}
+.pop.pp .cards{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.pop.pp .card2{width:110px}
+.ldr{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#fbfaf7;opacity:0;pointer-events:none;transition:opacity .25s}.ldr.on{opacity:1;pointer-events:auto}
+.ldr .lb{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(320px,70%)}.ldr b{font:800 28px/1 var(--ff);letter-spacing:-.02em}.ldr .lt{font:500 14px/1.2 var(--ff);color:#555}
+.ldr .bar{width:100%;height:6px;border-radius:6px;background:#eee;overflow:hidden}.ldr .bar i{display:block;height:100%;width:4%;border-radius:6px;background:linear-gradient(90deg,#ff9a9a,#ffd27a,#8fe3a3,#7cc4ff,#c7a6ff);transition:width .35s ease}
+.ldr.mini{inset:auto;left:50%;top:76px;transform:translateX(-50%);background:#ffffffee;border-radius:16px;padding:12px 18px;box-shadow:0 10px 30px #0002}.ldr.mini b{display:none}.ldr.mini .lb{width:220px}
+.thbar{height:4px;border-radius:4px;background:#eee;overflow:hidden;margin:-12px 0 20px;max-width:360px;transition:opacity .4s}.thbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff9a9a,#ffd27a,#8fe3a3,#7cc4ff,#c7a6ff);transition:width .3s}.thbar.done{opacity:0}
+.stage:not(.max){position:relative}
 </style>
 </head>
 <body>
@@ -147,7 +157,7 @@ button,input,select,textarea{font-family:var(--ff);color:var(--ink)}
 
 <section id="s2">
   <h2 id="picksH">Homes for your lot.</h2>
-  <p class="lead" id="fitNote"></p>
+  <p class="lead" id="fitNote"></p><div class="lotc" id="lotCard"></div><div class="thbar done" id="thbar"><i></i></div>
   <div class="picks" id="picks"></div>
   <p class="note"><button class="lnk" id="swapType"></button></p>
 </section>
