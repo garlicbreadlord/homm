@@ -14,7 +14,7 @@ const LAY={
 };LAY.cust={x:[-8,8],z:[-8,2],holes:{},st:[],lights:[]};
 
 const fkey=()=>S.type==='row'?'row':S.custom?'cust':((SS[S.style]||{}).fl>1?'sub2':'sub');
-const fdata=()=>{const k=fkey();if(k==='cust'){const sg=JSON.stringify(cps());if(S.furnSig!==sg||!S.furn.cust){S.furnSig=sg;S.furn.cust=autoFurn()}return S.furn.cust}return S.furn[k]||(S.furn[k]=DEFF[k].map(([k,x,z,L,r,y])=>({k,x,z,L,r:r||0,y:y||0})))};
+const fdata=()=>{const k=fkey();if(k==='cust'){const sg=JSON.stringify(cps().filter(p=>BLDGK(p.k)));if(S.furnSig!==sg||!S.furn.cust){S.furnSig=sg;S.furn.cust=autoFurn()}return S.furn.cust}return S.furn[k]||(S.furn[k]=DEFF[k].map(([k,x,z,L,r,y])=>({k,x,z,L,r:r||0,y:y||0})))};
 function interior(Hh,key){
   const L=LAY[key],NL=Hh.NL,T=TH(),b=Hh.b,F=Hh.F,[x0,x1]=L.x,[z0,z1]=L.z,cx=(x0+x1)/2,cz=(z0+z1)/2,dw=x1-x0,dz=z1-z0;
   const TW=S.iw||T.wall,TF=S.ifl||T.floor;IW=RICH?fmat('plaster',TW):pmat(TW,.92);FM=T.fk==='flat'?pmat(TF,.85):T.fk==='concrete'&&!S.ifl?fmat('concrete',TF):fmat('plank',TF);
@@ -59,7 +59,7 @@ function buildHome(){
   seed=5;const _ch=S['ch'+S.type];const st={F:_ch?_ch+.2:0,style:S.style,mat:S.mat,fc:S.fc,tc:S.tc,dc:S.dc,rc:S.rc,rm:S.rm,gr:S.gr,sh:S.sh,yard:yd()};
   if(HAND)cancelHand();LAMPL=[];const CU=S.custom&&S.type!=='row';HOME=(CU?customHome:S.type==='row'?rowHome:subHome)(st,{shell:1});HOME.fobj=[];HOME.fsol=[];HOME.da=HOME.dt=0;if(!CU)interior(HOME,fkey());
   const sx=HOME.sx=CU?1:S.hw||1,sz=HOME.sz=CU?1:S.hd||1;for(const L of[HOME.sol,HOME.sur])for(const s of L){s[0]*=sx;s[1]*=sx;s[2]*=sz;s[3]*=sz}HOME.g.scale.set(sx,1,sz);HOME.W*=sx;HOME.D*=sz;
-  HOME.root=new T3.Group();HOME.root.add(HOME.g);if(S.type!=='row'&&!CU)subYard();HOME.flv=[0,1,2].map(()=>new T3.Group());HOME.root.add(...HOME.flv);
+  HOME.root=new T3.Group();HOME.root.add(HOME.g);if(S.type!=='row'&&!CU){subYard();HOME.landG=new T3.Group();landList().forEach((p,i)=>{if(!p)return;const pg=new T3.Group();pg.userData.land=i;landOn(HOME,p,HOME.M,pg);HOME.landG.add(pg)});shadowAll(HOME.landG);HOME.root.add(HOME.landG)}HOME.flv=[0,1,2].map(()=>new T3.Group());HOME.root.add(...HOME.flv);
   fdata().forEach((o,i)=>o&&addF(i));W3.add(HOME.root);lampLights();applyMode();setSun();
 }
 // ===== world =====
@@ -183,7 +183,13 @@ function cityWorld(g){
   st.add(merge(tr));g.add(st);
 }
 // front gardens, hedges, picket fences, swings and beds so each lot feels lived in
-function garden(x,z,rot,ours,st,FY,OFY){if(ours&&S.custom&&S.type!=='row')return;const dz=rot?-1:1,fx=v=>x+(rot?-v:v),fz=v=>z+dz*v,mul=pmat('#4a3626',.95),fl=['#e0566b','#f2c14e','#f7f3ea','#9b6bd1','#ef8a3c','#e86fa4','#6fa8dc'];
+const FENCES={picket:'White picket',board:'Wood privacy',iron:'Black iron',rail:'Split rail',none:'No fence'};
+function fenceRun(g,ax,c,a,b,sty){if(sty==='none')return;const L=b-a,m=(a+b)/2,P=(w,h,d,mt,u,y)=>ax==='z'?B(w,h,d,mt,c,y,u,g):B(d,h,w,mt,u,y,c,g);
+  if(sty==='board'){const mt=fmat('plank','#8a6a4a');P(.05,1.75,L,mt,m,.9);for(let u=a;u<=b;u+=2.4)P(.11,1.85,.11,pmat('#6d5238',.85),u,.92);WSOL.push(ax==='z'?[c-.1,c+.1,a,b,0,2]:[a,b,c-.1,c+.1,0,2]);return}
+  if(sty==='iron'){const mt=pmat('#1e2124',.45,.6);for(const y of[.12,1.25])P(.04,.04,L,mt,m,y);for(let u=a;u<b;u+=.14)P(.022,1.25,.022,mt,u,.66);for(let u=a;u<=b;u+=2.4)P(.07,1.4,.07,mt,u,.7);WSOL.push(ax==='z'?[c-.08,c+.08,a,b,0,1.4]:[a,b,c-.08,c+.08,0,1.4]);return}
+  if(sty==='rail'){const mt=pmat('#9a7b58',.9);for(const y of[.45,.85])P(.08,.09,L,mt,m,y);for(let u=a;u<=b;u+=2.2)P(.13,1.05,.13,mt,u,.52);WSOL.push(ax==='z'?[c-.1,c+.1,a,b,0,1.1]:[a,b,c-.1,c+.1,0,1.1]);return}
+  const fm=pmat('#f4f2ec',.6);P(.06,.08,L,fm,m,.9);P(.06,.08,L,fm,m,.35);for(let u=a;u<b;u+=.25)P(.08,1.05,.03,fm,u,.52);WSOL.push(ax==='z'?[c-.1,c+.1,a,b,0,1.2]:[a,b,c-.1,c+.1,0,1.2])}
+function garden(x,z,rot,ours,st,FY,OFY){if(ours&&S.type!=='row')return;const dz=rot?-1:1,fx=v=>x+(rot?-v:v),fz=v=>z+dz*v,mul=pmat('#4a3626',.95),fl=['#e0566b','#f2c14e','#f7f3ea','#9b6bd1','#ef8a3c','#e86fa4','#6fa8dc'];
   const flowers=(x0,x1,zz,dep)=>{B(Math.abs(x1-x0),.06,dep,mul,(x0+x1)/2,.03,zz,st);const n=Math.round(Math.abs(x1-x0)*5);for(let i=0;i<n;i++){const px=Math.min(x0,x1)+rnd()*Math.abs(x1-x0),pz=zz+(rnd()-.5)*dep*.8;
     const b=SP(.11+rnd()*.07,pmat(pick(['#4f7a3a','#3f6b35','#5e8a44']),.9),px,.14,pz,st,6,4);b.scale.y=.8;if(rnd()<.75)SP(.05+rnd()*.03,pmat(pick(fl),.7),px+(rnd()-.5)*.08,.26+rnd()*.06,pz,st,5,3)}};
   flowers(fx(-5.6),fx(-3.2),fz(.95),.8);flowers(fx(-.8),fx(4.2),fz(.95),.8);
@@ -203,7 +209,7 @@ function subWorld(g){
   WSUR.push([-250,250,12+FY,14+FY,.1],[-250,250,21+FY,23+FY,.1]);
   const keys=Object.keys(SS),hs=new T3.Group(),FC=['#f2f0ea','#e6cf86','#8d9aa3','#a65a48','#3f6f6a','#d8cdb5','#6f7d63','#ece2c6','#5d7386','#8f2f24','#f4f2ec','#b8946a'];
   const lot=(x,z,rot,ours)=>{
-    const dz=rot?-1:1,zf=z;if(ours&&S.custom){}else if(ours){const side=SS[S.style]&&SS[S.style].garage?'right':(S.dw||'right'),dm=S.ds==='asphalt'?asph:S.ds==='pavers'?fmat('cobble','#a08a72'):conc;if(side!=='none'){const L=12+FY;B(5,.04,L,dm,x+(side==='left'?-9:9)*SX,.025,L/2,st)}B(1.3,.04,9.4+FY,walk,x-2*SX,.02,7.3+FY/2-(0),st)}
+    const dz=rot?-1:1,zf=z;if(ours&&S.custom){}else if(ours){const side=SS[S.style]&&SS[S.style].garage?'right':(S.dw||'right'),dm=S.ds==='asphalt'?asph:S.ds==='pavers'?fmat('cobble','#a08a72'):conc;if(side!=='none'){const L=12+FY;B(5,.04,L,dm,x+(side==='left'?-9:9)*SX,.025,L/2,st)}B(1.3,.04,11.7+FY,walk,x-2*SX,.02,(12+FY+.3)/2,st)}
     else{B(5,.04,rot?OFY:12+FY,conc,x+(rot?-9:9),.02,rot?zf+dz*OFY/2:(12+FY)/2,st);B(1.3,.04,rot?OFY:9.4+FY,walk,x+(rot?2:-2),.02,rot?zf+dz*OFY/2:7.3+FY/2,st)}
     if(!ours){const s=pick(keys),c=SS[s],h=subHome({style:s,mat:c.mat,fc:rnd()<.5?c.fc:pick(FC),tc:c.tc,dc:rnd()<.5?c.dc:pick(['#9c2a22','#1a1a1a','#22304a','#24382c','#e0b43a']),rc:c.rc},{simple:1});h.g.position.set(x,0,z);h.g.rotation.y=rot?PI:0;hs.add(h.g);place(h.sol,x,z,rot,WSOL);place(h.sur,x,z,rot,WSUR);
       for(let bx=-5.5;bx<=5.5;bx+=1.1){if(Math.abs(bx+2)<1.2)continue;const bs=SP(.45+rnd()*.25,pmat(pick(['#3f5f32','#4d6a39','#56703c']),.9),x+(rot?-bx:bx),.35,z+dz*.75,st,8,6);bs.scale.y=.8}}
@@ -211,15 +217,15 @@ function subWorld(g){
     const mx=x+(rot?-6:6),mz=rot?23.3+FY:11.7+FY;C(.04,.04,1.1,pmat('#2b2b2b',.6),mx,.55,mz,st,6);B(.25,.25,.5,pmat(pick(['#1a1a1a','#f4f2ec','#22304a']),.5),mx,1.15,mz,st);
     if(!ours&&rnd()<.35){const hx=x+(rot?-9:9)+(rot?1:-1)*2.2,hz=zf+dz*7.5;C(.05,.05,3,IK,hx,1.5,hz,st,8);B(1.1,.7,.05,pmat('#f4f2ec',.5),hx,3.1,hz-dz*.05,st);WSOL.push([hx-.1,hx+.1,hz-.1,hz+.1,0,3])}
     if(!ours&&rnd()<.3){const sx=x+(rnd()-.5)*8,sz=z-dz*14;const fm=pmat('#2f6f6a',.5,.3);for(const s of[-1.2,1.2])for(const t of[-.7,.7]){const l=C(.04,.04,2.6,fm,sx+s+(s>0?-.15:.15),1.25,sz+t*.6,st,6);l.rotation.x=t*.45}B(2.6,.06,.06,fm,sx,2.45,sz,st);for(const s of[-.5,.5]){C(.008,.008,1.6,IK,sx+s,1.65,sz,st,4);B(.4,.04,.18,pmat('#1a1a1a',.6),sx+s,.85,sz,st)}}
-    if(!(ours&&S.custom))for(let i=0;i<2;i++){const hw=6*(ours?SX:1),tx=x+(i?1:-1)*(rot?-1:1)*(hw+2.6+rnd()*.9),tz=z-dz*(3+rnd()*Math.max(1,BY-4));tree(tx,tz,st,.75+rnd()*.45,rnd()<.4)}
+    if(!ours)for(let i=0;i<2;i++){const hw=6*(ours?SX:1),tx=x+(i?1:-1)*(rot?-1:1)*(hw+2.6+rnd()*.9),tz=z-dz*(3+rnd()*Math.max(1,BY-4));tree(tx,tz,st,.75+rnd()*.45,rnd()<.4)}
     if(rnd()<.7){const ty=x+(rot?-1:1)*(rnd()<.5?-7.5:-4),tz2=z+dz*(3.5+rnd()*2);tree(ty,tz2,st,.6+rnd()*.45,rnd()<.25)}
     garden(x,z,rot,ours,GD,FY,OFY)};
   const GD=new T3.Group();
   for(const x of[-60,-40,-20,0,20,40,60])lot(sh(x),0,0,x===0);
   for(const x of[-70,-50,-30,-10,10,30,50,70])lot(x,OZ,1,0);st.add(merge(GD));
   st.add(merge(hs));
-  const fn=new T3.Group(),fm=pmat('#f4f2ec',.6);for(const x0 of[-50,-30,-10,10,30,50]){if(S.custom&&Math.abs(x0)===10)continue;const x=sh(x0),L=BY+5;B(.06,.08,L,fm,x,.9,5-L/2,fn);B(.06,.08,L,fm,x,.35,5-L/2,fn);for(let z=-BY;z<5;z+=.25)B(.08,1.05,.03,fm,x,.52,z,fn);WSOL.push([x-.1,x+.1,-BY,5,0,1.2])}
-  for(const[a,b2]of S.custom?[[sh(-70),sh(-10)],[sh(10),sh(70)]]:[[sh(-70),sh(70)]]){B(b2-a,.08,.06,fm,(a+b2)/2,.9,-BY,fn);B(b2-a,.08,.06,fm,(a+b2)/2,.35,-BY,fn);for(let x=a;x<b2;x+=.25)B(.03,1.05,.08,fm,x,.52,-BY,fn);WSOL.push([a,b2,-BY-.1,-BY+.1,0,1.2])}
+  const fn=new T3.Group(),fz=new T3.Group();for(const x0 of[-50,-30,-10,10,30,50]){if(S.custom&&Math.abs(x0)===10)continue;const x=sh(x0),L=BY+5;fenceRun(fz,'z',x,-BY,5,Math.abs(x0)===10?(S.fence||'picket'):'picket')}
+  for(const[a,b2]of S.custom?[[sh(-70),sh(-10)],[sh(10),sh(70)]]:[[sh(-70),sh(-10)],[sh(-10),sh(10)],[sh(10),sh(70)]])fenceRun(fz,'x',-BY,a,b2,a===sh(-10)?(S.fence||'picket'):'picket');{const m=merge(fz);m.traverse(o=>o.userData.fence=1);st.add(m)}
   for(let x=-75;x<=75;x+=10){if(Math.abs(x)>4)tree(x+(rnd()-.5)*2,11.3+FY,fn,.75+rnd()*.35,0);tree(x+5+(rnd()-.5)*2,23.7+FY,fn,.75+rnd()*.35,0)}
   for(let x=-60;x<=60;x+=20)lamp(sh(x)+4,11.6+FY,fn,1);
   st.add(merge(fn));

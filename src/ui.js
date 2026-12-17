@@ -72,10 +72,12 @@ function pickAt(e){
   if(HAND){placeHand();return}
   if(BLD&&bldPick(e))return;
   if(OVER){ovPick();return}
+  {const hh=ray.intersectObject(HOME.root,true).find(x=>vis(x.object)),fw=WORLD&&ray.intersectObject(WORLD,true).find(x=>x.object.userData.fence);if(fw&&(!hh||fw.distance<hh.distance)&&S.type!=='row'&&Math.abs(fw.point.x)<12*(S.hw||1)+2){openFence();return}}
   for(const h of ray.intersectObject(HOME.root,true)){let o=h.object;if(!vis(o)||(o.material&&o.material.transparent&&!o.material.opacity))continue;if(o.material&&o.material.transparent&&o.material.opacity<.5)continue;
+    {let q=h.object;while(q&&q!==HOME.root&&q.userData.land==null)q=q.parent;if(q&&q!==HOME.root&&q.userData.land!=null){if(mode!=='walk'||h.distance<20)openLand(q.userData.land);return}}
     const role=partRole(h.object.material);
     while(o&&o!==HOME.root&&o.userData.fi==null&&o.userData.fl==null&&!o.userData.door)o=o.parent;
-    if(!o||o===HOME.root){if(role&&(mode!=='walk'||h.distance<14))openPart(role);return}
+    if(!o||o===HOME.root){if(role&&(mode!=='walk'||h.distance<14))openPart(role);else if(S.type!=='row'&&(h.point.z>.6||h.point.z<-HOME.D-.3||Math.abs(h.point.x)>HOME.W/2+.4)&&h.point.y<3.2)openDockTab('yard');return}
     if(o.userData.door){if(h.distance<9||mode==='orbit'||mode==='fly')HOME.dt=HOME.dt?0:1;return}
     if(o.userData.fi!=null){if(mode==='walk'&&h.distance>14)return;openPop(o.userData.fi);return}
     if(o.userData.fl!=null){floorClick(h.point,o.userData.fl);return}}
@@ -131,7 +133,7 @@ function openPop(i){closePart();sel=i;const o=fdata()[i],{v,c}=fspec(o),role=ROL
   const fin=!/^(rug|plant|tub)$/.test(o.k);$('popFB').style.display=fin?'':'none';if(fin)$('popF').innerHTML=FIN.map(([n,h])=>`<button class="chip${h===o.f?' on':''}" style="background:${h}" data-c="${h}" aria-label="${n}" title="${n}"></button>`).join('');
   $('popS').style.display=SEAT[o.k]?'':'none';$('popS').textContent=/bed/.test(o.k)?'Lie down':'Sit here';
   for(const g of HOME.fobj)if(g)g.userData.lift=0;const g=HOME.fobj[i];if(g)g.userData.lift=.35;$('pop').classList.add('on')}
-function closePop(){$('pop')&&$('pop').classList.remove('on');if(HOME&&sel>=0&&HOME.fobj[sel])HOME.fobj[sel].userData.lift=0;sel=-1}
+function closePop(){$('pop')&&$('pop').classList.remove('on');if(typeof closeLand==='function'&&LSEL!==-2)closeLand();if(HOME&&sel>=0&&HOME.fobj[sel])HOME.fobj[sel].userData.lift=0;sel=-1}
 function changeF(p){const i=sel,o=fdata()[i];if(!o)return;Object.assign(o,p);const old=HOME.fobj[i];if(old)old.parent.remove(old);const g=addF(i);g.position.y=g.userData.y0+.35;g.scale.setScalar(.55);g.userData.grow=1;g.userData.lift=0;$('pop').classList.remove('on');sel=-1;lampLights()}
 function fsolOf(i){const g=HOME.fobj[i];if(!g){HOME.fsol[i]=null;return}g.updateMatrixWorld(true);const s=g.scale.x;g.scale.setScalar(1);g.updateMatrixWorld(true);const b=new T3.Box3();g.traverse(o=>{if(o.isMesh&&o.material!==BLOBM)b.expandByObject(o)});g.scale.setScalar(s);HOME.fsol[i]=b.isEmpty()?null:[b.min.x+.06,b.max.x-.06,b.min.z+.06,b.max.z-.06,g.userData.y0+(b.min.y-g.position.y),g.userData.y0+(b.max.y-g.position.y)]}
 // shop and hand

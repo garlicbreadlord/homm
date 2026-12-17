@@ -17,7 +17,7 @@ async function suggest(q){const my=++AQ;if(q.length<4){showSug([]);return}
 function showSug(a){ASUG=a;AI=-1;const L=$('sug');if(!L)return;L.innerHTML=a.map((x,i)=>{const[h,...r]=x.label.split(', ');return`<button type="button" role="option" data-i="${i}"><b>${h}</b><span>${r.join(', ')}</span></button>`}).join('');L.classList.toggle('on',a.length>0)}
 async function lotFor(x){if(!x.bbl)return x.lat?parcelFor(x):null;try{const j=await jget('https://data.cityofnewyork.us/resource/64uk-42ks.json?bbl='+x.bbl);const r=j&&j[0];if(!r)return null;
   return{front:+r.lotfront||0,depth:+r.lotdepth||0,area:+r.lotarea||0,zone:r.zonedist1||'',zone2:r.zonedist2||'',hist:r.histdist||'',year:+r.yearbuilt||0,floors:+r.numfloors||0,units:+r.unitsres||0,cls:r.bldgclass||'',far:+r.residfar||0,src:'NYC PLUTO',hgt:nycHeight(r.zonedist1||'')}}catch(e){return null}}
-function typeForLot(L){const z=L.zone.toUpperCase(),fm=L.front*.3048;if(!z)return fm<9?'row':'sub';if(/^R(1|2)\b|^R1|^R2|^R3A|^R3X|^R4A|^R3-1|^R4-1/.test(z))return'sub';if(fm<12)return'row';if(/^R[345]/.test(z))return'sub';return'row'}
+function typeForLot(L){if(L.kind){if(/row|semi/.test(L.kind))return'row';if(/detached/.test(L.kind))return'sub'}const z=(L.zone||'').toUpperCase(),fm=L.front*.3048;if(!z)return fm<9?'row':'sub';if(/^R(1|2)\b|^R1|^R2|^R3A|^R3X|^R4A|^R3-1|^R4-1/.test(z))return'sub';if(fm<12)return'row';if(/^R[345]/.test(z))return'sub';return'row'}
 function fitLot(L){const fm=L.front*.3048,dm=L.depth*.3048,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),r2=v=>Math.round(v*20)/20;
   if(S.type==='row'){S.hw=r2(cl(fm/6,.8,1.25));S.hd=r2(cl(dm*.5/12,.8,1.25))}
   else{S.lw=Math.round(cl(fm,16,40));S.hw=r2(cl((fm-8)/12,.8,1.25));S.fy=cl(Math.round(dm*.22)-12,-6,6);S.by=Math.round(cl(dm-(12+S.fy)-9*S.hd,4,30))}}
@@ -26,7 +26,7 @@ async function pickAddr(x){showSug([]);$('addr').value=x.label;S.addr=x.label;S.
   const L=await lotFor(x);btn.disabled=false;btn.textContent='Show me homes';
   let t=guessType(x.label);if(L&&L.front){S.lot=L;t=typeForLot(L)}
   if(t!==S.type){S.type=t;setStyle(t==='row'?'brown':(SS.trad?'trad':Object.keys(SS)[0]))}if(S.lot)fitLot(S.lot);PICK=null;go(2)}
-function lotLine(){const L=S.lot;if(!L)return S.addr?(NOLOOK?'Live lot lookup runs on the full site, so this preview uses a typical lot size.':'We couldn\u2019t find this lot in public records yet, so it\u2019s set to a typical size. You can change it in the 3D view.'):'';
+function lotLine(){const L=S.lot;if(!L)return S.addr?(NOLOOK?(S.aiKind?'We found the address but not its lot records, so it\u2019s set to a typical size for '+(/row|semi/.test(S.aiKind)?'a city row house':'a house like this')+'.':'We couldn\u2019t look up this lot, so it\u2019s set to a typical size.'):'We couldn\u2019t find this lot in public records yet, so it\u2019s set to a typical size. You can change it in the 3D view.'):'';
   const f=n=>Math.round(n).toLocaleString();let s=`Lot ${f(L.front)} × ${f(L.depth)} ft (${f(L.area)} sq ft), zoned ${L.zone}${L.zone2?' and '+L.zone2:''}.`;
   if(L.year)s+=` What stands there now was built in ${L.year}${L.floors?', '+Math.round(L.floors)+(L.floors>=2?' floors':' floor'):''}.`;
   return 'Here\u2019s what we found for your lot.'}
@@ -63,4 +63,18 @@ function nycFill(s){if(/,\s*(ny|new york)\b/i.test(s))return s;const z=(s.match(
 function lotCard(){const L=S.lot,el=$('lotCard');if(!el)return;if(!L){el.innerHTML='';el.style.display='none';return}el.style.display='';const f=n=>Math.round(n).toLocaleString();
   const h=L.hgt,st=h?Math.max(1,Math.floor((h-4)/10.5)):0;const cells=[['Lot size',f(L.area)+' sq ft',f(L.front)+' × '+f(L.depth)+' ft'],['Zoning',L.zone||'Not listed',L.zone?(L.zone2?'and '+L.zone2:'Residential district'):'Check with the town'],
    ['You can build',h?'Up to '+h+' ft':'About 35 ft',h?'About '+st+(st>1?' stories':' story'):'Typical for homes in most towns'],L.year?['There now','Built '+L.year,L.floors?Math.round(L.floors)+(L.floors>=2?' floors':' floor'):'Existing building']:null].filter(Boolean);
-  el.innerHTML=cells.map(([k,v,s],i)=>`<div class="lc c${i}"><span>${k}</span><b>${v}</b><small>${s}</small></div>`).join('')+`<p class="lsrc">${L.hist?'In the '+L.hist+', so the outside needs Landmarks approval. ':''}Source: ${L.src}${h?'':'. Zoning heights vary by town, so we confirm before building'}.</p>`}
+  el.innerHTML=cells.map(([k,v,s],i)=>`<div class="lc c${i}"><span>${k}</span><b>${v}</b><small>${s}</small></div>`).join('')+`<p class="lsrc">${L.hist?'In the '+L.hist+', so the outside needs Landmarks approval. ':''}Source: ${L.src.replace(/[<>&"]/g,'')}${h?'':'. Zoning heights vary by town, so we confirm before building'}.</p>`}
+// ===== preview lookup: when this page can't reach records directly, ask Claude to search the web for the property =====
+let SAMPLE=null,SAMPLEP=null;function sampleNS(){if(!SAMPLEP)SAMPLEP=(async()=>{try{SAMPLE=window.claude&&window.claude.use?await window.claude.use('sample'):null}catch(e){SAMPLE=null}return SAMPLE})();return SAMPLEP}
+setTimeout(sampleNS,50);
+async function aiLookup(raw){const sm=await sampleNS();if(!sm)return null;
+  const q=`You look up a US home address for a home-building website. The person typed: ${JSON.stringify(raw.slice(0,160))}.
+Search the web (county or city parcel viewers and assessor records, NYC ZoLa, listing sites like Zillow, Redfin or Realtor.com) to identify the exact property and its lot.
+Reply with JSON only, no other text:
+{"found":true,"formatted":"<house number and street, city, two-letter state, ZIP>","city":"","state":"","zip":"","kind":"row|semi|detached|multi|condo","lot_front_ft":0,"lot_depth_ft":0,"lot_sqft":0,"zoning":"","max_height_ft":0,"year_built":0,"stories":0,"historic_district":"","sources":[{"title":"","url":""}]}
+Rules: kind is "row" for attached row houses or townhouses sharing side walls, "semi" for semi-detached, "detached" for a standalone house. Use 0 or "" for anything you could not find; do not guess numbers. If you cannot identify the address, set found to false but still fill formatted, city, state and zip as best you can.`;
+  let v=null;try{const lim=sm.limits?await sm.limits():{};v=await sm.json(q,lim&&lim.webSearch?{webSearch:true}:{})}catch(e){return null}
+  if(!v||typeof v!=='object')return null;const n=x=>Math.max(0,+x||0),s=x=>typeof x==='string'?x.slice(0,120).replace(/[<>&"]/g,''):'';
+  const src=(Array.isArray(v.sources)?v.sources:[]).filter(o=>o&&/^https:\/\//.test(o.url||'')).slice(0,3).map(o=>({t:s(o.title)||s(o.url),u:s(o.url)}));
+  const fr=n(v.lot_front_ft),dp=n(v.lot_depth_ft),ar=n(v.lot_sqft)||(fr&&dp?fr*dp:0);
+  return{formatted:s(v.formatted),kind:s(v.kind),found:!!v.found,lot:ar?{front:fr||Math.sqrt(ar),depth:dp||ar/(fr||Math.sqrt(ar)),area:ar,zone:s(v.zoning),zone2:'',hist:s(v.historic_district),year:n(v.year_built),floors:n(v.stories),hgt:n(v.max_height_ft)||0,src:'Web search'+(src.length?' ('+src.map(o=>o.t).join(', ')+')':''),links:src,kind:s(v.kind)}:null}}

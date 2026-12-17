@@ -193,6 +193,12 @@ button,input,select,textarea{font-family:var(--ff);color:var(--ink)}
 .ovp button{border:0;border-radius:99px;min-height:38px;padding:0 16px;background:#2a7fc4;color:#fff;font:600 14px/1 var(--ff);cursor:pointer}.ovp button.gh{background:#eef1f4;color:#1d1d1f}
 #st3:has(.ovp.on) .vstrip,#st3:has(.ovp.on) .mv{display:none!important}
 #st3:has(.ovp.on) .stt{color:#1d1d1f;text-shadow:none}
+#st3.planm .lvlv{left:50%;top:auto;bottom:18px;transform:translateX(-50%);flex-direction:row;border-radius:99px!important}
+#st3 .lvlv button[data-l="out"]{color:#2a7fc4}
+#st3.planm .ov .hint{bottom:76px}
+.lp .lk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.lp .lk button{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid #e8ecf1;background:#fff;border-radius:12px;padding:6px 2px;font:500 12px/1.2 var(--ff);cursor:pointer;color:#1d1d1f}
+.lp .lk button.on{border-color:#2a7fc4;background:#eef6ff}.lp .lk svg{width:58px;height:34px}
 /* builder: bottom tray, thin stats line, floating tools */
 .bpal{left:50%!important;transform:translateX(-50%);top:auto!important;bottom:16px!important;width:auto!important;max-width:calc(100% - 28px);height:auto!important;flex-direction:row!important;align-items:stretch;gap:6px!important;padding:8px!important;border-radius:22px!important;background:rgba(255,255,255,.8)!important;backdrop-filter:blur(14px);overflow-x:auto}
 .bpal .bh{display:none}

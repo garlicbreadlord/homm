@@ -255,6 +255,12 @@ button,input,select,textarea{font-family:var(--ff);color:var(--ink)}
 .ovp button{border:0;border-radius:99px;min-height:38px;padding:0 16px;background:#2a7fc4;color:#fff;font:600 14px/1 var(--ff);cursor:pointer}.ovp button.gh{background:#eef1f4;color:#1d1d1f}
 #st3:has(.ovp.on) .vstrip,#st3:has(.ovp.on) .mv{display:none!important}
 #st3:has(.ovp.on) .stt{color:#1d1d1f;text-shadow:none}
+#st3.planm .lvlv{left:50%;top:auto;bottom:18px;transform:translateX(-50%);flex-direction:row;border-radius:99px!important}
+#st3 .lvlv button[data-l="out"]{color:#2a7fc4}
+#st3.planm .ov .hint{bottom:76px}
+.lp .lk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.lp .lk button{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid #e8ecf1;background:#fff;border-radius:12px;padding:6px 2px;font:500 12px/1.2 var(--ff);cursor:pointer;color:#1d1d1f}
+.lp .lk button.on{border-color:#2a7fc4;background:#eef6ff}.lp .lk svg{width:58px;height:34px}
 /* builder: bottom tray, thin stats line, floating tools */
 .bpal{left:50%!important;transform:translateX(-50%);top:auto!important;bottom:16px!important;width:auto!important;max-width:calc(100% - 28px);height:auto!important;flex-direction:row!important;align-items:stretch;gap:6px!important;padding:8px!important;border-radius:22px!important;background:rgba(255,255,255,.8)!important;backdrop-filter:blur(14px);overflow-x:auto}
 .bpal .bh{display:none}
@@ -1285,7 +1291,7 @@ function customHome(st){const c=SS[st.style]||SS.midcentury,Hh=newH(),{ext,lv}=H
     if(ed.ax==='x'){B(w,h,.02,GLT,m,ym,ed.c,ext);for(const[fw,fh,fx,fy]of[[w+.12,.08,m,y1+.04],[w+.16,.08,m,y0-.04],[.07,h,a-.03,ym],[.07,h,bb+.03,ym]])B(fw,fh,.1,M.trim,fx,fy,pz,ext);if(big)for(let x=a+1;x<bb-.3;x+=1)B(.05,h,.08,M.trim,x,ym,pz,ext);else B(.04,h,.06,M.trim,m,ym,pz,ext)}
     else{B(.02,h,w,GLT,ed.c,ym,m,ext);for(const[fw,fh,fz,fy]of[[w+.12,.08,m,y1+.04],[w+.16,.08,m,y0-.04],[.07,h,a-.03,ym],[.07,h,bb+.03,ym]])B(.1,fh,fw,M.trim,pz,fy,fz,ext);if(big)for(let z=a+1;z<bb-.3;z+=1)B(.08,h,.05,M.trim,pz,ym,z,ext);else B(.06,h,.04,M.trim,pz,ym,m,ext)}}
   if(Hh.fdoor){const[m,c]=Hh.fdoor;B(1.12,.1,.12,M.trim,m,b+2.3,c+.05,ext);for(const s of[-1,1])B(.08,2.25,.12,M.trim,m+s*.54,b+1.12,c+.05,ext);const lf=B(.96,2.2,.05,M.door,m-.46,b+1.1,c+.3,ext);lf.position.x=m-.48+.48*Math.cos(1.2);lf.rotation.y=-1.2}
-  for(const p of E.filter(q=>PK[q.k].land))landOn(Hh,p,M);
+  for(const p of E.filter(q=>PK[q.k].land)){const pg=new T3.Group();pg.userData.land=p.i;landOn(Hh,p,M,pg);ext.add(pg)}
   for(const p of E.filter(q=>PK[q.k].open)){const{x0,x1,z0,z1}=bx(p),h=p.k==='deck'?b:b,pm=p.k==='deck'?dm:fmat('plank','#b9a58a');B(p.w,h,p.d,pm,p.x,h/2,p.z,ext);Hh.sur.push([x0,x1,z0,z1,h]);
     const st=Math.max(1,Math.round(h/.17));for(let i=1;i<=st;i++){const hh=h-i*h/st;if(hh>.01)B(1.4,hh,.3,pm,p.x,hh/2,z1+(i-.5)*.3,ext);Hh.sur.push([p.x-.7,p.x+.7,z1+(i-1)*.3,z1+i*.3,Math.max(0,hh)])}
     if(p.k==='porch'){for(let x=x0+.15;x<=x1-.1;x+=Math.max(1.8,(p.w-.3)/Math.max(1,Math.round((p.w-.3)/2.4)))){C(.08,.08,2.6,M.trim,x,h+1.3,z1-.15,ext,10);Hh.sol.push([x-.12,x+.12,z1-.27,z1-.03,h,h+3])}C(.08,.08,2.6,M.trim,x1-.15,h+1.3,z1-.15,ext,10);roofOn(Hh,M,p,h+2.6)}
@@ -1372,7 +1378,7 @@ function dyoArt(){const O=[110,70,9],P=(x,y,z)=>[O[0]+(x-y)*O[2]*.866,O[1]+(x+y)
  return`<svg viewBox="0 0 220 150">${pl([P(-7,-6,0),P(8,-6,0),P(8,7,0),P(-7,7,0)],'#e6f3dc')}${bxs(-5,-4,0,5,5,5.2,'#f4efe6')}${gr(-5,-4,5.2,5,5,2.2,'#7d8a96')}${bxs(0.6,-3,0,4,4,2.8,'#ffe9cf')}${gr(.6,-3,2.8,4,4,1.6,'#7d8a96')}
  ${bxs(-5,1.4,0,5,1.8,.4,'#cdb796')}<g opacity=".85">${bxs(4.8,1.6,0,2.6,2.6,2.4,'#bfe0ff')}</g><path d="M${P(6.1,2.9,3.4).join(',')}l0,-14" stroke="#2a7fc4" stroke-width="2" stroke-dasharray="3 3"/><circle cx="${P(6.1,2.9,3.4)[0]}" cy="${P(6.1,2.9,3.4)[1]-18}" r="7" fill="#2a7fc4"/><path d="M${P(6.1,2.9,3.4)[0]-3},${P(6.1,2.9,3.4)[1]-18}h6M${P(6.1,2.9,3.4)[0]},${P(6.1,2.9,3.4)[1]-21}v6" stroke="#fff" stroke-width="1.6"/></svg>`}
 
-function landOn(Hh,p,M){const e=Hh.ext,{x0,x1,z0,z1}=bx(p),sd=Math.round(Math.abs(p.x*13+p.z*7))%97;seed=sd+3;
+function landOn(Hh,p,M,e0){const e=e0||Hh.ext,{x0,x1,z0,z1}=bx(p),sd=Math.round(Math.abs(p.x*13+p.z*7))%97;seed=sd+3;
   if(p.k==='tree'||p.k==='pine'){tree(p.x,p.z,e,p.w/(p.k==='pine'?3.4:4.2),p.k==='pine',1);Hh.sol.push([p.x-.25,p.x+.25,p.z-.25,p.z+.25,0,5]);return}
   const leaf=pmat('#3f6332',.95);
   if(p.k==='shrub'){const s=SP(p.w/2,leaf,p.x,p.w*.38,p.z,e,9,7);s.scale.y=.8;SP(p.w*.32,pmat('#4f7a3a',.95),p.x+p.w*.18,p.w*.55,p.z-p.w*.1,e,8,6);return}
@@ -1382,6 +1388,38 @@ function landOn(Hh,p,M){const e=Hh.ext,{x0,x1,z0,z1}=bx(p),sd=Math.round(Math.ab
   if(p.k==='path'){B(p.w,.05,p.d,fmat('cobble','#b9b2a6'),p.x,.025,p.z,e);Hh.sur.push([x0,x1,z0,z1,.05]);return}
   if(p.k==='patio'){B(p.w,.1,p.d,fmat('cobble','#a89c8c'),p.x,.05,p.z,e);Hh.sur.push([x0,x1,z0,z1,.1]);return}
   if(p.k==='pool'){poolG(e,Hh.sol,p.x,p.z,p.w,p.d,1);return}}
+// ===== your yard as pieces you can click and swap: trees, shrubs, beds, hedges, fences =====
+function landSig(){return[S.style,S.hw,S.hd,S.lw,S.fy,S.by].join('|')}
+function landDefault(){const W=HOME.W,D=HOME.D,sx=HOME.sx||1,FY=S.fy==null?-5:S.fy,px=-2*sx,out=[],A=(k,x,z,w,d)=>out.push({k,x,z,w:w||PK[k].w,d:d||PK[k].d,fl:1});
+  A('tree',-(W/2+3),-D-3,4.4);A('tree',W/2+3.2,-D-6,3.8);A('pine',-(W/2+3.6),-D-8.5,3.2);
+  if(W/2+2.5<(S.lw||20)/2)A('tree',-(W/2)-0.4,4.2+Math.max(-2,FY*.25),3.6);
+  for(let x=-W/2+.7;x<=W/2-.6;x+=1.25){if(Math.abs(x-px)<1.2)continue;A('shrub',x,.85,1)}
+  A('flowers',px-1.9,2.2,2.2,.8);A('flowers',px+1.9,2.2,2.2,.8);
+  return out}
+function landList(){if(!S.land||(!S.land.ed&&S.land.sig!==landSig())||!Array.isArray(S.land.list))S.land={sig:landSig(),list:landDefault()};return S.land.list}
+const LKINDS=['tree','pine','shrub','hedge','flowers','fence','path','patio','pool'];
+let LSEL=-1;
+function lList(){return S.custom&&S.type!=='row'?cps():landList()}
+function lpEl(){let el=$('lpop');if(el)return el;el=document.createElement('div');el.id='lpop';el.className='pop pp lp';$('pop').parentElement.appendChild(el);
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const L=lList(),p=L[LSEL];
+    if(b.dataset.lx!=null){closeLand();return}
+    if(b.dataset.fence){S.fence=b.dataset.fence;closeLand();busy(()=>{buildWorld();buildHome()});return}
+    if(!p)return;if(S.land&&!S.custom)S.land.ed=1;
+    if(b.dataset.lk){const k=b.dataset.lk;if(k===p.k)return;p.k=k;p.w=PK[k].w;p.d=PK[k].d}
+    else if(b.dataset.la==='big'){if(/tree|pine|shrub/.test(p.k))p.w=p.d=Math.min(9,p.w*1.2);else{p.w=Math.min(16,p.w+1)}}
+    else if(b.dataset.la==='small'){if(/tree|pine|shrub/.test(p.k))p.w=p.d=Math.max(.6,p.w/1.2);else{p.w=Math.max(1,p.w-1)}}
+    else if(b.dataset.la==='turn'){[p.w,p.d]=[p.d,p.w]}
+    else if(b.dataset.la==='del'){L.splice(LSEL,1);closeLand();busy(()=>buildHome());return}
+    lpFill();busy(()=>buildHome())});
+  el.addEventListener('pointerdown',e=>e.stopPropagation());return el}
+function lpFill(){const el=lpEl(),p=lList()[LSEL];if(!p)return;const rd=/tree|pine|shrub/.test(p.k);
+  el.innerHTML=`<div class="pt"><span>${PK[p.k].n}</span><button data-lx="1" aria-label="Close">×</button></div><div class="pl">Swap it for</div>
+   <div class="lk">${LKINDS.map(k=>`<button data-lk="${k}" class="${k===p.k?'on':''}">${pIcon(k)}<span>${PK[k].n}</span></button>`).join('')}</div>
+   <div class="row" style="margin-top:12px;gap:6px;flex-wrap:wrap"><button class="btn ghost sm" data-la="big">${rd?'Bigger':'Longer'}</button><button class="btn ghost sm" data-la="small">${rd?'Smaller':'Shorter'}</button>${rd?'':'<button class="btn ghost sm" data-la="turn">Turn</button>'}<button class="btn ghost sm" data-la="del" style="color:#b3261e">Remove</button></div>`}
+function openLand(i){closePop();closePart&&closePart();LSEL=i;lpFill();lpEl().classList.add('on')}
+function closeLand(){const el=$('lpop');if(el)el.classList.remove('on');LSEL=-1}
+function openFence(){closePop();closePart&&closePart();const el=lpEl();LSEL=-1;const cur=S.fence||'picket';
+  el.innerHTML=`<div class="pt"><span>Your fence</span><button data-lx="1" aria-label="Close">×</button></div><div class="pl">Style</div><div class="lk">${Object.entries(FENCES).map(([k,n])=>`<button data-fence="${k}" class="${k===cur?'on':''}">${pIcon(k==='none'?'path':'fence')}<span>${n}</span></button>`).join('')}</div>`;el.classList.add('on')}
 // ===== interior =====
 const LAY={
  row:{x:[-2.78,2.78],z:[-11.78,-.24],holes:{1:[-2.78,-1.9,-9,-5],2:[-2.78,-1.9,-9,-5]},st:[{x:[-2.78,-1.9],z0:-5,d:-1,n:16,L:0},{x:[-2.78,-1.9],z0:-5,d:-1,n:16,L:1,open:1}],
@@ -1398,7 +1436,7 @@ const LAY={
 };LAY.cust={x:[-8,8],z:[-8,2],holes:{},st:[],lights:[]};
 
 const fkey=()=>S.type==='row'?'row':S.custom?'cust':((SS[S.style]||{}).fl>1?'sub2':'sub');
-const fdata=()=>{const k=fkey();if(k==='cust'){const sg=JSON.stringify(cps());if(S.furnSig!==sg||!S.furn.cust){S.furnSig=sg;S.furn.cust=autoFurn()}return S.furn.cust}return S.furn[k]||(S.furn[k]=DEFF[k].map(([k,x,z,L,r,y])=>({k,x,z,L,r:r||0,y:y||0})))};
+const fdata=()=>{const k=fkey();if(k==='cust'){const sg=JSON.stringify(cps().filter(p=>BLDGK(p.k)));if(S.furnSig!==sg||!S.furn.cust){S.furnSig=sg;S.furn.cust=autoFurn()}return S.furn.cust}return S.furn[k]||(S.furn[k]=DEFF[k].map(([k,x,z,L,r,y])=>({k,x,z,L,r:r||0,y:y||0})))};
 function interior(Hh,key){
   const L=LAY[key],NL=Hh.NL,T=TH(),b=Hh.b,F=Hh.F,[x0,x1]=L.x,[z0,z1]=L.z,cx=(x0+x1)/2,cz=(z0+z1)/2,dw=x1-x0,dz=z1-z0;
   const TW=S.iw||T.wall,TF=S.ifl||T.floor;IW=RICH?fmat('plaster',TW):pmat(TW,.92);FM=T.fk==='flat'?pmat(TF,.85):T.fk==='concrete'&&!S.ifl?fmat('concrete',TF):fmat('plank',TF);
@@ -1443,7 +1481,7 @@ function buildHome(){
   seed=5;const _ch=S['ch'+S.type];const st={F:_ch?_ch+.2:0,style:S.style,mat:S.mat,fc:S.fc,tc:S.tc,dc:S.dc,rc:S.rc,rm:S.rm,gr:S.gr,sh:S.sh,yard:yd()};
   if(HAND)cancelHand();LAMPL=[];const CU=S.custom&&S.type!=='row';HOME=(CU?customHome:S.type==='row'?rowHome:subHome)(st,{shell:1});HOME.fobj=[];HOME.fsol=[];HOME.da=HOME.dt=0;if(!CU)interior(HOME,fkey());
   const sx=HOME.sx=CU?1:S.hw||1,sz=HOME.sz=CU?1:S.hd||1;for(const L of[HOME.sol,HOME.sur])for(const s of L){s[0]*=sx;s[1]*=sx;s[2]*=sz;s[3]*=sz}HOME.g.scale.set(sx,1,sz);HOME.W*=sx;HOME.D*=sz;
-  HOME.root=new T3.Group();HOME.root.add(HOME.g);if(S.type!=='row'&&!CU)subYard();HOME.flv=[0,1,2].map(()=>new T3.Group());HOME.root.add(...HOME.flv);
+  HOME.root=new T3.Group();HOME.root.add(HOME.g);if(S.type!=='row'&&!CU){subYard();HOME.landG=new T3.Group();landList().forEach((p,i)=>{if(!p)return;const pg=new T3.Group();pg.userData.land=i;landOn(HOME,p,HOME.M,pg);HOME.landG.add(pg)});shadowAll(HOME.landG);HOME.root.add(HOME.landG)}HOME.flv=[0,1,2].map(()=>new T3.Group());HOME.root.add(...HOME.flv);
   fdata().forEach((o,i)=>o&&addF(i));W3.add(HOME.root);lampLights();applyMode();setSun();
 }
 // ===== world =====
@@ -1567,7 +1605,13 @@ function cityWorld(g){
   st.add(merge(tr));g.add(st);
 }
 // front gardens, hedges, picket fences, swings and beds so each lot feels lived in
-function garden(x,z,rot,ours,st,FY,OFY){if(ours&&S.custom&&S.type!=='row')return;const dz=rot?-1:1,fx=v=>x+(rot?-v:v),fz=v=>z+dz*v,mul=pmat('#4a3626',.95),fl=['#e0566b','#f2c14e','#f7f3ea','#9b6bd1','#ef8a3c','#e86fa4','#6fa8dc'];
+const FENCES={picket:'White picket',board:'Wood privacy',iron:'Black iron',rail:'Split rail',none:'No fence'};
+function fenceRun(g,ax,c,a,b,sty){if(sty==='none')return;const L=b-a,m=(a+b)/2,P=(w,h,d,mt,u,y)=>ax==='z'?B(w,h,d,mt,c,y,u,g):B(d,h,w,mt,u,y,c,g);
+  if(sty==='board'){const mt=fmat('plank','#8a6a4a');P(.05,1.75,L,mt,m,.9);for(let u=a;u<=b;u+=2.4)P(.11,1.85,.11,pmat('#6d5238',.85),u,.92);WSOL.push(ax==='z'?[c-.1,c+.1,a,b,0,2]:[a,b,c-.1,c+.1,0,2]);return}
+  if(sty==='iron'){const mt=pmat('#1e2124',.45,.6);for(const y of[.12,1.25])P(.04,.04,L,mt,m,y);for(let u=a;u<b;u+=.14)P(.022,1.25,.022,mt,u,.66);for(let u=a;u<=b;u+=2.4)P(.07,1.4,.07,mt,u,.7);WSOL.push(ax==='z'?[c-.08,c+.08,a,b,0,1.4]:[a,b,c-.08,c+.08,0,1.4]);return}
+  if(sty==='rail'){const mt=pmat('#9a7b58',.9);for(const y of[.45,.85])P(.08,.09,L,mt,m,y);for(let u=a;u<=b;u+=2.2)P(.13,1.05,.13,mt,u,.52);WSOL.push(ax==='z'?[c-.1,c+.1,a,b,0,1.1]:[a,b,c-.1,c+.1,0,1.1]);return}
+  const fm=pmat('#f4f2ec',.6);P(.06,.08,L,fm,m,.9);P(.06,.08,L,fm,m,.35);for(let u=a;u<b;u+=.25)P(.08,1.05,.03,fm,u,.52);WSOL.push(ax==='z'?[c-.1,c+.1,a,b,0,1.2]:[a,b,c-.1,c+.1,0,1.2])}
+function garden(x,z,rot,ours,st,FY,OFY){if(ours&&S.type!=='row')return;const dz=rot?-1:1,fx=v=>x+(rot?-v:v),fz=v=>z+dz*v,mul=pmat('#4a3626',.95),fl=['#e0566b','#f2c14e','#f7f3ea','#9b6bd1','#ef8a3c','#e86fa4','#6fa8dc'];
   const flowers=(x0,x1,zz,dep)=>{B(Math.abs(x1-x0),.06,dep,mul,(x0+x1)/2,.03,zz,st);const n=Math.round(Math.abs(x1-x0)*5);for(let i=0;i<n;i++){const px=Math.min(x0,x1)+rnd()*Math.abs(x1-x0),pz=zz+(rnd()-.5)*dep*.8;
     const b=SP(.11+rnd()*.07,pmat(pick(['#4f7a3a','#3f6b35','#5e8a44']),.9),px,.14,pz,st,6,4);b.scale.y=.8;if(rnd()<.75)SP(.05+rnd()*.03,pmat(pick(fl),.7),px+(rnd()-.5)*.08,.26+rnd()*.06,pz,st,5,3)}};
   flowers(fx(-5.6),fx(-3.2),fz(.95),.8);flowers(fx(-.8),fx(4.2),fz(.95),.8);
@@ -1587,7 +1631,7 @@ function subWorld(g){
   WSUR.push([-250,250,12+FY,14+FY,.1],[-250,250,21+FY,23+FY,.1]);
   const keys=Object.keys(SS),hs=new T3.Group(),FC=['#f2f0ea','#e6cf86','#8d9aa3','#a65a48','#3f6f6a','#d8cdb5','#6f7d63','#ece2c6','#5d7386','#8f2f24','#f4f2ec','#b8946a'];
   const lot=(x,z,rot,ours)=>{
-    const dz=rot?-1:1,zf=z;if(ours&&S.custom){}else if(ours){const side=SS[S.style]&&SS[S.style].garage?'right':(S.dw||'right'),dm=S.ds==='asphalt'?asph:S.ds==='pavers'?fmat('cobble','#a08a72'):conc;if(side!=='none'){const L=12+FY;B(5,.04,L,dm,x+(side==='left'?-9:9)*SX,.025,L/2,st)}B(1.3,.04,9.4+FY,walk,x-2*SX,.02,7.3+FY/2-(0),st)}
+    const dz=rot?-1:1,zf=z;if(ours&&S.custom){}else if(ours){const side=SS[S.style]&&SS[S.style].garage?'right':(S.dw||'right'),dm=S.ds==='asphalt'?asph:S.ds==='pavers'?fmat('cobble','#a08a72'):conc;if(side!=='none'){const L=12+FY;B(5,.04,L,dm,x+(side==='left'?-9:9)*SX,.025,L/2,st)}B(1.3,.04,11.7+FY,walk,x-2*SX,.02,(12+FY+.3)/2,st)}
     else{B(5,.04,rot?OFY:12+FY,conc,x+(rot?-9:9),.02,rot?zf+dz*OFY/2:(12+FY)/2,st);B(1.3,.04,rot?OFY:9.4+FY,walk,x+(rot?2:-2),.02,rot?zf+dz*OFY/2:7.3+FY/2,st)}
     if(!ours){const s=pick(keys),c=SS[s],h=subHome({style:s,mat:c.mat,fc:rnd()<.5?c.fc:pick(FC),tc:c.tc,dc:rnd()<.5?c.dc:pick(['#9c2a22','#1a1a1a','#22304a','#24382c','#e0b43a']),rc:c.rc},{simple:1});h.g.position.set(x,0,z);h.g.rotation.y=rot?PI:0;hs.add(h.g);place(h.sol,x,z,rot,WSOL);place(h.sur,x,z,rot,WSUR);
       for(let bx=-5.5;bx<=5.5;bx+=1.1){if(Math.abs(bx+2)<1.2)continue;const bs=SP(.45+rnd()*.25,pmat(pick(['#3f5f32','#4d6a39','#56703c']),.9),x+(rot?-bx:bx),.35,z+dz*.75,st,8,6);bs.scale.y=.8}}
@@ -1595,15 +1639,15 @@ function subWorld(g){
     const mx=x+(rot?-6:6),mz=rot?23.3+FY:11.7+FY;C(.04,.04,1.1,pmat('#2b2b2b',.6),mx,.55,mz,st,6);B(.25,.25,.5,pmat(pick(['#1a1a1a','#f4f2ec','#22304a']),.5),mx,1.15,mz,st);
     if(!ours&&rnd()<.35){const hx=x+(rot?-9:9)+(rot?1:-1)*2.2,hz=zf+dz*7.5;C(.05,.05,3,IK,hx,1.5,hz,st,8);B(1.1,.7,.05,pmat('#f4f2ec',.5),hx,3.1,hz-dz*.05,st);WSOL.push([hx-.1,hx+.1,hz-.1,hz+.1,0,3])}
     if(!ours&&rnd()<.3){const sx=x+(rnd()-.5)*8,sz=z-dz*14;const fm=pmat('#2f6f6a',.5,.3);for(const s of[-1.2,1.2])for(const t of[-.7,.7]){const l=C(.04,.04,2.6,fm,sx+s+(s>0?-.15:.15),1.25,sz+t*.6,st,6);l.rotation.x=t*.45}B(2.6,.06,.06,fm,sx,2.45,sz,st);for(const s of[-.5,.5]){C(.008,.008,1.6,IK,sx+s,1.65,sz,st,4);B(.4,.04,.18,pmat('#1a1a1a',.6),sx+s,.85,sz,st)}}
-    if(!(ours&&S.custom))for(let i=0;i<2;i++){const hw=6*(ours?SX:1),tx=x+(i?1:-1)*(rot?-1:1)*(hw+2.6+rnd()*.9),tz=z-dz*(3+rnd()*Math.max(1,BY-4));tree(tx,tz,st,.75+rnd()*.45,rnd()<.4)}
+    if(!ours)for(let i=0;i<2;i++){const hw=6*(ours?SX:1),tx=x+(i?1:-1)*(rot?-1:1)*(hw+2.6+rnd()*.9),tz=z-dz*(3+rnd()*Math.max(1,BY-4));tree(tx,tz,st,.75+rnd()*.45,rnd()<.4)}
     if(rnd()<.7){const ty=x+(rot?-1:1)*(rnd()<.5?-7.5:-4),tz2=z+dz*(3.5+rnd()*2);tree(ty,tz2,st,.6+rnd()*.45,rnd()<.25)}
     garden(x,z,rot,ours,GD,FY,OFY)};
   const GD=new T3.Group();
   for(const x of[-60,-40,-20,0,20,40,60])lot(sh(x),0,0,x===0);
   for(const x of[-70,-50,-30,-10,10,30,50,70])lot(x,OZ,1,0);st.add(merge(GD));
   st.add(merge(hs));
-  const fn=new T3.Group(),fm=pmat('#f4f2ec',.6);for(const x0 of[-50,-30,-10,10,30,50]){if(S.custom&&Math.abs(x0)===10)continue;const x=sh(x0),L=BY+5;B(.06,.08,L,fm,x,.9,5-L/2,fn);B(.06,.08,L,fm,x,.35,5-L/2,fn);for(let z=-BY;z<5;z+=.25)B(.08,1.05,.03,fm,x,.52,z,fn);WSOL.push([x-.1,x+.1,-BY,5,0,1.2])}
-  for(const[a,b2]of S.custom?[[sh(-70),sh(-10)],[sh(10),sh(70)]]:[[sh(-70),sh(70)]]){B(b2-a,.08,.06,fm,(a+b2)/2,.9,-BY,fn);B(b2-a,.08,.06,fm,(a+b2)/2,.35,-BY,fn);for(let x=a;x<b2;x+=.25)B(.03,1.05,.08,fm,x,.52,-BY,fn);WSOL.push([a,b2,-BY-.1,-BY+.1,0,1.2])}
+  const fn=new T3.Group(),fz=new T3.Group();for(const x0 of[-50,-30,-10,10,30,50]){if(S.custom&&Math.abs(x0)===10)continue;const x=sh(x0),L=BY+5;fenceRun(fz,'z',x,-BY,5,Math.abs(x0)===10?(S.fence||'picket'):'picket')}
+  for(const[a,b2]of S.custom?[[sh(-70),sh(-10)],[sh(10),sh(70)]]:[[sh(-70),sh(-10)],[sh(-10),sh(10)],[sh(10),sh(70)]])fenceRun(fz,'x',-BY,a,b2,a===sh(-10)?(S.fence||'picket'):'picket');{const m=merge(fz);m.traverse(o=>o.userData.fence=1);st.add(m)}
   for(let x=-75;x<=75;x+=10){if(Math.abs(x)>4)tree(x+(rnd()-.5)*2,11.3+FY,fn,.75+rnd()*.35,0);tree(x+5+(rnd()-.5)*2,23.7+FY,fn,.75+rnd()*.35,0)}
   for(let x=-60;x<=60;x+=20)lamp(sh(x)+4,11.6+FY,fn,1);
   st.add(merge(fn));
@@ -1730,10 +1774,12 @@ function pickAt(e){
   if(HAND){placeHand();return}
   if(BLD&&bldPick(e))return;
   if(OVER){ovPick();return}
+  {const hh=ray.intersectObject(HOME.root,true).find(x=>vis(x.object)),fw=WORLD&&ray.intersectObject(WORLD,true).find(x=>x.object.userData.fence);if(fw&&(!hh||fw.distance<hh.distance)&&S.type!=='row'&&Math.abs(fw.point.x)<12*(S.hw||1)+2){openFence();return}}
   for(const h of ray.intersectObject(HOME.root,true)){let o=h.object;if(!vis(o)||(o.material&&o.material.transparent&&!o.material.opacity))continue;if(o.material&&o.material.transparent&&o.material.opacity<.5)continue;
+    {let q=h.object;while(q&&q!==HOME.root&&q.userData.land==null)q=q.parent;if(q&&q!==HOME.root&&q.userData.land!=null){if(mode!=='walk'||h.distance<20)openLand(q.userData.land);return}}
     const role=partRole(h.object.material);
     while(o&&o!==HOME.root&&o.userData.fi==null&&o.userData.fl==null&&!o.userData.door)o=o.parent;
-    if(!o||o===HOME.root){if(role&&(mode!=='walk'||h.distance<14))openPart(role);return}
+    if(!o||o===HOME.root){if(role&&(mode!=='walk'||h.distance<14))openPart(role);else if(S.type!=='row'&&(h.point.z>.6||h.point.z<-HOME.D-.3||Math.abs(h.point.x)>HOME.W/2+.4)&&h.point.y<3.2)openDockTab('yard');return}
     if(o.userData.door){if(h.distance<9||mode==='orbit'||mode==='fly')HOME.dt=HOME.dt?0:1;return}
     if(o.userData.fi!=null){if(mode==='walk'&&h.distance>14)return;openPop(o.userData.fi);return}
     if(o.userData.fl!=null){floorClick(h.point,o.userData.fl);return}}
@@ -1789,7 +1835,7 @@ function openPop(i){closePart();sel=i;const o=fdata()[i],{v,c}=fspec(o),role=ROL
   const fin=!/^(rug|plant|tub)$/.test(o.k);$('popFB').style.display=fin?'':'none';if(fin)$('popF').innerHTML=FIN.map(([n,h])=>`<button class="chip${h===o.f?' on':''}" style="background:${h}" data-c="${h}" aria-label="${n}" title="${n}"></button>`).join('');
   $('popS').style.display=SEAT[o.k]?'':'none';$('popS').textContent=/bed/.test(o.k)?'Lie down':'Sit here';
   for(const g of HOME.fobj)if(g)g.userData.lift=0;const g=HOME.fobj[i];if(g)g.userData.lift=.35;$('pop').classList.add('on')}
-function closePop(){$('pop')&&$('pop').classList.remove('on');if(HOME&&sel>=0&&HOME.fobj[sel])HOME.fobj[sel].userData.lift=0;sel=-1}
+function closePop(){$('pop')&&$('pop').classList.remove('on');if(typeof closeLand==='function'&&LSEL!==-2)closeLand();if(HOME&&sel>=0&&HOME.fobj[sel])HOME.fobj[sel].userData.lift=0;sel=-1}
 function changeF(p){const i=sel,o=fdata()[i];if(!o)return;Object.assign(o,p);const old=HOME.fobj[i];if(old)old.parent.remove(old);const g=addF(i);g.position.y=g.userData.y0+.35;g.scale.setScalar(.55);g.userData.grow=1;g.userData.lift=0;$('pop').classList.remove('on');sel=-1;lampLights()}
 function fsolOf(i){const g=HOME.fobj[i];if(!g){HOME.fsol[i]=null;return}g.updateMatrixWorld(true);const s=g.scale.x;g.scale.setScalar(1);g.updateMatrixWorld(true);const b=new T3.Box3();g.traverse(o=>{if(o.isMesh&&o.material!==BLOBM)b.expandByObject(o)});g.scale.setScalar(s);HOME.fsol[i]=b.isEmpty()?null:[b.min.x+.06,b.max.x-.06,b.min.z+.06,b.max.z-.06,g.userData.y0+(b.min.y-g.position.y),g.userData.y0+(b.max.y-g.position.y)]}
 // shop and hand
@@ -2090,7 +2136,7 @@ async function suggest(q){const my=++AQ;if(q.length<4){showSug([]);return}
 function showSug(a){ASUG=a;AI=-1;const L=$('sug');if(!L)return;L.innerHTML=a.map((x,i)=>{const[h,...r]=x.label.split(', ');return`<button type="button" role="option" data-i="${i}"><b>${h}</b><span>${r.join(', ')}</span></button>`}).join('');L.classList.toggle('on',a.length>0)}
 async function lotFor(x){if(!x.bbl)return x.lat?parcelFor(x):null;try{const j=await jget('https://data.cityofnewyork.us/resource/64uk-42ks.json?bbl='+x.bbl);const r=j&&j[0];if(!r)return null;
   return{front:+r.lotfront||0,depth:+r.lotdepth||0,area:+r.lotarea||0,zone:r.zonedist1||'',zone2:r.zonedist2||'',hist:r.histdist||'',year:+r.yearbuilt||0,floors:+r.numfloors||0,units:+r.unitsres||0,cls:r.bldgclass||'',far:+r.residfar||0,src:'NYC PLUTO',hgt:nycHeight(r.zonedist1||'')}}catch(e){return null}}
-function typeForLot(L){const z=L.zone.toUpperCase(),fm=L.front*.3048;if(!z)return fm<9?'row':'sub';if(/^R(1|2)\b|^R1|^R2|^R3A|^R3X|^R4A|^R3-1|^R4-1/.test(z))return'sub';if(fm<12)return'row';if(/^R[345]/.test(z))return'sub';return'row'}
+function typeForLot(L){if(L.kind){if(/row|semi/.test(L.kind))return'row';if(/detached/.test(L.kind))return'sub'}const z=(L.zone||'').toUpperCase(),fm=L.front*.3048;if(!z)return fm<9?'row':'sub';if(/^R(1|2)\b|^R1|^R2|^R3A|^R3X|^R4A|^R3-1|^R4-1/.test(z))return'sub';if(fm<12)return'row';if(/^R[345]/.test(z))return'sub';return'row'}
 function fitLot(L){const fm=L.front*.3048,dm=L.depth*.3048,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),r2=v=>Math.round(v*20)/20;
   if(S.type==='row'){S.hw=r2(cl(fm/6,.8,1.25));S.hd=r2(cl(dm*.5/12,.8,1.25))}
   else{S.lw=Math.round(cl(fm,16,40));S.hw=r2(cl((fm-8)/12,.8,1.25));S.fy=cl(Math.round(dm*.22)-12,-6,6);S.by=Math.round(cl(dm-(12+S.fy)-9*S.hd,4,30))}}
@@ -2099,7 +2145,7 @@ async function pickAddr(x){showSug([]);$('addr').value=x.label;S.addr=x.label;S.
   const L=await lotFor(x);btn.disabled=false;btn.textContent='Show me homes';
   let t=guessType(x.label);if(L&&L.front){S.lot=L;t=typeForLot(L)}
   if(t!==S.type){S.type=t;setStyle(t==='row'?'brown':(SS.trad?'trad':Object.keys(SS)[0]))}if(S.lot)fitLot(S.lot);PICK=null;go(2)}
-function lotLine(){const L=S.lot;if(!L)return S.addr?(NOLOOK?'Live lot lookup runs on the full site, so this preview uses a typical lot size.':'We couldn\u2019t find this lot in public records yet, so it\u2019s set to a typical size. You can change it in the 3D view.'):'';
+function lotLine(){const L=S.lot;if(!L)return S.addr?(NOLOOK?(S.aiKind?'We found the address but not its lot records, so it\u2019s set to a typical size for '+(/row|semi/.test(S.aiKind)?'a city row house':'a house like this')+'.':'We couldn\u2019t look up this lot, so it\u2019s set to a typical size.'):'We couldn\u2019t find this lot in public records yet, so it\u2019s set to a typical size. You can change it in the 3D view.'):'';
   const f=n=>Math.round(n).toLocaleString();let s=`Lot ${f(L.front)} × ${f(L.depth)} ft (${f(L.area)} sq ft), zoned ${L.zone}${L.zone2?' and '+L.zone2:''}.`;
   if(L.year)s+=` What stands there now was built in ${L.year}${L.floors?', '+Math.round(L.floors)+(L.floors>=2?' floors':' floor'):''}.`;
   return 'Here\u2019s what we found for your lot.'}
@@ -2136,7 +2182,21 @@ function nycFill(s){if(/,\s*(ny|new york)\b/i.test(s))return s;const z=(s.match(
 function lotCard(){const L=S.lot,el=$('lotCard');if(!el)return;if(!L){el.innerHTML='';el.style.display='none';return}el.style.display='';const f=n=>Math.round(n).toLocaleString();
   const h=L.hgt,st=h?Math.max(1,Math.floor((h-4)/10.5)):0;const cells=[['Lot size',f(L.area)+' sq ft',f(L.front)+' × '+f(L.depth)+' ft'],['Zoning',L.zone||'Not listed',L.zone?(L.zone2?'and '+L.zone2:'Residential district'):'Check with the town'],
    ['You can build',h?'Up to '+h+' ft':'About 35 ft',h?'About '+st+(st>1?' stories':' story'):'Typical for homes in most towns'],L.year?['There now','Built '+L.year,L.floors?Math.round(L.floors)+(L.floors>=2?' floors':' floor'):'Existing building']:null].filter(Boolean);
-  el.innerHTML=cells.map(([k,v,s],i)=>`<div class="lc c${i}"><span>${k}</span><b>${v}</b><small>${s}</small></div>`).join('')+`<p class="lsrc">${L.hist?'In the '+L.hist+', so the outside needs Landmarks approval. ':''}Source: ${L.src}${h?'':'. Zoning heights vary by town, so we confirm before building'}.</p>`}
+  el.innerHTML=cells.map(([k,v,s],i)=>`<div class="lc c${i}"><span>${k}</span><b>${v}</b><small>${s}</small></div>`).join('')+`<p class="lsrc">${L.hist?'In the '+L.hist+', so the outside needs Landmarks approval. ':''}Source: ${L.src.replace(/[<>&"]/g,'')}${h?'':'. Zoning heights vary by town, so we confirm before building'}.</p>`}
+// ===== preview lookup: when this page can't reach records directly, ask Claude to search the web for the property =====
+let SAMPLE=null,SAMPLEP=null;function sampleNS(){if(!SAMPLEP)SAMPLEP=(async()=>{try{SAMPLE=window.claude&&window.claude.use?await window.claude.use('sample'):null}catch(e){SAMPLE=null}return SAMPLE})();return SAMPLEP}
+setTimeout(sampleNS,50);
+async function aiLookup(raw){const sm=await sampleNS();if(!sm)return null;
+  const q=`You look up a US home address for a home-building website. The person typed: ${JSON.stringify(raw.slice(0,160))}.
+Search the web (county or city parcel viewers and assessor records, NYC ZoLa, listing sites like Zillow, Redfin or Realtor.com) to identify the exact property and its lot.
+Reply with JSON only, no other text:
+{"found":true,"formatted":"<house number and street, city, two-letter state, ZIP>","city":"","state":"","zip":"","kind":"row|semi|detached|multi|condo","lot_front_ft":0,"lot_depth_ft":0,"lot_sqft":0,"zoning":"","max_height_ft":0,"year_built":0,"stories":0,"historic_district":"","sources":[{"title":"","url":""}]}
+Rules: kind is "row" for attached row houses or townhouses sharing side walls, "semi" for semi-detached, "detached" for a standalone house. Use 0 or "" for anything you could not find; do not guess numbers. If you cannot identify the address, set found to false but still fill formatted, city, state and zip as best you can.`;
+  let v=null;try{const lim=sm.limits?await sm.limits():{};v=await sm.json(q,lim&&lim.webSearch?{webSearch:true}:{})}catch(e){return null}
+  if(!v||typeof v!=='object')return null;const n=x=>Math.max(0,+x||0),s=x=>typeof x==='string'?x.slice(0,120).replace(/[<>&"]/g,''):'';
+  const src=(Array.isArray(v.sources)?v.sources:[]).filter(o=>o&&/^https:\/\//.test(o.url||'')).slice(0,3).map(o=>({t:s(o.title)||s(o.url),u:s(o.url)}));
+  const fr=n(v.lot_front_ft),dp=n(v.lot_depth_ft),ar=n(v.lot_sqft)||(fr&&dp?fr*dp:0);
+  return{formatted:s(v.formatted),kind:s(v.kind),found:!!v.found,lot:ar?{front:fr||Math.sqrt(ar),depth:dp||ar/(fr||Math.sqrt(ar)),area:ar,zone:s(v.zoning),zone2:'',hist:s(v.historic_district),year:n(v.year_built),floors:n(v.stories),hgt:n(v.max_height_ft)||0,src:'Web search'+(src.length?' ('+src.map(o=>o.t).join(', ')+')':''),links:src,kind:s(v.kind)}:null}}
 // ===== pages =====
 const hash=a=>[...a].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
 const SWC={};
@@ -2183,7 +2243,7 @@ function controls(){const D=SD(),c=D[S.style],r=rec(S.type,S.style);
 let tab3='style';function setTab(t){tab3=t;for(const b of $('tabs3').children)b.classList.toggle('on',b.dataset.tab===t);for(const q of document.querySelectorAll('#dock3 .pane'))q.classList.toggle('on',q.dataset.pane===t)}
 function setStyle(k){const c=SD()[k],r=rec(S.type,k);Object.assign(S,{style:k,mat:c.mat,fc:c.fc,tc:c.tc,dc:c.dc,rc:c.rc||'#4b4c50',rm:c.rk||(r[1]&&r[1][0])||'slate',gr:1,sh:c.shut?1:0})}
 function closeMenus(){for(const m of document.querySelectorAll('.menu.on'))m.classList.remove('on')}
-function lvlBtns(){const n=HOME?HOME.NL:1;$('lvl').innerHTML=n>1?['Floor 1','Floor 2','Floor 3'].slice(0,n).map((t,i)=>`<button data-l="${i}"${i===0?' class="on"':''}>${t}</button>`).join(''):'';$('lvl').style.display=n>1?'':'none'}
+function lvlBtns(){const n=HOME?HOME.NL:1;$('lvl').innerHTML=['Floor 1','Floor 2','Floor 3'].slice(0,n).map((t,i)=>`<button data-l="${i}"${i===0?' class="on"':''}>${t}</button>`).join('')+'<button data-l="out">Outside</button>';$('lvl').style.display=''}
 function stairCards(){const el=$('stairBox');if(!el)return;const o=[['straight','Straight','Classic flight along the wall'],['float','Floating','Open treads, no risers'],['spiral','Spiral','Compact, winds around a pole']];el.innerHTML=o.map(([k,n,dd])=>`<button class="card2${(S.stair||'straight')===k?' on':''}" data-stair="${k}"><span>${n}</span><small style="display:block;font-size:12px;opacity:.7;margin-top:2px">${dd}</small></button>`).join('')+'<p class="note" style="grid-column:1/-1;margin:4px 0 0">Want an elevator? Open Shop, then Stairs and lifts.</p>'}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-stair]');if(!b)return;S.stair=b.dataset.stair;stairCards();if(HOME)busy(()=>buildHome())});
 function interiorCards(){stairCards();$('istCards').innerHTML=Object.entries(THEMES).map(([k,v])=>`<button class="card2${k===S.ist?' on':''}" data-ist="${k}"><img alt="" src="${themePic(k)}"><span>${v.n}</span></button>`).join('')}
@@ -2215,7 +2275,7 @@ function usdK(v){return v>=1e6?'$'+(v/1e6).toFixed(2).replace(/0$/,'')+'M':'$'+M
 function seg(id,v,attr){for(const b of $(id).children)b.classList.toggle('on',b.dataset[attr]===v)}
 let BUILT='';
 function guessType(a){a=' '+a.toLowerCase()+' ';
-  if(/\b(new york|nyc|brooklyn|manhattan|queens|bronx|staten island|jersey city|hoboken|philadelphia|philly|boston|baltimore|washington,? ?dc|d\.c\.|san francisco|chicago|apt|apartment|unit|#)\b/.test(a)||/\b(10\d{3}|11[0-4]\d{2}|0703\d|07302|191\d{2}|021\d{2}|212\d{2}|200\d{2}|941\d{2}|606\d{2})\b/.test(a))return'row';return'sub'}
+  if(/\b(new york|nyc|brooklyn|manhattan|queens|bronx|staten island|jersey city|hoboken|weehawken|union city|newark|philadelphia|philly|boston|cambridge|somerville|baltimore|washington,? ?dc|d\.c\.|pittsburgh|richmond|st\.? louis|new orleans|savannah|charleston|providence|albany|troy|wilmington|camden|trenton|san francisco|chicago|apt|apartment|unit|#)\b/.test(a)||/\b(10\d{3}|11[0-4]\d{2}|0703\d|07302|191\d{2}|021\d{2}|212\d{2}|200\d{2}|941\d{2}|606\d{2})\b/.test(a))return'row';return'sub'}
 let PICK=null;
 function variants(t,k){const c=(t==='row'?RS:SS)[k],r=rec(t,k),U=a=>[...new Set(a.filter(Boolean))];
   const mats=U([c.mat,...r[0]]),fcs=U([c.fc,...r[2]]),tcs=U([c.tc,...r[3],'#f4f2ec','#e9dfc5','#1a1a1a']),dcs=U([c.dc,...r[4],'#9c2a22','#2b4a6f','#24382c','#8a5a33']),rms=U([c.rk||(r[1]&&r[1][0])||'slate',...(r[1]||[])]),rcs=U([c.rc||'#4b4c50','#3a3a3a','#5a4632','#6f7d63']);
@@ -2234,7 +2294,7 @@ function picks(){if(window.THREE)init3d();const row=S.type==='row',a=S.addr||'Yo
   $('swapType').textContent=row?'Not right? Show standalone homes instead':'Not right? Show city row houses instead';
   $('picks').innerHTML=(row?'':`<button class="pick dyo" data-dyo="1"><div class="dyoi">${dyoArt()}</div><span>Design your own</span><small>Snap rooms, wings, a garage and a porch together on your lot.</small></button>`)+Object.entries(SD()).map(([k,v])=>`<button class="pick" data-pick="${k}"><img alt=""><span>${v.n}</span><small>${v.d}</small></button>`).join('');
   for(const b of $('picks').querySelectorAll('[data-pick]')){const im=b.querySelector('img');houseSketch(S.type,b.dataset.pick,u=>im.src=u,null,lineArtHD)}}
-function studioUI(){if(S.step!==3)return;const plan=mode==='plan',w=OVER?'over':plan?'plan':S.where;seg('where',w,'w');const n=HOME?HOME.NL:1;$('lvl').style.display=(S.where==='in'||plan)&&n>1?'':'none';
+function studioUI(){if(S.step!==3)return;const plan=mode==='plan',w=OVER?'over':plan?'plan':S.where;seg('where',w,'w');const n=HOME?HOME.NL:1;$('lvl').style.display=!OVER&&(S.where==='in'||plan)?'':'none';$('st3').classList.toggle('planm',plan);
   $('shopBtn').style.display=S.where==='in'||plan?'':'none';$('move').style.display=plan?'none':'';seg('move',mode==='walk'||mode==='fly'?mode:'tour','m');
   $('stTitle').textContent=S.custom&&S.type!=='row'?'Your own design.':'Your '+SD()[S.style].n+'.';$('sttN').textContent=S.custom&&S.type!=='row'?'Your own design':SD()[S.style].n;$('sttA').textContent=(fmtAddr(S.addr)||'').split(',').slice(0,2).join(',');$('dyoBtn').style.display=S.custom&&S.type!=='row'?'':'none';$('dyoBtn').classList.toggle('on',!!BLD);$('st3').classList.toggle('bldon',!!BLD);estChip()}
 window.studioUI=studioUI;
@@ -2284,7 +2344,9 @@ function start(d){if(d&&d.v!==9)Object.assign(d,{lw:20,fy:-5,by:8,hd:1.15,v:9});
   $('lampOn').onchange=e=>{S.lampOn=e.target.checked?1:0;updLights()};$('warm').oninput=e=>{S.warm=+e.target.value;updLights()};$('bright').oninput=e=>{S.bright=+e.target.value;updLights()};
   $('home').onclick=()=>go(0);
   addrUI();
-  $('addrForm').onsubmit=async e=>{e.preventDefault();if(ASUG.length){pickAddr(ASUG[Math.max(0,AI)]);return}const raw=$('addr').value.trim();if(raw&&!NOLOOK){await suggest(raw);if(ASUG.length){pickAddr(ASUG[0]);return}}S.addr=nycFill(raw);if(!S.addr){$('addr').focus();return}S.lot=null;const t=guessType(S.addr);if(t!==S.type){S.type=t;setStyle(t==='row'?'brown':(SS.trad?'trad':Object.keys(SS)[0]))}go(2)};
+  $('addrForm').onsubmit=async e=>{e.preventDefault();if(ASUG.length){pickAddr(ASUG[Math.max(0,AI)]);return}const raw=$('addr').value.trim();if(raw&&!NOLOOK){await suggest(raw);if(ASUG.length){pickAddr(ASUG[0]);return}}if(!raw){$('addr').focus();return}
+    const btn=$('addrForm').querySelector('button');btn.disabled=true;btn.textContent='Looking up your address…';let A=null;try{A=await aiLookup(raw)}finally{btn.disabled=false;btn.textContent='Show me homes'}
+    S.addr=A&&A.formatted?A.formatted:nycFill(raw);S.lot=A&&A.lot&&A.lot.front?A.lot:null;S.aiKind=A?A.kind:'';let t=S.lot?typeForLot(S.lot):A&&A.kind?(/row|semi/.test(A.kind)?'row':/detached/.test(A.kind)?'sub':guessType(S.addr)):guessType(S.addr);if(S.lot)fitLot(S.lot);if(t!==S.type){S.type=t;setStyle(t==='row'?'brown':(SS.trad?'trad':Object.keys(SS)[0]))}go(2);return;if(t!==S.type){S.type=t;setStyle(t==='row'?'brown':(SS.trad?'trad':Object.keys(SS)[0]))}go(2)};
   $('sun').oninput=e=>{S.sun=+e.target.value;setSun();timeLbl()};
   $('where').onclick=e=>{const b=e.target.closest('[data-w]');if(b)setWhere(b.dataset.w)};
   $('move').onclick=e=>{const b=e.target.closest('[data-m]');if(!b||!R||!HOME)return;closePop();if(OVER&&b.dataset.m!=='tour'){ovExit();S.where='out'}else if(OVER){setWhere('out');return}const m=b.dataset.m;if(m===mode)return;const c=cam.position;
@@ -2293,7 +2355,7 @@ function start(d){if(d&&d.v!==9)Object.assign(d,{lw:20,fy:-5,by:8,hd:1.15,v:9});
     if(camIn()){const L=Math.max(0,Math.min(HOME.NL-1,Math.floor((c.y-HOME.b+.3)/HOME.F)));Object.assign(PL,{x:c.x,z:c.z,feet:HOME.b+L*HOME.F,yaw:cam.rotation.y,pitch:0});S.where='in'}
     else if(c.y<3)Object.assign(PL,{x:c.x,z:c.z,feet:groundAt(c.x,c.z,c.y-1),yaw:cam.rotation.y,pitch:0});else startStreet();
     mode='walk';applyMode();studioUI()};
-  $('lvl').onclick=e=>{const b=e.target.closest('button');if(!b||!R)return;const L=+b.dataset.l;if(mode==='plan'){bpL=L;applyMode()}else if(mode==='tour'){const i=TOUR.list.findIndex(v=>v[6]===L);if(i>=0)setTour(i)}else{startInside(L)}setLvl(L)};
+  $('lvl').onclick=e=>{const b=e.target.closest('button');if(!b||!R)return;if(b.dataset.l==='out'){setWhere('out');return}const L=+b.dataset.l;if(mode==='plan'){bpL=L;applyMode()}else if(mode==='tour'){const i=TOUR.list.findIndex(v=>v[6]===L);if(i>=0)setTour(i)}else{startInside(L)}setLvl(L)};
   $('picks').onclick=e=>{const v=e.target.closest('[data-var]');if(e.target.closest('[data-dyo]')){goFS();S.custom=1;if(!SS[S.style])setStyle('midcentury');S.where='out';S.bldGo=1;go(3);return}if(v&&PICK){goFS();S.custom=0;const {n,...o}=variants(S.type,PICK)[+v.dataset.var];setStyle(PICK);Object.assign(S,o);S.where='out';go(3);return}const b=e.target.closest('[data-pick]');if(!b)return;PICK=b.dataset.pick;picks();scrollTo({top:0})};
   $('swapType').onclick=()=>{if(PICK){PICK=null;picks();return}S.type=S.type==='row'?'sub':'row';setStyle(S.type==='row'?'brown':(SS.trad?'trad':Object.keys(SS)[0]));picks()};
   for(const f of['nm','em'])$(f).oninput=e=>S[f]=e.target.value;

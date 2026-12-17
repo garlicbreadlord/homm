@@ -53,7 +53,7 @@ function customHome(st){const c=SS[st.style]||SS.midcentury,Hh=newH(),{ext,lv}=H
     if(ed.ax==='x'){B(w,h,.02,GLT,m,ym,ed.c,ext);for(const[fw,fh,fx,fy]of[[w+.12,.08,m,y1+.04],[w+.16,.08,m,y0-.04],[.07,h,a-.03,ym],[.07,h,bb+.03,ym]])B(fw,fh,.1,M.trim,fx,fy,pz,ext);if(big)for(let x=a+1;x<bb-.3;x+=1)B(.05,h,.08,M.trim,x,ym,pz,ext);else B(.04,h,.06,M.trim,m,ym,pz,ext)}
     else{B(.02,h,w,GLT,ed.c,ym,m,ext);for(const[fw,fh,fz,fy]of[[w+.12,.08,m,y1+.04],[w+.16,.08,m,y0-.04],[.07,h,a-.03,ym],[.07,h,bb+.03,ym]])B(.1,fh,fw,M.trim,pz,fy,fz,ext);if(big)for(let z=a+1;z<bb-.3;z+=1)B(.08,h,.05,M.trim,pz,ym,z,ext);else B(.06,h,.04,M.trim,pz,ym,m,ext)}}
   if(Hh.fdoor){const[m,c]=Hh.fdoor;B(1.12,.1,.12,M.trim,m,b+2.3,c+.05,ext);for(const s of[-1,1])B(.08,2.25,.12,M.trim,m+s*.54,b+1.12,c+.05,ext);const lf=B(.96,2.2,.05,M.door,m-.46,b+1.1,c+.3,ext);lf.position.x=m-.48+.48*Math.cos(1.2);lf.rotation.y=-1.2}
-  for(const p of E.filter(q=>PK[q.k].land))landOn(Hh,p,M);
+  for(const p of E.filter(q=>PK[q.k].land)){const pg=new T3.Group();pg.userData.land=p.i;landOn(Hh,p,M,pg);ext.add(pg)}
   for(const p of E.filter(q=>PK[q.k].open)){const{x0,x1,z0,z1}=bx(p),h=p.k==='deck'?b:b,pm=p.k==='deck'?dm:fmat('plank','#b9a58a');B(p.w,h,p.d,pm,p.x,h/2,p.z,ext);Hh.sur.push([x0,x1,z0,z1,h]);
     const st=Math.max(1,Math.round(h/.17));for(let i=1;i<=st;i++){const hh=h-i*h/st;if(hh>.01)B(1.4,hh,.3,pm,p.x,hh/2,z1+(i-.5)*.3,ext);Hh.sur.push([p.x-.7,p.x+.7,z1+(i-1)*.3,z1+i*.3,Math.max(0,hh)])}
     if(p.k==='porch'){for(let x=x0+.15;x<=x1-.1;x+=Math.max(1.8,(p.w-.3)/Math.max(1,Math.round((p.w-.3)/2.4)))){C(.08,.08,2.6,M.trim,x,h+1.3,z1-.15,ext,10);Hh.sol.push([x-.12,x+.12,z1-.27,z1-.03,h,h+3])}C(.08,.08,2.6,M.trim,x1-.15,h+1.3,z1-.15,ext,10);roofOn(Hh,M,p,h+2.6)}
@@ -140,7 +140,7 @@ function dyoArt(){const O=[110,70,9],P=(x,y,z)=>[O[0]+(x-y)*O[2]*.866,O[1]+(x+y)
  return`<svg viewBox="0 0 220 150">${pl([P(-7,-6,0),P(8,-6,0),P(8,7,0),P(-7,7,0)],'#e6f3dc')}${bxs(-5,-4,0,5,5,5.2,'#f4efe6')}${gr(-5,-4,5.2,5,5,2.2,'#7d8a96')}${bxs(0.6,-3,0,4,4,2.8,'#ffe9cf')}${gr(.6,-3,2.8,4,4,1.6,'#7d8a96')}
  ${bxs(-5,1.4,0,5,1.8,.4,'#cdb796')}<g opacity=".85">${bxs(4.8,1.6,0,2.6,2.6,2.4,'#bfe0ff')}</g><path d="M${P(6.1,2.9,3.4).join(',')}l0,-14" stroke="#2a7fc4" stroke-width="2" stroke-dasharray="3 3"/><circle cx="${P(6.1,2.9,3.4)[0]}" cy="${P(6.1,2.9,3.4)[1]-18}" r="7" fill="#2a7fc4"/><path d="M${P(6.1,2.9,3.4)[0]-3},${P(6.1,2.9,3.4)[1]-18}h6M${P(6.1,2.9,3.4)[0]},${P(6.1,2.9,3.4)[1]-21}v6" stroke="#fff" stroke-width="1.6"/></svg>`}
 
-function landOn(Hh,p,M){const e=Hh.ext,{x0,x1,z0,z1}=bx(p),sd=Math.round(Math.abs(p.x*13+p.z*7))%97;seed=sd+3;
+function landOn(Hh,p,M,e0){const e=e0||Hh.ext,{x0,x1,z0,z1}=bx(p),sd=Math.round(Math.abs(p.x*13+p.z*7))%97;seed=sd+3;
   if(p.k==='tree'||p.k==='pine'){tree(p.x,p.z,e,p.w/(p.k==='pine'?3.4:4.2),p.k==='pine',1);Hh.sol.push([p.x-.25,p.x+.25,p.z-.25,p.z+.25,0,5]);return}
   const leaf=pmat('#3f6332',.95);
   if(p.k==='shrub'){const s=SP(p.w/2,leaf,p.x,p.w*.38,p.z,e,9,7);s.scale.y=.8;SP(p.w*.32,pmat('#4f7a3a',.95),p.x+p.w*.18,p.w*.55,p.z-p.w*.1,e,8,6);return}
