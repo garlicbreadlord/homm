@@ -38,11 +38,11 @@ function init3d(){
   const cv=R.domElement;
   cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};cv.setPointerCapture(e.pointerId)});
   cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();PTR=[(e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1];if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
-    if(mode==='tour'){TOUR.dy=Math.max(-1.6,Math.min(1.6,TOUR.dy+dx*.004));TOUR.dp=Math.max(-.7,Math.min(.7,TOUR.dp+dy*.003))}else if(mode==='orbit'){orb.th-=dx*.006;orb.ph=Math.min(1.56,Math.max(.05,orb.ph-dy*.005))}else if(mode==='plan'){PLN.th-=dx*.006;PLN.ph=Math.min(1.45,Math.max(.001,PLN.ph-dy*.005))}else if(mode==='walk'){const k=(PL.fov||72)/72;PL.yaw+=dx*.005*k;PL.pitch=Math.min(1.3,Math.max(-1.3,PL.pitch+dy*.004*k))}else if(mode==='fly'){FLY.yaw+=dx*.005;FLY.pitch=Math.min(1.5,Math.max(-1.5,FLY.pitch+dy*.004))}});
+    if(mode==='tour'){TOUR.dy=Math.max(-1.6,Math.min(1.6,TOUR.dy+dx*.004));TOUR.dp=Math.max(-.7,Math.min(.7,TOUR.dp+dy*.003))}else if(mode==='orbit'){orb.th-=dx*.006;orb.ph=Math.min(1.56,Math.max(.05,orb.ph-dy*.005))}else if(mode==='plan'){if(S.bp2d){const k=PLN.r*.00042;PLN.t.x-=dx*k;PLN.t.z-=dy*k}else{PLN.th-=dx*.006;PLN.ph=Math.min(1.45,Math.max(.001,PLN.ph-dy*.005))}}else if(mode==='walk'){const k=(PL.fov||72)/72;PL.yaw+=dx*.005*k;PL.pitch=Math.min(1.3,Math.max(-1.3,PL.pitch+dy*.004*k))}else if(mode==='fly'){FLY.yaw+=dx*.005;FLY.pitch=Math.min(1.5,Math.max(-1.5,FLY.pitch+dy*.004))}});
   cv.addEventListener('pointerleave',()=>{PTR=null});
   cv.addEventListener('pointerup',e=>{if(drag&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<6)pickAt(e);drag=null});
   cv.addEventListener('wheel',e=>{e.preventDefault();const d=e.deltaY;if(HAND){HAND.r+=d>0?PI/12:-PI/12;return}
-    if(mode==='orbit')orb.r=Math.min(150,Math.max(2,orb.r*(1+d*.001)));else if(mode==='plan')PLN.r=Math.min(60,Math.max(5,PLN.r*(1+d*.001)));
+    if(mode==='orbit')orb.r=Math.min(150,Math.max(2,orb.r*(1+d*.001)));else if(mode==='plan')PLN.r=Math.min(S.bp2d?200:60,Math.max(S.bp2d?15:5,PLN.r*(1+d*.001)));
     else if(mode==='fly'){const s=-d*.02;FLY.x+=-Math.sin(FLY.yaw)*Math.cos(FLY.pitch)*s;FLY.z+=-Math.cos(FLY.yaw)*Math.cos(FLY.pitch)*s;FLY.y=Math.max(.4,FLY.y+Math.sin(FLY.pitch)*s)}
     else if(mode==='tour'){TOUR.fov=Math.min(75,Math.max(28,(TOUR.fov||62)+d*.04));cam.fov=TOUR.fov;cam.updateProjectionMatrix()}
     else if(mode==='walk'){PL.fov=Math.min(80,Math.max(18,(PL.fov||72)+d*.04));cam.fov=PL.fov;cam.updateProjectionMatrix()}},{passive:false});
@@ -73,9 +73,9 @@ function pickAt(e){
   if(BLD&&bldPick(e))return;
   if(OVER){ovPick();return}
   {const hh=ray.intersectObject(HOME.root,true).find(x=>vis(x.object)),fw=WORLD&&ray.intersectObject(WORLD,true).find(x=>x.object.userData.fence);if(fw&&(!hh||fw.distance<hh.distance)&&S.type!=='row'&&Math.abs(fw.point.x)<12*(S.hw||1)+2){openFence();return}}
-  for(const h of ray.intersectObject(HOME.root,true)){let o=h.object;if(!vis(o)||(o.material&&o.material.transparent&&!o.material.opacity))continue;if(o.material&&o.material.transparent&&o.material.opacity<.5)continue;
+  for(const h of ray.intersectObject(HOME.root,true)){let o=h.object;if(!vis(o)||(o.material&&o.material.transparent&&!o.material.opacity))continue;if(o.material&&o.material.transparent&&o.material.opacity<.5&&o.userData.wi==null)continue;
     {let q=h.object;while(q&&q!==HOME.root&&q.userData.land==null)q=q.parent;if(q&&q!==HOME.root&&q.userData.land!=null){if(mode!=='walk'||h.distance<20)openLand(q.userData.land);return}}
-    const role=partRole(h.object.material);
+    const role=h.object.userData.wi!=null?'iw':partRole(h.object.material);if(role==='iw'){const ud=h.object.userData;let n=null;if(ud.wi!=null&&h.face){n=h.face.normal.clone().transformDirection(h.object.matrixWorld);n.y=0;if(n.length()<.5)n=null;else{n.normalize();if(n.dot(ray.ray.direction)>0)n.negate()}}PPW=ud.wi!=null?{wi:ud.wi,per:ud.per,p:h.point.clone(),n}:null}
     while(o&&o!==HOME.root&&o.userData.fi==null&&o.userData.fl==null&&!o.userData.door)o=o.parent;
     if(!o||o===HOME.root){if(role&&(mode!=='walk'||h.distance<14))openPart(role);else if(S.type!=='row'&&(h.point.z>.6||h.point.z<-HOME.D-.3||Math.abs(h.point.x)>HOME.W/2+.4)&&h.point.y<3.2)openDockTab('yard');return}
     if(o.userData.door){if(h.distance<9||mode==='orbit'||mode==='fly')HOME.dt=HOME.dt?0:1;return}
@@ -194,9 +194,9 @@ function setLvl(L){for(const b of $('lvl').children)b.classList.toggle('on',+b.d
 function applyMode(){if(!HOME||!R)return;const plan=mode==='plan';
   WORLD.visible=!plan;if(RAIN){RAIN.visible=!plan&&S.wx==='rain';SNOWP.visible=!plan&&S.wx==='snow'}HOME.ext.visible=!plan;HOME.ceil.visible=!plan;for(let l=0;l<3;l++)HOME.lv[l].visible=HOME.flv[l].visible=l<HOME.NL&&(!plan||l===bpL);if(plan){PLN.t.set(0,HOME.b+bpL*HOME.F,-HOME.D/2)}
   HOME.walls.forEach(w=>{w.material=plan?BPW:w.userData.m0;if(w.userData.hdr)w.visible=!plan});
-  W3.background=plan?new T3.Color(1,1,1):null;if(plan){PLN.r=Math.max(HOME.D,HOME.W*1.6)*1.25;PLN.th=0;PLN.ph=.001}if(BEAMS)BEAMS.visible=!plan;W3.fog=plan?null:FOG;cam.fov=mode==='tour'?(TOUR.fov||62):mode==='walk'?(PL.fov||72):mode==='fly'?60:mode==='plan'?40:50;cam.updateProjectionMatrix();
+  W3.background=plan?new T3.Color(1,1,1):null;if(plan){PLN.r=Math.max(HOME.D,HOME.W*1.6)*1.25*(S.bp2d?3.4:1);PLN.th=0;PLN.ph=.001}if(BEAMS)BEAMS.visible=!plan;W3.fog=plan?null:FOG;cam.fov=mode==='tour'?(TOUR.fov||62):mode==='walk'?(PL.fov||72):mode==='fly'?60:mode==='plan'?(S.bp2d?12:40):50;cam.updateProjectionMatrix();
   if(mounted){mounted.classList.toggle('walk',mode==='walk');mounted.classList.toggle('tour',mode==='tour')}stripUI();size();
-  showHint(mode==='tour'?'Drag to look around. Pick a view below, or choose Walk to explore on your own.':mode==='orbit'?'Drag to orbit, scroll to zoom. W A S D to move around, Q and E for down and up.':mode==='fly'?'Fly mode. Drag to look, W A S D to fly, E or Space up, Q down, Shift for speed, scroll to dash.':mode==='walk'?'Drag to look, W A S D to walk, scroll to zoom. Doors open as you walk in. Click furniture to change it.':'Blueprint. Drag to rotate it in 3D, scroll to zoom. Click furniture to change it, or the floor to stand there.');
+  showHint(mode==='tour'?'Drag to look around. Pick a view below, or choose Walk to explore on your own.':mode==='orbit'?'Drag to orbit, scroll to zoom. W A S D to move around, Q and E for down and up.':mode==='fly'?'Fly mode. Drag to look, W A S D to fly, E or Space up, Q down, Shift for speed, scroll to dash.':mode==='walk'?'Drag to look, W A S D to walk, scroll to zoom. Doors open as you walk in. Click furniture to change it.':S.bp2d?'Flat plan. Drag to move around, scroll to zoom. Click a wall or furniture to change it.':'Blueprint. Drag to turn it in 3D, scroll to zoom. Click a wall or furniture to change it.');if(HOME.landG)HOME.landG.visible=!plan;
   if(plan)setLvl(bpL);if(OVER)ovApply()}
 const fv=new T3.Vector3();
 function setSun(){
@@ -246,6 +246,7 @@ function tourViews(){if(!HOME)return[];const sx=HOME.sx,sz=HOME.sz,b=HOME.b,F=HO
    sub2:[['Entry',-1.3,0,-1.8,.18,-.08],['Living room',.35,0,-.85,.8,-.14],['Kitchen',-.6,0,-4.8,.8,-.16],['Dining room',5.3,0,-5.6,.53,-.14],['Den',5.3,0,-.6,.5,-.14],['Bedroom',-.9,1,-.6,.8,-.15],['Primary suite',2.8,1,-.6,-.64,-.15],['Back bedroom',-.9,1,-6.4,.8,-.15]]}[k];
   return V.filter(v=>v[2]<NL).map(([n,x,L,z,yaw,p])=>[n,x*sx,E(L),z*sz,yaw,p,L])}
 function setTour(i,jump){TOUR.list=tourViews();const n=TOUR.list.length;if(!n)return;TOUR.i=((i%n)+n)%n;const v=TOUR.list[TOUR.i];TOUR.t={x:v[1],y:v[2],z:v[3],yaw:v[4],pitch:v[5]};TOUR.dy=TOUR.dp=0;
+  if(S.where==='in'&&HOME){const f=v[2]-1.52;if(blocked(v[1],v[3],f)){out:for(let r=.25;r<=1.75;r+=.25)for(let a=0;a<12;a++){const an=v[4]+a*PI/6,x=v[1]+Math.sin(an)*r,z=v[3]+Math.cos(an)*r;if(!blocked(x,z,f)){TOUR.t.x=x;TOUR.t.z=z;break out}}}}
   if(jump||!TOUR.c)TOUR.c={...TOUR.t};if(S.where==='in'){HOME.dt=1;setLvl(v[6]||0)}stripUI()}
 function stripUI(){for(const id of['vs']){const el=$(id);if(!el)continue;const on=mode==='tour';if(window.studioUI)studioUI();el.classList.toggle('on',on);if(!on)continue;
   el.innerHTML='<button class="ar" data-va="-1" aria-label="Previous view">‹</button>'+TOUR.list.map((v,i)=>`<button data-vi="${i}" class="${i===TOUR.i?'on':''}">${v[0]}</button>`).join('')+'<button class="ar" data-va="1" aria-label="Next view">›</button>';const o=el.querySelector('.on');if(o)el.scrollLeft=Math.max(0,o.offsetLeft-el.clientWidth/2+o.offsetWidth/2)}}

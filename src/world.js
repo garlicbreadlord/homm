@@ -29,7 +29,7 @@ function interior(Hh,key){
     const sw=st.x[1]-st.x[0],sx0=(st.x[0]+st.x[1])/2;if(st.open){const Ls=Math.hypot(st.n*run,F),pl=B(sw,.14,Ls,IW,sx0,y0+F/2-.2,st.z0+st.d*st.n*run/2,g);pl.rotation.x=-st.d*Math.atan2(F,st.n*run)}
     for(let i=0;i<st.n;i++){const hh=rise*(i+1),za=st.z0+st.d*run*i,zb=st.z0+st.d*run*(i+1),zc=(za+zb)/2;B(sw,.05,run+.02,FM,sx0,y0+hh-.025,zc,g);if(st.open){B(sw,rise-.05,.02,IW,sx0,y0+hh-rise/2-.025,za+st.d*.01,g);Hh.sur.push([st.x[0],st.x[1],Math.min(za,zb),Math.max(za,zb),y0+hh]);continue}B(sw,hh-.05,run,IW,sx0,y0+(hh-.05)/2,zc,g);
       Hh.sur.push([st.x[0],st.x[1],Math.min(za,zb),Math.max(za,zb),y0+hh]);if(hh>.9)Hh.sol.push([st.x[0],st.x[1],Math.min(za,zb),Math.max(za,zb),y0,y0+hh-.5])}}
-  B(dw,.2,dz,IW,cx,b+NL*F-.1,cz,Hh.ceil);
+  B(dw,.2,dz,IW,cx,b+NL*F-.1,cz,Hh.ceil);Hh.nPer=Hh.walls.length;
   for(const[l,ax,c,a,bb,h,ops,th,rail]of L.walls){if(l>=NL)continue;if(rail){const m=pmat(T.wood,.5);if(ax==='z')B(.09,.05,bb-a,m,c,b+l*F+h+.025,(a+bb)/2,Hh.lv[l]);else B(bb-a,.05,.09,m,(a+bb)/2,b+l*F+h+.025,c,Hh.lv[l])}wallO(Hh.lv[l],IW,ax,c,a,bb,b+l*F,h>2.5?F-.2:h,(ops||[]).filter(o=>o[1]-o[0]>.01&&o[3]>0),th||.12,Hh.sol,Hh.walls)}
   for(const[l,x,z]of L.lights){if(l>=NL)continue;const pl=new T3.Object3D();pl.position.set(x,b+l*F+F-.75,z);Hh.lv[l].add(pl);LAMPS.push(pl);const d=C(.14,.14,.03,emat('#ffffff','#fff1dc',.2,1.2),x,b+(l+1)*F-.215,z,Hh.lv[l],20)}
   Hh.idoors=[];const DM=pmat(T.wall==='#efeeea'?'#ffffff':shade(T.wall,.04),.5),HM=pmat('#b9a27a',.3,.8);
@@ -60,7 +60,7 @@ function buildHome(){
   if(HAND)cancelHand();LAMPL=[];const CU=S.custom&&S.type!=='row';HOME=(CU?customHome:S.type==='row'?rowHome:subHome)(st,{shell:1});HOME.fobj=[];HOME.fsol=[];HOME.da=HOME.dt=0;if(!CU)interior(HOME,fkey());
   const sx=HOME.sx=CU?1:S.hw||1,sz=HOME.sz=CU?1:S.hd||1;for(const L of[HOME.sol,HOME.sur])for(const s of L){s[0]*=sx;s[1]*=sx;s[2]*=sz;s[3]*=sz}HOME.g.scale.set(sx,1,sz);HOME.W*=sx;HOME.D*=sz;
   HOME.root=new T3.Group();HOME.root.add(HOME.g);if(S.type!=='row'&&!CU){subYard();HOME.landG=new T3.Group();landList().forEach((p,i)=>{if(!p)return;const pg=new T3.Group();pg.userData.land=i;landOn(HOME,p,HOME.M,pg);HOME.landG.add(pg)});shadowAll(HOME.landG);HOME.root.add(HOME.landG)}HOME.flv=[0,1,2].map(()=>new T3.Group());HOME.root.add(...HOME.flv);
-  fdata().forEach((o,i)=>o&&addF(i));W3.add(HOME.root);lampLights();applyMode();setSun();
+  fdata().forEach((o,i)=>o&&addF(i));try{applyWallF()}catch(e){console.warn(e)}W3.add(HOME.root);lampLights();applyMode();setSun();
 }
 // ===== world =====
 let BND=[-52,52,-11.9,27.2],FOG,TREES=[],LEAFMS=[],RAIN=null,SNOWP=null;
@@ -158,7 +158,7 @@ function cityWorld(g){
   st.add(merge(cards));
   // back gardens: lawn behind the block, tall board fences between lots, and a furnished garden behind our house
   {const gg=new T3.Group(),fw=pmat('#7b5b3f',.85),fp=pmat('#5e452f',.85),lawn=GRASSM,pv=fmat('cobble','#8e8a82'),bed=pmat('#4a3626',.95);
-   B(300,.04,40,lawn,0,.02,-12-20,gg);B(300,.05,.6,pv,0,.025,-12.3,gg);
+   {const ox=3*HW,zb=-Math.max(12,DB);for(const s of[-1,1]){const L=150-ox;B(L,.04,40,lawn,s*(ox+L/2),.02,-12-20,gg);B(L,.05,.6,pv,s*(ox+L/2),.025,-12.3,gg)}B(2*ox,.04,52+zb,lawn,0,.02,(zb-52)/2,gg);B(2*ox,.05,.6,pv,0,.025,zb-.3,gg)}
    const fence=(x,z0,z1)=>{B(.05,1.8,z1-z0,fw,x,.9,(z0+z1)/2,gg);for(let z=z0;z<=z1;z+=2.4)B(.1,1.9,.1,fp,x,.95,z,gg);WSOL.push([x-.1,x+.1,z0,z1,0,2])};
    const bx=[3*HW];for(let i=1;i<=8;i++)bx.push(3*HW+6*i);for(const x of bx)for(const s of[-1,1])fence(s*x,ZR,s*x===3*HW||s*x===-3*HW?-DB:-12);
    B(102,1.8,.05,fw,0,.9,ZR,gg);for(let x=-51;x<=51;x+=2.4)B(.1,1.9,.1,fp,x,.95,ZR,gg);WSOL.push([-52,52,ZR-.1,ZR+.1,0,2]);
