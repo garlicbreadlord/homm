@@ -3,12 +3,9 @@ const PK={room:{n:'Room',w:5,d:5,fl:1,roof:'gable'},two:{n:'Two-story',w:7,d:7,f
   garage:{n:'Garage',w:6,d:6.5,fl:1,roof:'gable'},sun:{n:'Sunroom',w:4,d:4,fl:1,roof:'flat'},porch:{n:'Porch',w:6,d:2.4,fl:1,roof:'shed',open:1},deck:{n:'Deck',w:5,d:4,fl:1,roof:'none',open:1}};
 const ROOFN={gable:'Gable',hip:'Hip',flat:'Flat',shed:'Shed',none:'None'};
 function lotBox(){const lw=S.lw||20,FY=S.fy==null?-5:S.fy,by=S.by==null?8:S.by,curb=11+FY;return{x0:-lw/2+1.5,x1:lw/2-1.5,z0:-(9+by)+3,zf:curb-3,zo:curb-1.2}}
-function CDEF(){const L=lotBox(),span=L.x1-L.x0,mw=Math.min(8,Math.max(6,span-5.5)),gw=Math.min(5,span-mw-.5),zf=Math.min(0,L.zf),out=[];
-  const mx=gw>=3.4?L.x0+(span-mw-gw)/2+mw/2:0;out.push({k:'two',x:mx,z:zf-3.5,w:mw,d:7,fl:2,roof:'gable'});
-  if(gw>=3.4)out.push({k:'garage',x:mx+mw/2+gw/2,z:zf-3.25,w:gw,d:6.5,fl:1,roof:'gable'});
-  if(L.zo-zf>=1.8)out.push({k:'porch',x:mx-mw/2+3,z:zf+1.2,w:Math.min(6,mw),d:2.4,fl:1,roof:'shed'});return out}
+function CDEF(){return[]}
 let BLD=0,BSEL=-1,GHOST=null,GM=null,SELM=null,BMOVE=null,BUNDO=[];
-const cps=()=>S.cust||(S.cust=CDEF());
+const cps=()=>{if(S.custV!==2){S.custV=2;S.cust=CDEF()}return S.cust||(S.cust=CDEF())};
 const bx=p=>({x0:p.x-p.w/2,x1:p.x+p.w/2,z0:p.z-p.d/2,z1:p.z+p.d/2});
 function triZ(par,m,pts,x,th){const s=new T3.Shape();s.moveTo(pts[0][0],pts[0][1]);for(const q of pts.slice(1))s.lineTo(q[0],q[1]);const me=new T3.Mesh(new T3.ExtrudeGeometry(s,{depth:th,bevelEnabled:false}),m);me.rotation.y=-PI/2;me.position.x=x;par.add(me);return me}
 function triX(par,m,pts,z,th){const s=new T3.Shape();s.moveTo(pts[0][0],pts[0][1]);for(const q of pts.slice(1))s.lineTo(q[0],q[1]);const me=new T3.Mesh(new T3.ExtrudeGeometry(s,{depth:th,bevelEnabled:false}),m);me.position.z=z;par.add(me);return me}
@@ -58,14 +55,14 @@ function customHome(st){const c=SS[st.style]||SS.midcentury,Hh=newH(),{ext,lv}=H
     if(p.k==='porch'){for(let x=x0+.15;x<=x1-.1;x+=Math.max(1.8,(p.w-.3)/Math.max(1,Math.round((p.w-.3)/2.4)))){C(.08,.08,2.6,M.trim,x,h+1.3,z1-.15,ext,10);Hh.sol.push([x-.12,x+.12,z1-.27,z1-.03,h,h+3])}C(.08,.08,2.6,M.trim,x1-.15,h+1.3,z1-.15,ext,10);roofOn(Hh,M,p,h+2.6)}
     else{for(const[a,bb,c,ax]of[[x0,x1,z1-.03,'x'],[z0,z1,x0+.03,'z'],[z0,z1,x1-.03,'z']]){if(ax==='x'){const g0=p.x-.75,g1=p.x+.75;for(const[s0,s1]of[[a,g0],[g1,bb]])if(s1-s0>.2){B(s1-s0,.05,.08,dm,(s0+s1)/2,h+.95,c,ext);for(let x=s0+.06;x<s1;x+=.14)B(.03,.9,.03,dm,x,h+.47,c,ext);Hh.sol.push([s0,s1,c-.06,c+.06,h,h+1])}}
       else{if(enc.some(q=>Math.abs((c<p.x?q.x1:q.x0)-(c<p.x?x0:x1))<.1&&q.z1>z0&&q.z0<z1))continue;B(.08,.05,bb-a,dm,c,h+.95,(a+bb)/2,ext);for(let z=a+.06;z<bb;z+=.14)B(.03,.9,.03,dm,c,h+.47,z,ext);Hh.sol.push([c-.06,c+.06,a,bb,h,h+1])}}}}
-  const xs=E.flatMap(p=>[p.x0,p.x1]),zs=E.flatMap(p=>[p.z0,p.z1]);Hh.W=Math.max(...xs)-Math.min(...xs);Hh.D=Math.max(1,-Math.min(...zs));Hh.cx=(Math.max(...xs)+Math.min(...xs))/2;
+  const xs=E.length?E.flatMap(p=>[p.x0,p.x1]):[-.5,.5],zs=E.length?E.flatMap(p=>[p.z0,p.z1]):[-1,0];Hh.W=Math.max(...xs)-Math.min(...xs);Hh.D=Math.max(1,-Math.min(...zs));Hh.cx=(Math.max(...xs)+Math.min(...xs))/2;
   shadowAll(ext);for(const g of lv)shadowAll(g);return Hh}
 // ---- stats ----
 function custStats(){const P=cps(),enc=P.filter(p=>!PK[p.k].open),F=(S.chsub||2.85)+.2,sq=Math.round(enc.reduce((s,p)=>s+p.w*p.d*p.fl,0)*10.764/10)*10,fl=Math.max(1,...enc.map(p=>p.fl));
   const hft=Math.round(((HOME&&HOME.roofH)||(.35+fl*F+2.5))*3.281),allow=(S.lot&&S.lot.hgt)||35,lw=S.lw||20,FY=S.fy==null?-5:S.fy,BY=9+(S.by==null?8:S.by),L=lotBox();
   const bad=[];for(const p of P){const q=bx(p);if(q.x0<L.x0-.01||q.x1>L.x1+.01)bad.push('side');if(q.z1>(PK[p.k].open?L.zo:L.zf)+.01)bad.push('front');if(q.z0<L.z0-.01)bad.push('back')}
   for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=bx(P[i]),c=bx(P[j]);if(Math.min(a.x1,c.x1)-Math.max(a.x0,c.x0)>.05&&Math.min(a.z1,c.z1)-Math.max(a.z0,c.z0)>.05)bad.push('overlap')}
-  const beds=Math.max(1,Math.round(enc.filter(p=>p.k!=='garage'&&p.k!=='sun').reduce((s,p)=>s+p.w*p.d*(p.fl-(p.fl>1?0:.5)),0)/32));
+  const beds=Math.max(enc.length?1:0,Math.round(enc.filter(p=>p.k!=='garage'&&p.k!=='sun').reduce((s,p)=>s+p.w*p.d*(p.fl-(p.fl>1?0:.5)),0)/32));
   return{sq,fl,hft,allow,bad:[...new Set(bad)],beds,lotsq:Math.round(lw*(12+FY+BY)*10.764)}}
 // ---- builder UI ----
 function pIcon(k){const O=[44,26,4.6],P=(x,y,z)=>[O[0]+(x-y)*O[2]*.866,O[1]+(x+y)*O[2]*.5-z*O[2]],pl=(pts,f)=>`<polygon points="${pts.map(q=>q.join(',')).join(' ')}" fill="${f}" stroke="#3b3b3b" stroke-width="1"/>`;
@@ -79,7 +76,7 @@ function bldUI(){let el=$('bld');const host=$('pop')&&$('pop').parentElement;if(
   el.addEventListener('click',e=>{const pk=e.target.closest('[data-pk]');if(pk){startGhost(pk.dataset.pk);return}const a=e.target.closest('[data-bact]');if(a&&!a.closest('.btb'))bAct(a.dataset.bact)});
   el.addEventListener('pointerdown',e=>e.stopPropagation())}
   el.classList.toggle('on',!!BLD);bldStats();bldTb();bldInit()}
-function bldStats(){const s=$('bst');if(!s)return;const t=custStats(),E=estimate(),ok=!t.bad.length;
+function bldStats(){const s=$('bst');if(!s)return;if(!cps().length){s.innerHTML='<div class="bk">Empty lot</div><div class="bs">Pick a piece on the left, then click your lot to place it. The dashed line shows where you can build.</div>';return}const t=custStats(),E=estimate(),ok=!t.bad.length;
   s.innerHTML=`<div class="bk">Your home</div><div class="bb">${t.sq.toLocaleString()} sq ft</div><div class="bs">About ${t.beds} bedroom${t.beds>1?'s':''} · ${t.fl} floor${t.fl>1?'s':''}</div>
    <div class="bc c2"><b>Height</b><span>${t.hft} ft of ${t.allow} ft allowed</span><div class="bbar"><i style="width:${Math.min(100,Math.round(100*t.hft/t.allow))}%;${t.hft>t.allow?'background:#ff8a8a':''}"></i></div></div>
    <div class="bc ${ok?'c0':'cx'}"><b>${ok?'✓ Fits your lot':'Doesn\u2019t fit yet'}</b><span>${ok?'Inside the dashed setback lines.':t.bad.map(x=>({side:'Too close to a side line',front:'Too far toward the street',back:'Too close to the back line',overlap:'Two pieces overlap'})[x]).join('. ')+'.'}</span></div>
@@ -108,7 +105,7 @@ function bAct(a){const P=cps(),p=P[BSEL];if(a==='done'){setBld(0);return}if(a===
   else if(a==='f+')p.fl=Math.min(3,p.fl+1);else if(a==='f-')p.fl=Math.max(1,p.fl-1);else if(a==='roof'){const R_=['gable','hip','flat','shed'];p.roof=R_[(R_.indexOf(p.roof)+1)%4]}else if(a==='del'){P.splice(BSEL,1);BSEL=-1}
   bRebuild()}
 let LOTL=null;function lotLines(){if(LOTL){W3.remove(LOTL);LOTL.traverse(o=>o.geometry&&o.geometry.dispose());LOTL=null}if(!BLD)return;const L=lotBox(),g=new T3.Group(),mk=(z1,c)=>{const pts=[[L.x0,L.z0],[L.x1,L.z0],[L.x1,z1],[L.x0,z1],[L.x0,L.z0]].map(([x,z])=>new T3.Vector3(x,.06,z)),l=new T3.Line(new T3.BufferGeometry().setFromPoints(pts),new T3.LineDashedMaterial({color:c,dashSize:.5,gapSize:.3}));l.computeLineDistances();g.add(l)};mk(L.zf,0x2a7fc4);mk(L.zo,0x7cc4ff);LOTL=g;W3.add(g)}
-function setBld(on){BLD=on?1:0;GHOST=null;if(GM){W3.remove(GM);GM=null}if(!BLD){BSEL=-1;selMesh()}if(BLD){if(S.where!=='out')setWhere('out');mode='orbit';orb.t=new T3.Vector3(1,1,-4);orb.r=30;orb.th=.55;orb.ph=.85;applyMode();showHint('Drag to look around. Click a piece to change it, or add one from the left.')}else{mode='tour';setTour(0,1);applyMode()}
+function setBld(on){BLD=on?1:0;GHOST=null;if(GM){W3.remove(GM);GM=null}if(!BLD){BSEL=-1;selMesh()}if(BLD){if(S.where!=='out')setWhere('out');mode='orbit';orb.t=new T3.Vector3(1,1,-4);orb.r=30;orb.th=.55;orb.ph=.85;applyMode();showHint(cps().length?'Click a piece to change it, or add one from the left.':'Your empty lot. Add a piece from the left to start.')}else{mode='tour';setTour(0,1);applyMode()}
   lotLines();bldUI();studioUI()}
 function bldInit(){if(!R||bldInit.done)return;bldInit.done=1;const cv=R.domElement;
   cv.addEventListener('pointerdown',e=>{if(!BLD||GHOST||BSEL<0)return;const r=cv.getBoundingClientRect();PTR=[(e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1];const g=groundAtPtr(),p=cps()[BSEL];if(!g||!p)return;const q=bx(p),h=HOME&&ray.intersectObject(HOME.root,true).find(x=>x.object.visible),pt=h?h.point:g;

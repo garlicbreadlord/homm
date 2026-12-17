@@ -175,7 +175,7 @@ function cityWorld(g){
   st.add(merge(tr));g.add(st);
 }
 // front gardens, hedges, picket fences, swings and beds so each lot feels lived in
-function garden(x,z,rot,ours,st,FY,OFY){const dz=rot?-1:1,fx=v=>x+(rot?-v:v),fz=v=>z+dz*v,mul=pmat('#4a3626',.95),fl=['#e0566b','#f2c14e','#f7f3ea','#9b6bd1','#ef8a3c','#e86fa4','#6fa8dc'];
+function garden(x,z,rot,ours,st,FY,OFY){if(ours&&S.custom&&S.type!=='row')return;const dz=rot?-1:1,fx=v=>x+(rot?-v:v),fz=v=>z+dz*v,mul=pmat('#4a3626',.95),fl=['#e0566b','#f2c14e','#f7f3ea','#9b6bd1','#ef8a3c','#e86fa4','#6fa8dc'];
   const flowers=(x0,x1,zz,dep)=>{B(Math.abs(x1-x0),.06,dep,mul,(x0+x1)/2,.03,zz,st);const n=Math.round(Math.abs(x1-x0)*5);for(let i=0;i<n;i++){const px=Math.min(x0,x1)+rnd()*Math.abs(x1-x0),pz=zz+(rnd()-.5)*dep*.8;
     const b=SP(.11+rnd()*.07,pmat(pick(['#4f7a3a','#3f6b35','#5e8a44']),.9),px,.14,pz,st,6,4);b.scale.y=.8;if(rnd()<.75)SP(.05+rnd()*.03,pmat(pick(fl),.7),px+(rnd()-.5)*.08,.26+rnd()*.06,pz,st,5,3)}};
   flowers(fx(-5.6),fx(-3.2),fz(.95),.8);flowers(fx(-.8),fx(4.2),fz(.95),.8);

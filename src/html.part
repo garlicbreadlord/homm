@@ -155,6 +155,7 @@ button,input,select,textarea{font-family:var(--ff);color:var(--ink)}
 .bst .bc.c0{background:#e3f6e3}.bst .bc.c2{background:#fff2df}.bst .bc.c3{background:#efe8ff}.bst .bc.cx{background:#ffe3e3}
 .bbar{height:6px;border-radius:9px;background:rgba(0,0,0,.08);overflow:hidden;margin-top:4px}.bbar i{display:block;height:100%;background:#7cd68a}
 .stage.bldon .vstrip,.stage.bldon .tb{display:none}
+.stage:has(.dock.on) .bst,.stage:has(.dock.on) .btb{display:none!important}.stage:has(.dock.on) .bpal{opacity:.35;pointer-events:none}
 @media(max-width:700px){.bpal{top:auto;bottom:80px;left:8px;right:8px;width:auto;height:96px;flex-direction:row}.bst{top:60px;right:8px;width:160px}.btb{max-width:calc(100% - 16px);bottom:184px}}
 </style>
 </head>

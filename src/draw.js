@@ -22,3 +22,9 @@ function watercolor(src){const{w,h,c,g,d,p,n,R,G,B:B_,bg}=chans(src);PSEED=23;
   for(let i=0;i<n;i++){const L=.299*Rb[i]+.587*Gb[i]+.114*Bb[i];const mm=Math.min(1,Math.max(0,(m[i]-.35)*2.2))*.95;const o=i*4;
     for(let k=0;k<3;k++){let v=[Rb,Gb,Bb][k][i];v=v*.82+.18;v=L+(v-L)*1.15;v*=1-.25*pe[i];v*=.93+.1*gr[i];const pa=P[k]*(.96+.08*pn[i]);let out=pa*(1-mm)+v*mm;out=out*(1-ln[i]*.35)+ln[i]*.35*[.35,.3,.28][k];p[o+k]=Math.max(0,Math.min(255,out*255))}}
   g.putImageData(d,0,0);return c.toDataURL('image/jpeg',.88)}
+// detailed architect drawing: finer ink, diagonal hatching in shade, soft paper
+function lineArtHD(src){const{w,h,c,g,d,p,n,R,G,B:B_,bg}=chans(src),{e,L}=edgeMap(R,G,B_,w,h,1,.15,3.6);PSEED=11;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,o=i*4;const pr=.985+prand()*.015;let v=pr;
+    if(!bg[i]){const s=1-L[i];v*=1-s*.06;if(s>.34&&(x+y)%6===0)v*=.62;if(s>.5&&(x-y+600)%6===0)v*=.66;if(s>.68&&(x+y)%3===0)v*=.8}
+    v=v*(1-e[i]*.92)+e[i]*.92*.12;p[o]=v*255;p[o+1]=v*252;p[o+2]=Math.min(255,v*250+(1-e[i])*3)}
+  g.putImageData(d,0,0);return c.toDataURL('image/jpeg',.9)}
