@@ -136,6 +136,26 @@ button,input,select,textarea{font-family:var(--ff);color:var(--ink)}
 .ldr.mini{inset:auto;left:50%;top:76px;transform:translateX(-50%);background:#ffffffee;border-radius:16px;padding:12px 18px;box-shadow:0 10px 30px #0002}.ldr.mini b{display:none}.ldr.mini .lb{width:220px}
 .thbar{height:4px;border-radius:4px;background:#eee;overflow:hidden;margin:-12px 0 20px;max-width:360px;transition:opacity .4s}.thbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff9a9a,#ffd27a,#8fe3a3,#7cc4ff,#c7a6ff);transition:width .3s}.thbar.done{opacity:0}
 .stage:not(.max){position:relative}
+.pick.dyo{border:2px dashed #b9dcff;background:linear-gradient(160deg,#f3faff,#fff7ef)}.pick.dyo .dyoi{aspect-ratio:4/3;display:grid;place-items:center;border-radius:12px;background:#fff}.pick.dyo .dyoi svg{width:82%;height:auto}
+.tbb.dyob{background:#dff1ff;color:#123}.tbb.dyob.on{background:#2a7fc4;color:#fff}
+.bld{display:none;position:absolute;inset:0;pointer-events:none;z-index:6}.bld.on{display:block}
+.bld>*{pointer-events:auto}
+.bpal{position:absolute;left:14px;top:64px;bottom:14px;width:128px;overflow:auto;background:rgba(255,255,255,.96);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.14);padding:10px;display:flex;flex-direction:column;gap:6px}
+.bpal .bh,.bst .bk{font-weight:600;font-size:12px;line-height:1.2;color:#667;letter-spacing:.02em;text-transform:uppercase;margin:2px 2px 4px}
+.bpal button{display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid #e8ecf1;background:#fff;border-radius:12px;padding:6px 4px;cursor:grab;font-family:inherit;font-size:13px;color:#1d1d1f}
+.bpal button:hover{border-color:#7cc4ff;background:#f3faff}
+.btop{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:rgba(255,255,255,.96);border-radius:999px;padding:5px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+.btop button,.btb button{border:0;background:#f1f3f6;border-radius:999px;padding:8px 14px;font-family:inherit;font-size:14px;color:#1d1d1f;cursor:pointer}
+.btop button.on{background:#2a7fc4;color:#fff}
+.btb{display:none;position:absolute;left:50%;bottom:16px;transform:translateX(-50%);flex-wrap:wrap;justify-content:center;gap:6px;max-width:calc(100% - 330px);background:rgba(255,255,255,.97);border-radius:18px;padding:8px;box-shadow:0 8px 28px rgba(0,0,0,.16)}
+.btb.on{display:flex}.btb .bn{align-self:center;font-weight:600;padding:0 8px}.btb button.del{background:#ffe3e3;color:#a12}
+.bst{position:absolute;right:14px;top:64px;width:200px;background:rgba(255,255,255,.96);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.14);padding:12px;color:#1d1d1f}
+.bst .bb{font-size:24px;font-weight:700}.bst .bs{font-size:13px;color:#556;margin-bottom:8px}
+.bst .bc{border-radius:12px;padding:8px 10px;margin-top:6px;font-size:13px;display:flex;flex-direction:column;gap:2px}
+.bst .bc.c0{background:#e3f6e3}.bst .bc.c2{background:#fff2df}.bst .bc.c3{background:#efe8ff}.bst .bc.cx{background:#ffe3e3}
+.bbar{height:6px;border-radius:9px;background:rgba(0,0,0,.08);overflow:hidden;margin-top:4px}.bbar i{display:block;height:100%;background:#7cd68a}
+.stage.bldon .vstrip,.stage.bldon .tb{display:none}
+@media(max-width:700px){.bpal{top:auto;bottom:80px;left:8px;right:8px;width:auto;height:96px;flex-direction:row}.bst{top:60px;right:8px;width:160px}.btb{max-width:calc(100% - 16px);bottom:184px}}
 </style>
 </head>
 <body>
@@ -171,6 +191,7 @@ button,input,select,textarea{font-family:var(--ff);color:var(--ink)}
     </div>
     <div class="tbr">
       <div class="seg sm" id="move"><button data-m="tour" class="on">Views</button><button data-m="walk">Walk</button><button data-m="fly">Fly</button></div>
+      <button class="tbb dyob" id="dyoBtn" style="display:none">Design</button>
       <button class="tbb" data-dock="dock3">Customize</button>
       <button class="tbb hi" id="shopBtn">Shop</button>
     </div>

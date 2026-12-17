@@ -1,6 +1,6 @@
 // ===== furniture =====
 const TH=()=>THEMES[S.ist]||THEMES.mcm;
-const fab=c=>pmat(c,.9),wd=c=>pmat(c,.55),WHT=()=>pmat('#f4f2ee',.5);
+const fab=c=>RICH?fmat('weave',c):pmat(c,.9),wd=c=>RICH?fmat('grain',c):pmat(c,.55),WHT=()=>pmat('#f4f2ee',.5);
 function glow(c){const m=emat(c,'#ffd9a0',.35,1.3);m.userData.glow=1;return m}
 function leg(g,x,z,h,m,r=.025,sp=0){const l=C(r,r*.6,h,m,x,h/2,z,g,8);if(sp){l.rotation.z=Math.sign(x)*sp;l.rotation.x=-Math.sign(z)*sp}return l}
 function legs4(g,w,d,h,m,r,sp){for(const s of[-1,1])for(const t of[-1,1])leg(g,s*w,t*d,h,m,r,sp)}

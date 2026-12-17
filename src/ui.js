@@ -70,6 +70,7 @@ function setRay(px,py){v2.set(px,py);ray.setFromCamera(v2,cam)}
 function pickAt(e){
   if(!HOME)return;const r=R.domElement.getBoundingClientRect();setRay((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
   if(HAND){placeHand();return}
+  if(BLD&&bldPick(e))return;
   for(const h of ray.intersectObject(HOME.root,true)){let o=h.object;if(!vis(o)||(o.material&&o.material.transparent&&!o.material.opacity))continue;if(o.material&&o.material.transparent&&o.material.opacity<.5)continue;
     const role=partRole(h.object.material);
     while(o&&o!==HOME.root&&o.userData.fi==null&&o.userData.fl==null&&!o.userData.door)o=o.parent;
@@ -230,6 +231,7 @@ const _ss=setSun;setSun=function(){_ss();if(R)HEMI0=hemi.intensity};
 // ===== guided views =====
 const TOUR={i:0,list:[],c:null,t:null,dy:0,dp:0};
 function tourViews(){if(!HOME)return[];const sx=HOME.sx,sz=HOME.sz,b=HOME.b,F=HOME.F,NL=HOME.NL,k=fkey(),FY=S.fy||0;
+  if(HOME.cviews&&S.where!=='out')return HOME.cviews.map(([n,x,L,z,yaw,p])=>[n,x,b+L*F+1.52,z,yaw,p,L]);
   if(S.where==='out'){if(S.type==='row')return[['Front of the house',.6,1.75,6.3,.02,.12],['Across the street',-1,1.7,18.2,-.05,.16],['Down the block',13,1.7,5.8,1.15,.08],['From the stoop',-1.8*sx,b+1.6,1.6,-.25,-.05],['Back garden',.3,1.65,-12*sz-8.2,PI-.12,-.02],['Bird’s-eye',14,22,26,.5,-.55]];
     return[['From the curb',-2*sx,1.65,13.2+FY,0,.06],['Front lawn',9*sx,1.65,9+FY,.6,.05],['Up the driveway',(S.dw==='left'?-9:9)*sx,1.65,12+FY,(S.dw==='left'?-1:1)*.25,.05],['Backyard',(S.lw||20)/2-1.2,2.3,-9*sz-Math.max(4.5,(S.by==null?8:S.by)-.8),PI-.42,-.1],['Bird’s-eye',22,18,30+FY,.62,-.5]]}
   const E=(L)=>b+L*F+1.52,V={

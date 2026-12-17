@@ -1,3 +1,4 @@
+let RICH=1;
 // ===== 3D core =====
 const T3=window.THREE;
 let R,W3,cam,tCam,mode='orbit',FLY={x:0,y:5,z:20,yaw:0,pitch:0},HAND=null,PTR=null,WXG=null,PART=null,LEAF=[],GRASSM=null,LITTER=null,SNOWC=null,WETM=[],BEAMS=null,lampCount=0,mounted=null,last=0,HOME=null,WORLD=null,sunL,hemi,skyM,sunDisc,ov,bpL=0,sel=-1,timeT=0;
@@ -33,6 +34,13 @@ function tex(kind,hex){
   if(kind==='tile')for(let r=0;r<8;r++)for(let i=0;i<16;i++){const x=i*32,y=r*64,gr=g.createLinearGradient(x,0,x+32,0);gr.addColorStop(0,'rgba(0,0,0,.35)');gr.addColorStop(.5,'rgba(255,255,255,.18)');gr.addColorStop(1,'rgba(0,0,0,.35)');g.fillStyle=vr(.1);g.fillRect(x,y,32,64);g.fillStyle=gr;g.fillRect(x,y,32,64);ln(x,y+58,32,6,.3)}
   if(kind==='metal')for(let x=0;x<512;x+=48){ln(x,0,4,512,.15,'255,255,255');ln(x+4,0,3,512,.3)}
   if(kind==='plank')for(let r=0;r<13;r++){let x=-Math.random()*200;while(x<512){const w=150+Math.random()*200;g.fillStyle=vr(.12);g.fillRect(x,r*40,w,40);ln(x,r*40,2,40,.3);x+=w}ln(0,r*40,512,2,.25)}
+  if(kind==='plank'&&RICH)for(let r=0;r<13;r++)for(let k=0;k<7;k++){const y0=r*40+4+Math.random()*32,ph=Math.random()*6,am=1+Math.random()*2.5;g.strokeStyle=`rgba(${Math.random()<.5?'0,0,0':'255,255,255'},${.05+Math.random()*.07})`;g.lineWidth=.6+Math.random()*1.1;g.beginPath();for(let x=0;x<=512;x+=8){const y=y0+Math.sin(x/60+ph)*am;x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
+  if(kind==='plaster'){for(let i=0;i<900;i++){const x=Math.random()*512,y=Math.random()*512,r=8+Math.random()*40,gr=g.createRadialGradient(x,y,0,x,y,r),l=Math.random()<.5;gr.addColorStop(0,`rgba(${l?'255,255,255':'0,0,0'},${.007+Math.random()*.01})`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,2*r,2*r)}
+    for(let i=0;i<60;i++){g.strokeStyle=`rgba(255,255,255,${.012+Math.random()*.012})`;g.lineWidth=3+Math.random()*6;g.beginPath();const x=Math.random()*512,y=Math.random()*512,a=Math.random()*PI;g.arc(x,y,20+Math.random()*40,a,a+.8+Math.random());g.stroke()}}
+  if(kind==='weave'){for(let y=0;y<512;y+=4)for(let x=0;x<512;x+=4){const h=((x>>2)+(y>>2))%2;g.fillStyle=shade(hex,(h?.02:-.02)+(Math.random()-.5)*.03);g.fillRect(x,y,h?4:3,h?3:4)}
+    for(let i=0;i<70;i++){const y=Math.random()*512;ln(0,y,512,1,.03+Math.random()*.04,Math.random()<.5?'0,0,0':'255,255,255')}}
+  if(kind==='grain'){g.fillStyle=hex;g.fillRect(0,0,512,512);for(let k=0;k<140;k++){const y0=Math.random()*512,ph=Math.random()*6,am=2+Math.random()*6,fq=40+Math.random()*80;g.strokeStyle=`rgba(0,0,0,${.04+Math.random()*.08})`;g.lineWidth=.5+Math.random()*1.6;g.beginPath();for(let x=0;x<=512;x+=6){const y=y0+Math.sin(x/fq+ph)*am;x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
+    for(let i=0;i<3;i++){const x=Math.random()*512,y=Math.random()*512;g.fillStyle='rgba(40,20,10,.18)';g.beginPath();g.ellipse(x,y,10+Math.random()*8,4+Math.random()*3,0,0,2*PI);g.fill()}}
   if(kind==='garage')for(let y=0;y<512;y+=96){ln(0,y,512,4,.25);ln(0,y+4,512,2,.15,'255,255,255')}
   if(kind==='walk'){for(let i=0;i<2;i++)for(let j=0;j<2;j++){g.fillStyle=vr(.05);g.fillRect(i*256,j*256,256,256)}for(let i=0;i<512;i+=256){ln(i,0,3,512,.22);ln(0,i,512,3,.22)}for(let i=0;i<30;i++){g.fillStyle=`rgba(0,0,0,${Math.random()*.05})`;g.beginPath();g.arc(Math.random()*512,Math.random()*512,10+Math.random()*40,0,7);g.fill()}}
   if(kind==='asphalt'){for(let i=0;i<14;i++){g.fillStyle=`rgba(0,0,0,${.05+Math.random()*.08})`;g.fillRect(Math.random()*512,Math.random()*512,40+Math.random()*120,30+Math.random()*80)}g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=1.5;for(let i=0;i<6;i++){g.beginPath();let x=Math.random()*512,y=Math.random()*512;g.moveTo(x,y);for(let j=0;j<6;j++){x+=(Math.random()-.5)*60;y+=(Math.random()-.5)*60;g.lineTo(x,y)}g.stroke()}}
@@ -43,7 +51,7 @@ function tex(kind,hex){
   return TX[k]=mkT(c);
 }
 const MC={};
-function fmat(kind,hex){kind=MATK[kind]||kind;const k=kind+hex;if(MC[k])return MC[k];const t=tex(kind,hex);return MC[k]=new T3.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:/brick|rough|slate|tile|shingle|log|field|shake|ashingle|cobble/.test(kind)?.02:.004,roughness:kind==='metal'?.45:kind==='wood'||kind==='plank'?.65:.92,metalness:kind==='metal'?.5:0})}
+function fmat(kind,hex){kind=MATK[kind]||kind;const k=kind+hex;if(MC[k])return MC[k];const t=tex(kind,hex);return MC[k]=new T3.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:/brick|rough|slate|tile|shingle|log|field|shake|ashingle|cobble/.test(kind)?.02:kind==='weave'?.008:kind==='plaster'?.005:.004,roughness:kind==='metal'?.45:kind==='grain'?.55:kind==='wood'||kind==='plank'?.65:kind==='weave'?.97:.92,metalness:kind==='metal'?.5:0})}
 function pmat(hex,r=.6,m=0){const k='p'+hex+r+m;return MC[k]||(MC[k]=new T3.MeshStandardMaterial({color:col(hex),roughness:r,metalness:m}))}
 function emat(hex,glow,base,max){const k='e'+hex+glow+base;if(MC[k])return MC[k];const m=new T3.MeshStandardMaterial({color:col(hex),emissive:col(glow),emissiveIntensity:base,roughness:.7,side:T3.DoubleSide});NIGHT.push([m,base,max]);return MC[k]=m}
 function facadeMat(wall,glass,n){const k='f'+wall+glass+n;if(MC[k])return MC[k];const [c,g]=cnv(),[ec,eg]=cnv();g.fillStyle=wall;g.fillRect(0,0,512,512);eg.fillStyle='#000';eg.fillRect(0,0,512,512);

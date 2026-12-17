@@ -11,12 +11,13 @@ const LAY={
   walls:[[0,'z',2.4,-5.2,-1.2,3.1],[0,'x',-5.2,2.4,5.76,3.1,[[3.4,4.8,0,2.4]]],
    [1,'z',-.5,-8.74,-.24,3.1,[[-3.6,-2.7,0,2.1],[-5.5,-4.6,0,2.1],[-7.6,-6.7,0,2.1]]],[1,'x',-4.2,-5.76,-.5,3.1],[1,'x',-6,-5.76,-.5,3.1],[1,'z',2.4,-8.74,-.24,3.1,[[-7.3,-6.4,0,2.1]]],[1,'z',1.5,-5.2,-1.2,1,[],.05,1],[1,'x',-1.2,1.5,2.4,1,[],.05,1]],
   lights:[[0,-2.4,-2.5],[0,-3.3,-6.6],[0,4.1,-7],[0,4.1,-2.4],[1,-3,-2.2],[1,-3,-5],[1,-3,-7.4],[1,4,-4],[1,.9,-6.8]]}
-};
-const fkey=()=>S.type==='row'?'row':((SS[S.style]||{}).fl>1?'sub2':'sub');
-const fdata=()=>{const k=fkey();return S.furn[k]||(S.furn[k]=DEFF[k].map(([k,x,z,L,r,y])=>({k,x,z,L,r:r||0,y:y||0})))};
+};LAY.cust={x:[-8,8],z:[-8,2],holes:{},st:[],lights:[]};
+
+const fkey=()=>S.type==='row'?'row':S.custom?'cust':((SS[S.style]||{}).fl>1?'sub2':'sub');
+const fdata=()=>{const k=fkey();if(k==='cust'){const sg=JSON.stringify(cps());if(S.furnSig!==sg||!S.furn.cust){S.furnSig=sg;S.furn.cust=autoFurn()}return S.furn.cust}return S.furn[k]||(S.furn[k]=DEFF[k].map(([k,x,z,L,r,y])=>({k,x,z,L,r:r||0,y:y||0})))};
 function interior(Hh,key){
   const L=LAY[key],NL=Hh.NL,T=TH(),b=Hh.b,F=Hh.F,[x0,x1]=L.x,[z0,z1]=L.z,cx=(x0+x1)/2,cz=(z0+z1)/2,dw=x1-x0,dz=z1-z0;
-  const TW=S.iw||T.wall,TF=S.ifl||T.floor;IW=pmat(TW,.92);FM=T.fk==='flat'?pmat(TF,.85):T.fk==='concrete'&&!S.ifl?fmat('concrete',TF):fmat('plank',TF);
+  const TW=S.iw||T.wall,TF=S.ifl||T.floor;IW=RICH?fmat('plaster',TW):pmat(TW,.92);FM=T.fk==='flat'?pmat(TF,.85):T.fk==='concrete'&&!S.ifl?fmat('concrete',TF):fmat('plank',TF);
   for(let l=0;l<NL;l++){const y0=b+l*F,g=Hh.lv[l];
     wallO(g,IW,'x',z1-.01,x0,x1,y0,F-.2,Hh.ops[l],.02,null,Hh.walls);
     const bd=Hh.bdoor;for(const[w,d,x,z]of[[.02,dz,x0+.01,cz],[.02,dz,x1-.01,cz],...(l===0&&bd?[[bd.x0-x0,.02,(x0+bd.x0)/2,z0+.01],[x1-bd.x1,.02,(bd.x1+x1)/2,z0+.01]]:[[dw,.02,cx,z0+.01]])]){const m=B(w,F-.2,d,IW,x,y0+(F-.2)/2,z,g);m.userData.m0=IW;Hh.walls.push(m)}
@@ -48,9 +49,9 @@ function addF(i){const o=fdata()[i];if(!o||o.L>=HOME.NL||(o.k!=='pendant'&&!o.pl
 function buildHome(){
   if(HOME){W3.remove(HOME.root);HOME.root.traverse(o=>{if(o.geometry)o.geometry.dispose()})}LAMPS=[];
   seed=5;const _ch=S['ch'+S.type];const st={F:_ch?_ch+.2:0,style:S.style,mat:S.mat,fc:S.fc,tc:S.tc,dc:S.dc,rc:S.rc,rm:S.rm,gr:S.gr,sh:S.sh,yard:yd()};
-  if(HAND)cancelHand();LAMPL=[];HOME=(S.type==='row'?rowHome:subHome)(st,{shell:1});HOME.fobj=[];HOME.fsol=[];HOME.da=HOME.dt=0;interior(HOME,fkey());
-  const sx=HOME.sx=S.hw||1,sz=HOME.sz=S.hd||1;for(const L of[HOME.sol,HOME.sur])for(const s of L){s[0]*=sx;s[1]*=sx;s[2]*=sz;s[3]*=sz}HOME.g.scale.set(sx,1,sz);HOME.W*=sx;HOME.D*=sz;
-  HOME.root=new T3.Group();HOME.root.add(HOME.g);if(S.type!=='row')subYard();HOME.flv=[0,1,2].map(()=>new T3.Group());HOME.root.add(...HOME.flv);
+  if(HAND)cancelHand();LAMPL=[];const CU=S.custom&&S.type!=='row';HOME=(CU?customHome:S.type==='row'?rowHome:subHome)(st,{shell:1});HOME.fobj=[];HOME.fsol=[];HOME.da=HOME.dt=0;if(!CU)interior(HOME,fkey());
+  const sx=HOME.sx=CU?1:S.hw||1,sz=HOME.sz=CU?1:S.hd||1;for(const L of[HOME.sol,HOME.sur])for(const s of L){s[0]*=sx;s[1]*=sx;s[2]*=sz;s[3]*=sz}HOME.g.scale.set(sx,1,sz);HOME.W*=sx;HOME.D*=sz;
+  HOME.root=new T3.Group();HOME.root.add(HOME.g);if(S.type!=='row'&&!CU)subYard();HOME.flv=[0,1,2].map(()=>new T3.Group());HOME.root.add(...HOME.flv);
   fdata().forEach((o,i)=>o&&addF(i));W3.add(HOME.root);lampLights();applyMode();setSun();
 }
 // ===== world =====
