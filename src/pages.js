@@ -69,7 +69,8 @@ function summary(){const nm=(l,c)=>(l.find(x=>x[1]===c)||[cname(c)])[0],E=estima
    ['Typical site-built cost',usd(E.site)+'  ('+usd(E.psf)+' per sq ft in '+E.R0.name+')'],['HŌMM factory-built home',usd(E.fact)],['Design and engineering',usd(E.design)],['Permits and fees',usd(E.permit)],['Foundation, utilities and site work',usd(E.siteW)],['Delivery and crane',usd(E.deliv)],['Contingency (6%)',usd(E.cont)],['Furniture you picked',usd(E.furn)],['Estimated total',usd(E.total)],['Refundable deposit to reserve',usd(E.dep)]];
   $('sum').innerHTML=rows.map(()=>'<div><span></span><span></span></div>').join('');[...$('sum').children].forEach((d,i)=>{d.firstChild.textContent=rows[i][0];d.lastChild.textContent=rows[i][1];if(/total|deposit/i.test(rows[i][0]))d.classList.add('tot')});
   $('saveNote').textContent='You save about '+usd(E.site-E.fact)+' against building the same home on site. Land is not included, since you already own it.';$('resBtn').textContent='Reserve with a '+usd(E.dep)+' deposit'}
-function estChip(){const c=$('estChip');if(c&&S.addr){const E=estimate();c.textContent='About '+usd(E.total)+' all in'}}
+function estChip(){const c=$('estChip');if(c&&S.addr){const E=estimate();c.textContent='About '+usd(E.total)+' all in';const q=$('estP');if(q)q.textContent=usdK(E.total)+' all in'}}
+function usdK(v){return v>=1e6?'$'+(v/1e6).toFixed(2).replace(/0$/,'')+'M':'$'+Math.round(v/1000)+'k'}
 function seg(id,v,attr){for(const b of $(id).children)b.classList.toggle('on',b.dataset[attr]===v)}
 let BUILT='';
 function guessType(a){a=' '+a.toLowerCase()+' ';
@@ -94,12 +95,12 @@ function picks(){if(window.THREE)init3d();const row=S.type==='row',a=S.addr||'Yo
   for(const b of $('picks').querySelectorAll('[data-pick]')){const im=b.querySelector('img');houseSketch(S.type,b.dataset.pick,u=>im.src=u,null,lineArtHD)}}
 function studioUI(){if(S.step!==3)return;const plan=mode==='plan',w=plan?'plan':S.where;seg('where',w,'w');const n=HOME?HOME.NL:1;$('lvl').style.display=(S.where==='in'||plan)&&n>1?'':'none';
   $('shopBtn').style.display=S.where==='in'||plan?'':'none';$('move').style.display=plan?'none':'';seg('move',mode==='walk'||mode==='fly'?mode:'tour','m');
-  $('stTitle').textContent=S.custom&&S.type!=='row'?'Your own design.':'Your '+SD()[S.style].n+'.';$('dyoBtn').style.display=S.custom&&S.type!=='row'?'':'none';$('dyoBtn').classList.toggle('on',!!BLD);$('st3').classList.toggle('bldon',!!BLD);estChip()}
+  $('stTitle').textContent=S.custom&&S.type!=='row'?'Your own design.':'Your '+SD()[S.style].n+'.';$('sttN').textContent=S.custom&&S.type!=='row'?'Your own design':SD()[S.style].n;$('sttA').textContent=(fmtAddr(S.addr)||'').split(',').slice(0,2).join(',');$('dyoBtn').style.display=S.custom&&S.type!=='row'?'':'none';$('dyoBtn').classList.toggle('on',!!BLD);$('st3').classList.toggle('bldon',!!BLD);estChip()}
 window.studioUI=studioUI;
 function setWhere(w){if(!R||!HOME)return;closePop();if(HAND)cancelHand();
   if(w==='plan'){bpL=S.where==='in'&&mode==='tour'&&TOUR.list[TOUR.i]?TOUR.list[TOUR.i][6]||0:S.where==='in'?curL():0;S.where='in';mode='plan';applyMode();studioUI();return}
   S.where=w;mode='tour';HOME.dt=w==='in'?1:0;setTour(0,1);applyMode();if(w==='in')lvlBtns();studioUI()}
-function insideHouse(){const c=cam.position;if(HOME&&HOME.cviews)return cps().some(q=>{if(PK[q.k].open)return false;const o=bx(q);return c.x>o.x0&&c.x<o.x1&&c.z>o.z0&&c.z<o.z1&&c.y>HOME.b-.5});return HOME&&Math.abs(c.x)<HOME.W/2&&c.z<-.1&&c.z>-HOME.D&&c.y>HOME.b-.5}
+function insideHouse(){const c=cam.position;if(HOME&&HOME.cviews)return cps().some(q=>{if(!BLDGK(q.k))return false;const o=bx(q);return c.x>o.x0&&c.x<o.x1&&c.z>o.z0&&c.z<o.z1&&c.y>HOME.b-.5});return HOME&&Math.abs(c.x)<HOME.W/2&&c.z<-.1&&c.z>-HOME.D&&c.y>HOME.b-.5}
 function go(n){
   if(n>4)n=3;if(n>=2&&!S.addr)n=1;S.step=n;closePop();closeMenus();
   ids.forEach((id,i)=>$(id).classList.toggle('on',i===n));
@@ -164,6 +165,13 @@ function fmtAddr(s){if(!s)return'';const AB={st:'Street',ave:'Avenue',av:'Avenue
 document.addEventListener('click',e=>{if(e.target.closest('#dyoBtn'))setBld(!BLD)});
 
 function goFS(){S.autoMax=1;try{if(document.fullscreenEnabled&&!document.fullscreenElement){const q=document.documentElement.requestFullscreen();if(q&&q.catch)q.catch(()=>{})}}catch(e){}}
+document.addEventListener('click',e=>{const t=e.target;
+  if(t.closest('#fsR'))toggleMax();
+  else if(t.closest('#xR')){toggleMax(false);if(BLD)setBld(0);go(2)}
+  else if(t.closest('[data-shop]')){$('dock3').classList.remove('on');if(S.where!=='in')setWhere('in');setTimeout(()=>$('shopBtn').click(),50)}});
+// controls fade away after a few quiet seconds so the house fills the screen
+{let it=0;const wake=()=>{const s=$('st3');if(!s)return;s.classList.remove('idle');clearTimeout(it);it=setTimeout(()=>{const busyUI=document.querySelector('#st3 .dock.on,#st3 .shop.on,#st3 .pop.on,#st3 .ldr.on')||BLD||HAND||S.step!==3;if(!busyUI)s.classList.add('idle')},3500)};
+  for(const ev of['pointermove','pointerdown','keydown','wheel','touchstart'])addEventListener(ev,wake,{passive:true,capture:true});}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>

@@ -195,7 +195,7 @@ function subWorld(g){
   WSUR.push([-250,250,12+FY,14+FY,.1],[-250,250,21+FY,23+FY,.1]);
   const keys=Object.keys(SS),hs=new T3.Group(),FC=['#f2f0ea','#e6cf86','#8d9aa3','#a65a48','#3f6f6a','#d8cdb5','#6f7d63','#ece2c6','#5d7386','#8f2f24','#f4f2ec','#b8946a'];
   const lot=(x,z,rot,ours)=>{
-    const dz=rot?-1:1,zf=z;if(ours){const side=SS[S.style]&&SS[S.style].garage?'right':(S.dw||'right'),dm=S.ds==='asphalt'?asph:S.ds==='pavers'?fmat('cobble','#a08a72'):conc;if(side!=='none'){const L=12+FY;B(5,.04,L,dm,x+(side==='left'?-9:9)*SX,.025,L/2,st)}B(1.3,.04,9.4+FY,walk,x-2*SX,.02,7.3+FY/2-(0),st)}
+    const dz=rot?-1:1,zf=z;if(ours&&S.custom){}else if(ours){const side=SS[S.style]&&SS[S.style].garage?'right':(S.dw||'right'),dm=S.ds==='asphalt'?asph:S.ds==='pavers'?fmat('cobble','#a08a72'):conc;if(side!=='none'){const L=12+FY;B(5,.04,L,dm,x+(side==='left'?-9:9)*SX,.025,L/2,st)}B(1.3,.04,9.4+FY,walk,x-2*SX,.02,7.3+FY/2-(0),st)}
     else{B(5,.04,rot?OFY:12+FY,conc,x+(rot?-9:9),.02,rot?zf+dz*OFY/2:(12+FY)/2,st);B(1.3,.04,rot?OFY:9.4+FY,walk,x+(rot?2:-2),.02,rot?zf+dz*OFY/2:7.3+FY/2,st)}
     if(!ours){const s=pick(keys),c=SS[s],h=subHome({style:s,mat:c.mat,fc:rnd()<.5?c.fc:pick(FC),tc:c.tc,dc:rnd()<.5?c.dc:pick(['#9c2a22','#1a1a1a','#22304a','#24382c','#e0b43a']),rc:c.rc},{simple:1});h.g.position.set(x,0,z);h.g.rotation.y=rot?PI:0;hs.add(h.g);place(h.sol,x,z,rot,WSOL);place(h.sur,x,z,rot,WSUR);
       for(let bx=-5.5;bx<=5.5;bx+=1.1){if(Math.abs(bx+2)<1.2)continue;const bs=SP(.45+rnd()*.25,pmat(pick(['#3f5f32','#4d6a39','#56703c']),.9),x+(rot?-bx:bx),.35,z+dz*.75,st,8,6);bs.scale.y=.8}}
@@ -203,15 +203,15 @@ function subWorld(g){
     const mx=x+(rot?-6:6),mz=rot?23.3+FY:11.7+FY;C(.04,.04,1.1,pmat('#2b2b2b',.6),mx,.55,mz,st,6);B(.25,.25,.5,pmat(pick(['#1a1a1a','#f4f2ec','#22304a']),.5),mx,1.15,mz,st);
     if(!ours&&rnd()<.35){const hx=x+(rot?-9:9)+(rot?1:-1)*2.2,hz=zf+dz*7.5;C(.05,.05,3,IK,hx,1.5,hz,st,8);B(1.1,.7,.05,pmat('#f4f2ec',.5),hx,3.1,hz-dz*.05,st);WSOL.push([hx-.1,hx+.1,hz-.1,hz+.1,0,3])}
     if(!ours&&rnd()<.3){const sx=x+(rnd()-.5)*8,sz=z-dz*14;const fm=pmat('#2f6f6a',.5,.3);for(const s of[-1.2,1.2])for(const t of[-.7,.7]){const l=C(.04,.04,2.6,fm,sx+s+(s>0?-.15:.15),1.25,sz+t*.6,st,6);l.rotation.x=t*.45}B(2.6,.06,.06,fm,sx,2.45,sz,st);for(const s of[-.5,.5]){C(.008,.008,1.6,IK,sx+s,1.65,sz,st,4);B(.4,.04,.18,pmat('#1a1a1a',.6),sx+s,.85,sz,st)}}
-    for(let i=0;i<2;i++){const hw=6*(ours?SX:1),tx=x+(i?1:-1)*(rot?-1:1)*(hw+2.6+rnd()*.9),tz=z-dz*(3+rnd()*Math.max(1,BY-4));tree(tx,tz,st,.75+rnd()*.45,rnd()<.4)}
+    if(!(ours&&S.custom))for(let i=0;i<2;i++){const hw=6*(ours?SX:1),tx=x+(i?1:-1)*(rot?-1:1)*(hw+2.6+rnd()*.9),tz=z-dz*(3+rnd()*Math.max(1,BY-4));tree(tx,tz,st,.75+rnd()*.45,rnd()<.4)}
     if(rnd()<.7){const ty=x+(rot?-1:1)*(rnd()<.5?-7.5:-4),tz2=z+dz*(3.5+rnd()*2);tree(ty,tz2,st,.6+rnd()*.45,rnd()<.25)}
     garden(x,z,rot,ours,GD,FY,OFY)};
   const GD=new T3.Group();
   for(const x of[-60,-40,-20,0,20,40,60])lot(sh(x),0,0,x===0);
   for(const x of[-70,-50,-30,-10,10,30,50,70])lot(x,OZ,1,0);st.add(merge(GD));
   st.add(merge(hs));
-  const fn=new T3.Group(),fm=pmat('#f4f2ec',.6);for(const x0 of[-50,-30,-10,10,30,50]){const x=sh(x0),L=BY+5;B(.06,.08,L,fm,x,.9,5-L/2,fn);B(.06,.08,L,fm,x,.35,5-L/2,fn);for(let z=-BY;z<5;z+=.25)B(.08,1.05,.03,fm,x,.52,z,fn);WSOL.push([x-.1,x+.1,-BY,5,0,1.2])}
-  {const a=sh(-70),b2=sh(70);B(b2-a,.08,.06,fm,(a+b2)/2,.9,-BY,fn);B(b2-a,.08,.06,fm,(a+b2)/2,.35,-BY,fn);for(let x=a;x<b2;x+=.25)B(.03,1.05,.08,fm,x,.52,-BY,fn);WSOL.push([a,b2,-BY-.1,-BY+.1,0,1.2])}
+  const fn=new T3.Group(),fm=pmat('#f4f2ec',.6);for(const x0 of[-50,-30,-10,10,30,50]){if(S.custom&&Math.abs(x0)===10)continue;const x=sh(x0),L=BY+5;B(.06,.08,L,fm,x,.9,5-L/2,fn);B(.06,.08,L,fm,x,.35,5-L/2,fn);for(let z=-BY;z<5;z+=.25)B(.08,1.05,.03,fm,x,.52,z,fn);WSOL.push([x-.1,x+.1,-BY,5,0,1.2])}
+  for(const[a,b2]of S.custom?[[sh(-70),sh(-10)],[sh(10),sh(70)]]:[[sh(-70),sh(70)]]){B(b2-a,.08,.06,fm,(a+b2)/2,.9,-BY,fn);B(b2-a,.08,.06,fm,(a+b2)/2,.35,-BY,fn);for(let x=a;x<b2;x+=.25)B(.03,1.05,.08,fm,x,.52,-BY,fn);WSOL.push([a,b2,-BY-.1,-BY+.1,0,1.2])}
   for(let x=-75;x<=75;x+=10){if(Math.abs(x)>4)tree(x+(rnd()-.5)*2,11.3+FY,fn,.75+rnd()*.35,0);tree(x+5+(rnd()-.5)*2,23.7+FY,fn,.75+rnd()*.35,0)}
   for(let x=-60;x<=60;x+=20)lamp(sh(x)+4,11.6+FY,fn,1);
   st.add(merge(fn));

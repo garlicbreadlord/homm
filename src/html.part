@@ -157,6 +157,49 @@ button,input,select,textarea{font-family:var(--ff);color:var(--ink)}
 .stage.bldon .vstrip,.stage.bldon .tb{display:none}
 .stage:has(.dock.on) .bst,.stage:has(.dock.on) .btb{display:none!important}.stage:has(.dock.on) .bpal{opacity:.35;pointer-events:none}
 @media(max-width:700px){.bpal{top:auto;bottom:80px;left:8px;right:8px;width:auto;height:96px;flex-direction:row}.bst{top:60px;right:8px;width:160px}.btb{max-width:calc(100% - 16px);bottom:184px}}
+/* ===== v15 clean screen ===== */
+#st3 .tb{left:50%!important;right:auto!important;top:14px!important;transform:translateX(-50%);flex-wrap:nowrap}
+#st3 .seg.sm,#st3 .tbb,#st3 .vstrip,#st3 .estp{background:rgba(255,255,255,.74)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 4px 18px rgba(0,0,0,.12)!important}
+#st3 .seg.sm button{min-height:38px;padding:0 16px;font-size:14px;font-weight:500}
+#st3 .seg.sm button.on{background:#1d1d1f;color:#fff}
+#st3 .tbr{top:14px!important;bottom:auto!important;right:14px;gap:8px}
+#st3 .tbb{min-height:44px;font-size:15px;font-weight:500}
+#st3 .tbb.rd{width:44px;padding:0;font-size:18px;display:inline-grid;place-items:center}
+#st3 .tbb.dyob.on{background:#2a7fc4!important;color:#fff}
+#st3 #shopBtn{display:none!important}
+#st3.max .fsr{display:none}
+.ov .fs{display:none!important}
+.stt{position:absolute;left:18px;top:16px;z-index:4;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.5);pointer-events:none;max-width:30%}
+.stt b{display:block;font-size:20px;font-weight:600}.stt small{display:block;font-size:13px;opacity:.92;margin-top:2px}
+.lvlv{position:absolute;left:14px;top:50%;transform:translateY(-50%);flex-direction:column;z-index:4;border-radius:22px!important}
+.lvlv button{min-height:40px!important;padding:0 14px!important}
+.mv{position:absolute;right:14px;bottom:16px;z-index:4}
+.estp{position:absolute;left:14px;bottom:16px;z-index:4;display:flex;align-items:center;gap:10px;padding:5px 5px 5px 16px;border-radius:99px;font-size:14px;font-weight:500}
+.estp button{border:0;border-radius:99px;background:#2a7fc4;color:#fff;font:600 14px/1 var(--ff);min-height:36px;padding:0 16px;cursor:pointer}
+#st3 .vstrip{bottom:16px;max-width:calc(100% - 520px)}
+#st3 .vstrip button{min-height:38px;font-weight:500}
+#st3 .vstrip button.on{background:#cfeedd}
+#st3 .dock{top:14px!important;bottom:14px!important;right:14px!important;left:auto!important;height:auto!important;width:min(440px,calc(100% - 28px))!important;border-radius:22px;background:rgba(255,255,255,.95)}
+.stage:has(.dock.on) .vstrip,.stage:has(.dock.on) .estp,.stage:has(.dock.on) .mv,.stage:has(.dock.on) .tbr,.stage:has(.dock.on) .stt{display:none!important}
+.stage:has(.dock.on) .tb{left:14px!important;transform:none}
+.stage.bldon .estp,.stage.bldon .mv,.stage.bldon .stt,.stage.bldon .lvlv{display:none!important}
+#st3 .stt,#st3 .tb,#st3 .tbr,#st3 .vstrip,#st3 .estp,#st3 .mv,#st3 .lvlv{transition:opacity .6s}
+#st3.idle .stt,#st3.idle .tb,#st3.idle .tbr,#st3.idle .vstrip,#st3.idle .estp,#st3.idle .mv,#st3.idle .lvlv{opacity:0;pointer-events:none}
+/* builder: bottom tray, thin stats line, floating tools */
+.bpal{left:50%!important;transform:translateX(-50%);top:auto!important;bottom:16px!important;width:auto!important;max-width:calc(100% - 28px);height:auto!important;flex-direction:row!important;align-items:stretch;gap:6px!important;padding:8px!important;border-radius:22px!important;background:rgba(255,255,255,.8)!important;backdrop-filter:blur(14px);overflow-x:auto}
+.bpal .bh{display:none}
+.bpal .bpt{display:flex;flex-direction:column;gap:4px;justify-content:center;padding-right:6px;border-right:1px solid #e4e7eb;margin-right:2px}
+.bpal .bpt button{flex-direction:row;padding:7px 12px;border-radius:99px;font-weight:500;border:0;background:none;cursor:pointer}
+.bpal .bpt button.on{background:#1d1d1f;color:#fff}
+.bpal [data-pk]{width:86px;flex:none;padding:6px 2px!important}
+.bpal [data-pk] svg{width:62px;height:37px}
+.bst{left:14px!important;right:auto!important;top:14px!important;width:auto!important;max-width:min(420px,40%);padding:9px 16px!important;border-radius:99px!important;background:rgba(255,255,255,.8)!important;backdrop-filter:blur(14px);cursor:pointer}
+.bst .bline{display:flex;gap:14px;font-size:14px;font-weight:500;white-space:nowrap;align-items:center}
+.bst .bline .ok{color:#1b7f3b;font-weight:600}.bst .bline .no{color:#b3261e;font-weight:600}
+.bst .bmore{display:none;margin-top:8px}
+.bst.open{border-radius:18px!important;white-space:normal}.bst.open .bmore{display:block}
+.btb{left:0;top:0;bottom:auto!important;transform:translate(-50%,-100%);max-width:min(560px,calc(100% - 28px))!important;border-radius:16px!important;padding:6px!important;background:rgba(255,255,255,.9)!important;backdrop-filter:blur(14px)}
+.btb button{padding:7px 11px!important;font-size:13px!important}
 </style>
 </head>
 <body>
@@ -186,19 +229,23 @@ button,input,select,textarea{font-family:var(--ff);color:var(--ink)}
 <section id="s3">
   <div class="shead"><div><h2 id="stTitle">Your home.</h2><button class="lnk est" id="estChip" data-go="4"></button></div><div class="row r0"><button class="btn ghost" data-go="2">Other homes</button><button class="btn" data-go="4">Reserve</button></div></div>
   <div class="stage bigv" id="st3"><div class="v3" id="v3"></div><div class="vstrip" id="vs"></div>
+    <div class="stt" id="stt"><b id="sttN"></b><small id="sttA"></small></div>
     <div class="tb">
       <div class="seg sm" id="where"><button data-w="out">Outside</button><button data-w="in">Inside</button><button data-w="plan">Blueprint</button></div>
-      <div class="seg sm" id="lvl"></div>
     </div>
+    <div class="seg sm lvlv" id="lvl"></div>
     <div class="tbr">
-      <div class="seg sm" id="move"><button data-m="tour" class="on">Views</button><button data-m="walk">Walk</button><button data-m="fly">Fly</button></div>
       <button class="tbb dyob" id="dyoBtn" style="display:none">Design</button>
-      <button class="tbb" data-dock="dock3">Customize</button>
+      <button class="tbb rd" data-dock="dock3" title="Customize" aria-label="Customize">✎</button>
+      <button class="tbb rd fsr" id="fsR" title="Full screen" aria-label="Full screen">⤢</button>
+      <button class="tbb rd" id="xR" title="Back to homes" aria-label="Back to homes">✕</button>
       <button class="tbb hi" id="shopBtn">Shop</button>
     </div>
+    <div class="seg sm mv" id="move"><button data-m="tour" class="on">Views</button><button data-m="walk">Walk</button><button data-m="fly">Fly</button></div>
+    <div class="estp" id="estp"><span id="estP"></span><button data-go="4">Reserve</button></div>
     <div class="dock" id="dock3">
       <div class="dh"><b>Customize</b><button class="dx" data-dock="dock3" aria-label="Close">×</button></div>
-      <div class="dtabs" id="tabs3"><button data-tab="style" class="on">Style</button><button data-tab="ext">Outside</button><button data-tab="colors">Colors</button><button data-tab="int">Inside</button><button data-tab="yard">Yard</button><button data-tab="lot">Size</button><button data-tab="light">Light</button></div>
+      <div class="dtabs" id="tabs3"><button data-tab="style" class="on">Style</button><button data-tab="ext">Outside</button><button data-tab="colors">Colors</button><button data-tab="int">Inside</button><button data-tab="yard">Yard</button><button data-tab="lot">Size</button><button data-tab="light">Light</button><button data-shop="1">Shop</button></div>
       <div class="dbody">
         <div class="pane on" data-pane="style"><div class="grid2" id="styleCards"></div></div>
         <div class="pane" data-pane="ext"><div class="dl">Siding</div><div class="grid2" id="matCards"></div><div id="roofBox"><div class="dl">Roof</div><div class="grid2" id="rmCards"></div></div><div class="dl">Windows</div><div class="tg" id="tgBox"></div></div>
