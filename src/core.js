@@ -104,6 +104,7 @@ function doorG(o,M){
 function wallO(p,m,ax,c,a,b,y0,h,ops,th,sol,list){
   ops=[...ops].sort((u,v)=>u[0]-v[0]);let cur=a;
   const pc=(p0,p1,yb,yt,hdr)=>{if(p1-p0<.01||yt-yb<.01)return;const len=p1-p0,mid=(p0+p1)/2,hh=yt-yb,me=ax==='x'?B(len,hh,th,m,mid,y0+yb+hh/2,c,p):B(th,hh,len,m,c,y0+yb+hh/2,mid,p);
+    if(typeof IW!=='undefined'&&m===IW&&yb===0&&hh>.5){const bm=pmat('#f4f2ed',.45),bh=.11;ax==='x'?B(len,bh,th+.03,bm,mid,y0+bh/2,c,p):B(th+.03,bh,len,bm,c,y0+bh/2,mid,p)}
     if(list){list.push(me);me.userData.m0=m;if(hdr)me.userData.hdr=1}if(sol)sol.push(ax==='x'?[p0,p1,c-th/2-.02,c+th/2+.02,y0+yb,y0+yt]:[c-th/2-.02,c+th/2+.02,p0,p1,y0+yb,y0+yt])};
   for(const[p0,p1,bt,tp]of ops){pc(cur,p0,0,h);pc(p0,p1,0,bt);pc(p0,p1,tp,h,1);cur=Math.max(cur,p1)}
   pc(cur,b,0,h);
