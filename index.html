@@ -1597,7 +1597,7 @@ function spiralStair(Hh,st,b,F,FM,T){const run=.25,n=Math.max(13,st.n),rise=F/n,
   const pts=[];for(let i=0;i<=40;i++){const a=aEnd-span+span*i/40;pts.push(new T3.Vector3(sx0+Math.sin(a)*(R-.04),y0+rise*n*i/40+.92,cz+Math.cos(a)*(R-.04)))}
   const rl=new T3.Mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3(pts),60,.025,6),pmat(T.wood||'#6b4a2e',.5));g.add(rl)}
 function inStair(o){const L=LAY[fkey()],m=.3;const h=L.holes[o.L];if(h&&o.L<HOME.NL&&o.x>h[0]-m&&o.x<h[1]+m&&o.z>h[2]-m&&o.z<h[3]+m)return true;for(const st of L.st){if(st.L!==o.L||st.L+1>=HOME.NL)continue;const z1=st.z0+st.d*st.n*.25;if(o.x>st.x[0]-m&&o.x<st.x[1]+m&&o.z>Math.min(st.z0,z1)-m&&o.z<Math.max(st.z0,z1)+m)return true}return false}
-function addF(i){const o=fdata()[i];if(!o||o.L>=HOME.NL||(o.k!=='pendant'&&!o.placed&&inStair(o)))return null;const g=mkFurn(o);try{lived(g,o,i)}catch(e){}g.position.set(o.x*HOME.sx,HOME.b+o.L*HOME.F+(o.y||0),o.z*HOME.sz);g.rotation.y=o.r||0;g.userData.fi=i;g.userData.y0=g.position.y;HOME.flv[o.L].add(g);HOME.fobj[i]=g;fsolOf(i);return g}
+function addF(i){const o=fdata()[i];if(!o||o.L>=HOME.NL||(o.k!=='pendant'&&!o.placed&&inStair(o)))return null;const g=mkFurn(o);try{lived(g,o,i)}catch(e){console.warn('lived',o.k,e.message)}g.position.set(o.x*HOME.sx,HOME.b+o.L*HOME.F+(o.y||0),o.z*HOME.sz);g.rotation.y=o.r||0;g.userData.fi=i;g.userData.y0=g.position.y;HOME.flv[o.L].add(g);HOME.fobj[i]=g;fsolOf(i);return g}
 function buildHome(){
   if(HOME){W3.remove(HOME.root);HOME.root.traverse(o=>{if(o.geometry)o.geometry.dispose()})}LAMPS=[];
   seed=5;const _ch=S['ch'+S.type];const st={F:_ch?_ch+.2:0,style:S.style,mat:S.mat,fc:S.fc,tc:S.tc,dc:S.dc,rc:S.rc,rm:S.rm,gr:S.gr,sh:S.sh,yard:yd()};
@@ -2446,7 +2446,7 @@ function autoLow(){try{return matchMedia('(pointer:coarse)').matches||innerWidth
 function setLowQ(on){S.lowq=on?1:0;RICH=on?0:1;if(!R)return;const pr=on?1:Math.min(devicePixelRatio||1,1.5);QUAL.pr=pr;R.setPixelRatio(pr);if(sunL){sunL.shadow.mapSize.set(on?1024:4096,on?1024:4096);if(sunL.shadow.map){sunL.shadow.map.dispose();sunL.shadow.map=null}}size();for(const C of[TX,MC])for(const k in C)if(/^plank/.test(k))delete C[k];if(HOME)busy(()=>{buildWorld();buildHome();if(mode==='tour')setTour(TOUR.i,1)})}
 document.addEventListener('change',e=>{if(e.target.id==='lowQ')setLowQ(e.target.checked)});
 // test hook for automated checks
-window.HX={shareLinkZ:()=>shareLinkZ(),openSave,get S(){return S},get mode(){return mode},get PL(){return PL},setWhere,set(o){Object.assign(S,o)},estimate,monthly,lotAdd,get HOME(){return HOME},get TOUR(){return TOUR},setTour};
+window.HX={shareLinkZ:()=>shareLinkZ(),openSave,get S(){return S},get mode(){return mode},get PL(){return PL},setWhere,set(o){Object.assign(S,o)},estimate,monthly,lotAdd,get HOME(){return HOME},get TOUR(){return TOUR},get K(){return {THEMES,VAR,mkFurn,lived,T3}},setTour};
 HX.hits=(x,y)=>{setRay(x,y);return ray.intersectObject(HOME.root,true).slice(0,5).map(h=>{let o=h.object,u=[];while(o&&o!==HOME.root){const k=Object.keys(o.userData);if(k.length)u.push(k.join('/'));o=o.parent}return h.distance.toFixed(2)+' vis:'+vis(h.object)+' '+u.join('<')})};
 // room names and sizes on the blueprint (layout coordinates, before the house is scaled)
 const ROOMS={
