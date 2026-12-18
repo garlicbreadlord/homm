@@ -314,6 +314,7 @@ button,input,select,textarea{font-family:var(--ff);color:var(--ink)}
 nav .hib{margin-left:8px;box-shadow:inset 0 0 0 1.5px var(--line)}
 #move [data-m=fly]{display:none}#move.x [data-m=fly]{display:inline-block}#move [data-more2]{min-width:42px;padding:0 12px}
 footer .lnk{font-size:13px}
+@media(max-width:1100px){#st3 .estp{bottom:auto;top:70px}}
 .ptop{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:-8px 0 24px}
 .ptop div{border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:2px}.ptop span{font:500 13px/1.2 var(--ff);color:#555}.ptop b{font:700 28px/1.15 var(--ff);letter-spacing:-.02em}.ptop small{font-size:13px;color:#555}
 .ptop div:nth-child(1){background:#e3f6e8}.ptop div:nth-child(2){background:#e4f1fd}.ptop div:nth-child(3){background:#fff1dc}
@@ -601,7 +602,7 @@ const DEFF={
  sub:[['art',-5.74,-4.6,0,P2],['art',3.7,-4.48,0,0],['art',3.7,-8.72,0,0],['plant',-.6,-8.4,0],['plant',1.1,-4.2,0],['rug',-2.4,-2.6,0],['sofa',-2.4,-3.9,0],['coffee',-2.4,-2.6,0],['armchair',-4.5,-2.4,0,P2],['armchair',-.3,-2.4,0,-P2],['floorlamp',-4.6,-4,0],['credenza',-5.55,-2.4,0,P2],['tv',-5.72,-2.4,0,P2],['side',-.5,-3.9,0],['tablelamp',-.5,-3.9,0,0,.58],['plant',1.05,-.7,0],['plant',-5.4,-.6,0],
   ['counter',-4.5,-8.48,0],['counter',-2.2,-8.48,0],['island',-3.3,-6.6,0],['pendant',-3.8,-6.6,0],['pendant',-2.8,-6.6,0],
   ['dining',-.25,-6.5,0,P2],['chair',-.85,-6,0,P2],['chair',-.85,-7,0,P2],['chair',.35,-6,0,-P2],['chair',.35,-7,0,-P2],['pendant',-.25,-6.5,0],
-  ['bed',3.7,-3.4,0],['night',2.5,-4.25,0],['night',4.9,-4.25,0],['tablelamp',2.5,-4.25,0,0,.62],['tablelamp',4.9,-4.25,0,0,.62],['rug',3.7,-2,0],['record',3.7,-.4,0,PI],['plant',5.4,-.6,0],['shelf',5.62,-1.6,0,-P2],
+  ['bed',3,-3.4,0],['night',1.95,-4.25,0],['tablelamp',1.95,-4.25,0,0,.62],['tub',5.35,-3.6,0,P2],['vanity',4.5,-4.24,0],['rug',3,-2,0],['record',3.7,-.4,0,PI],['plant',5.4,-.6,0],['shelf',5.62,-1.6,0,-P2],
   ['bed',3.7,-7.72,0],['night',2.5,-8.55,0],['night',4.9,-8.55,0],['tablelamp',2.5,-8.55,0,0,.62],['tablelamp',4.9,-8.55,0,0,.62],['desk',5.45,-5.5,0,-P2],['chair',4.85,-5.5,0,P2],['floorlamp',2,-5.1,0,PI]]
 };
 let S={where:'out',step:0,addr:'',type:'row',style:'brown',mat:'stone',fc:'#6b4636',tc:'#3b2a1e',dc:'#8a5a33',rc:'#4b4c50',rm:'slate',gr:1,sh:0,sun:15,nm:'',em:'',ist:'mcm',m4:'tour',wx:'summer',warm:2900,bright:1,lampOn:1,hw:1,hd:1.15,lw:20,fy:-5,by:8,v:9,dw:'right',ds:'concrete',furn:{}};
@@ -1525,8 +1526,8 @@ const LAY={
    [1,'z',-.7,-11.78,-.24,3.1,[[-8.9,-8,0,2.1],[-6.7,-5.8,0,2.1],[-4.5,-3.6,0,2.1]]],[1,'x',-5,-.7,2.78,3.1],[1,'x',-7.5,-.7,2.78,3.1],[1,'z',-1.9,-9,-5,1,[],.05,1],
    [2,'z',-.7,-11.78,-.24,3.1,[[-8.9,-8,0,2.1],[-6.7,-5.8,0,2.1],[-4.5,-3.6,0,2.1]]],[2,'x',-5,-.7,2.78,3.1],[2,'x',-7.5,-.7,2.78,3.1],[2,'z',-1.9,-9,-5,1,[],.05,1],[2,'x',-5,-2.78,-1.9,1,[],.05,1]],
   lights:[[0,.4,-3],[0,.4,-8.5],[1,1,-3],[1,1,-10],[1,-1.3,-7],[2,1,-3],[2,1,-10],[2,-1.3,-8]]},
- sub:{x:[-5.76,5.76],z:[-8.74,-.24],holes:{},st:[],walls:[[0,'z',1.5,-8.74,-.24,3.1,[[-8,-7.1,0,2.1],[-1.6,-.7,0,2.1]]],[0,'x',-4.5,1.5,5.76,3.1]],
-  lights:[[0,-2.4,-2.5],[0,-2.4,-6.6],[0,3.6,-2.4],[0,3.6,-6.6]]},
+ sub:{x:[-5.76,5.76],z:[-8.74,-.24],holes:{},st:[],walls:[[0,'z',1.5,-8.74,-.24,3.1,[[-8,-7.1,0,2.1],[-1.6,-.7,0,2.1]]],[0,'x',-4.5,1.5,5.76,3.1],[0,'z',4,-4.5,-2.3,3.1,[[-3.3,-2.5,0,2.1]]],[0,'x',-2.3,4,5.76,3.1]],
+  lights:[[0,-2.4,-2.5],[0,-2.4,-6.6],[0,3,-2.4],[0,3.6,-6.6]]},
  sub2:{x:[-5.76,5.76],z:[-8.74,-.24],holes:{1:[1.5,2.4,-5.2,-1.2]},st:[{x:[1.5,2.4],z0:-1.2,d:-1,n:16,L:0}],
   walls:[[0,'z',2.4,-5.2,-1.2,3.1],[0,'x',-5.2,2.4,5.76,3.1,[[3.4,4.8,0,2.4]]],
    [1,'z',-.5,-8.74,-.24,3.1,[[-3.6,-2.7,0,2.1],[-5.5,-4.6,0,2.1],[-7.6,-6.7,0,2.1]]],[1,'x',-4.2,-5.76,-.5,3.1],[1,'x',-6,-5.76,-.5,3.1],[1,'z',2.4,-8.74,-.24,3.1,[[-7.3,-6.4,0,2.1]]],[1,'z',1.5,-5.2,-1.2,1,[],.05,1],[1,'x',-1.2,1.5,2.4,1,[],.05,1]],
@@ -2358,7 +2359,7 @@ function monthly(total){const dp=S.dp==null?10:S.dp,rate=S.rate==null?7.2:S.rate
 function moveIn(){const d=new Date();d.setMonth(d.getMonth()+6+((S.lq||{}).tear==='n'?1:0));return d.toLocaleDateString('en-US',{month:'long',year:'numeric'})}
 function payUI(){const el=$('payBox');if(!el)return;const E=estimate(),M=monthly(E.total);
   const pt=$('ptop');if(pt)pt.innerHTML=`<div><span>All in</span><b>${usd(E.total)}</b><small>Land not included</small></div><div><span>Monthly</span><b>${usd(M.m)}</b><small>${M.dp}% down, ${M.rate}% rate</small></div><div><span>Move in around</span><b>${moveIn()}</b><small>If you start this month</small></div>`;
-  el.innerHTML=`<div class="paybig">${usd(M.m)}<small>/month</small></div><div class="cart"><div><span>Loan payment (${M.rate}%, 30 years)</span><span>${usd(M.pi)}</span></div><div><span>Property taxes and insurance (rough)</span><span>${usd(M.ti)}</span></div><div><span>Down payment</span><span>${usd(M.down)}</span></div></div>
+  el.innerHTML=`<div class="paybig">${usd(M.m)}<small>/month</small></div><div class="cart"><div><span>Loan payment (${M.rate}%, 30 years)</span><span>${usd(M.pi)}</span></div><div><span>Property taxes and insurance (rough)</span><span>${usd(M.ti)}</span></div><div><span>Down payment</span><span>${usd(M.down)}</span></div><div><span>Plus energy, all-electric (rough)</span><span>about ${usd(E.sq*0.9/12)}/mo</span></div></div>
   <div class="lr"><label class="dl" for="dpR"><span>Down payment</span><b>${M.dp}%</b></label><input type="range" id="dpR" min="3.5" max="40" step=".5" value="${M.dp}"></div>
   <div class="lr"><label class="dl" for="rtR"><span>Interest rate</span><b>${M.rate}%</b></label><input type="range" id="rtR" min="4" max="9.5" step=".05" value="${M.rate}"></div>
   ${S.adu?aduRent(E,M):''}`}
@@ -2508,7 +2509,7 @@ function picks(){if(window.THREE)init3d();const row=S.type==='row',a=S.addr||'Yo
   if(adu)$('fitNote').textContent=(fa?fa+'. ':'')+'A small one-floor home for your backyard: a place for family, guests, an office, or rental income. Check your town allows one.';
   const L=Object.entries(SD()).filter(([k])=>!adu||ADU_ST.includes(k)).map(([k,v])=>{const E=estFor(k,adu),bb=bedBath(S.type,k,adu);return{k,v,E,bb,M:monthly(E.total)}}),ok=L.filter(o=>o.bb[0]>=f.beds&&(!cap||o.E.total<=cap)),hid=L.length-ok.length;
   $('picks').innerHTML=(row||adu?'':`<button class="pick dyo" data-dyo="1"><div class="dyoi">${dyoArt()}</div><span>Design your own</span><small>Snap rooms, wings, a garage and a porch together on your lot. Add as many bedrooms as you like.</small></button>`)+ok.map(({k,v,E,bb,M})=>`<button class="pick" data-pick="${k}"><img alt=""><span>${v.n}</span><b class="meta">${bb[0]} bed · ${bb[1]} bath · ${E.sq.toLocaleString()} sq ft<br><i>About ${usdK(E.total)} · ${usd(M.m)}/mo</i></b><small>${v.d}</small></button>`).join('');
-  $('fltNote').innerHTML=hid?(ok.length?`${hid} more ${hid>1?'homes don\'t':'home doesn\'t'} match your bedrooms or budget. `:`No ready-made home matches yet. `)+(row||adu?'':'Design your own lets you add rooms and size it to your budget.'):'';
+  $('fltNote').innerHTML=(ok.length?`Showing ${ok.length} of ${L.length} ${adu?'cottages':'homes'}. Prices include site work and permits for your area. `:'')+(hid?(ok.length?`${hid} more ${hid>1?'homes don\'t':'home doesn\'t'} match your bedrooms or budget. `:`No ready-made home matches yet. `)+(row||adu?'':'Design your own lets you add rooms and size it to your budget.'):'');
   for(const b of $('picks').querySelectorAll('[data-pick]')){const im=b.querySelector('img');houseSketch(S.type,b.dataset.pick,u=>im.src=u,null,lineArtHD)}}
 function studioUI(){if(S.step!==3)return;const plan=mode==='plan',w=OVER?'over':plan?'plan':S.where;seg('where',w,'w');const n=HOME?HOME.NL:1;$('lvl').style.display=!OVER&&(S.where==='in'||plan)?'':'none';$('st3').classList.toggle('planm',plan);
   $('shopBtn').style.display=S.where==='in'||plan?'':'none';$('move').style.display=plan?'none':'';seg('move',mode==='walk'||mode==='fly'?mode:'tour','m');
@@ -2519,6 +2520,7 @@ function setWhere(w){if(!R||!HOME)return;closePop();if(HAND)cancelHand();if(w===
   S.where=w;mode='tour';HOME.dt=w==='in'?1:0;setTour(0,1);applyMode();if(w==='in')lvlBtns();studioUI()}
 function insideHouse(){const c=cam.position;if(HOME&&HOME.cviews)return cps().some(q=>{if(!BLDGK(q.k))return false;const o=bx(q);return c.x>o.x0&&c.x<o.x1&&c.z>o.z0&&c.z<o.z1&&c.y>HOME.b-.5});return HOME&&Math.abs(c.x)<HOME.W/2&&c.z<-.1&&c.z>-HOME.D&&c.y>HOME.b-.5}
 function go(n){
+  if(!SD()[S.style])setStyle(S.type==='row'?'brown':(SS.trad?'trad':Object.keys(SS)[0]));
   if(n>6)n=3;if(n>=2&&n<=4&&!S.addr)n=1;S.step=n;closePop();closeMenus();
   ids.forEach((id,i)=>$(id).classList.toggle('on',i===n));
   $('nav').innerHTML=steps.slice(1).map((s,i)=>`<button data-go="${i+1}" class="${n===i+1?'on':''}"${i>0&&!S.addr?' disabled':''}>${s}</button>`).join('')+`<button data-go="6" class="hib${n===6?' on':''}">How it's built</button>`;

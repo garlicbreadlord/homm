@@ -98,7 +98,7 @@ function picks(){if(window.THREE)init3d();const row=S.type==='row',a=S.addr||'Yo
   if(adu)$('fitNote').textContent=(fa?fa+'. ':'')+'A small one-floor home for your backyard: a place for family, guests, an office, or rental income. Check your town allows one.';
   const L=Object.entries(SD()).filter(([k])=>!adu||ADU_ST.includes(k)).map(([k,v])=>{const E=estFor(k,adu),bb=bedBath(S.type,k,adu);return{k,v,E,bb,M:monthly(E.total)}}),ok=L.filter(o=>o.bb[0]>=f.beds&&(!cap||o.E.total<=cap)),hid=L.length-ok.length;
   $('picks').innerHTML=(row||adu?'':`<button class="pick dyo" data-dyo="1"><div class="dyoi">${dyoArt()}</div><span>Design your own</span><small>Snap rooms, wings, a garage and a porch together on your lot. Add as many bedrooms as you like.</small></button>`)+ok.map(({k,v,E,bb,M})=>`<button class="pick" data-pick="${k}"><img alt=""><span>${v.n}</span><b class="meta">${bb[0]} bed · ${bb[1]} bath · ${E.sq.toLocaleString()} sq ft<br><i>About ${usdK(E.total)} · ${usd(M.m)}/mo</i></b><small>${v.d}</small></button>`).join('');
-  $('fltNote').innerHTML=hid?(ok.length?`${hid} more ${hid>1?'homes don\'t':'home doesn\'t'} match your bedrooms or budget. `:`No ready-made home matches yet. `)+(row||adu?'':'Design your own lets you add rooms and size it to your budget.'):'';
+  $('fltNote').innerHTML=(ok.length?`Showing ${ok.length} of ${L.length} ${adu?'cottages':'homes'}. Prices include site work and permits for your area. `:'')+(hid?(ok.length?`${hid} more ${hid>1?'homes don\'t':'home doesn\'t'} match your bedrooms or budget. `:`No ready-made home matches yet. `)+(row||adu?'':'Design your own lets you add rooms and size it to your budget.'):'');
   for(const b of $('picks').querySelectorAll('[data-pick]')){const im=b.querySelector('img');houseSketch(S.type,b.dataset.pick,u=>im.src=u,null,lineArtHD)}}
 function studioUI(){if(S.step!==3)return;const plan=mode==='plan',w=OVER?'over':plan?'plan':S.where;seg('where',w,'w');const n=HOME?HOME.NL:1;$('lvl').style.display=!OVER&&(S.where==='in'||plan)?'':'none';$('st3').classList.toggle('planm',plan);
   $('shopBtn').style.display=S.where==='in'||plan?'':'none';$('move').style.display=plan?'none':'';seg('move',mode==='walk'||mode==='fly'?mode:'tour','m');
@@ -109,6 +109,7 @@ function setWhere(w){if(!R||!HOME)return;closePop();if(HAND)cancelHand();if(w===
   S.where=w;mode='tour';HOME.dt=w==='in'?1:0;setTour(0,1);applyMode();if(w==='in')lvlBtns();studioUI()}
 function insideHouse(){const c=cam.position;if(HOME&&HOME.cviews)return cps().some(q=>{if(!BLDGK(q.k))return false;const o=bx(q);return c.x>o.x0&&c.x<o.x1&&c.z>o.z0&&c.z<o.z1&&c.y>HOME.b-.5});return HOME&&Math.abs(c.x)<HOME.W/2&&c.z<-.1&&c.z>-HOME.D&&c.y>HOME.b-.5}
 function go(n){
+  if(!SD()[S.style])setStyle(S.type==='row'?'brown':(SS.trad?'trad':Object.keys(SS)[0]));
   if(n>6)n=3;if(n>=2&&n<=4&&!S.addr)n=1;S.step=n;closePop();closeMenus();
   ids.forEach((id,i)=>$(id).classList.toggle('on',i===n));
   $('nav').innerHTML=steps.slice(1).map((s,i)=>`<button data-go="${i+1}" class="${n===i+1?'on':''}"${i>0&&!S.addr?' disabled':''}>${s}</button>`).join('')+`<button data-go="6" class="hib${n===6?' on':''}">How it's built</button>`;
