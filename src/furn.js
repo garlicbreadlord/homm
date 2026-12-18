@@ -51,7 +51,8 @@ const VAR={
   ['Palm',(g,c)=>{C(.2,.16,.4,pmat(c,.7),0,.2,0,g,16);const lm=pmat('#4c7a3a',.6);for(let i=0;i<7;i++){const a=i*.9,s=C(.01,.01,.9,pmat('#6b7d3a',.8),Math.sin(a)*.12,.8,Math.cos(a)*.12,g,5);s.rotation.set(Math.cos(a)*.35,0,-Math.sin(a)*.35);const l=B(.5,.01,.18,lm,Math.sin(a)*.45,1.25,Math.cos(a)*.45,g);l.rotation.y=a+P2;l.rotation.z=.3}}]],
  rug:[['Rectangle',(g,c)=>{B(2.8,.012,1.9,pmat(c,1),0,.006,0,g);B(2.6,.013,1.7,pmat(shade(c,-.08),1),0,.0065,0,g)}],['Round',(g,c)=>{C(1.1,1.1,.012,pmat(c,1),0,.006,0,g,40)}]],
  tub:[['Tub',(g,c)=>{B(1.7,.55,.75,pmat(c,.3),0,.275,0,g);B(1.5,.02,.55,pmat('#cfdbe0',.1),0,.56,0,g);C(.02,.02,.25,pmat('#bdbdbd',.2,.9),.75,.7,0,g,8)}]],
- vanity:[['Vanity',(g,c,T)=>{B(.9,.82,.5,pmat(c,.5),0,.41,0,g);B(.92,.04,.52,pmat(T.top,.3),0,.84,0,g);B(.4,.02,.3,pmat('#9a9894',.3,.6),0,.87,0,g);B(.7,.9,.02,pmat('#cfd8de',.05,.9),0,1.6,-.24,g)}]],
+ vanity:[['Vanity',(g,c,T)=>{const k=pmat('#c9c9c9',.2,.9);B(.9,.82,.5,pmat(c,.5),0,.41,0,g);B(.92,.04,.52,pmat(T.top,.3),0,.84,0,g);C(.17,.14,.12,pmat('#f6f6f3',.15),0,.9,.02,g,24);C(.15,.15,.005,pmat('#e4ecef',.05),0,.963,.02,g,24);C(.012,.012,.2,k,0,.96,-.2,g,8);B(.02,.02,.12,k,0,1.06,-.15,g);for(const s of[-1,1])B(.008,.5,.4,pmat('#9a9894',.4),s*.21,.41,.251,g);B(.74,.94,.03,pmat(T.wood,.5),0,1.6,-.245,g);B(.68,.88,.02,pmat('#dfe7ec',.03,.95),0,1.6,-.23,g)}]],
+ toilet:[['Toilet',(g,c)=>{const m=pmat(c,.15);B(.4,.36,.18,m,0,.58,-.26,g);B(.42,.04,.2,m,0,.78,-.26,g);C(.17,.13,.4,m,0,.2,0,g,20);C(.19,.19,.03,m,0,.415,.02,g,24)}]],
  desk:[['Desk',(g,c)=>{const w=wd(c);B(1.2,.04,.6,w,0,.74,0,g);legs4(g,.55,.26,.72,w,.025,.06)}]]
 };
 function fspec(o){let T=TH();if(o.f)T={...T,wood:o.f,metal:o.f};const k=o.k,vv=VAR[k],v=Math.min(vv.length-1,o.v!=null?o.v:(T.v[k]||0)),role=TROLE[k]||ROLE[k],c=o.c||(role==='white'?'#f4f2ee':T[role]||T.wood);return{T,v,c}}

@@ -16,5 +16,5 @@ function lived(g,o,i){const bb=new T3.Box3().setFromObject(g);if(!isFinite(bb.ma
   else if(k==='desk'){laptop(P,cx,top,cz);mug(P,cx+wx*.32,top,cz+.05,'#2f4b6e');books(P,cx-wx*.33,top,cz-.05,2)}
   else if(k==='credenza'){books(P,cx-wx*.3,top,cz,4,.1);if(v!==2)vase(P,cx+wx*.32,top,cz)}
   else if(k==='sofa'){throwB(P,bb.max.x-.3,bb.min.y+.5,cz+.05,.45,wz*.7,['#c98f3c','#e9e1cf','#8c8a5a'][v],.15).rotation.z=-.08}
-  else if(k==='bed'){throwB(P,cx,bb.min.y+.62,bb.max.z-.35,wx*.92,.45,['#c9b79a','#9aa7b0','#b5653d'][v]);if(v===1)books(P,cx+wx*.25,bb.min.y+.64,cz+.2,1,.6)}
+  else if(k==='bed'){const tw=Math.min(wx-.12,1.62),ty=bb.min.y+.62,tz=bb.max.z-.42,tc=['#7d6a52','#56636d','#8a4a2e'][v];throwB(P,cx,ty,tz,tw,.5,tc);for(const s of[-1,1])B(.025,.26,.5,fmat('fabric',tc),cx+s*(tw/2+.012),ty-.12,tz,P);if(v===1)books(P,cx+wx*.25,bb.min.y+.64,cz+.2,1,.6)}
   else if(k==='armchair'&&v===0){books(P,cx,bb.min.y+.46,cz+.05,1,.9)}}

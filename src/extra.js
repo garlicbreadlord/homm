@@ -88,7 +88,7 @@ function autoLow(){try{return matchMedia('(pointer:coarse)').matches||innerWidth
 function setLowQ(on){S.lowq=on?1:0;RICH=on?0:1;if(!R)return;const pr=on?1:Math.min(devicePixelRatio||1,1.5);QUAL.pr=pr;R.setPixelRatio(pr);if(sunL){sunL.shadow.mapSize.set(on?1024:4096,on?1024:4096);if(sunL.shadow.map){sunL.shadow.map.dispose();sunL.shadow.map=null}}size();for(const C of[TX,MC])for(const k in C)if(/^plank/.test(k))delete C[k];if(HOME)busy(()=>{buildWorld();buildHome();if(mode==='tour')setTour(TOUR.i,1)})}
 document.addEventListener('change',e=>{if(e.target.id==='lowQ')setLowQ(e.target.checked)});
 // test hook for automated checks
-window.HX={shareLinkZ:()=>shareLinkZ(),openSave,get S(){return S},get mode(){return mode},get PL(){return PL},setWhere,set(o){Object.assign(S,o)},estimate,monthly,lotAdd};
+window.HX={shareLinkZ:()=>shareLinkZ(),openSave,get S(){return S},get mode(){return mode},get PL(){return PL},setWhere,set(o){Object.assign(S,o)},estimate,monthly,lotAdd,get HOME(){return HOME},get TOUR(){return TOUR},setTour};
 HX.hits=(x,y)=>{setRay(x,y);return ray.intersectObject(HOME.root,true).slice(0,5).map(h=>{let o=h.object,u=[];while(o&&o!==HOME.root){const k=Object.keys(o.userData);if(k.length)u.push(k.join('/'));o=o.parent}return h.distance.toFixed(2)+' vis:'+vis(h.object)+' '+u.join('<')})};
 // room names and sizes on the blueprint (layout coordinates, before the house is scaled)
 const ROOMS={

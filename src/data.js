@@ -118,9 +118,9 @@ const PAL={
  rug:[['Cream','#e9e1cf'],['Rust','#9c4a2e'],['Gray','#9a9894'],['Navy','#25344f'],['Mustard','#d39a2c'],['Sage','#93a38a']],
  white:[['White','#f4f2ee'],['Black','#2b2b2b'],['Pink','#d8a7a0'],['Mint','#a9c9b6']]
 };
-const ROLE={elevator:'white',sofa:'fabric',armchair:'fabric',dining:'wood',coffee:'wood',side:'wood',chair:'wood',floorlamp:'shade',tablelamp:'shade',pendant:'shade',bed:'fabric',night:'wood',counter:'cab',island:'cab',credenza:'wood',shelf:'wood',plant:'pot',rug:'rug',tub:'white',vanity:'cab',desk:'wood'};
+const ROLE={elevator:'white',sofa:'fabric',armchair:'fabric',dining:'wood',coffee:'wood',side:'wood',chair:'wood',floorlamp:'shade',tablelamp:'shade',pendant:'shade',bed:'fabric',night:'wood',counter:'cab',island:'cab',credenza:'wood',shelf:'wood',plant:'pot',rug:'rug',tub:'white',toilet:'white',vanity:'cab',desk:'wood'};
 const TROLE={armchair:'accent'};
-const NAMES={sofa:'Sofa',armchair:'Armchair',dining:'Dining table',coffee:'Coffee table',side:'Side table',chair:'Chair',floorlamp:'Floor lamp',tablelamp:'Table lamp',pendant:'Pendant light',bed:'Bed',night:'Nightstand',counter:'Kitchen counter',island:'Kitchen island',credenza:'Credenza',shelf:'Bookshelf',plant:'Plant',rug:'Rug',tub:'Bathtub',vanity:'Vanity',desk:'Desk',elevator:'Home elevator'};
+const NAMES={sofa:'Sofa',armchair:'Armchair',dining:'Dining table',coffee:'Coffee table',side:'Side table',chair:'Chair',floorlamp:'Floor lamp',tablelamp:'Table lamp',pendant:'Pendant light',bed:'Bed',night:'Nightstand',counter:'Kitchen counter',island:'Kitchen island',credenza:'Credenza',shelf:'Bookshelf',plant:'Plant',rug:'Rug',tub:'Bathtub',toilet:'Toilet',vanity:'Vanity',desk:'Desk',elevator:'Home elevator'};
 const P2=Math.PI/2,PI=Math.PI;
 const DEFF={
  row:[['art',2.75,-3.2,0,-P2],['art',-1.88,-7,0,P2],['plant',2.35,-8.65,0],['art',1.05,-4.96,1,0],['art',1.05,-11.74,1,0],['plant',-1.3,-11.4,1],['art',-2.75,-7.5,2,P2],['art',1.05,-11.74,2,0],['rug',.5,-3,0],['sofa',.5,-4.4,0],['coffee',.5,-3,0],['armchair',-1.3,-2.6,0,P2],['armchair',2.3,-2.4,0,-P2],['side',2.3,-4.45,0],['tablelamp',2.3,-4.45,0,0,.58],['floorlamp',-1.55,-4.5,0],['credenza',-2.55,-2.5,0,P2],['tv',-2.72,-2.5,0,P2],['plant',2.35,-.65,0],
@@ -128,23 +128,23 @@ const DEFF={
   ['counter',1.6,-11.48,0],['counter',2.48,-9.6,0,-P2],['island',.35,-9.5,0],['pendant',-.15,-9.5,0],['pendant',.85,-9.5,0],['plant',-1.5,-8.6,0],
   ['bed',1.05,-3.85,1],['night',-.3,-4.7,1],['night',2.4,-4.7,1],['tablelamp',-.3,-4.7,1,0,.62],['tablelamp',2.4,-4.7,1,0,.62],['rug',1.05,-2.6,1],['armchair',2.25,-.9,1,-2.3],['plant',-.3,-.6,1],
   ['desk',-1.75,-.6,1,PI],['chair',-1.75,-1.2,1],['shelf',-2.62,-3,1,P2],['tablelamp',-2.2,-.6,1,0,.76],
-  ['tub',1.95,-7.1,1],['vanity',.35,-5.3,1,PI],
-  ['bed',1.05,-10.7,1],['night',-.3,-11.55,1],['night',2.4,-11.55,1],['tablelamp',-.3,-11.55,1,0,.62],['tablelamp',2.4,-11.55,1,0,.62],['credenza',1.05,-7.85,1,PI],['floorlamp',2.4,-8.4,1,PI],['plant',-2.4,-11.4,1],
+  ['tub',1.95,-7.1,1],['vanity',.35,-5.3,1,PI],['toilet',1.35,-5.32,1,PI],
+  ['bed',1.05,-10.7,1],['night',-.3,-11.55,1],['night',2.4,-11.55,1],['tablelamp',-.3,-11.55,1,0,.62],['tablelamp',2.4,-11.55,1,0,.62],['credenza',1.05,-7.85,1,PI],['floorlamp',-.35,-8.05,1,PI],['plant',-2.4,-11.4,1],
   ['desk',1.05,-.6,2,PI],['chair',1.05,-1.2,2],['shelf',2.62,-2.8,2,-P2],['armchair',-.1,-3.6,2,P2*.5],['floorlamp',-.3,-4.5,2],['rug',1,-2.8,2],['record',2.55,-4.0,2,-P2],['plant',2.45,-5.15,2],['tablelamp',.6,-.6,2,0,.76],
-  ['bed',1.05,-10.7,2,0],['night',-.3,-11.55,2],['night',2.4,-11.55,2],['tablelamp',-.3,-11.55,2,0,.62],['tablelamp',2.4,-11.55,2,0,.62],['armchair',2.2,-8.2,2,-2.4],['shelf',-2.62,-3,2,P2],['plant',-2.4,-11.4,2],['sofa',1.05,-6.6,2,PI],['side',2.45,-6.4,2]],
+  ['bed',1.05,-10.7,2,0],['night',-.3,-11.55,2],['night',2.4,-11.55,2],['tablelamp',-.3,-11.55,2,0,.62],['tablelamp',2.4,-11.55,2,0,.62],['armchair',2.2,-8.2,2,-2.4],['shelf',-2.62,-3,2,P2],['plant',-2.4,-11.4,2],['sofa',1.05,-7.0,2,0],['side',2.45,-6.4,2]],
  sub2:[['art',-5.74,-4.6,0,P2],['art',5.74,-1.6,0,-P2],['plant',-.6,-8.4,0],['art',-3.1,-4.18,1,0],['art',-3.1,-8.72,1,0],['art',5.74,-3.5,1,-P2],['rug',-2.4,-2.6,0],['sofa',-2.4,-3.9,0],['coffee',-2.4,-2.6,0],['armchair',-4.5,-2.4,0,P2],['armchair',-.3,-2.4,0,-P2],['floorlamp',-4.6,-4,0],['credenza',-5.55,-2.4,0,P2],['tv',-5.72,-2.4,0,P2],['plant',-5.4,-.6,0],['plant',1.05,-.6,0],
   ['counter',-4.5,-8.48,0],['counter',-2.2,-8.48,0],['island',-3.3,-6.6,0],['pendant',-3.8,-6.6,0],['pendant',-2.8,-6.6,0],
   ['dining',4.1,-7,0],['chair',3.55,-6.4,0,PI],['chair',4.65,-6.4,0,PI],['chair',3.55,-7.6,0],['chair',4.65,-7.6,0],['pendant',4.1,-7,0],
   ['armchair',3.4,-2.2,0,.5],['armchair',4.9,-2.2,0,-.5],['side',4.15,-1.6,0],['tablelamp',4.15,-1.6,0,0,.58],['shelf',5.62,-3.6,0,-P2],['rug',4.1,-2.4,0],['record',5.55,-1.7,0,-P2],
   ['bed',-3.1,-3.12,1],['night',-4.3,-3.95,1],['night',-1.9,-3.95,1],['tablelamp',-4.3,-3.95,1,0,.62],['tablelamp',-1.9,-3.95,1,0,.62],['plant',-5.4,-.6,1],
-  ['tub',-4.85,-5.55,1],['vanity',-1.2,-4.5,1,PI],
+  ['tub',-4.85,-5.55,1],['vanity',-1.2,-4.5,1,PI],['toilet',-2.1,-4.52,1,PI],
   ['bed',-3.1,-7.66,1],['night',-4.3,-8.5,1],['night',-1.9,-8.5,1],['tablelamp',-4.3,-8.5,1,0,.62],['tablelamp',-1.9,-8.5,1,0,.62],['desk',-3.1,-6.4,1,PI],
   ['bed',4.68,-3.5,1,-P2],['night',5.35,-2.2,1],['night',5.35,-4.8,1],['tablelamp',5.35,-2.2,1,0,.62],['tablelamp',5.35,-4.8,1,0,.62],['armchair',3.2,-7.6,1,P2*.6],['floorlamp',3.0,-8.4,1],['rug',4.3,-3.5,1],['plant',2.9,-.6,1],['shelf',.9,-8.55,1,0]],
  sub:[['art',-5.74,-4.6,0,P2],['art',3.7,-4.48,0,0],['art',3.7,-8.72,0,0],['plant',-.6,-8.4,0],['plant',1.1,-4.2,0],['rug',-2.4,-2.6,0],['sofa',-2.4,-3.9,0],['coffee',-2.4,-2.6,0],['armchair',-4.5,-2.4,0,P2],['armchair',-.3,-2.4,0,-P2],['floorlamp',-4.6,-4,0],['credenza',-5.55,-2.4,0,P2],['tv',-5.72,-2.4,0,P2],['side',-.5,-3.9,0],['tablelamp',-.5,-3.9,0,0,.58],['plant',1.05,-.7,0],['plant',-5.4,-.6,0],
   ['counter',-4.5,-8.48,0],['counter',-2.2,-8.48,0],['island',-3.3,-6.6,0],['pendant',-3.8,-6.6,0],['pendant',-2.8,-6.6,0],
   ['dining',-.25,-6.5,0,P2],['chair',-.85,-6,0,P2],['chair',-.85,-7,0,P2],['chair',.35,-6,0,-P2],['chair',.35,-7,0,-P2],['pendant',-.25,-6.5,0],
-  ['bed',3,-3.4,0],['night',1.95,-4.25,0],['tablelamp',1.95,-4.25,0,0,.62],['tub',5.35,-3.6,0,P2],['vanity',4.5,-4.24,0],['rug',3,-2,0],['record',3.7,-.4,0,PI],['plant',5.4,-.6,0],['shelf',5.62,-1.6,0,-P2],
-  ['bed',3.7,-7.72,0],['night',2.5,-8.55,0],['night',4.9,-8.55,0],['tablelamp',2.5,-8.55,0,0,.62],['tablelamp',4.9,-8.55,0,0,.62],['desk',5.45,-5.5,0,-P2],['chair',4.85,-5.5,0,P2],['floorlamp',2,-5.1,0,PI]]
+  ['bed',3,-3.4,0],['night',1.95,-4.25,0],['tablelamp',1.95,-4.25,0,0,.62],['tub',5.35,-3.6,0,P2],['vanity',4.5,-4.24,0],['toilet',4.6,-2.55,0,PI],['rug',3,-2,0],['record',3.7,-.4,0,PI],['plant',5.4,-.6,0],['shelf',5.62,-1.6,0,-P2],
+  ['bed',3.7,-7.72,0],['night',2.5,-8.55,0],['night',4.9,-8.55,0],['tablelamp',2.5,-8.55,0,0,.62],['tablelamp',4.9,-8.55,0,0,.62],['desk',5.45,-5.5,0,-P2],['chair',4.85,-5.5,0,P2],['floorlamp',5.45,-4.85,0,PI]]
 };
 let S={where:'out',step:0,addr:'',type:'row',style:'brown',mat:'stone',fc:'#6b4636',tc:'#3b2a1e',dc:'#8a5a33',rc:'#4b4c50',rm:'slate',gr:1,sh:0,sun:15,nm:'',em:'',ist:'mcm',m4:'tour',wx:'summer',warm:2900,bright:1,lampOn:1,hw:1,hd:1.15,lw:20,fy:-5,by:8,v:9,dw:'right',ds:'concrete',furn:{}};
 const SD=()=>S.type==='row'?RS:SS;

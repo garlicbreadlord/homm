@@ -128,7 +128,7 @@ function bldInit(){if(!R||bldInit.done)return;bldInit.done=1;const cv=R.domEleme
 function custBB(){const f=autoFurn();return[f.filter(o=>o.k==='bed').length,f.filter(o=>o.k==='tub').length]}
 function autoFurn(){const P=cps(),enc=P.filter(p=>BLDGK(p.k)&&p.k!=='garage'),out=[],A=(k,x,z,L,r,y)=>out.push({k,x,z,L,r:r||0,y:y||0});
   const ground=enc.filter(p=>p.k!=='sun').sort((a,b)=>b.w*b.d-a.w*a.d);let used=0;
-  let bath=0;const bedroom=(p,q,l)=>{const bxp=p.x+(p.w>6?1.2:0);A('bed',bxp,q.z0+1.3,l);A('night',bxp-1.2,q.z0+.45,l);A('night',bxp+1.2,q.z0+.45,l);A('tablelamp',bxp-1.2,q.z0+.45,l,0,.62);if(!bath&&p.w>=3.4&&p.d>=4){bath=1;A('tub',q.x1-1.0,q.z1-.5,l);A('vanity',q.x0+.6,q.z1-.35,l,PI)}else A('rug',bxp,q.z0+2.6,l);A('plant',q.x1-.5,q.z1-.6,l)};
+  let bath=0;const bedroom=(p,q,l)=>{const bxp=p.x+(p.w>6?1.2:0);A('bed',bxp,q.z0+1.3,l);A('night',bxp-1.2,q.z0+.45,l);A('night',bxp+1.2,q.z0+.45,l);A('tablelamp',bxp-1.2,q.z0+.45,l,0,.62);if(!bath&&p.w>=3.4&&p.d>=4){bath=1;A('tub',q.x1-1.0,q.z1-.5,l);A('vanity',q.x0+.6,q.z1-.35,l,PI);A('toilet',q.x0+1.45,q.z1-.32,l,PI)}else A('rug',bxp,q.z0+2.6,l);A('plant',q.x1-.5,q.z1-.6,l)};
   ground.forEach((p,i)=>{const q=bx(p);
     if(i===0){const cz=q.z0+Math.min(p.d*.45,3.2);A('rug',p.x+.6,cz+1.1,0);A('sofa',p.x+.6,cz-.2,0);A('coffee',p.x+.6,cz+1.2,0);A('armchair',p.x+.6-1.9,cz+1.3,0,P2);A('floorlamp',p.x+.6-1.9,cz,0);A('side',p.x+.6+1.4,cz-.2,0);A('tablelamp',p.x+.6+1.4,cz-.2,0,0,.58);A('plant',q.x1-.5,q.z1-.6,0);A('art',p.x+.6,q.z0+.12,0,0)}
     else if(i===1){A('counter',p.x-1.1,q.z0+.5,0);A('counter',p.x+1.1,q.z0+.5,0);A('dining',p.x,p.z+.6,0,P2);for(const s of[-1,1])for(const dz of[-.5,.5])A('chair',p.x+s*.6,p.z+.6+dz,0,s<0?P2:-P2);A('pendant',p.x,p.z+.6,0)}
