@@ -214,7 +214,7 @@ function setSun(){
 }
 function particles(dt){const c=cam.position,inH=HOME&&Math.abs(c.x)<HOME.W/2+.1&&c.z<.05&&c.z>-HOME.D-.1&&c.y<HOME.b+HOME.NL*HOME.F+.5;if(RAIN)RAIN.visible=!inH&&mode!=='plan'&&S.wx==='rain';if(SNOWP)SNOWP.visible=!inH&&mode!=='plan'&&S.wx==='snow';if(RAIN&&RAIN.visible){const a=RAIN.geometry.attributes.position,p=a.array;for(let i=0;i<p.length;i+=6){p[i+1]-=dt*16;p[i+4]-=dt*16;if(p[i+4]<c.y-12){const x=c.x+(Math.random()-.5)*60,y=c.y+12+Math.random()*6,z=c.z+(Math.random()-.5)*60;p[i]=x;p[i+1]=y;p[i+2]=z;p[i+3]=x+.03;p[i+4]=y-.55;p[i+5]=z}}a.needsUpdate=true}
   if(SNOWP&&SNOWP.visible){const a=SNOWP.geometry.attributes.position,p=a.array;for(let i=0;i<p.length;i+=3){p[i+1]-=dt*1.1;p[i]+=Math.sin(timeT+i)*dt*.3;if(p[i+1]<Math.max(0,c.y-10)||Math.abs(p[i]-c.x)>32||Math.abs(p[i+2]-c.z)>32){p[i]=c.x+(Math.random()-.5)*60;p[i+1]=c.y+8+Math.random()*10;p[i+2]=c.z+(Math.random()-.5)*60}}a.needsUpdate=true}}
-function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000);last=t;timeT+=dt;runThumbs();if(!mounted||!mounted.offsetParent||!HOME)return;
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000);last=t;timeT+=dt;runThumbs();if(!mounted||!mounted.offsetParent||!HOME)return;roomTags();
   for(const m of MOV){if(m.follow){m.o.position.set(m.follow.position.x-Math.sign(m.v)*.6,0,m.follow.position.z+m.dz);m.o.rotation.y=m.follow.rotation.y;continue}
     m.o.position.x+=m.v*dt;if(m.o.position.x>m.b)m.o.position.x=m.a;if(m.o.position.x<m.a)m.o.position.x=m.b;
     if(m.walk){const L=m.o.userData.legs,A=m.o.userData.arms,a=Math.sin(timeT*Math.abs(m.v)*4.2)*.45;L[0].rotation.z=a;L[1].rotation.z=-a;A[0].rotation.z=-a*.7;A[1].rotation.z=a*.7}

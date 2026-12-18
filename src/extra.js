@@ -82,3 +82,14 @@ document.addEventListener('change',e=>{if(e.target.id==='lowQ')setLowQ(e.target.
 // test hook for automated checks
 window.HX={shareLinkZ:()=>shareLinkZ(),openSave,get S(){return S},get mode(){return mode},get PL(){return PL},setWhere,set(o){Object.assign(S,o)},estimate,monthly,lotAdd};
 HX.hits=(x,y)=>{setRay(x,y);return ray.intersectObject(HOME.root,true).slice(0,5).map(h=>{let o=h.object,u=[];while(o&&o!==HOME.root){const k=Object.keys(o.userData);if(k.length)u.push(k.join('/'));o=o.parent}return h.distance.toFixed(2)+' vis:'+vis(h.object)+' '+u.join('<')})};
+// room names and sizes on the blueprint (layout coordinates, before the house is scaled)
+const ROOMS={
+ sub:[[0,'Living, kitchen and dining',-5.76,1.5,-8.74,-.24],[0,'Bedroom',1.5,5.76,-4.5,-.24,2.8,-1.5],[0,'Bath',4,5.76,-4.5,-2.3],[0,'Bedroom',1.5,5.76,-8.74,-4.5]],
+ sub2:[[0,'Living and kitchen',-5.76,1.5,-8.74,-.24],[0,'Sitting room',2.4,5.76,-5.2,-.24],[0,'Dining',2.4,5.76,-8.74,-5.2],[1,'Bedroom',-5.76,-.5,-4.2,-.24],[1,'Bath',-5.76,-.5,-6,-4.2],[1,'Bedroom',-5.76,-.5,-8.74,-6],[1,'Main bedroom',2.4,5.76,-8.74,-.24]],
+ row:[[0,'Living',-1.9,2.78,-5,-.24],[0,'Dining',-1.9,2.78,-8.2,-5],[0,'Kitchen',-2.78,2.78,-11.78,-8.2],[1,'Bedroom',-.7,2.78,-5,-.24],[1,'Bath',-.7,2.78,-7.5,-5],[1,'Bedroom',-.7,2.78,-11.78,-7.5],[2,'Office',-.7,2.78,-5,-.24],[2,'Den',-.7,2.78,-7.5,-5],[2,'Main bedroom',-.7,2.78,-11.78,-7.5]]};
+let RTV=null;
+function roomTags(){const st=$('st3');if(!st)return;let el=$('rtags');if(!el){el=document.createElement('div');el.id='rtags';el.className='rtags';st.appendChild(el)}
+  const L=ROOMS[fkey()];if(mode!=='plan'||!L||!HOME){if(el.innerHTML)el.innerHTML='';RTV=null;return}
+  if(!RTV||RTV.k!==fkey()+bpL+HOME.sx+HOME.sz){const ft=m=>Math.round(m*3.281);RTV={k:fkey()+bpL+HOME.sx+HOME.sz,list:L.filter(r=>r[0]===bpL)};el.innerHTML=RTV.list.map(r=>`<span><b>${r[1]}</b>${ft((r[3]-r[2])*HOME.sx)} × ${ft((r[5]-r[4])*HOME.sz)} ft</span>`).join('')}
+  const r=R.domElement.getBoundingClientRect(),sr=st.getBoundingClientRect(),v=new T3.Vector3();
+  RTV.list.forEach((q,i)=>{const s=el.children[i];if(!s)return;v.set((q[6]!=null?q[6]:(q[2]+q[3])/2)*HOME.sx,HOME.b+q[0]*HOME.F+.1,(q[7]!=null?q[7]:(q[4]+q[5])/2)*HOME.sz).project(cam);s.style.transform=`translate(${(v.x+1)/2*r.width+r.left-sr.left}px,${(1-v.y)/2*r.height+r.top-sr.top}px) translate(-50%,-50%)`})}

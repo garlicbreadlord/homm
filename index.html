@@ -314,6 +314,7 @@ button,input,select,textarea{font-family:var(--ff);color:var(--ink)}
 nav .hib{margin-left:8px;box-shadow:inset 0 0 0 1.5px var(--line)}
 #move [data-m=fly]{display:none}#move.x [data-m=fly]{display:inline-block}#move [data-more2]{min-width:42px;padding:0 12px}
 footer .lnk{font-size:13px}
+.rtags{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}.rtags span{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;background:#ffffffd9;border-radius:10px;padding:4px 8px;font:500 12px/1.25 var(--ff);color:#48484d;white-space:nowrap;box-shadow:0 1px 6px #0001}.rtags b{font-weight:600;color:#1d1d1f}
 @media(max-width:1100px){#st3 .estp{bottom:auto;top:70px}}
 .ptop{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:-8px 0 24px}
 .ptop div{border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:2px}.ptop span{font:500 13px/1.2 var(--ff);color:#555}.ptop b{font:700 28px/1.15 var(--ff);letter-spacing:-.02em}.ptop small{font-size:13px;color:#555}
@@ -2016,7 +2017,7 @@ function setSun(){
 }
 function particles(dt){const c=cam.position,inH=HOME&&Math.abs(c.x)<HOME.W/2+.1&&c.z<.05&&c.z>-HOME.D-.1&&c.y<HOME.b+HOME.NL*HOME.F+.5;if(RAIN)RAIN.visible=!inH&&mode!=='plan'&&S.wx==='rain';if(SNOWP)SNOWP.visible=!inH&&mode!=='plan'&&S.wx==='snow';if(RAIN&&RAIN.visible){const a=RAIN.geometry.attributes.position,p=a.array;for(let i=0;i<p.length;i+=6){p[i+1]-=dt*16;p[i+4]-=dt*16;if(p[i+4]<c.y-12){const x=c.x+(Math.random()-.5)*60,y=c.y+12+Math.random()*6,z=c.z+(Math.random()-.5)*60;p[i]=x;p[i+1]=y;p[i+2]=z;p[i+3]=x+.03;p[i+4]=y-.55;p[i+5]=z}}a.needsUpdate=true}
   if(SNOWP&&SNOWP.visible){const a=SNOWP.geometry.attributes.position,p=a.array;for(let i=0;i<p.length;i+=3){p[i+1]-=dt*1.1;p[i]+=Math.sin(timeT+i)*dt*.3;if(p[i+1]<Math.max(0,c.y-10)||Math.abs(p[i]-c.x)>32||Math.abs(p[i+2]-c.z)>32){p[i]=c.x+(Math.random()-.5)*60;p[i+1]=c.y+8+Math.random()*10;p[i+2]=c.z+(Math.random()-.5)*60}}a.needsUpdate=true}}
-function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000);last=t;timeT+=dt;runThumbs();if(!mounted||!mounted.offsetParent||!HOME)return;
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000);last=t;timeT+=dt;runThumbs();if(!mounted||!mounted.offsetParent||!HOME)return;roomTags();
   for(const m of MOV){if(m.follow){m.o.position.set(m.follow.position.x-Math.sign(m.v)*.6,0,m.follow.position.z+m.dz);m.o.rotation.y=m.follow.rotation.y;continue}
     m.o.position.x+=m.v*dt;if(m.o.position.x>m.b)m.o.position.x=m.a;if(m.o.position.x<m.a)m.o.position.x=m.b;
     if(m.walk){const L=m.o.userData.legs,A=m.o.userData.arms,a=Math.sin(timeT*Math.abs(m.v)*4.2)*.45;L[0].rotation.z=a;L[1].rotation.z=-a;A[0].rotation.z=-a*.7;A[1].rotation.z=a*.7}
@@ -2415,6 +2416,17 @@ document.addEventListener('change',e=>{if(e.target.id==='lowQ')setLowQ(e.target.
 // test hook for automated checks
 window.HX={shareLinkZ:()=>shareLinkZ(),openSave,get S(){return S},get mode(){return mode},get PL(){return PL},setWhere,set(o){Object.assign(S,o)},estimate,monthly,lotAdd};
 HX.hits=(x,y)=>{setRay(x,y);return ray.intersectObject(HOME.root,true).slice(0,5).map(h=>{let o=h.object,u=[];while(o&&o!==HOME.root){const k=Object.keys(o.userData);if(k.length)u.push(k.join('/'));o=o.parent}return h.distance.toFixed(2)+' vis:'+vis(h.object)+' '+u.join('<')})};
+// room names and sizes on the blueprint (layout coordinates, before the house is scaled)
+const ROOMS={
+ sub:[[0,'Living, kitchen and dining',-5.76,1.5,-8.74,-.24],[0,'Bedroom',1.5,5.76,-4.5,-.24,2.8,-1.5],[0,'Bath',4,5.76,-4.5,-2.3],[0,'Bedroom',1.5,5.76,-8.74,-4.5]],
+ sub2:[[0,'Living and kitchen',-5.76,1.5,-8.74,-.24],[0,'Sitting room',2.4,5.76,-5.2,-.24],[0,'Dining',2.4,5.76,-8.74,-5.2],[1,'Bedroom',-5.76,-.5,-4.2,-.24],[1,'Bath',-5.76,-.5,-6,-4.2],[1,'Bedroom',-5.76,-.5,-8.74,-6],[1,'Main bedroom',2.4,5.76,-8.74,-.24]],
+ row:[[0,'Living',-1.9,2.78,-5,-.24],[0,'Dining',-1.9,2.78,-8.2,-5],[0,'Kitchen',-2.78,2.78,-11.78,-8.2],[1,'Bedroom',-.7,2.78,-5,-.24],[1,'Bath',-.7,2.78,-7.5,-5],[1,'Bedroom',-.7,2.78,-11.78,-7.5],[2,'Office',-.7,2.78,-5,-.24],[2,'Den',-.7,2.78,-7.5,-5],[2,'Main bedroom',-.7,2.78,-11.78,-7.5]]};
+let RTV=null;
+function roomTags(){const st=$('st3');if(!st)return;let el=$('rtags');if(!el){el=document.createElement('div');el.id='rtags';el.className='rtags';st.appendChild(el)}
+  const L=ROOMS[fkey()];if(mode!=='plan'||!L||!HOME){if(el.innerHTML)el.innerHTML='';RTV=null;return}
+  if(!RTV||RTV.k!==fkey()+bpL+HOME.sx+HOME.sz){const ft=m=>Math.round(m*3.281);RTV={k:fkey()+bpL+HOME.sx+HOME.sz,list:L.filter(r=>r[0]===bpL)};el.innerHTML=RTV.list.map(r=>`<span><b>${r[1]}</b>${ft((r[3]-r[2])*HOME.sx)} × ${ft((r[5]-r[4])*HOME.sz)} ft</span>`).join('')}
+  const r=R.domElement.getBoundingClientRect(),sr=st.getBoundingClientRect(),v=new T3.Vector3();
+  RTV.list.forEach((q,i)=>{const s=el.children[i];if(!s)return;v.set((q[6]!=null?q[6]:(q[2]+q[3])/2)*HOME.sx,HOME.b+q[0]*HOME.F+.1,(q[7]!=null?q[7]:(q[4]+q[5])/2)*HOME.sz).project(cam);s.style.transform=`translate(${(v.x+1)/2*r.width+r.left-sr.left}px,${(1-v.y)/2*r.height+r.top-sr.top}px) translate(-50%,-50%)`})}
 // ===== pages =====
 const hash=a=>[...a].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
 const SWC={};
