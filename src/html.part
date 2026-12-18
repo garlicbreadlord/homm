@@ -272,6 +272,8 @@ footer .lnk{font-size:13px}
 @media(max-width:700px){#st3 .vstrip{left:8px;right:8px;transform:none;max-width:none;bottom:72px;padding:4px}#st3 .vstrip .ar{display:none}#st3 .vstrip button{min-height:36px;padding:0 12px;font-size:13px}#st3 .hint{bottom:128px;max-width:calc(100% - 32px);font-size:12px}}
 @media(max-width:700px){#st3 #lvl.lvlv{left:8px;top:112px;bottom:auto;transform:none;flex-direction:row;border-radius:99px!important;padding:3px}#st3 #lvl.lvlv button{min-height:32px!important;padding:0 10px!important;font-size:12px}}
 .grid2.clip:not(.all)>:nth-child(n+7):not(.on){display:none}.clipm{display:block;margin:2px 0 14px;border:0;background:#f1f1f1;border-radius:99px;padding:8px 14px;font:600 13px/1 var(--ff);cursor:pointer}
+@media(max-width:700px){#st3 .btop{top:8px;left:8px;transform:none;padding:4px}#st3 .btop button{padding:7px 11px;font-size:13px}#st3 .bst{top:112px!important;left:8px!important;right:8px!important;max-width:none!important;padding:8px 12px!important}#st3 .bst .bline{gap:8px;font-size:12px;overflow:hidden}#st3 .bpal{left:8px!important;right:8px!important;transform:none!important;max-width:none!important;justify-content:flex-start}}
+@media(max-width:700px){#st3 .btb{left:8px!important;right:8px!important;top:auto!important;bottom:104px!important;transform:none!important;max-width:none!important;flex-wrap:wrap}#st3 .bpal .bpt{flex:none}}
 </style>
 </head>
 <body>
