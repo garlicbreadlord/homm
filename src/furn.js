@@ -1,5 +1,6 @@
 // ===== furniture =====
-const TH=()=>THEMES[S.ist]||THEMES.mcm;
+const TH=()=>{const t=THEMES[S.ist]||THEMES.mcm;return S.cabC||S.topC?{...t,cab:S.cabC||t.cab,top:S.topC||t.top}:t};
+const TOPCOL=[['White marble','#eeece6'],['Warm quartz','#e3dccf'],['Concrete','#9c9a95'],['Butcher block','#b0814f'],['Black granite','#2a2a2a'],['Terrazzo','#e6ddd2'],['Soapstone','#4d5250']];
 const fab=c=>RICH?fmat('weave',c):pmat(c,.9),wd=c=>RICH?fmat('grain',c):pmat(c,.55),WHT=()=>pmat('#f4f2ee',.5);
 function glow(c){const m=emat(c,'#ffd9a0',.35,1.3);m.userData.glow=1;return m}
 function leg(g,x,z,h,m,r=.025,sp=0){const l=C(r,r*.6,h,m,x,h/2,z,g,8);if(sp){l.rotation.z=Math.sign(x)*sp;l.rotation.x=-Math.sign(z)*sp}return l}
@@ -41,7 +42,7 @@ const VAR={
   ['Four-poster',(g,c,T)=>{const w=wd(T.wood);B(1.7,.3,2.15,w,0,.25,0,g);B(1.55,.22,2,WHT(),0,.5,0,g);B(1.6,.08,1.4,fab(c),0,.64,.28,g);for(const s of[-1,1])B(.6,.12,.35,WHT(),s*.38,.67,-.75,g);for(const s of[-1,1])for(const t of[-1,1])B(.07,2.1,.07,w,s*.82,1.05,t*1.03,g);for(const t of[-1,1])B(1.71,.05,.05,w,0,2.1,t*1.03,g);for(const s of[-1,1])B(.05,.05,2.1,w,s*.82,2.1,0,g);B(1.65,.8,.04,w,0,.8,-1.03,g)}]],
  night:[['Drawer',(g,c,T)=>{const w=wd(c);B(.5,.42,.4,w,0,.38,0,g);legs4(g,.21,.16,.17,w,.02);B(.44,.012,.01,pmat(T.metal,.3,.8),0,.42,.201,g)}],
   ['Open',(g,c)=>{const w=wd(c);for(const s of[-1,1])B(.03,.55,.4,w,s*.235,.275,0,g);B(.5,.03,.4,w,0,.55,0,g);B(.47,.03,.4,w,0,.25,0,g)}]],
- counter:[['Flat panel',(g,c,T)=>{const m=pmat(c,.5);B(2.4,.88,.62,m,0,.44,0,g);B(2.42,.04,.65,pmat(T.top,.3),0,.9,0,g);B(2.4,.72,.34,m,0,1.95,-.14,g);for(let i=0;i<4;i++){B(.3,.015,.015,pmat(T.metal,.3,.8),-.9+i*.6,.78,.315,g);B(.01,.85,.01,pmat(shade(c,-.15),.6),-1.2+i*.6+.6,.44,.311,g)}B(.6,.02,.4,pmat('#9a9894',.3,.6),.4,.925,0,g);const f=C(.012,.012,.3,pmat('#bdbdbd',.2,.9),.4,1.07,-.22,g,8)}],
+ counter:[['Flat panel',(g,c,T)=>{const m=pmat(c,.5);B(2.4,.88,.62,m,0,.44,0,g);B(2.42,.04,.65,pmat(T.top,.3),0,.9,0,g);B(2.4,.72,.34,m,0,1.95,-.14,g);for(let i=0;i<4;i++){B(.3,.015,.015,pmat(T.metal,.3,.8),-.9+i*.6,.78,.315,g);B(.01,.85,.01,pmat(shade(c,-.15),.6),-1.2+i*.6+.6,.44,.311,g);if(i<3)B(.01,.7,.01,pmat(shade(c,-.15),.6),-1.2+i*.6+.6,1.95,.031,g);B(.2,.012,.015,pmat(T.metal,.3,.8),-.9+i*.6,1.65,.036,g)}B(.6,.02,.4,pmat('#9a9894',.3,.6),.4,.925,0,g);const f=C(.012,.012,.3,pmat('#bdbdbd',.2,.9),.4,1.07,-.22,g,8)}],
   ['Shaker',(g,c,T)=>{const m=pmat(c,.5),m2=pmat(shade(c,.05),.5);B(2.4,.88,.62,m,0,.44,0,g);B(2.42,.04,.65,pmat(T.top,.3),0,.9,0,g);B(2.4,.72,.34,m,0,1.95,-.14,g);for(let i=0;i<4;i++){B(.46,.6,.02,m2,-.9+i*.6,.42,.32,g);B(.46,.5,.02,m2,-.9+i*.6,1.95,.04,g)}B(.6,.02,.4,pmat('#9a9894',.3,.6),.4,.925,0,g)}]],
  island:[['Island',(g,c,T)=>{const m=pmat(c,.5);B(2,.88,.9,m,0,.44,0,g);B(2.1,.04,1,pmat(T.top,.3),0,.9,0,g)}]],
  credenza:[['Credenza',(g,c,T)=>{const w=wd(c);B(1.8,.5,.45,w,0,.58,0,g);legs4(g,.82,.17,.34,w,.025,.08);for(const x of[-.45,0,.45])B(.008,.42,.008,pmat(shade(c,-.15),.6),x,.58,.226,g);SP(.12,pmat('#2f6f6a',.4),-.5,.95,0,g,14,10)}]],
@@ -51,7 +52,8 @@ const VAR={
   ['Palm',(g,c)=>{C(.2,.16,.4,pmat(c,.7),0,.2,0,g,16);const lm=pmat('#4c7a3a',.6);for(let i=0;i<7;i++){const a=i*.9,s=C(.01,.01,.9,pmat('#6b7d3a',.8),Math.sin(a)*.12,.8,Math.cos(a)*.12,g,5);s.rotation.set(Math.cos(a)*.35,0,-Math.sin(a)*.35);const l=B(.5,.01,.18,lm,Math.sin(a)*.45,1.25,Math.cos(a)*.45,g);l.rotation.y=a+P2;l.rotation.z=.3}}]],
  rug:[['Rectangle',(g,c)=>{B(2.8,.012,1.9,pmat(c,1),0,.006,0,g);B(2.6,.013,1.7,pmat(shade(c,-.08),1),0,.0065,0,g)}],['Round',(g,c)=>{C(1.1,1.1,.012,pmat(c,1),0,.006,0,g,40)}]],
  tub:[['Tub',(g,c)=>{B(1.7,.55,.75,pmat(c,.3),0,.275,0,g);B(1.5,.02,.55,pmat('#cfdbe0',.1),0,.56,0,g);C(.02,.02,.25,pmat('#bdbdbd',.2,.9),.75,.7,0,g,8)}]],
- vanity:[['Vanity',(g,c,T)=>{B(.9,.82,.5,pmat(c,.5),0,.41,0,g);B(.92,.04,.52,pmat(T.top,.3),0,.84,0,g);B(.4,.02,.3,pmat('#9a9894',.3,.6),0,.87,0,g);B(.7,.9,.02,pmat('#cfd8de',.05,.9),0,1.6,-.24,g)}]],
+ vanity:[['Vanity',(g,c,T)=>{const k=pmat('#c9c9c9',.2,.9);B(.9,.82,.5,pmat(c,.5),0,.41,0,g);B(.92,.04,.52,pmat(T.top,.3),0,.84,0,g);C(.17,.14,.12,pmat('#f6f6f3',.15),0,.9,.02,g,24);C(.15,.15,.005,pmat('#e4ecef',.05),0,.963,.02,g,24);C(.012,.012,.2,k,0,.96,-.2,g,8);B(.02,.02,.12,k,0,1.06,-.15,g);for(const s of[-1,1])B(.008,.5,.4,pmat('#9a9894',.4),s*.21,.41,.251,g);B(.74,.94,.03,pmat(T.wood,.5),0,1.6,-.245,g);B(.68,.88,.02,pmat('#dfe7ec',.03,.95),0,1.6,-.23,g)}]],
+ toilet:[['Toilet',(g,c)=>{const m=pmat(c,.15);B(.4,.36,.18,m,0,.58,-.26,g);B(.42,.04,.2,m,0,.78,-.26,g);C(.17,.13,.4,m,0,.2,0,g,20);C(.19,.19,.03,m,0,.415,.02,g,24)}]],
  desk:[['Desk',(g,c)=>{const w=wd(c);B(1.2,.04,.6,w,0,.74,0,g);legs4(g,.55,.26,.72,w,.025,.06)}]]
 };
 function fspec(o){let T=TH();if(o.f)T={...T,wood:o.f,metal:o.f};const k=o.k,vv=VAR[k],v=Math.min(vv.length-1,o.v!=null?o.v:(T.v[k]||0)),role=TROLE[k]||ROLE[k],c=o.c||(role==='white'?'#f4f2ee':T[role]||T.wood);return{T,v,c}}

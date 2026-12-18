@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HŌMM</title>
-<meta name="claude:search" content="HŌMM home builder website: enter an address, see what you can build, pick from dozens of row house and suburban house styles with recommended materials and colors, fly or walk a realistic 3D street with seasons and weather, walk into the house, go upstairs, and furnish it from a picture furniture shop with real lamp lighting. Bright white with pastel rainbow accents.">
+<meta name="claude:search" content="HŌMM home builder website: enter an address, pick a row house, suburban home or backyard cottage filtered by bedrooms and budget, walk through it in 3D, furnish it, and see an all-in price with monthly payment, lot check and add-ons. Bright white with pastel rainbow accents.">
+<meta name="description" content="Have land? See your home on it in 60 seconds. Pick a home, walk through it in 3D, and get an all-in price and monthly payment.">
+<meta property="og:title" content="HŌMM: the all-in-one home builder">
+<meta property="og:description" content="Have land? See your home on it in 60 seconds. Walk through it in 3D and get an all-in price.">
+<meta property="og:type" content="website"><meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23fff'/%3E%3Cpath d='M12 30 32 13l20 17v21H12z' fill='%231d1d1f'/%3E%3Ccircle cx='48' cy='48' r='7' fill='%23ff9f8f'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800&display=swap" rel="stylesheet">
 <style>

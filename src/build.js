@@ -143,11 +143,11 @@ function subHome(st,o={}){
   if(c.timber&&c.fl>1){const y0=b+F;B(W,.2,.1,M.trim,0,y0,.05,ext);B(W,.2,.1,M.trim,0,H-.1,.05,ext);for(const x of[-5.9,-3.4,-1.3,1.3,2.8,5.9])B(.16,F,.1,M.trim,x,y0+F/2,.05,ext);if(!simple)for(const x of[-2.35,4.6]){const br=B(.14,2.5,.08,M.trim,x,y0+1.6,.05,ext);br.rotation.z=.5}}
   if(c.dorm){const n=c.dorm;for(let i=0;i<n;i++){const x=(i-(n-1)/2)*3.2,z0=-1.2;B(1.5,1.7,2.2,M.wall,x,H+.85,z0-1.1,ext);prismZ([[x-.95,H+1.7],[x+.95,H+1.7],[x,H+2.6]],z0-2.2,z0+.25,[M.wall,M.roof],ext);ext.add(at(windowG(.8,1.1,{c:2,r:2,simple,glass:pick(GLN)},M),x,H+.35,z0))}}
   if(c.turret){C(1.4,1.4,H+1.5,M.wall,-5.4,(H+1.5)/2,.4,ext,28);const cn=new T3.Mesh(new T3.ConeGeometry(1.75,4,28),M.roof);cn.position.set(-5.4,H+3.5,.4);ext.add(cn);for(let f=0;f<c.fl;f++)ext.add(at(windowG(.7,1.6,{c:1,r:2,glass:pick(GLN)},M),-5.4,b+f*F+.9,1.81));Hh.sol.push([-6.8,-4,-1,1.8,0,H])}
-  const chim=(x,z,m,tilt=0)=>{const hh=H+rh+1.4;const ch=B(1,hh,1,m,x,hh/2,z,ext);ch.rotation.z=tilt;B(1.15,.15,1.15,M.stone,x,hh,z,ext);Hh.sol.push([x-.5,x+.5,z-.5,z+.5,0,hh])};
-  if(c.chim==='brick')chim(3.6,-5,fmat('brick','#7d3527'));
+  const chim=(x,z,m,tilt=0,y0=0)=>{const hh=H+rh+1.4;const ch=B(1,hh-y0,1,m,x,(hh+y0)/2,z,ext);ch.rotation.z=tilt;B(1.15,.15,1.15,M.stone,x,hh,z,ext);if(!y0)Hh.sol.push([x-.5,x+.5,z-.5,z+.5,0,hh])};
+  if(c.chim==='brick')chim(3.6,-5,fmat('brick','#7d3527'),0,H-.25);
   if(c.chim==='ends'){chim(-6.5,-4.5,fmat('brick','#7d3527'));chim(6.5,-4.5,fmat('brick','#7d3527'))}
   if(c.chim==='side'){const hh=H+rh+1.2;B(1.6,hh,1.8,fmat('rough','#8a8378'),-6.7,hh/2,-4,ext);Hh.sol.push([-7.5,-5.9,-4.9,-3.1,0,hh])}
-  if(c.chim==='crook')chim(-3.5,-5,fmat('stone','#8a8378'),.07);
+  if(c.chim==='crook')chim(-3.5,-5,fmat('stone','#8a8378'),.07,H-.25);
   front(Hh,M,W,H,b,F,c.fl,th,sh,M.stone);
   shadowAll(Hh.g);
   return Hh;
