@@ -76,7 +76,9 @@ async function sendForm(kind,data){const rec={kind,at:new Date().toISOString(),.
 document.addEventListener('click',e=>{const b=e.target.closest('[data-wl]');if(!b)return;const k=b.dataset.wl;for(const x of b.parentElement.children)x.classList.toggle('on',x===b);(S.wl||(S.wl={}))[k]=b.dataset.v});
 // beds, baths and budget filter on the homes page
 const BUDG=[250e3,300e3,350e3,400e3,450e3,500e3,600e3,700e3,800e3,1e6,1.25e6,1.5e6,2e6,3e6,0];
-function estFor(k,adu){const keep={...S,furn:S.furn};const c=SD()[k];if(!c)return null;setStyle(k);S.adu=adu?1:0;S.custom=0;if(adu){S.hw=.8;S.hd=.8}else if(keep.adu){S.hw=1;S.hd=1.15}const E=estimate();S=keep;return E}
+const SZ={ranch:[1.2,1.05],midcentury:[1.1,1.1],craftsman:[.95,1.1],cape:[.9,1],cottage:[.85,.95],log:[.95,1],spanish:[1.1,1.15],medit:[1.1,1.2],farm:[1.05,1.2],prairie:[1.15,1.1],contemp:[1.05,1.2],french:[1.1,1.2],victorian:[.95,1.25],colonial:[1.05,1.2],brutal:[1.05,1.1],intl:[1,1.1]};
+function sizeFor(k){return SZ[k]||[1,1.15]}
+function estFor(k,adu){const keep={...S,furn:S.furn};const c=SD()[k];if(!c)return null;setStyle(k);S.adu=adu?1:0;S.custom=0;if(adu){S.hw=.8;S.hd=.8}else if(S.type!=='row'){[S.hw,S.hd]=sizeFor(k)}const E=estimate();S=keep;return E}
 function fltUI(){const el=$('flt');if(!el)return;if(PICK){el.innerHTML='';return}const row=S.type==='row',f=S.flt||(S.flt={beds:0,b:14});
   el.innerHTML=(row?'':`<div class="seg sm"><button data-kind="home" class="${S.aduView?'':'on'}">Homes</button><button data-kind="adu" class="${S.aduView?'on':''}">Backyard cottages</button></div>`)+
    `<div class="seg sm bd" aria-label="Bedrooms"><span>Beds</span>${[[0,'Any'],[2,'2+'],[3,'3+'],[4,'4+']].map(([v,n])=>`<button data-beds="${v}" class="${f.beds===v?'on':''}">${n}</button>`).join('')}</div>`+
