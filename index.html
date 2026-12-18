@@ -862,9 +862,9 @@ function rowHome(st,o={}){
   WG=st.gr!=null?st.gr:1;const c=RS[st.style]||RS.brown,Hh=newH(),{ext,lv}=Hh,W=6,D=12,F=st.F||3.6,b=c.base,H=b+c.fl*F,M=(Hh.M=mats(st,c)),sh=o.shell,simple=o.simple;
   Hh.b=b;Hh.F=F;Hh.W=W;Hh.D=D;
   const NL=sh?Math.min(c.fl,3):0,th=sh?.24:.18;Hh.NL=NL;const gl=f=>f<NL?GLT:pick(GLN);
-  if(!sh){B(W-.02,H,D-th,M.wall,0,H/2,-D/2-th/2,ext);Hh.sol.push([-3,3,-D,0,0,H+4])}
+  if(!sh){B(W-.02,H,D-th,M.wall,0,H/2,-D/2-th/2,ext);Hh.sol.push([-3,3,-D,0,0,H+4]);sideWinMesh(Hh,M,sideWins(c,F,'row',1,{x0:-1.75,x1:-.25}),b,F,3,D+.01,1,gl)}
   else{if(b>.02){B(W-.02,b-.03,D-th,M.wall,0,(b-.03)/2,-D/2-th/2,ext);for(const s of[-1,1])B(.2,.05,D,M.wall,s*2.9,b-.025,-D/2,ext);B(W-.02,.05,.2,M.wall,0,b-.025,-D+.1,ext)}Hh.sur.push([-3,3,-D,0,b]);
-    Hh.bdoor={x0:-1.75,x1:-.25,h:2.35,type:'french'};for(let L=0;L<NL;L++){const y0=b+L*F;B(.2,F,D,M.wall,-2.9,y0+F/2,-D/2,lv[L]);B(.2,F,D,M.wall,2.9,y0+F/2,-D/2,lv[L]);Hh.sol.push([-3,-2.78,-D,0,y0,y0+F],[2.78,3,-D,0,y0,y0+F]);if(L)B(W-.4,F,.2,M.wall,0,y0+F/2,-D+.1,lv[L]),Hh.sol.push([-3,3,-D,-D+.22,y0,y0+F]);else rearCut(lv[0],M.wall,-2.8,2.8,-D+.1,.2,y0,F,-1.75,-.25,2.35,Hh.sol,-D,-D+.22,-3,3)}
+    Hh.bdoor={x0:-1.75,x1:-.25,h:2.35,type:'french'};const sw=Hh.sw=sideWins(c,F,'row',1,Hh.bdoor,S.addWin&&S.addWin.row,fdata());for(let L=0;L<NL;L++){const y0=b+L*F;B(.2,F,D,M.wall,-2.9,y0+F/2,-D/2,lv[L]);B(.2,F,D,M.wall,2.9,y0+F/2,-D/2,lv[L]);Hh.sol.push([-3,-2.78,-D,0,y0,y0+F],[2.78,3,-D,0,y0,y0+F]);const o=sw[L];if(L)wallO(lv[L],M.wall,'x',-D+.1,-2.8,2.8,y0,F,o.B,.2),Hh.sol.push([-3,3,-D,-D+.22,y0,y0+F]);else{wallO(lv[0],M.wall,'x',-D+.1,-2.8,2.8,y0,F,[...o.B,[-1.75,-.25,0,2.35]],.2);Hh.sol.push([-3,-1.75,-D,-D+.22,y0,y0+F],[-.25,3,-D,-D+.22,y0,y0+F],[-1.75,-.25,-D,-D+.22,y0+2.35,y0+F])}}sideWinMesh(Hh,M,sw,b,F,3,D,simple,gl,NL,.22);
     backSteps(Hh,M,-2.9,.6,-D,b,(st.yard||{deck:1}).deck?2.6:0,1);
     if(c.fl>NL)B(W-.02,H-b-NL*F,D-th,M.wall,0,(H+b+NL*F)/2,-D/2-th/2,ext)}
   if(c.roof==='flat')B(W-.04,.06,D-.1,pmat('#55575a',.95),0,H+.03,-D/2-.05,ext);
@@ -924,14 +924,33 @@ function rowHome(st,o={}){
   shadowAll(Hh.g);
   return Hh;
 }
+// windows on side and back walls: spaced evenly, kept clear of inside walls, the back door, a garage or side chimney; plus windows people add by clicking a wall
+function sideWins(c,F,key,row,bd,user,fd){const Ly=LAY[key]||(row?LAY.row:LAY.sub),[x0,x1]=Ly.x,[z0,z1]=Ly.z,w=1,h=Math.min(2.2,F-1.4),yb=.9,out=[];
+  const even=(a,b,sp)=>{const n=Math.max(1,Math.floor((b-a)/sp)),L=(b-a)/n;return[...Array(n)].map((_,i)=>a+(i+.5)*L)};
+  for(let l=0;l<c.fl;l++){const parts=(Ly.walls||[]).filter(q=>q[0]===l),hit=(arr,p)=>arr.some(q=>Math.abs(q-p)<w/2+.28),o={L:[],R:[],B:[]};
+    const zL=parts.filter(q=>q[1]==='x'&&q[3]<=x0+.05).map(q=>q[2]),zR=parts.filter(q=>q[1]==='x'&&q[4]>=x1-.05).map(q=>q[2]),xB=parts.filter(q=>q[1]==='z'&&q[3]<=z0+.05).map(q=>q[2]);
+    const put=(sd,p)=>{const A=o[sd];if(A.some(q=>Math.abs((q[0]+q[1])/2-p)<w+.2))return;A.push([p-w/2,p+w/2,yb,yb+h])};
+    const tvs=sd=>(fd||[]).filter(f=>f.k==='tv'&&(f.L||0)===l&&(sd==='L'?Math.abs(f.x-x0)<.4:sd==='R'?Math.abs(f.x-x1)<.4:Math.abs(f.z-z0)<.4)).map(f=>sd==='B'?f.x:f.z);
+    const segs=(a,b2,cuts,sp,sd)=>{const cs=[a,...cuts.filter(q=>q>a+.1&&q<b2-.1).sort((u,v)=>u-v),b2],r=[],tv=tvs(sd);for(let i=0;i<cs.length-1;i++){const s0=cs[i]+.12,s1=cs[i+1]-.12;if(s1-s0<w+.5)continue;for(let p of even(s0,s1,sp)){const t=tv.find(q=>Math.abs(q-p)<w/2+.8);if(t!=null){const alt=[t-w/2-.85,t+w/2+.85].filter(q=>q-w/2>=s0&&q+w/2<=s1).sort((u,v)=>Math.abs(u-p)-Math.abs(v-p));if(!alt.length)continue;p=alt[0]}r.push(p)}}return r};
+    if(!row){for(const p of segs(z0,z1,zL,4.2,'L'))if(!(c.chim==='side'&&p>-5.5&&p<-2.5)&&!(c.turret&&p>-2.2))put('L',p);if(!(c.garage&&l===0))for(const p of segs(z0,z1,zR,4.2,'R'))put('R',p)}
+    const bc=l===0&&bd?[bd.x0-.3-w/2-.01,bd.x1+.3+w/2+.01]:[];for(const p of segs(x0,x1,[...xB,...bc],3.4,'B')){if(l===0&&bd&&p+w/2>bd.x0-.3&&p-w/2<bd.x1+.3)continue;if(hit(xB,p))continue;put('B',p)}
+    for(const u of user||[]){if(u.l!==l||!o[u.s]||(row&&u.s!=='B'))continue;if(hit(u.s==='L'?zL:u.s==='R'?zR:xB,u.p))continue;if(u.s==='B'&&l===0&&bd&&u.p+w/2>bd.x0-.3&&u.p-w/2<bd.x1+.3)continue;if(u.s==='R'&&c.garage&&l===0)continue;put(u.s,u.p)}
+    for(const k in o)o[k].sort((a,b)=>a[0]-b[0]);out.push(o)}
+  return out}
+function sideWinMesh(Hh,M,sw,b,F,X,D,simple,gl,NL=0,T=.26){const e=Hh.ext,jm=M.trim;sw.forEach((o,l)=>{const y0=b+l*F;
+  for(const[sd,rot,px]of[['L',-P2,-X],['R',P2,X],['B',PI,null]])for(const[p0,p1,yb,yt]of o[sd]){const p=(p0+p1)/2,g=windowG(p1-p0,yt-yb,{c:2,r:2,simple,glass:gl(l)},M);g.rotation.y=rot;sd==='B'?g.position.set(p,y0+yb,-D):g.position.set(px,y0+yb,p);e.add(g);
+    const sl=B(p1-p0+.2,.06,.16,M.trim,0,0,0,e);sl.rotation.y=rot;sd==='B'?sl.position.set(p,y0+yb-.05,-D-.07):sl.position.set(px+(sd==='L'?-.07:.07),y0+yb-.05,p);
+    if(l<NL){const wd=p1-p0,ht=yt-yb,yc=y0+yb+ht/2,dc=T/2;for(const[a,bb,c,u,v]of[[.04,ht,T,-wd/2+.02,0],[.04,ht,T,wd/2-.02,0],[wd,.04,T,0,ht/2-.02],[wd,.04,T,0,-ht/2+.02]]){const j=sd==='B'?B(a,bb,c,jm,p+u,yc+v,-D+dc,e):B(c,bb,a,jm,(sd==='L'?-X+dc:X-dc),yc+v,p+u,e)}}}})}
 function subHome(st,o={}){
   WG=st.gr!=null?st.gr:1;const c=SS[st.style]||SS.midcentury,Hh=newH(),{ext,lv}=Hh,W=12,D=9,F=st.F||3.05,b=c.base,H=b+c.fl*F,M=(Hh.M=mats(st,c)),sh=o.shell,simple=o.simple,ov=c.o,p=c.p||.4;
   Hh.b=b;Hh.F=F;Hh.W=W;Hh.D=D;const NL=sh?Math.min(c.fl,2):0,th=sh?.24:.18;Hh.NL=NL;const gl=f=>f<NL?GLT:pick(GLN),dx=-2;
-  if(!sh){B(W,H,D-th,M.wall,0,H/2,-D/2-th/2,ext);Hh.sol.push([-6,6,-D,0,0,H+4])}
+  if(!sh){B(W,H,D-th,M.wall,0,H/2,-D/2-th/2,ext);Hh.sol.push([-6,6,-D,0,0,H+4]);sideWinMesh(Hh,M,sideWins(c,F,c.fl>1?'sub2':'sub',0,{x0:-1.05,x1:1.05}),b,F,6.01,D+.01,1,gl)}
   else{if(b>.02){B(W,b-.03,D-th,M.wall,0,(b-.03)/2,-D/2-th/2,ext);for(const s of[-1,1])B(.24,.05,D,M.wall,s*5.88,b-.025,-D/2,ext);B(W,.05,.24,M.wall,0,b-.025,-D+.12,ext)}Hh.sur.push([-6,6,-D,0,b]);
     const slide=/midcentury|contemp|intl|farm|scandi|prairie|industrial|brutal|ranch|modern/.test(st.style),bd=slide?{x0:-1.05,x1:1.05,h:2.25,type:'slide'}:{x0:-.75,x1:.75,h:2.3,type:'french'};Hh.bdoor=bd;
-    for(let L=0;L<NL;L++){const y0=b+L*F;B(.24,F,D,M.wall,-5.88,y0+F/2,-D/2,lv[L]);B(.24,F,D,M.wall,5.88,y0+F/2,-D/2,lv[L]);Hh.sol.push([-6,-5.76,-D,0,y0,y0+F],[5.76,6,-D,0,y0,y0+F]);
-    if(L){B(W-.48,F,.24,M.wall,0,y0+F/2,-D+.12,lv[L]);Hh.sol.push([-6,6,-D,-D+.26,y0,y0+F])}else rearCut(lv[0],M.wall,-5.76,5.76,-D+.12,.24,y0,F,bd.x0,bd.x1,bd.h,Hh.sol,-D,-D+.26,-6,6)}
+    const sw=Hh.sw=sideWins(c,F,c.fl>1?'sub2':'sub',0,bd,S.addWin&&S.addWin[c.fl>1?'sub2':'sub'],fdata());
+    for(let L=0;L<NL;L++){const y0=b+L*F,o=sw[L];wallO(lv[L],M.wall,'z',-5.88,-D,0,y0,F,o.L,.24);wallO(lv[L],M.wall,'z',5.88,-D,0,y0,F,o.R,.24);Hh.sol.push([-6,-5.76,-D,0,y0,y0+F],[5.76,6,-D,0,y0,y0+F]);
+    if(L){wallO(lv[L],M.wall,'x',-D+.12,-5.76,5.76,y0,F,o.B,.24);Hh.sol.push([-6,6,-D,-D+.26,y0,y0+F])}else{wallO(lv[0],M.wall,'x',-D+.12,-5.76,5.76,y0,F,[...o.B,[bd.x0,bd.x1,0,bd.h]],.24);Hh.sol.push([-6,bd.x0,-D,-D+.26,y0,y0+F],[bd.x1,6,-D,-D+.26,y0,y0+F],[bd.x0,bd.x1,-D,-D+.26,y0+bd.h,y0+F])}}
+    sideWinMesh(Hh,M,sw,b,F,6,D,simple,gl,NL,.25)
     {const Y=st.yard||{deck:1,patio:1},dk=Y.deck?3:(b>.25?1.6:0);backSteps(Hh,M,Y.deck?-4.5:-2.4,Y.deck?4.5:2.4,-D,b,dk,1);if(Y.patio)patio(Hh,-D-dk-Math.max(0,Math.round(b/.18))*.28);Hh.b=b}
     if(c.fl>NL)B(W,H-b-NL*F,D-th,M.wall,0,(H+b+NL*F)/2,-D/2-th/2,ext)}
   const WT={grid:[[[-4.4,1.1,1.7],[.2,1.1,1.7],[3.7,1.1,1.7]],2,3,'rect'],picture:[[[-4.3,2.6,2.5],[.2,1.5,2.5],[3.7,1.8,1.9]],3,1,'rect'],ribbon:[[[-4.2,2.8,1.3],[.6,1.6,1.3],[3.8,2.8,1.3]],4,1,'rect'],arch:[[[-4.4,1.1,2.1],[.2,1.1,2.1],[3.7,1.1,2.1]],2,3,'arch'],case:[[[-4.4,1,1.5],[.2,1,1.5],[3.7,1,1.5]],3,3,'rect'],deep:[[[-4.4,.9,1.8],[.2,.9,1.8],[3.7,.9,1.8]],1,1,'rect']}[c.win];
@@ -1567,9 +1586,10 @@ function interior(Hh,key){
   const TW=S.iw||T.wall,TF=S.ifl||T.floor;IW=RICH?fmat('plaster',TW):pmat(TW,.92);FM=T.fk==='flat'?pmat(TF,.85):T.fk==='concrete'&&!S.ifl?fmat('concrete',TF):fmat('plank',TF);
   for(let l=0;l<NL;l++){const y0=b+l*F,g=Hh.lv[l];
     wallO(g,IW,'x',z1-.01,x0,x1,y0,F-.2,Hh.ops[l],.02,null,Hh.walls);
-    const bd=Hh.bdoor;for(const[w,d,x,z]of[[.02,dz,x0+.01,cz],[.02,dz,x1-.01,cz],...(l===0&&bd?[[bd.x0-x0,.02,(x0+bd.x0)/2,z0+.01],[x1-bd.x1,.02,(bd.x1+x1)/2,z0+.01]]:[[dw,.02,cx,z0+.01]])]){const m=B(w,F-.2,d,IW,x,y0+(F-.2)/2,z,g);m.userData.m0=IW;Hh.walls.push(m)}
-    if(l===0&&bd){const m=B(bd.x1-bd.x0,F-.2-bd.h,.02,IW,(bd.x0+bd.x1)/2,y0+bd.h+(F-.2-bd.h)/2,z0+.01,g);m.userData.m0=IW;Hh.walls.push(m)}
-    const bm=pmat(T.wood,.6);B(dw,.08,.02,bm,cx,y0+.04,z0+.03,g);B(.02,.08,dz,bm,x0+.03,y0+.04,cz,g);B(.02,.08,dz,bm,x1-.03,y0+.04,cz,g)}
+    const bd=Hh.bdoor,sw=(Hh.sw&&Hh.sw[l])||{L:[],R:[],B:[]},cl=o=>o.map(([p0,p1,y,t])=>[p0,p1,y,Math.min(t,F-.2)]),tag=(n0,sd)=>{for(let j=n0;j<Hh.walls.length;j++){Hh.walls[j].userData.side=sd;Hh.walls[j].userData.lev=l}};
+    let n0=Hh.walls.length;wallO(g,IW,'z',x0+.01,z0,z1,y0,F-.2,cl(sw.L),.02,null,Hh.walls);tag(n0,'L');n0=Hh.walls.length;wallO(g,IW,'z',x1-.01,z0,z1,y0,F-.2,cl(sw.R),.02,null,Hh.walls);tag(n0,'R');
+    n0=Hh.walls.length;wallO(g,IW,'x',z0+.01,x0,x1,y0,F-.2,cl([...sw.B,...(l===0&&bd?[[bd.x0,bd.x1,0,bd.h]]:[])]),.02,null,Hh.walls);tag(n0,'B');
+    }
   const f0=B(dw,.04,dz,FM,cx,b-.019,cz,Hh.lv[0]);f0.userData.fl=0;Hh.floors[0].push(f0);
   for(let l=1;l<NL;l++){const y=b+l*F,[hx0,hx1,hz0,hz1]=L.holes[l];for(const[a,bb,c0,c1]of[[hx1,x1,z0,z1],[x0,hx1,hz1,z1],[x0,hx1,z0,hz0],[x0,hx0,hz0,hz1]]){if(bb-a<.01||c1-c0<.01)continue;const s=B(bb-a,.2,c1-c0,FM,(a+bb)/2,y-.1,(c0+c1)/2,Hh.lv[l]);s.userData.fl=l;Hh.floors[l].push(s);B(bb-a,.01,c1-c0,IW,(a+bb)/2,y-.206,(c0+c1)/2,Hh.lv[l]);Hh.sur.push([a,bb,c0,c1,y])}}
   for(const st0 of L.st){if(st0.L+1>=NL)continue;if(S.stair==='spiral'){spiralStair(Hh,st0,b,F,FM,T);continue}const st=S.stair==='float'?{...st0,open:1}:st0;const run=.25,rise=F/st.n,y0=b+st.L*F,g=Hh.lv[st.L];
@@ -1600,7 +1620,10 @@ function spiralStair(Hh,st,b,F,FM,T){const run=.25,n=Math.max(13,st.n),rise=F/n,
   const pts=[];for(let i=0;i<=40;i++){const a=aEnd-span+span*i/40;pts.push(new T3.Vector3(sx0+Math.sin(a)*(R-.04),y0+rise*n*i/40+.92,cz+Math.cos(a)*(R-.04)))}
   const rl=new T3.Mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3(pts),60,.025,6),pmat(T.wood||'#6b4a2e',.5));g.add(rl)}
 function inStair(o){const L=LAY[fkey()],m=.3;const h=L.holes[o.L];if(h&&o.L<HOME.NL&&o.x>h[0]-m&&o.x<h[1]+m&&o.z>h[2]-m&&o.z<h[3]+m)return true;for(const st of L.st){if(st.L!==o.L||st.L+1>=HOME.NL)continue;const z1=st.z0+st.d*st.n*.25;if(o.x>st.x[0]-m&&o.x<st.x[1]+m&&o.z>Math.min(st.z0,z1)-m&&o.z<Math.max(st.z0,z1)+m)return true}return false}
-function addF(i){const o=fdata()[i];if(!o||o.L>=HOME.NL||(o.k!=='pendant'&&!o.placed&&inStair(o)))return null;const g=mkFurn(o);try{lived(g,o,i)}catch(e){console.warn('lived',o.k,e.message)}g.position.set(o.x*HOME.sx,HOME.b+o.L*HOME.F+(o.y||0),o.z*HOME.sz);g.rotation.y=o.r||0;g.userData.fi=i;g.userData.y0=g.position.y;HOME.flv[o.L].add(g);HOME.fobj[i]=g;fsolOf(i);return g}
+// wall art that would land on a window slides along the wall a little, or stays off
+function artClear(o){const Ly=LAY[fkey()],sw=HOME.sw&&HOME.sw[o.L||0];if(!Ly||!sw)return o;const[x0,x1]=Ly.x,[z0]=Ly.z,sd=Math.abs(o.x-x0)<.4?'L':Math.abs(o.x-x1)<.4?'R':Math.abs(o.z-z0)<.4?'B':null;if(!sd||!sw[sd].length)return o;
+  const p0=sd==='B'?o.x:o.z,ok=p=>sw[sd].every(([a,b])=>p+.95<a||p-.95>b);if(ok(p0))return o;for(let d=.3;d<=1.51;d+=.3)for(const p of[p0-d,p0+d])if(ok(p))return sd==='B'?{...o,x:p}:{...o,z:p};return null}
+function addF(i){let o=fdata()[i];if(!o||o.L>=HOME.NL||(o.k!=='pendant'&&!o.placed&&inStair(o)))return null;if(o.k==='art'&&!o.placed){o=artClear(o);if(!o)return null}const g=mkFurn(o);try{lived(g,o,i)}catch(e){console.warn('lived',o.k,e.message)}g.position.set(o.x*HOME.sx,HOME.b+o.L*HOME.F+(o.y||0),o.z*HOME.sz);g.rotation.y=o.r||0;g.userData.fi=i;g.userData.y0=g.position.y;HOME.flv[o.L].add(g);HOME.fobj[i]=g;fsolOf(i);return g}
 function buildHome(){
   if(HOME){W3.remove(HOME.root);HOME.root.traverse(o=>{if(o.geometry)o.geometry.dispose()})}LAMPS=[];
   seed=5;const _ch=S['ch'+S.type];const st={F:_ch?_ch+.2:0,style:S.style,mat:S.mat,fc:S.fc,tc:S.tc,dc:S.dc,rc:S.rc,rm:S.rm,gr:S.gr,sh:S.sh,yard:yd()};
@@ -1904,7 +1927,7 @@ function pickAt(e){
   {const hh=ray.intersectObject(HOME.root,true).find(x=>vis(x.object)),fw=WORLD&&ray.intersectObject(WORLD,true).find(x=>x.object.userData.fence);if(fw&&(!hh||fw.distance<hh.distance)&&S.type!=='row'&&Math.abs(fw.point.x)<12*(S.hw||1)+2){openFence();return}}
   for(const h of ray.intersectObject(HOME.root,true)){let o=h.object;if(!vis(o)||(o.material&&o.material.transparent&&!o.material.opacity))continue;if(o.material&&o.material.transparent&&o.material.opacity<.5&&o.userData.wi==null)continue;
     {let q=h.object;while(q&&q!==HOME.root&&q.userData.land==null)q=q.parent;if(q&&q!==HOME.root&&q.userData.land!=null){if(mode!=='walk'||h.distance<20)openLand(q.userData.land);return}}
-    const role=h.object.userData.wi!=null?'iw':partRole(h.object.material);if(role==='iw'){const ud=h.object.userData;let n=null;if(ud.wi!=null&&h.face){n=h.face.normal.clone().transformDirection(h.object.matrixWorld);n.y=0;if(n.length()<.5)n=null;else{n.normalize();if(n.dot(ray.ray.direction)>0)n.negate()}}PPW=ud.wi!=null?{wi:ud.wi,per:ud.per,p:h.point.clone(),n}:null}
+    const role=h.object.userData.wi!=null?'iw':partRole(h.object.material);if(role==='iw'){const ud=h.object.userData;let n=null;if(ud.wi!=null&&h.face){n=h.face.normal.clone().transformDirection(h.object.matrixWorld);n.y=0;if(n.length()<.5)n=null;else{n.normalize();if(n.dot(ray.ray.direction)>0)n.negate()}}PPW=ud.wi!=null?{wi:ud.wi,per:ud.per,p:h.point.clone(),n,side:ud.side,lev:ud.lev}:null}
     while(o&&o!==HOME.root&&o.userData.fi==null&&o.userData.fl==null&&!o.userData.door)o=o.parent;
     if(!o||o===HOME.root){if(role&&(mode!=='walk'||h.distance<14))openPart(role);else if(S.type!=='row'&&(h.point.z>.6||h.point.z<-HOME.D-.3||Math.abs(h.point.x)>HOME.W/2+.4)&&h.point.y<3.2)openDockTab('yard');return}
     if(o.userData.door){if(h.distance<9||mode==='orbit'||mode==='fly')HOME.dt=HOME.dt?0:1;return}
@@ -2229,6 +2252,7 @@ function wSwatch(f,c){const k=f+c;if(WSW[k])return WSW[k];const d=WFIN.find(w=>w
 function hangIcon(k){const s={art:'<rect x="14" y="10" width="36" height="28" rx="2" fill="#fff" stroke="#2b2b2b" stroke-width="2.5"/><path d="M18 34l9-10 7 7 5-5 7 8z" fill="#9fc6a6"/><circle cx="40" cy="17" r="3" fill="#f3c27a"/>',tv:'<rect x="9" y="12" width="46" height="27" rx="3" fill="#2b2b2b"/><rect x="12" y="15" width="40" height="21" rx="1" fill="#6d8fb0"/><path d="M26 44h12" stroke="#2b2b2b" stroke-width="3" stroke-linecap="round"/>',shelf:'<rect x="16" y="6" width="32" height="40" fill="#fff" stroke="#2b2b2b" stroke-width="2.5"/><path d="M16 19h32M16 32h32" stroke="#2b2b2b" stroke-width="2"/><path d="M20 9v9M23 10v8M27 9v9M21 22v9M25 23v8M34 23v8M38 22v9" stroke="#c98b5b" stroke-width="2.4"/>',plant:'<path d="M24 32h16l-2 14H26z" fill="#d38a5b"/><path d="M32 32c0-10-8-14-12-22 8 2 12 8 12 14 0-8 4-14 12-16-4 8-12 12-12 24" fill="#6f9a5c"/>'}[k]||'';return`<svg viewBox="0 0 64 50" width="100%" style="aspect-ratio:4/3;display:block;border-radius:11px;background:#f3f6f8;margin-bottom:5px">${s}</svg>`}
 function wallFill(B_){S.wallF=S.wallF||{};const o=S.wallF[wallKey(PPW.wi)]||{f:'paint'},per=PPW.per||HOME.nPer==null,cur=o.f,canHang=!!PPW.n;$('ppT').textContent='This wall';
   let h='';if(canHang)h+='<div class="pl">Put on this wall</div><div class="cards">'+HANG.map(([k,n])=>`<button class="card2 sm" data-hang="${k}">${hangIcon(k)}<span>${n}</span></button>`).join('')+'</div>';
+  if(PPW.side&&!(S.custom&&S.type!=='row')){const mine=((S.addWin||{})[fkey()]||[]).filter(u=>u.s===PPW.side&&u.l===PPW.lev).length;h+='<div class="pl">Windows</div><div class="seg sm" style="margin:2px 0 10px"><button data-addwin="1">Add a window here</button>'+(mine?'<button data-addwin="0">Remove added</button>':'')+'</div>'}
   h+='<div class="pl">Wall finish</div><div class="cards">'+WFIN.filter(w=>w[0]!=='glass'||!per).map(([f,n,,dc])=>`<button class="card2 sm${f===cur?' on':''}" data-wf="${f}"><img alt="" src="${wSwatch(f,f==='paint'?(S.iw||(THEMES[S.ist]||THEMES.mcm).wall):(cur===f&&o.c)||dc)}"><span>${n}</span></button>`).join('')+'</div>';
   if(per)h+='<div class="note" style="font-size:12px;opacity:.7;margin:-2px 0 8px">Glass is for walls between rooms.</div>';
   if(cur!=='glass')h+=`<div class="pl">${cur==='paint'?'Color for this wall':'Color'}</div><div id="ppWC"></div>`;
@@ -2237,6 +2261,11 @@ function wallFill(B_){S.wallF=S.wallF||{};const o=S.wallF[wallKey(PPW.wi)]||{f:'
 function wallHang(k){if(!PPW||!PPW.n||!HOME)return;const n=PPW.n,p=PPW.p,d=k==='tv'?.19:k==='art'?.012:k==='shelf'?.24:.32,L=Math.max(0,Math.min(HOME.NL-1,Math.floor((p.y-HOME.b+.05)/HOME.F)));
   const o={k,x:(p.x+n.x*d)/HOME.sx,z:(p.z+n.z*d)/HOME.sz,L,r:Math.atan2(n.x,n.z),y:0,placed:1};if(k==='tv')o.v=0;const D=fdata();D.push(o);const i=D.length-1;closePart();const g=addF(i);if(g){g.scale.setScalar(.4);g.userData.grow=1}if(typeof estChip==='function')estChip();setTimeout(()=>{try{openPop(i)}catch(e){}},420)}
 document.addEventListener('click',e=>{const t=e.target;if(!t.closest||!t.closest('#ppop'))return;
+  const aw=t.closest('[data-addwin]');if(aw&&PPW&&HOME){e.stopPropagation();const k=fkey(),Ly=LAY[k],sd=PPW.side,l=PPW.lev;S.addWin=S.addWin||{};const A=S.addWin[k]=S.addWin[k]||[];
+    if(aw.dataset.addwin==='0'){S.addWin[k]=A.filter(u=>!(u.s===sd&&u.l===l));closePart();buildHome();showHint('Removed the windows you added on that wall.');return}
+    const sp=sd==='B'?Ly.x:Ly.z,raw=sd==='B'?PPW.p.x/HOME.sx:PPW.p.z/HOME.sz,p=Math.max(sp[0]+.75,Math.min(sp[1]-.75,raw)),before=((HOME.sw||[])[l]||{})[sd]||[];
+    if(before.some(q=>Math.abs((q[0]+q[1])/2-p)<1.2)){showHint('There is already a window there.');return}
+    A.push({s:sd,l,p:Math.round(p*100)/100});closePart();buildHome();const now=((HOME.sw||[])[l]||{})[sd]||[];if(now.length<=before.length){A.pop();buildHome();showHint('A window can\u2019t go there. It would hit an inside wall or a door.')}else showHint('Window added.');return}
   const hg=t.closest('[data-hang]');if(hg){e.stopPropagation();wallHang(hg.dataset.hang);return}
   const al=t.closest('[data-allw]');if(al){e.stopPropagation();PPW=null;ppFill('iw');return}
   const wf=t.closest('[data-wf]');if(wf&&PPW){e.stopPropagation();S.wallF=S.wallF||{};const k=wallKey(PPW.wi),f=wf.dataset.wf;if(f==='paint')delete S.wallF[k];else S.wallF[k]={f,c:f==='glass'?'':(WFIN.find(w=>w[0]===f)||[])[3]};wallSet(PPW.wi);ppFill('iw')}},true);
@@ -2396,7 +2425,7 @@ function payUI(){const el=$('payBox');if(!el)return;const E=estimate(),M=monthly
 document.addEventListener('input',e=>{if(e.target.id==='dpR'){S.dp=+e.target.value;payUI();estChip()}else if(e.target.id==='rtR'){S.rate=Math.round(+e.target.value*100)/100;payUI();estChip()}});
 // add-ons that change the price (rough installed costs)
 const ADDONS=[['solar','Solar panels','Cuts the energy bill by about 75%',sq=>Math.round(Math.min(32000,9000+sq*7)/500)*500],['acc','Easy-access design','No-step entry, 36-inch doors, a roll-in shower',()=>9500],['ev','EV charger','A 240-volt charger by the driveway',()=>2200],['smart','Smart home','Thermostat, locks, lights and leak sensors',()=>4500]];
-function addonCost(sq){const a=S.addon||{};return ADDONS.reduce((t,[k,,,c])=>t+(a[k]?c(sq):0),0)}
+function addonCost(sq){const a=S.addon||{},w=S.type==='row'||!S.custom?((S.addWin||{})[fkey()]||[]).length:0;return ADDONS.reduce((t,[k,,,c])=>t+(a[k]?c(sq):0),0)+w*1400}
 function addonUI(){const el=$('addBox');if(!el)return;const a=S.addon||{},sq=estimate().sq;el.innerHTML=ADDONS.map(([k,n,d,c])=>`<button type="button" data-add="${k}" class="${a[k]?'on':''}">${n}<small>${d}. +${usd(c(sq))}</small></button>`).join('')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;const a=S.addon||(S.addon={});a[b.dataset.add]=a[b.dataset.add]?0:1;summary();estChip()});
 // backyard cottage: rough rent from local building costs (higher-cost areas rent higher)
@@ -2452,7 +2481,7 @@ function autoLow(){try{return matchMedia('(pointer:coarse)').matches||innerWidth
 function setLowQ(on){S.lowq=on?1:0;RICH=on?0:1;if(!R)return;const pr=on?1:Math.min(devicePixelRatio||1,1.5);QUAL.pr=pr;R.setPixelRatio(pr);if(sunL){sunL.shadow.mapSize.set(on?1024:4096,on?1024:4096);if(sunL.shadow.map){sunL.shadow.map.dispose();sunL.shadow.map=null}}size();for(const C of[TX,MC])for(const k in C)if(/^plank/.test(k))delete C[k];if(HOME)busy(()=>{buildWorld();buildHome();if(mode==='tour')setTour(TOUR.i,1)})}
 document.addEventListener('change',e=>{if(e.target.id==='lowQ')setLowQ(e.target.checked)});
 // test hook for automated checks
-window.HX={shareLinkZ:()=>shareLinkZ(),openSave,get S(){return S},get mode(){return mode},get PL(){return PL},setWhere,set(o){Object.assign(S,o)},estimate,monthly,lotAdd,get HOME(){return HOME},get TOUR(){return TOUR},get K(){return {THEMES,VAR,mkFurn,lived,T3}},setTour};
+window.HX={shareLinkZ:()=>shareLinkZ(),openSave,get S(){return S},get mode(){return mode},get PL(){return PL},setWhere,set(o){Object.assign(S,o)},estimate,monthly,lotAdd,get HOME(){return HOME},get FD(){return fdata()},get TOUR(){return TOUR},get K(){return {THEMES,VAR,mkFurn,lived,T3}},setTour};
 HX.hits=(x,y)=>{setRay(x,y);return ray.intersectObject(HOME.root,true).slice(0,5).map(h=>{let o=h.object,u=[];while(o&&o!==HOME.root){const k=Object.keys(o.userData);if(k.length)u.push(k.join('/'));o=o.parent}return h.distance.toFixed(2)+' vis:'+vis(h.object)+' '+u.join('<')})};
 // room names and sizes on the blueprint (layout coordinates, before the house is scaled)
 const ROOMS={
@@ -2502,8 +2531,9 @@ function controls(){const D=SD(),c=D[S.style],r=rec(S.type,S.style);
   const rg=(k,lab,mn,mx,st,val,txt)=>`<div class="lr"><label class="dl" for="r-${k}"><span>${lab}</span><b>${txt}</b></label><input type="range" id="r-${k}" data-lot="${k}" min="${mn}" max="${mx}" step="${st}" value="${val}"></div>`;
   const sg=(k,opts)=>`<div class="seg sm" style="margin:2px 0 12px">${opts.map(([v,n])=>`<button data-lotv="${k}" data-v="${v}" class="${S[k]===v?'on':''}">${n}</button>`).join('')}</div>`;
   const gar=!row&&c.garage;
+  const chChips=row=>{const k='ch'+S.type,cur=S[k]||(row?3.4:2.85);return `<div class="dl" style="margin-top:8px"><span>Ceilings</span></div><div class="seg sm chs" style="margin:2px 0 4px">${(row?[[3.05,'10 ft'],[3.4,'11 ft'],[3.66,'12 ft'],[4.27,'14 ft'],[4.88,'16 ft']]:[[2.44,'8 ft'],[2.85,'9 ft'],[3.05,'10 ft'],[3.66,'12 ft'],[4.27,'14 ft']]).map(([v,n])=>`<button data-chv="${v}" class="${Math.abs(cur-v)<.08?'on':''}">${n}</button>`).join('')}</div>`};
   $('lotBox').innerHTML=`<p class="dl" style="margin-top:2px">About ${sq.toLocaleString()} sq ft of living space</p>`+rg('hw','House width',.8,1.25,.05,S.hw,ft(W0*S.hw)+' ft')+rg('hd','House depth',.8,1.25,.05,S.hd,ft(D0*S.hd)+' ft')+
-   rg('ch'+S.type,'Ceiling height',row?2.7:2.4,row?4.2:3.4,.05,S['ch'+S.type]||(row?3.4:2.85),ft(S['ch'+S.type]||(row?3.4:2.85))+' ft')+(row?'':rg('lw','Lot width',16,40,1,S.lw,ft(S.lw)+' ft')+rg('fy','Front yard',-6,6,.5,S.fy,ft(12+S.fy)+' ft')+rg('by','Backyard',4,30,1,S.by,ft(S.by)+' ft')+`<span class="dl">Driveway${gar?' (on the garage side)':''}</span>`+(gar?'':sg('dw',[['left','Left'],['right','Right'],['none','None']]))+`<span class="dl">Driveway surface</span>`+sg('ds',[['concrete','Concrete'],['asphalt','Asphalt'],['pavers','Pavers']]));
+   chChips(row)+rg('ch'+S.type,'Ceiling height',row?2.7:2.4,row?4.9:4.3,.05,S['ch'+S.type]||(row?3.4:2.85),ft(S['ch'+S.type]||(row?3.4:2.85))+' ft')+(row?'':rg('lw','Lot width',16,40,1,S.lw,ft(S.lw)+' ft')+rg('fy','Front yard',-6,6,.5,S.fy,ft(12+S.fy)+' ft')+rg('by','Backyard',4,30,1,S.by,ft(S.by)+' ft')+`<span class="dl">Driveway${gar?' (on the garage side)':''}</span>`+(gar?'':sg('dw',[['left','Left'],['right','Right'],['none','None']]))+`<span class="dl">Driveway surface</span>`+sg('ds',[['concrete','Concrete'],['asphalt','Asphalt'],['pavers','Pavers']]));
   {const Y=yd(),ok=k=>S.type==='row'?!/tub|porch/.test(k):(k!=='porch'||c.porch);$('yardBox').innerHTML=YOPT.filter(([k])=>ok(k)).map(([k,n,d])=>`<button data-yd="${k}" class="${Y[k]?'on':''}">${n}<small>${d}</small></button>`).join('')}
   const shOK=/grid|lintel|case|arch|rect/.test(c.win);
   $('tgBox').innerHTML=`<label><input type="checkbox" data-t="gr"${S.gr?' checked':''}> Window grilles</label>`+(shOK?`<label><input type="checkbox" data-t="sh"${S.sh?' checked':''}> Shutters</label>`:'');
@@ -2600,6 +2630,7 @@ function start(d){{const L=readLink();if(L){d={...L,step:L.addr?3:1};try{history
   document.querySelector('#dock3').addEventListener('change',e=>{if(e.target.dataset.ck){controls();return}const t=e.target.dataset.t;if(t){S[t]=e.target.checked?1:0;rebuild()}const l=e.target.dataset.lot;if(l){S[l]=+e.target.value;controls();if(R){buildWorld();buildHome();if(mode==='tour')setTour(TOUR.i,1)}}});
   let CT=0;document.querySelector('#dock3').addEventListener('input',e=>{const ck=e.target.dataset.ck;if(ck){S[ck]=e.target.value;clearTimeout(CT);CT=setTimeout(()=>{if(HOME)buildHome();estChip()},140);return}const l=e.target.dataset.lot;if(l){const b=e.target.previousElementSibling.querySelector('b');const v=+e.target.value,row=S.type==='row',ft=m=>Math.round(m*3.281);b.textContent=ft(l==='hw'?(row?6:12)*v:l==='hd'?(row?12:9)*v:l==='fy'?12+v:v)+' ft'}});
   document.querySelector('#dock3').addEventListener('click',e=>{const y=e.target.closest('[data-yd]');if(!y)return;const Y=yd(),k=y.dataset.yd;Y[k]=Y[k]?0:1;$('yardNote').textContent='';if(k==='pool'&&Y.pool&&S.type!=='row'&&(S.by==null?8:S.by)<18){S.by=18;$('yardNote').textContent='A pool needs room, so the backyard grew to 59 ft. You can change it under Size.'}controls();if(R){buildWorld();buildHome();if(mode==='tour')setTour(TOUR.i,1)}});
+  document.querySelector('#dock3').addEventListener('click',e=>{const c=e.target.closest('[data-chv]');if(!c)return;S['ch'+S.type]=+c.dataset.chv;controls();estChip();if(R){buildWorld();buildHome();if(mode==='tour')setTour(TOUR.i,1)}});
   document.querySelector('#dock3').addEventListener('click',e=>{const b=e.target.closest('[data-lotv]');if(!b)return;S[b.dataset.lotv]=b.dataset.v;controls();if(R){buildWorld();buildHome()}});
   {const dk=$('dock3'),dh=dk.querySelector('.dh');let st=null;dh.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const r=dk.getBoundingClientRect(),pr=dk.parentElement.getBoundingClientRect();st={x:e.clientX,y:e.clientY,l:r.left-pr.left,t:r.top-pr.top,h:r.height};dh.setPointerCapture(e.pointerId)});
    dh.addEventListener('pointermove',e=>{if(!st)return;const pr=dk.parentElement.getBoundingClientRect();const l=Math.max(0,Math.min(pr.width-dk.offsetWidth,st.l+e.clientX-st.x)),t=Math.max(0,Math.min(pr.height-80,st.t+e.clientY-st.y));Object.assign(dk.style,{left:l+'px',top:t+'px',right:'auto',bottom:'auto',height:Math.min(st.h,pr.height-t-12)+'px'})});

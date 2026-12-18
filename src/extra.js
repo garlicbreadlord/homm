@@ -36,7 +36,7 @@ function payUI(){const el=$('payBox');if(!el)return;const E=estimate(),M=monthly
 document.addEventListener('input',e=>{if(e.target.id==='dpR'){S.dp=+e.target.value;payUI();estChip()}else if(e.target.id==='rtR'){S.rate=Math.round(+e.target.value*100)/100;payUI();estChip()}});
 // add-ons that change the price (rough installed costs)
 const ADDONS=[['solar','Solar panels','Cuts the energy bill by about 75%',sq=>Math.round(Math.min(32000,9000+sq*7)/500)*500],['acc','Easy-access design','No-step entry, 36-inch doors, a roll-in shower',()=>9500],['ev','EV charger','A 240-volt charger by the driveway',()=>2200],['smart','Smart home','Thermostat, locks, lights and leak sensors',()=>4500]];
-function addonCost(sq){const a=S.addon||{};return ADDONS.reduce((t,[k,,,c])=>t+(a[k]?c(sq):0),0)}
+function addonCost(sq){const a=S.addon||{},w=S.type==='row'||!S.custom?((S.addWin||{})[fkey()]||[]).length:0;return ADDONS.reduce((t,[k,,,c])=>t+(a[k]?c(sq):0),0)+w*1400}
 function addonUI(){const el=$('addBox');if(!el)return;const a=S.addon||{},sq=estimate().sq;el.innerHTML=ADDONS.map(([k,n,d,c])=>`<button type="button" data-add="${k}" class="${a[k]?'on':''}">${n}<small>${d}. +${usd(c(sq))}</small></button>`).join('')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;const a=S.addon||(S.addon={});a[b.dataset.add]=a[b.dataset.add]?0:1;summary();estChip()});
 // backyard cottage: rough rent from local building costs (higher-cost areas rent higher)
@@ -92,7 +92,7 @@ function autoLow(){try{return matchMedia('(pointer:coarse)').matches||innerWidth
 function setLowQ(on){S.lowq=on?1:0;RICH=on?0:1;if(!R)return;const pr=on?1:Math.min(devicePixelRatio||1,1.5);QUAL.pr=pr;R.setPixelRatio(pr);if(sunL){sunL.shadow.mapSize.set(on?1024:4096,on?1024:4096);if(sunL.shadow.map){sunL.shadow.map.dispose();sunL.shadow.map=null}}size();for(const C of[TX,MC])for(const k in C)if(/^plank/.test(k))delete C[k];if(HOME)busy(()=>{buildWorld();buildHome();if(mode==='tour')setTour(TOUR.i,1)})}
 document.addEventListener('change',e=>{if(e.target.id==='lowQ')setLowQ(e.target.checked)});
 // test hook for automated checks
-window.HX={shareLinkZ:()=>shareLinkZ(),openSave,get S(){return S},get mode(){return mode},get PL(){return PL},setWhere,set(o){Object.assign(S,o)},estimate,monthly,lotAdd,get HOME(){return HOME},get TOUR(){return TOUR},get K(){return {THEMES,VAR,mkFurn,lived,T3}},setTour};
+window.HX={shareLinkZ:()=>shareLinkZ(),openSave,get S(){return S},get mode(){return mode},get PL(){return PL},setWhere,set(o){Object.assign(S,o)},estimate,monthly,lotAdd,get HOME(){return HOME},get FD(){return fdata()},get TOUR(){return TOUR},get K(){return {THEMES,VAR,mkFurn,lived,T3}},setTour};
 HX.hits=(x,y)=>{setRay(x,y);return ray.intersectObject(HOME.root,true).slice(0,5).map(h=>{let o=h.object,u=[];while(o&&o!==HOME.root){const k=Object.keys(o.userData);if(k.length)u.push(k.join('/'));o=o.parent}return h.distance.toFixed(2)+' vis:'+vis(h.object)+' '+u.join('<')})};
 // room names and sizes on the blueprint (layout coordinates, before the house is scaled)
 const ROOMS={
