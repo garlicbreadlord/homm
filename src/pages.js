@@ -41,7 +41,7 @@ function controls(){const D=SD(),c=D[S.style],r=rec(S.type,S.style);
   const shOK=/grid|lintel|case|arch|rect/.test(c.win);
   $('tgBox').innerHTML=`<label><input type="checkbox" data-t="gr"${S.gr?' checked':''}> Window grilles</label>`+(shOK?`<label><input type="checkbox" data-t="sh"${S.sh?' checked':''}> Shutters</label>`:'');
   $('styleCards').insertAdjacentHTML('afterbegin','');}
-let tab3='style';function setTab(t){tab3=t;for(const b of $('tabs3').children)b.classList.toggle('on',b.dataset.tab===t);for(const q of document.querySelectorAll('#dock3 .pane'))q.classList.toggle('on',q.dataset.pane===t)}
+let tab3='style';function setTab(t){tab3=t;if(window.clipUI)clipUI();for(const b of $('tabs3').children)b.classList.toggle('on',b.dataset.tab===t);for(const q of document.querySelectorAll('#dock3 .pane'))q.classList.toggle('on',q.dataset.pane===t)}
 function setStyle(k){const c=SD()[k],r=rec(S.type,k);Object.assign(S,{style:k,mat:c.mat,fc:c.fc,tc:c.tc,dc:c.dc,rc:c.rc||'#4b4c50',rm:c.rk||(r[1]&&r[1][0])||'slate',gr:1,sh:c.shut?1:0})}
 function closeMenus(){for(const m of document.querySelectorAll('.menu.on'))m.classList.remove('on')}
 function lvlBtns(){const n=HOME?HOME.NL:1;$('lvl').innerHTML=['Floor 1','Floor 2','Floor 3'].slice(0,n).map((t,i)=>`<button data-l="${i}"${i===0?' class="on"':''}>${t}</button>`).join('')+'<button data-l="out">Outside</button>';$('lvl').style.display='';bp2dBtn()}
@@ -170,6 +170,8 @@ function start(d){{const L=readLink();if(L){d={...L,step:L.addr?3:1};try{history
   $('wlForm').onsubmit=async e=>{e.preventDefault();const w=S.wl||{};const sent=await sendForm('waitlist',{name:$('wnm').value,email:$('wem').value,where:$('wwh').value,question:$('wq').value,...w});$('wlOk').textContent="You're on the waitlist. We'll be in touch when we build near you."+(sent?'':' (Prototype: saved on this device only, nothing was sent.)');$('wlOk').style.display='block'};
   if(loadLocal())$('heroSaved').style.display='';$('lowQ').checked=!!S.lowq;
   document.addEventListener('click',e=>{const a=e.target.closest('[data-ask]');if(!a)return;go(5);const w=$('wwh');if(w&&!w.value&&S.addr)w.value=S.addr;const q=$('wq');if(q){if(!q.value&&S.addr)q.value='About my '+(S.custom?'own design':(SD()[S.style]||{}).n||'home')+' at '+S.addr+': ';setTimeout(()=>{q.focus();q.setSelectionRange(q.value.length,q.value.length)},400)}});
+for(const g of document.querySelectorAll('.grid2.clip'))new MutationObserver(()=>clipUI()).observe(g,{childList:true});
+function clipUI(){for(const g of document.querySelectorAll('.grid2.clip')){let b=g.nextElementSibling;if(!b||!b.classList.contains('clipm')){b=document.createElement('button');b.type='button';b.className='clipm';b.onclick=()=>{g.classList.toggle('all');clipUI()};g.after(b)}const n=g.children.length;b.style.display=n>6?'':'none';b.textContent=g.classList.contains('all')?'Show fewer':'Show all '+n}const sw=$('stairWrap');if(sw)sw.style.display=HOME&&HOME.NL<2&&!S.custom?'none':''}
 window.claude?.hot?.snapshot?.(()=>S);
   go(S.step||0);
   readLinkZ().then(L=>{if(L){try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){}applyDesign(L)}});

@@ -271,6 +271,7 @@ footer .lnk{font-size:13px}
 @media(max-width:600px){.picks{grid-template-columns:1fr 1fr;gap:10px}.pick.dyo{order:99}.pick small{display:none}.ptop{grid-template-columns:repeat(3,1fr);gap:6px;margin:-8px 0 16px}.ptop div{padding:10px 10px;border-radius:14px}.ptop b{font-size:17px}.ptop span,.ptop small{font-size:11px}}
 @media(max-width:700px){#st3 .vstrip{left:8px;right:8px;transform:none;max-width:none;bottom:72px;padding:4px}#st3 .vstrip .ar{display:none}#st3 .vstrip button{min-height:36px;padding:0 12px;font-size:13px}#st3 .hint{bottom:128px;max-width:calc(100% - 32px);font-size:12px}}
 @media(max-width:700px){#st3 #lvl.lvlv{left:8px;top:112px;bottom:auto;transform:none;flex-direction:row;border-radius:99px!important;padding:3px}#st3 #lvl.lvlv button{min-height:32px!important;padding:0 10px!important;font-size:12px}}
+.grid2.clip:not(.all)>:nth-child(n+7):not(.on){display:none}.clipm{display:block;margin:2px 0 14px;border:0;background:#f1f1f1;border-radius:99px;padding:8px 14px;font:600 13px/1 var(--ff);cursor:pointer}
 </style>
 </head>
 <body>
@@ -320,10 +321,10 @@ footer .lnk{font-size:13px}
       <div class="dh"><b>Customize</b><button class="dx" data-dock="dock3" aria-label="Close">×</button></div>
       <div class="dtabs" id="tabs3"><button data-tab="style" class="on">Style</button><button data-tab="ext">Outside</button><button data-tab="colors">Colors</button><button data-tab="int">Inside</button><button data-tab="yard">Yard</button><button data-tab="lot">Size</button><button data-tab="light">Light</button><button data-shop="1">Shop</button></div>
       <div class="dbody">
-        <div class="pane on" data-pane="style"><div class="grid2" id="styleCards"></div></div>
-        <div class="pane" data-pane="ext"><div class="dl">Siding</div><div class="grid2" id="matCards"></div><div id="roofBox"><div class="dl">Roof</div><div class="grid2" id="rmCards"></div></div><div class="dl">Windows</div><div class="tg" id="tgBox"></div></div>
+        <div class="pane on" data-pane="style"><div class="grid2 clip" id="styleCards"></div></div>
+        <div class="pane" data-pane="ext"><div class="dl">Siding</div><div class="grid2 clip" id="matCards"></div><div id="roofBox"><div class="dl">Roof</div><div class="grid2 clip" id="rmCards"></div></div><div class="dl">Windows</div><div class="tg" id="tgBox"></div></div>
         <div class="pane" data-pane="colors"><div class="dl">Walls</div><div id="fc"></div><div class="dl">Trim</div><div id="tc"></div><div class="dl">Front door and shutters</div><div id="dc"></div><div id="rcBox"><div class="dl">Roof</div><div id="rc"></div></div><p class="note">The first color is what this style usually has. Tap the rainbow circle to pick any color at all.</p></div>
-        <div class="pane" data-pane="int"><div class="dl">Stairs</div><div class="grid2" id="stairBox"></div><div class="dl">Wall paint</div><div id="iwBox"></div><div class="dl">Floors</div><div id="iflBox"></div><div class="dl">Kitchen and bath cabinets</div><div id="cabBox"></div><div class="dl">Counters</div><div id="topBox"></div><div class="dl">Furniture style</div><div class="grid2" id="istCards"></div></div>
+        <div class="pane" data-pane="int"><div class="dl">Furniture style</div><div class="grid2 clip" id="istCards"></div><div class="dl">Wall paint</div><div id="iwBox"></div><div class="dl">Floors</div><div id="iflBox"></div><div class="dl">Kitchen and bath cabinets</div><div id="cabBox"></div><div class="dl">Counters</div><div id="topBox"></div><div id="stairWrap"><div class="dl">Stairs</div><div class="grid2" id="stairBox"></div></div></div>
         <div class="pane" data-pane="yard"><div class="ylist" id="yardBox"></div><p class="note" id="yardNote"></p></div>
         <div class="pane" data-pane="lot"><div id="lotBox"></div></div>
         <div class="pane" data-pane="light">
