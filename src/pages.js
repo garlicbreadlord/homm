@@ -167,9 +167,10 @@ function start(d){{const L=readLink();if(L){d={...L,step:L.addr?3:1};try{history
   $('swapType').onclick=()=>{if(PICK){PICK=null;picks();return}S.type=S.type==='row'?'sub':'row';setStyle(S.type==='row'?'brown':(SS.trad?'trad':Object.keys(SS)[0]));picks()};
   for(const f of['nm','em'])$(f).oninput=e=>S[f]=e.target.value;
   $('resForm').onsubmit=async e=>{e.preventDefault();const E=estimate();const sent=await sendForm('reserve',{name:S.nm,email:S.em,addr:S.addr,style:S.style,adu:S.adu||0,total:Math.round(E.total),link:shareLink()});$('ok').textContent="You're on the list. Next we book a site survey and send your final quote."+(sent?'':' (Prototype: saved on this device only, nothing was sent.)');$('ok').style.display='block'};
-  $('wlForm').onsubmit=async e=>{e.preventDefault();const w=S.wl||{};const sent=await sendForm('waitlist',{name:$('wnm').value,email:$('wem').value,where:$('wwh').value,...w});$('wlOk').textContent="You're on the waitlist. We'll be in touch when we build near you."+(sent?'':' (Prototype: saved on this device only, nothing was sent.)');$('wlOk').style.display='block'};
+  $('wlForm').onsubmit=async e=>{e.preventDefault();const w=S.wl||{};const sent=await sendForm('waitlist',{name:$('wnm').value,email:$('wem').value,where:$('wwh').value,question:$('wq').value,...w});$('wlOk').textContent="You're on the waitlist. We'll be in touch when we build near you."+(sent?'':' (Prototype: saved on this device only, nothing was sent.)');$('wlOk').style.display='block'};
   if(loadLocal())$('heroSaved').style.display='';$('lowQ').checked=!!S.lowq;
-  window.claude?.hot?.snapshot?.(()=>S);
+  document.addEventListener('click',e=>{const a=e.target.closest('[data-ask]');if(!a)return;go(5);const w=$('wwh');if(w&&!w.value&&S.addr)w.value=S.addr;const q=$('wq');if(q){if(!q.value&&S.addr)q.value='About my '+(S.custom?'own design':(SD()[S.style]||{}).n||'home')+' at '+S.addr+': ';setTimeout(()=>{q.focus();q.setSelectionRange(q.value.length,q.value.length)},400)}});
+window.claude?.hot?.snapshot?.(()=>S);
   go(S.step||0);
   readLinkZ().then(L=>{if(L){try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){}applyDesign(L)}});
 }
