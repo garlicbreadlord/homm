@@ -70,8 +70,8 @@ function vis(o){while(o){if(!o.visible)return false;o=o.parent}return true}
 let TAPSW=0;document.addEventListener('click',e=>{if(performance.now()<TAPSW&&e.target.closest&&!e.target.closest('canvas')){e.stopPropagation();e.preventDefault()}},true);
 function setRay(px,py){v2.set(px,py);ray.setFromCamera(v2,cam)}
 function pickAt(e){
-  if(!HOME)return;const r=R.domElement.getBoundingClientRect();setRay((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
-  if(HAND){placeHand();return}
+  if(!HOME)return;const r=R.domElement.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*2-1,py=-(e.clientY-r.top)/r.height*2+1;setRay(px,py);
+  if(HAND){PTR=[px,py];placeHand();return}
   if(BLD&&bldPick(e))return;
   if(OVER){ovPick();return}
   {const hh=ray.intersectObject(HOME.root,true).find(x=>vis(x.object)),fw=WORLD&&ray.intersectObject(WORLD,true).find(x=>x.object.userData.fence);if(fw&&(!hh||fw.distance<hh.distance)&&S.type!=='row'&&Math.abs(fw.point.x)<12*(S.hw||1)+2){openFence();return}}
@@ -150,7 +150,7 @@ function shopCat(i){shopC=+i;$('cats').innerHTML=CATS.map(([n],j)=>`<button data
     it.push(`<div class="item" data-k="${k}" data-v="${v}" data-c="${c}"><img alt="${n} ${NAMES[k].toLowerCase()}"><b>${n} ${NAMES[k].toLowerCase()}</b><span class="pr">$${p.toLocaleString()}</span><div class="dots">${PAL[role].slice(0,7).map(([cn,h])=>`<button class="${h===c?'on':''}" style="background:${h}" data-c="${h}" aria-label="${cn}" title="${cn}"></button>`).join('')}</div><button class="take">Take it</button></div>`)});
   $('items').innerHTML=it.join('');for(const el of $('items').children){const im=el.querySelector('img');furnThumb(el.dataset.k,+el.dataset.v,el.dataset.c,u=>im.src=u)}}
 function takeItem(o,idx){cancelHand();if(mode==='plan'){}const g=mkFurn(o);g.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;m.material.opacity=Math.min(m.material.opacity,.6);m.castShadow=false}});W3.add(g);g.visible=false;
-  HAND={o,g,idx,r:o.r||0,hit:null};$('handT').textContent='Placing '+NAMES[o.k].toLowerCase()+'. Click to place, R or scroll to rotate.';$('hand').classList.add('on')}
+  HAND={o,g,idx,r:o.r||0,hit:null};$('handT').textContent='Placing '+NAMES[o.k].toLowerCase()+(matchMedia('(pointer:coarse)').matches?'. Tap the floor to place it.':'. Click to place, R or scroll to rotate.');$('hand').classList.add('on')}
 function cancelHand(){if(!HAND)return;W3.remove(HAND.g);if(HAND.idx>=0){addF(HAND.idx);fsolOf(HAND.idx);lampLights()}HAND=null;$('hand').classList.remove('on')}
 function handHit(){const p=PTR||[0,0];setRay(p[0],p[1]);const fl=[];for(let l=0;l<HOME.NL;l++)if(HOME.lv[l].visible)fl.push(...HOME.floors[l]);const h=ray.intersectObjects(fl,false)[0];return h&&h.distance<30?{p:h.point,L:h.object.userData.fl}:null}
 function placeHand(){const h=handHit();if(!h)return;const o={...HAND.o,x:h.p.x/HOME.sx,z:h.p.z/HOME.sz,L:h.L,r:HAND.r,y:0,placed:1};W3.remove(HAND.g);let i=HAND.idx;const d=fdata();if(i>=0)d[i]=o;else{d.push(o);i=d.length-1}HAND=null;$('hand').classList.remove('on');
