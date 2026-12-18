@@ -26,7 +26,7 @@ function controls(){const D=SD(),c=D[S.style],r=rec(S.type,S.style);
   $('styleNote').textContent=c.d;
   const ml=[c.mat,...r[0].filter(k=>k!==c.mat),...Object.keys(MATS).filter(k=>k!==c.mat&&!r[0].includes(k))];
   $('matCards').innerHTML=ml.map((k,i)=>`<button class="card2${k===S.mat?' on':''}" data-mat="${k}"><img alt="" src="${matSwatch(k,S.fc)}"><span>${MATS[k]}</span>${i===0?'<span class="tag">Recommended</span>':i<=r[0].length-1+(r[0].includes(c.mat)?0:1)?'<span class="tag">Common</span>':''}</button>`).join('');
-  {const T=THEMES[S.ist]||THEMES.mcm;colorBox('iwBox','iw',[T.wall,'#f4efe6','#e9e4da','#dfe6dd','#e6dccb'],IWCOL);colorBox('iflBox','ifl',[T.floor,'#8a5a36','#c49a64','#5a3a24','#d8c3a0'],IFCOL);if(!S.iw)for(const b of $('iwBox').querySelectorAll('.chip'))b.classList.toggle('on',b.dataset.c===T.wall);if(!S.ifl)for(const b of $('iflBox').querySelectorAll('.chip'))b.classList.toggle('on',b.dataset.c===T.floor)}
+  {const T=THEMES[S.ist]||THEMES.mcm;colorBox('iwBox','iw',[T.wall,'#f4efe6','#e9e4da','#dfe6dd','#e6dccb'],IWCOL);colorBox('iflBox','ifl',[T.floor,'#8a5a36','#c49a64','#5a3a24','#d8c3a0'],IFCOL);if(!S.iw)for(const b of $('iwBox').querySelectorAll('.chip'))b.classList.toggle('on',b.dataset.c===T.wall);if(!S.ifl)for(const b of $('iflBox').querySelectorAll('.chip'))b.classList.toggle('on',b.dataset.c===T.floor);colorBox('cabBox','cabC',[T.cab,'#f1efe9','#93a38a','#25344f','#c49a64'],PAL.cab);colorBox('topBox','topC',[T.top,'#eeece6','#b0814f','#2a2a2a','#9c9a95'],TOPCOL);if(!S.cabC)for(const b of $('cabBox').querySelectorAll('.chip'))b.classList.toggle('on',b.dataset.c===T.cab);if(!S.topC)for(const b of $('topBox').querySelectorAll('.chip'))b.classList.toggle('on',b.dataset.c===T.top)}
   colorBox('fc','fc',[c.fc,...r[2]],FCOL);colorBox('tc','tc',[c.tc,...r[3]],TCOL);colorBox('dc','dc',[c.dc,...r[4]],DCOL);
   const pr=pitched(c);$('roofBox').style.display=pr?'':'none';$('rcBox').style.display=pr?'':'none';
   if(pr){const rr=r[1]||[c.rk||'slate'],rl=[...new Set([c.rk||rr[0],...rr,...Object.keys(RMATS)])];$('rmCards').innerHTML=rl.map((k,i)=>`<button class="card2${k===S.rm?' on':''}" data-rm="${k}"><img alt="" src="${matSwatch(k,S.rc)}"><span>${RMATS[k]}</span>${i===0?'<span class="tag">Recommended</span>':''}</button>`).join('');
@@ -144,7 +144,7 @@ function start(d){{const L=readLink();if(L){d={...L,step:L.addr?3:1};try{history
     const m=e.target.closest('[data-menu]');if(m){const el=$(m.dataset.menu),was=el.classList.contains('on');closeMenus();if(!was)el.classList.add('on');return}
     if(!e.target.closest('.menu'))closeMenus();
     const mo=e.target.closest('[data-more]');if(mo){OPENC[mo.dataset.more]=1;controls()}});
-  $('istCards').onclick=e=>{const b=e.target.closest('[data-ist]');if(!b)return;S.ist=b.dataset.ist;S.iw=S.ifl=null;controls();interiorCards();closePop();if(HOME){buildHome();lvlBtns();if(S.where!=='in'){setWhere('in')}else applyMode()}};
+  $('istCards').onclick=e=>{const b=e.target.closest('[data-ist]');if(!b)return;S.ist=b.dataset.ist;S.iw=S.ifl=S.cabC=S.topC=null;controls();interiorCards();closePop();if(HOME){buildHome();lvlBtns();if(S.where!=='in'){setWhere('in')}else applyMode()}};
   $('shopBtn').onclick=()=>{if(R)openShop()};
   const lt=()=>{$('lampOn').checked=!!S.lampOn;$('warm').value=S.warm;$('bright').value=S.bright;$('sun').value=S.sun;if(R)updLights();else $('warmL').textContent=S.warm+' K'};
   window.lt=lt;

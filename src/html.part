@@ -323,7 +323,7 @@ footer .lnk{font-size:13px}
         <div class="pane on" data-pane="style"><div class="grid2" id="styleCards"></div></div>
         <div class="pane" data-pane="ext"><div class="dl">Siding</div><div class="grid2" id="matCards"></div><div id="roofBox"><div class="dl">Roof</div><div class="grid2" id="rmCards"></div></div><div class="dl">Windows</div><div class="tg" id="tgBox"></div></div>
         <div class="pane" data-pane="colors"><div class="dl">Walls</div><div id="fc"></div><div class="dl">Trim</div><div id="tc"></div><div class="dl">Front door and shutters</div><div id="dc"></div><div id="rcBox"><div class="dl">Roof</div><div id="rc"></div></div><p class="note">The first color is what this style usually has. Tap the rainbow circle to pick any color at all.</p></div>
-        <div class="pane" data-pane="int"><div class="dl">Stairs</div><div class="grid2" id="stairBox"></div><div class="dl">Wall paint</div><div id="iwBox"></div><div class="dl">Floors</div><div id="iflBox"></div><div class="dl">Furniture style</div><div class="grid2" id="istCards"></div></div>
+        <div class="pane" data-pane="int"><div class="dl">Stairs</div><div class="grid2" id="stairBox"></div><div class="dl">Wall paint</div><div id="iwBox"></div><div class="dl">Floors</div><div id="iflBox"></div><div class="dl">Kitchen and bath cabinets</div><div id="cabBox"></div><div class="dl">Counters</div><div id="topBox"></div><div class="dl">Furniture style</div><div class="grid2" id="istCards"></div></div>
         <div class="pane" data-pane="yard"><div class="ylist" id="yardBox"></div><p class="note" id="yardNote"></p></div>
         <div class="pane" data-pane="lot"><div id="lotBox"></div></div>
         <div class="pane" data-pane="light">

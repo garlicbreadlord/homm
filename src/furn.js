@@ -1,5 +1,6 @@
 // ===== furniture =====
-const TH=()=>THEMES[S.ist]||THEMES.mcm;
+const TH=()=>{const t=THEMES[S.ist]||THEMES.mcm;return S.cabC||S.topC?{...t,cab:S.cabC||t.cab,top:S.topC||t.top}:t};
+const TOPCOL=[['White marble','#eeece6'],['Warm quartz','#e3dccf'],['Concrete','#9c9a95'],['Butcher block','#b0814f'],['Black granite','#2a2a2a'],['Terrazzo','#e6ddd2'],['Soapstone','#4d5250']];
 const fab=c=>RICH?fmat('weave',c):pmat(c,.9),wd=c=>RICH?fmat('grain',c):pmat(c,.55),WHT=()=>pmat('#f4f2ee',.5);
 function glow(c){const m=emat(c,'#ffd9a0',.35,1.3);m.userData.glow=1;return m}
 function leg(g,x,z,h,m,r=.025,sp=0){const l=C(r,r*.6,h,m,x,h/2,z,g,8);if(sp){l.rotation.z=Math.sign(x)*sp;l.rotation.x=-Math.sign(z)*sp}return l}

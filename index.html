@@ -390,7 +390,7 @@ footer .lnk{font-size:13px}
         <div class="pane on" data-pane="style"><div class="grid2" id="styleCards"></div></div>
         <div class="pane" data-pane="ext"><div class="dl">Siding</div><div class="grid2" id="matCards"></div><div id="roofBox"><div class="dl">Roof</div><div class="grid2" id="rmCards"></div></div><div class="dl">Windows</div><div class="tg" id="tgBox"></div></div>
         <div class="pane" data-pane="colors"><div class="dl">Walls</div><div id="fc"></div><div class="dl">Trim</div><div id="tc"></div><div class="dl">Front door and shutters</div><div id="dc"></div><div id="rcBox"><div class="dl">Roof</div><div id="rc"></div></div><p class="note">The first color is what this style usually has. Tap the rainbow circle to pick any color at all.</p></div>
-        <div class="pane" data-pane="int"><div class="dl">Stairs</div><div class="grid2" id="stairBox"></div><div class="dl">Wall paint</div><div id="iwBox"></div><div class="dl">Floors</div><div id="iflBox"></div><div class="dl">Furniture style</div><div class="grid2" id="istCards"></div></div>
+        <div class="pane" data-pane="int"><div class="dl">Stairs</div><div class="grid2" id="stairBox"></div><div class="dl">Wall paint</div><div id="iwBox"></div><div class="dl">Floors</div><div id="iflBox"></div><div class="dl">Kitchen and bath cabinets</div><div id="cabBox"></div><div class="dl">Counters</div><div id="topBox"></div><div class="dl">Furniture style</div><div class="grid2" id="istCards"></div></div>
         <div class="pane" data-pane="yard"><div class="ylist" id="yardBox"></div><p class="note" id="yardNote"></p></div>
         <div class="pane" data-pane="lot"><div id="lotBox"></div></div>
         <div class="pane" data-pane="light">
@@ -1002,7 +1002,8 @@ function patio(Hh,z0){const e=Hh.ext,pv=fmat('cobble','#a39a8c'),wm=pmat('#6b4f3
   B(.7,.9,.6,cm,-2.2,.45,z0-1,e);B(.75,.05,.65,pmat('#555',.4,.6),-2.2,.92,z0-1,e);Hh.sol.push([-2.6,-1.8,z0-1.35,z0-.65,0,1]);
   for(const x of[-2.9,2.9]){const p=C(.25,.2,.5,pmat('#b5653d',.7),x,.25,z0-.3,e,12);SP(.35,pmat('#4d6a39',.9),x,.75,z0-.3,e,10,8)}}
 // ===== furniture =====
-const TH=()=>THEMES[S.ist]||THEMES.mcm;
+const TH=()=>{const t=THEMES[S.ist]||THEMES.mcm;return S.cabC||S.topC?{...t,cab:S.cabC||t.cab,top:S.topC||t.top}:t};
+const TOPCOL=[['White marble','#eeece6'],['Warm quartz','#e3dccf'],['Concrete','#9c9a95'],['Butcher block','#b0814f'],['Black granite','#2a2a2a'],['Terrazzo','#e6ddd2'],['Soapstone','#4d5250']];
 const fab=c=>RICH?fmat('weave',c):pmat(c,.9),wd=c=>RICH?fmat('grain',c):pmat(c,.55),WHT=()=>pmat('#f4f2ee',.5);
 function glow(c){const m=emat(c,'#ffd9a0',.35,1.3);m.userData.glow=1;return m}
 function leg(g,x,z,h,m,r=.025,sp=0){const l=C(r,r*.6,h,m,x,h/2,z,g,8);if(sp){l.rotation.z=Math.sign(x)*sp;l.rotation.x=-Math.sign(z)*sp}return l}
@@ -2484,7 +2485,7 @@ function controls(){const D=SD(),c=D[S.style],r=rec(S.type,S.style);
   $('styleNote').textContent=c.d;
   const ml=[c.mat,...r[0].filter(k=>k!==c.mat),...Object.keys(MATS).filter(k=>k!==c.mat&&!r[0].includes(k))];
   $('matCards').innerHTML=ml.map((k,i)=>`<button class="card2${k===S.mat?' on':''}" data-mat="${k}"><img alt="" src="${matSwatch(k,S.fc)}"><span>${MATS[k]}</span>${i===0?'<span class="tag">Recommended</span>':i<=r[0].length-1+(r[0].includes(c.mat)?0:1)?'<span class="tag">Common</span>':''}</button>`).join('');
-  {const T=THEMES[S.ist]||THEMES.mcm;colorBox('iwBox','iw',[T.wall,'#f4efe6','#e9e4da','#dfe6dd','#e6dccb'],IWCOL);colorBox('iflBox','ifl',[T.floor,'#8a5a36','#c49a64','#5a3a24','#d8c3a0'],IFCOL);if(!S.iw)for(const b of $('iwBox').querySelectorAll('.chip'))b.classList.toggle('on',b.dataset.c===T.wall);if(!S.ifl)for(const b of $('iflBox').querySelectorAll('.chip'))b.classList.toggle('on',b.dataset.c===T.floor)}
+  {const T=THEMES[S.ist]||THEMES.mcm;colorBox('iwBox','iw',[T.wall,'#f4efe6','#e9e4da','#dfe6dd','#e6dccb'],IWCOL);colorBox('iflBox','ifl',[T.floor,'#8a5a36','#c49a64','#5a3a24','#d8c3a0'],IFCOL);if(!S.iw)for(const b of $('iwBox').querySelectorAll('.chip'))b.classList.toggle('on',b.dataset.c===T.wall);if(!S.ifl)for(const b of $('iflBox').querySelectorAll('.chip'))b.classList.toggle('on',b.dataset.c===T.floor);colorBox('cabBox','cabC',[T.cab,'#f1efe9','#93a38a','#25344f','#c49a64'],PAL.cab);colorBox('topBox','topC',[T.top,'#eeece6','#b0814f','#2a2a2a','#9c9a95'],TOPCOL);if(!S.cabC)for(const b of $('cabBox').querySelectorAll('.chip'))b.classList.toggle('on',b.dataset.c===T.cab);if(!S.topC)for(const b of $('topBox').querySelectorAll('.chip'))b.classList.toggle('on',b.dataset.c===T.top)}
   colorBox('fc','fc',[c.fc,...r[2]],FCOL);colorBox('tc','tc',[c.tc,...r[3]],TCOL);colorBox('dc','dc',[c.dc,...r[4]],DCOL);
   const pr=pitched(c);$('roofBox').style.display=pr?'':'none';$('rcBox').style.display=pr?'':'none';
   if(pr){const rr=r[1]||[c.rk||'slate'],rl=[...new Set([c.rk||rr[0],...rr,...Object.keys(RMATS)])];$('rmCards').innerHTML=rl.map((k,i)=>`<button class="card2${k===S.rm?' on':''}" data-rm="${k}"><img alt="" src="${matSwatch(k,S.rc)}"><span>${RMATS[k]}</span>${i===0?'<span class="tag">Recommended</span>':''}</button>`).join('');
@@ -2602,7 +2603,7 @@ function start(d){{const L=readLink();if(L){d={...L,step:L.addr?3:1};try{history
     const m=e.target.closest('[data-menu]');if(m){const el=$(m.dataset.menu),was=el.classList.contains('on');closeMenus();if(!was)el.classList.add('on');return}
     if(!e.target.closest('.menu'))closeMenus();
     const mo=e.target.closest('[data-more]');if(mo){OPENC[mo.dataset.more]=1;controls()}});
-  $('istCards').onclick=e=>{const b=e.target.closest('[data-ist]');if(!b)return;S.ist=b.dataset.ist;S.iw=S.ifl=null;controls();interiorCards();closePop();if(HOME){buildHome();lvlBtns();if(S.where!=='in'){setWhere('in')}else applyMode()}};
+  $('istCards').onclick=e=>{const b=e.target.closest('[data-ist]');if(!b)return;S.ist=b.dataset.ist;S.iw=S.ifl=S.cabC=S.topC=null;controls();interiorCards();closePop();if(HOME){buildHome();lvlBtns();if(S.where!=='in'){setWhere('in')}else applyMode()}};
   $('shopBtn').onclick=()=>{if(R)openShop()};
   const lt=()=>{$('lampOn').checked=!!S.lampOn;$('warm').value=S.warm;$('bright').value=S.bright;$('sun').value=S.sun;if(R)updLights();else $('warmL').textContent=S.warm+' K'};
   window.lt=lt;
