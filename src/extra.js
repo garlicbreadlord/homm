@@ -13,12 +13,14 @@ const LOTQ=[
  ['flood','Is it in a flood zone?',[['y','No',0],['n','Yes',20000],['u','Not sure',0]],'flood'],
  ['tear','Is there an old house to remove?',[['y','No',0],['n','Yes',0],['u','Not sure',0]],'tear'],
  ['hoa','Is there an HOA or design review?',[['y','No',0],['n','Yes',0],['u','Not sure',0]],'We send your design to the HOA for approval before ordering.']];
-function lotAdd(){const q=S.lq||{};let t=0;for(const[k,,opts]of LOTQ){const a=q[k];const o=opts.find(x=>x[0]===a);if(o)t+=o[2];if(k==='tear'&&a==='n')t+=S.type==='row'?45000:25000}return t}
+const LOTQR=[['tear','Is there a building on the lot now?',[['y','No, it is empty',0],['n','Yes',0],['u','Not sure',0]],'tear'],['flood','Is it in a flood zone?',[['y','No',0],['n','Yes',20000],['u','Not sure',0]],'flood'],['hoa','Is it in a landmark district?',[['y','No',0],['n','Yes',0],['u','Not sure',0]],'']];
+const LQ=()=>S.type==='row'?LOTQR:LOTQ;
+function lotAdd(){const q=S.lq||{};let t=0;for(const[k,,opts]of LQ()){const a=q[k];const o=opts.find(x=>x[0]===a);if(o)t+=o[2];if(k==='tear'&&a==='n')t+=S.type==='row'?45000:25000}return t}
 function lotUI(){const el=$('lotQ');if(!el)return;const q=S.lq||(S.lq={});
-  el.innerHTML=LOTQ.map(([k,t,opts])=>`<div class="lq"><span>${t}</span><div class="opts">${opts.map(([v,n])=>`<button type="button" data-lq="${k}" data-v="${v}" class="${q[k]===v?'on':''}">${n}</button>`).join('')}</div></div>`).join('');
-  const add=lotAdd(),uns=LOTQ.filter(([k])=>q[k]==='u').length,ans=LOTQ.filter(([k])=>q[k]).length,notes=[];
+  el.innerHTML=LQ().map(([k,t,opts])=>`<div class="lq"><span>${t}</span><div class="opts">${opts.map(([v,n])=>`<button type="button" data-lq="${k}" data-v="${v}" class="${q[k]===v?'on':''}">${n}</button>`).join('')}</div></div>`).join('');
+  const add=lotAdd(),uns=LQ().filter(([k])=>q[k]==='u').length,ans=LQ().filter(([k])=>q[k]).length,notes=[];
   if(q.flood==='n'||q.flood==='u')notes.push('Check your flood zone on the <a href="https://msc.fema.gov/portal/search" target="_blank" rel="noopener">FEMA flood map</a>. Homes in a flood zone sit on a raised foundation.');
-  if(q.hoa==='n')notes.push('We send your design to your HOA for approval before anything is ordered.');
+  if(q.hoa==='n')notes.push(S.type==='row'?'In a landmark district the front of the house needs approval from the city\u2019s Landmarks Preservation Commission first. That can add a few months.':'We send your design to your HOA for approval before anything is ordered.');
   if(q.tear==='n')notes.push('Removing an old house usually takes 1 to 2 weeks and its own permit.');
   $('lotR').innerHTML=(ans?(add?`<b>Adds about ${usd(add)}</b> to site work, now included in your estimate.`:'<b>Your lot looks ready.</b> No extra site work so far.'):'Answer what you know. Each answer updates your estimate.')+(uns?` ${uns} unsure answer${uns>1?'s':''} will be checked at the site survey.`:'')+(notes.length?'<br>'+notes.join('<br>'):'')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lq]');if(!b)return;(S.lq||(S.lq={}))[b.dataset.lq]=b.dataset.v;lotUI();if(S.step===4)summary();estChip()});
