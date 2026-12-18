@@ -32,9 +32,9 @@ function rowHome(st,o={}){
   WG=st.gr!=null?st.gr:1;const c=RS[st.style]||RS.brown,Hh=newH(),{ext,lv}=Hh,W=6,D=12,F=st.F||3.6,b=c.base,H=b+c.fl*F,M=(Hh.M=mats(st,c)),sh=o.shell,simple=o.simple;
   Hh.b=b;Hh.F=F;Hh.W=W;Hh.D=D;
   const NL=sh?Math.min(c.fl,3):0,th=sh?.24:.18;Hh.NL=NL;const gl=f=>f<NL?GLT:pick(GLN);
-  if(!sh){B(W-.02,H,D-th,M.wall,0,H/2,-D/2-th/2,ext);Hh.sol.push([-3,3,-D,0,0,H+4])}
+  if(!sh){B(W-.02,H,D-th,M.wall,0,H/2,-D/2-th/2,ext);Hh.sol.push([-3,3,-D,0,0,H+4]);sideWinMesh(Hh,M,sideWins(c,F,'row',1,{x0:-1.75,x1:-.25}),b,F,3,D+.01,1,gl)}
   else{if(b>.02){B(W-.02,b-.03,D-th,M.wall,0,(b-.03)/2,-D/2-th/2,ext);for(const s of[-1,1])B(.2,.05,D,M.wall,s*2.9,b-.025,-D/2,ext);B(W-.02,.05,.2,M.wall,0,b-.025,-D+.1,ext)}Hh.sur.push([-3,3,-D,0,b]);
-    Hh.bdoor={x0:-1.75,x1:-.25,h:2.35,type:'french'};for(let L=0;L<NL;L++){const y0=b+L*F;B(.2,F,D,M.wall,-2.9,y0+F/2,-D/2,lv[L]);B(.2,F,D,M.wall,2.9,y0+F/2,-D/2,lv[L]);Hh.sol.push([-3,-2.78,-D,0,y0,y0+F],[2.78,3,-D,0,y0,y0+F]);if(L)B(W-.4,F,.2,M.wall,0,y0+F/2,-D+.1,lv[L]),Hh.sol.push([-3,3,-D,-D+.22,y0,y0+F]);else rearCut(lv[0],M.wall,-2.8,2.8,-D+.1,.2,y0,F,-1.75,-.25,2.35,Hh.sol,-D,-D+.22,-3,3)}
+    Hh.bdoor={x0:-1.75,x1:-.25,h:2.35,type:'french'};const sw=Hh.sw=sideWins(c,F,'row',1,Hh.bdoor,S.addWin&&S.addWin.row,fdata());for(let L=0;L<NL;L++){const y0=b+L*F;B(.2,F,D,M.wall,-2.9,y0+F/2,-D/2,lv[L]);B(.2,F,D,M.wall,2.9,y0+F/2,-D/2,lv[L]);Hh.sol.push([-3,-2.78,-D,0,y0,y0+F],[2.78,3,-D,0,y0,y0+F]);const o=sw[L];if(L)wallO(lv[L],M.wall,'x',-D+.1,-2.8,2.8,y0,F,o.B,.2),Hh.sol.push([-3,3,-D,-D+.22,y0,y0+F]);else{wallO(lv[0],M.wall,'x',-D+.1,-2.8,2.8,y0,F,[...o.B,[-1.75,-.25,0,2.35]],.2);Hh.sol.push([-3,-1.75,-D,-D+.22,y0,y0+F],[-.25,3,-D,-D+.22,y0,y0+F],[-1.75,-.25,-D,-D+.22,y0+2.35,y0+F])}}sideWinMesh(Hh,M,sw,b,F,3,D,simple,gl,NL,.22);
     backSteps(Hh,M,-2.9,.6,-D,b,(st.yard||{deck:1}).deck?2.6:0,1);
     if(c.fl>NL)B(W-.02,H-b-NL*F,D-th,M.wall,0,(H+b+NL*F)/2,-D/2-th/2,ext)}
   if(c.roof==='flat')B(W-.04,.06,D-.1,pmat('#55575a',.95),0,H+.03,-D/2-.05,ext);
@@ -94,14 +94,33 @@ function rowHome(st,o={}){
   shadowAll(Hh.g);
   return Hh;
 }
+// windows on side and back walls: spaced evenly, kept clear of inside walls, the back door, a garage or side chimney; plus windows people add by clicking a wall
+function sideWins(c,F,key,row,bd,user,fd){const Ly=LAY[key]||(row?LAY.row:LAY.sub),[x0,x1]=Ly.x,[z0,z1]=Ly.z,w=1,h=Math.min(2.2,F-1.4),yb=.9,out=[];
+  const even=(a,b,sp)=>{const n=Math.max(1,Math.floor((b-a)/sp)),L=(b-a)/n;return[...Array(n)].map((_,i)=>a+(i+.5)*L)};
+  for(let l=0;l<c.fl;l++){const parts=(Ly.walls||[]).filter(q=>q[0]===l),hit=(arr,p)=>arr.some(q=>Math.abs(q-p)<w/2+.28),o={L:[],R:[],B:[]};
+    const zL=parts.filter(q=>q[1]==='x'&&q[3]<=x0+.05).map(q=>q[2]),zR=parts.filter(q=>q[1]==='x'&&q[4]>=x1-.05).map(q=>q[2]),xB=parts.filter(q=>q[1]==='z'&&q[3]<=z0+.05).map(q=>q[2]);
+    const put=(sd,p)=>{const A=o[sd];if(A.some(q=>Math.abs((q[0]+q[1])/2-p)<w+.2))return;A.push([p-w/2,p+w/2,yb,yb+h])};
+    const tvs=sd=>(fd||[]).filter(f=>f.k==='tv'&&(f.L||0)===l&&(sd==='L'?Math.abs(f.x-x0)<.4:sd==='R'?Math.abs(f.x-x1)<.4:Math.abs(f.z-z0)<.4)).map(f=>sd==='B'?f.x:f.z);
+    const segs=(a,b2,cuts,sp,sd)=>{const cs=[a,...cuts.filter(q=>q>a+.1&&q<b2-.1).sort((u,v)=>u-v),b2],r=[],tv=tvs(sd);for(let i=0;i<cs.length-1;i++){const s0=cs[i]+.12,s1=cs[i+1]-.12;if(s1-s0<w+.5)continue;for(let p of even(s0,s1,sp)){const t=tv.find(q=>Math.abs(q-p)<w/2+.8);if(t!=null){const alt=[t-w/2-.85,t+w/2+.85].filter(q=>q-w/2>=s0&&q+w/2<=s1).sort((u,v)=>Math.abs(u-p)-Math.abs(v-p));if(!alt.length)continue;p=alt[0]}r.push(p)}}return r};
+    if(!row){for(const p of segs(z0,z1,zL,4.2,'L'))if(!(c.chim==='side'&&p>-5.5&&p<-2.5)&&!(c.turret&&p>-2.2))put('L',p);if(!(c.garage&&l===0))for(const p of segs(z0,z1,zR,4.2,'R'))put('R',p)}
+    const bc=l===0&&bd?[bd.x0-.3-w/2-.01,bd.x1+.3+w/2+.01]:[];for(const p of segs(x0,x1,[...xB,...bc],3.4,'B')){if(l===0&&bd&&p+w/2>bd.x0-.3&&p-w/2<bd.x1+.3)continue;if(hit(xB,p))continue;put('B',p)}
+    for(const u of user||[]){if(u.l!==l||!o[u.s]||(row&&u.s!=='B'))continue;if(hit(u.s==='L'?zL:u.s==='R'?zR:xB,u.p))continue;if(u.s==='B'&&l===0&&bd&&u.p+w/2>bd.x0-.3&&u.p-w/2<bd.x1+.3)continue;if(u.s==='R'&&c.garage&&l===0)continue;put(u.s,u.p)}
+    for(const k in o)o[k].sort((a,b)=>a[0]-b[0]);out.push(o)}
+  return out}
+function sideWinMesh(Hh,M,sw,b,F,X,D,simple,gl,NL=0,T=.26){const e=Hh.ext,jm=M.trim;sw.forEach((o,l)=>{const y0=b+l*F;
+  for(const[sd,rot,px]of[['L',-P2,-X],['R',P2,X],['B',PI,null]])for(const[p0,p1,yb,yt]of o[sd]){const p=(p0+p1)/2,g=windowG(p1-p0,yt-yb,{c:2,r:2,simple,glass:gl(l)},M);g.rotation.y=rot;sd==='B'?g.position.set(p,y0+yb,-D):g.position.set(px,y0+yb,p);e.add(g);
+    const sl=B(p1-p0+.2,.06,.16,M.trim,0,0,0,e);sl.rotation.y=rot;sd==='B'?sl.position.set(p,y0+yb-.05,-D-.07):sl.position.set(px+(sd==='L'?-.07:.07),y0+yb-.05,p);
+    if(l<NL){const wd=p1-p0,ht=yt-yb,yc=y0+yb+ht/2,dc=T/2;for(const[a,bb,c,u,v]of[[.04,ht,T,-wd/2+.02,0],[.04,ht,T,wd/2-.02,0],[wd,.04,T,0,ht/2-.02],[wd,.04,T,0,-ht/2+.02]]){const j=sd==='B'?B(a,bb,c,jm,p+u,yc+v,-D+dc,e):B(c,bb,a,jm,(sd==='L'?-X+dc:X-dc),yc+v,p+u,e)}}}})}
 function subHome(st,o={}){
   WG=st.gr!=null?st.gr:1;const c=SS[st.style]||SS.midcentury,Hh=newH(),{ext,lv}=Hh,W=12,D=9,F=st.F||3.05,b=c.base,H=b+c.fl*F,M=(Hh.M=mats(st,c)),sh=o.shell,simple=o.simple,ov=c.o,p=c.p||.4;
   Hh.b=b;Hh.F=F;Hh.W=W;Hh.D=D;const NL=sh?Math.min(c.fl,2):0,th=sh?.24:.18;Hh.NL=NL;const gl=f=>f<NL?GLT:pick(GLN),dx=-2;
-  if(!sh){B(W,H,D-th,M.wall,0,H/2,-D/2-th/2,ext);Hh.sol.push([-6,6,-D,0,0,H+4])}
+  if(!sh){B(W,H,D-th,M.wall,0,H/2,-D/2-th/2,ext);Hh.sol.push([-6,6,-D,0,0,H+4]);sideWinMesh(Hh,M,sideWins(c,F,c.fl>1?'sub2':'sub',0,{x0:-1.05,x1:1.05}),b,F,6.01,D+.01,1,gl)}
   else{if(b>.02){B(W,b-.03,D-th,M.wall,0,(b-.03)/2,-D/2-th/2,ext);for(const s of[-1,1])B(.24,.05,D,M.wall,s*5.88,b-.025,-D/2,ext);B(W,.05,.24,M.wall,0,b-.025,-D+.12,ext)}Hh.sur.push([-6,6,-D,0,b]);
     const slide=/midcentury|contemp|intl|farm|scandi|prairie|industrial|brutal|ranch|modern/.test(st.style),bd=slide?{x0:-1.05,x1:1.05,h:2.25,type:'slide'}:{x0:-.75,x1:.75,h:2.3,type:'french'};Hh.bdoor=bd;
-    for(let L=0;L<NL;L++){const y0=b+L*F;B(.24,F,D,M.wall,-5.88,y0+F/2,-D/2,lv[L]);B(.24,F,D,M.wall,5.88,y0+F/2,-D/2,lv[L]);Hh.sol.push([-6,-5.76,-D,0,y0,y0+F],[5.76,6,-D,0,y0,y0+F]);
-    if(L){B(W-.48,F,.24,M.wall,0,y0+F/2,-D+.12,lv[L]);Hh.sol.push([-6,6,-D,-D+.26,y0,y0+F])}else rearCut(lv[0],M.wall,-5.76,5.76,-D+.12,.24,y0,F,bd.x0,bd.x1,bd.h,Hh.sol,-D,-D+.26,-6,6)}
+    const sw=Hh.sw=sideWins(c,F,c.fl>1?'sub2':'sub',0,bd,S.addWin&&S.addWin[c.fl>1?'sub2':'sub'],fdata());
+    for(let L=0;L<NL;L++){const y0=b+L*F,o=sw[L];wallO(lv[L],M.wall,'z',-5.88,-D,0,y0,F,o.L,.24);wallO(lv[L],M.wall,'z',5.88,-D,0,y0,F,o.R,.24);Hh.sol.push([-6,-5.76,-D,0,y0,y0+F],[5.76,6,-D,0,y0,y0+F]);
+    if(L){wallO(lv[L],M.wall,'x',-D+.12,-5.76,5.76,y0,F,o.B,.24);Hh.sol.push([-6,6,-D,-D+.26,y0,y0+F])}else{wallO(lv[0],M.wall,'x',-D+.12,-5.76,5.76,y0,F,[...o.B,[bd.x0,bd.x1,0,bd.h]],.24);Hh.sol.push([-6,bd.x0,-D,-D+.26,y0,y0+F],[bd.x1,6,-D,-D+.26,y0,y0+F],[bd.x0,bd.x1,-D,-D+.26,y0+bd.h,y0+F])}}
+    sideWinMesh(Hh,M,sw,b,F,6,D,simple,gl,NL,.25)
     {const Y=st.yard||{deck:1,patio:1},dk=Y.deck?3:(b>.25?1.6:0);backSteps(Hh,M,Y.deck?-4.5:-2.4,Y.deck?4.5:2.4,-D,b,dk,1);if(Y.patio)patio(Hh,-D-dk-Math.max(0,Math.round(b/.18))*.28);Hh.b=b}
     if(c.fl>NL)B(W,H-b-NL*F,D-th,M.wall,0,(H+b+NL*F)/2,-D/2-th/2,ext)}
   const WT={grid:[[[-4.4,1.1,1.7],[.2,1.1,1.7],[3.7,1.1,1.7]],2,3,'rect'],picture:[[[-4.3,2.6,2.5],[.2,1.5,2.5],[3.7,1.8,1.9]],3,1,'rect'],ribbon:[[[-4.2,2.8,1.3],[.6,1.6,1.3],[3.8,2.8,1.3]],4,1,'rect'],arch:[[[-4.4,1.1,2.1],[.2,1.1,2.1],[3.7,1.1,2.1]],2,3,'arch'],case:[[[-4.4,1,1.5],[.2,1,1.5],[3.7,1,1.5]],3,3,'rect'],deep:[[[-4.4,.9,1.8],[.2,.9,1.8],[3.7,.9,1.8]],1,1,'rect']}[c.win];

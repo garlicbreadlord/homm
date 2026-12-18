@@ -20,9 +20,10 @@ function interior(Hh,key){
   const TW=S.iw||T.wall,TF=S.ifl||T.floor;IW=RICH?fmat('plaster',TW):pmat(TW,.92);FM=T.fk==='flat'?pmat(TF,.85):T.fk==='concrete'&&!S.ifl?fmat('concrete',TF):fmat('plank',TF);
   for(let l=0;l<NL;l++){const y0=b+l*F,g=Hh.lv[l];
     wallO(g,IW,'x',z1-.01,x0,x1,y0,F-.2,Hh.ops[l],.02,null,Hh.walls);
-    const bd=Hh.bdoor;for(const[w,d,x,z]of[[.02,dz,x0+.01,cz],[.02,dz,x1-.01,cz],...(l===0&&bd?[[bd.x0-x0,.02,(x0+bd.x0)/2,z0+.01],[x1-bd.x1,.02,(bd.x1+x1)/2,z0+.01]]:[[dw,.02,cx,z0+.01]])]){const m=B(w,F-.2,d,IW,x,y0+(F-.2)/2,z,g);m.userData.m0=IW;Hh.walls.push(m)}
-    if(l===0&&bd){const m=B(bd.x1-bd.x0,F-.2-bd.h,.02,IW,(bd.x0+bd.x1)/2,y0+bd.h+(F-.2-bd.h)/2,z0+.01,g);m.userData.m0=IW;Hh.walls.push(m)}
-    const bm=pmat(T.wood,.6);B(dw,.08,.02,bm,cx,y0+.04,z0+.03,g);B(.02,.08,dz,bm,x0+.03,y0+.04,cz,g);B(.02,.08,dz,bm,x1-.03,y0+.04,cz,g)}
+    const bd=Hh.bdoor,sw=(Hh.sw&&Hh.sw[l])||{L:[],R:[],B:[]},cl=o=>o.map(([p0,p1,y,t])=>[p0,p1,y,Math.min(t,F-.2)]),tag=(n0,sd)=>{for(let j=n0;j<Hh.walls.length;j++){Hh.walls[j].userData.side=sd;Hh.walls[j].userData.lev=l}};
+    let n0=Hh.walls.length;wallO(g,IW,'z',x0+.01,z0,z1,y0,F-.2,cl(sw.L),.02,null,Hh.walls);tag(n0,'L');n0=Hh.walls.length;wallO(g,IW,'z',x1-.01,z0,z1,y0,F-.2,cl(sw.R),.02,null,Hh.walls);tag(n0,'R');
+    n0=Hh.walls.length;wallO(g,IW,'x',z0+.01,x0,x1,y0,F-.2,cl([...sw.B,...(l===0&&bd?[[bd.x0,bd.x1,0,bd.h]]:[])]),.02,null,Hh.walls);tag(n0,'B');
+    }
   const f0=B(dw,.04,dz,FM,cx,b-.019,cz,Hh.lv[0]);f0.userData.fl=0;Hh.floors[0].push(f0);
   for(let l=1;l<NL;l++){const y=b+l*F,[hx0,hx1,hz0,hz1]=L.holes[l];for(const[a,bb,c0,c1]of[[hx1,x1,z0,z1],[x0,hx1,hz1,z1],[x0,hx1,z0,hz0],[x0,hx0,hz0,hz1]]){if(bb-a<.01||c1-c0<.01)continue;const s=B(bb-a,.2,c1-c0,FM,(a+bb)/2,y-.1,(c0+c1)/2,Hh.lv[l]);s.userData.fl=l;Hh.floors[l].push(s);B(bb-a,.01,c1-c0,IW,(a+bb)/2,y-.206,(c0+c1)/2,Hh.lv[l]);Hh.sur.push([a,bb,c0,c1,y])}}
   for(const st0 of L.st){if(st0.L+1>=NL)continue;if(S.stair==='spiral'){spiralStair(Hh,st0,b,F,FM,T);continue}const st=S.stair==='float'?{...st0,open:1}:st0;const run=.25,rise=F/st.n,y0=b+st.L*F,g=Hh.lv[st.L];
@@ -53,7 +54,10 @@ function spiralStair(Hh,st,b,F,FM,T){const run=.25,n=Math.max(13,st.n),rise=F/n,
   const pts=[];for(let i=0;i<=40;i++){const a=aEnd-span+span*i/40;pts.push(new T3.Vector3(sx0+Math.sin(a)*(R-.04),y0+rise*n*i/40+.92,cz+Math.cos(a)*(R-.04)))}
   const rl=new T3.Mesh(new T3.TubeGeometry(new T3.CatmullRomCurve3(pts),60,.025,6),pmat(T.wood||'#6b4a2e',.5));g.add(rl)}
 function inStair(o){const L=LAY[fkey()],m=.3;const h=L.holes[o.L];if(h&&o.L<HOME.NL&&o.x>h[0]-m&&o.x<h[1]+m&&o.z>h[2]-m&&o.z<h[3]+m)return true;for(const st of L.st){if(st.L!==o.L||st.L+1>=HOME.NL)continue;const z1=st.z0+st.d*st.n*.25;if(o.x>st.x[0]-m&&o.x<st.x[1]+m&&o.z>Math.min(st.z0,z1)-m&&o.z<Math.max(st.z0,z1)+m)return true}return false}
-function addF(i){const o=fdata()[i];if(!o||o.L>=HOME.NL||(o.k!=='pendant'&&!o.placed&&inStair(o)))return null;const g=mkFurn(o);try{lived(g,o,i)}catch(e){console.warn('lived',o.k,e.message)}g.position.set(o.x*HOME.sx,HOME.b+o.L*HOME.F+(o.y||0),o.z*HOME.sz);g.rotation.y=o.r||0;g.userData.fi=i;g.userData.y0=g.position.y;HOME.flv[o.L].add(g);HOME.fobj[i]=g;fsolOf(i);return g}
+// wall art that would land on a window slides along the wall a little, or stays off
+function artClear(o){const Ly=LAY[fkey()],sw=HOME.sw&&HOME.sw[o.L||0];if(!Ly||!sw)return o;const[x0,x1]=Ly.x,[z0]=Ly.z,sd=Math.abs(o.x-x0)<.4?'L':Math.abs(o.x-x1)<.4?'R':Math.abs(o.z-z0)<.4?'B':null;if(!sd||!sw[sd].length)return o;
+  const p0=sd==='B'?o.x:o.z,ok=p=>sw[sd].every(([a,b])=>p+.95<a||p-.95>b);if(ok(p0))return o;for(let d=.3;d<=1.51;d+=.3)for(const p of[p0-d,p0+d])if(ok(p))return sd==='B'?{...o,x:p}:{...o,z:p};return null}
+function addF(i){let o=fdata()[i];if(!o||o.L>=HOME.NL||(o.k!=='pendant'&&!o.placed&&inStair(o)))return null;if(o.k==='art'&&!o.placed){o=artClear(o);if(!o)return null}const g=mkFurn(o);try{lived(g,o,i)}catch(e){console.warn('lived',o.k,e.message)}g.position.set(o.x*HOME.sx,HOME.b+o.L*HOME.F+(o.y||0),o.z*HOME.sz);g.rotation.y=o.r||0;g.userData.fi=i;g.userData.y0=g.position.y;HOME.flv[o.L].add(g);HOME.fobj[i]=g;fsolOf(i);return g}
 function buildHome(){
   if(HOME){W3.remove(HOME.root);HOME.root.traverse(o=>{if(o.geometry)o.geometry.dispose()})}LAMPS=[];
   seed=5;const _ch=S['ch'+S.type];const st={F:_ch?_ch+.2:0,style:S.style,mat:S.mat,fc:S.fc,tc:S.tc,dc:S.dc,rc:S.rc,rm:S.rm,gr:S.gr,sh:S.sh,yard:yd()};
