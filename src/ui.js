@@ -8,12 +8,12 @@ function blobM(){if(BLOBM)return BLOBM;const [c,g]=cnv(128);const gr=g.createRad
 const _mk0=mkFurn;mkFurn=function(o){const g=_mk0(o);if(!SKIPBLOB[o.k]){const bx=new T3.Box3().setFromObject(g),sx=bx.max.x-bx.min.x,sz=bx.max.z-bx.min.z;if(sx>.05&&sz>.05){const p=new T3.Mesh(new T3.PlaneGeometry(sx*1.25+.2,sz*1.25+.2),blobM());p.rotation.x=-P2;p.position.set((bx.max.x+bx.min.x)/2,.008,(bx.max.z+bx.min.z)/2);p.renderOrder=1;g.add(p)}}return g};
 function init3d(){
   if(R)return true;if(!T3){for(const v of['v3'])$(v).innerHTML='<p class="hint">3D failed to load. Check your connection and reload.</p>';return false}
-  R=new T3.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.outputEncoding=T3.sRGBEncoding;R.toneMapping=T3.ACESFilmicToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T3.PCFSoftShadowMap;
+  R=new T3.WebGLRenderer({antialias:true});R.setPixelRatio(S.lowq?1:Math.min(devicePixelRatio,1.5));R.outputEncoding=T3.sRGBEncoding;R.toneMapping=T3.ACESFilmicToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T3.PCFSoftShadowMap;
   initMats();ray=new T3.Raycaster();v2=new T3.Vector2();
   W3=new T3.Scene();cam=new T3.PerspectiveCamera(50,1,.1,1200);cam.rotation.order='YXZ';tCam=new T3.OrthographicCamera(-8,8,8,-8,.1,200);tCam.up.set(0,0,-1);orb.t=new T3.Vector3(0,6,0);
   W3.environment=envFor(R);
   hemi=new T3.HemisphereLight(col('#cfe3f7'),col('#6d6559'),.4);W3.add(hemi);
-  sunL=new T3.DirectionalLight(0xffffff,2.4);sunL.castShadow=true;sunL.shadow.mapSize.set(4096,4096);Object.assign(sunL.shadow.camera,{left:-45,right:45,top:45,bottom:-45,far:300});sunL.shadow.bias=-.0003;sunL.shadow.normalBias=.035;W3.add(sunL,sunL.target);
+  sunL=new T3.DirectionalLight(0xffffff,2.4);sunL.castShadow=true;sunL.shadow.mapSize.set(S.lowq?1024:4096,S.lowq?1024:4096);Object.assign(sunL.shadow.camera,{left:-45,right:45,top:45,bottom:-45,far:300});sunL.shadow.bias=-.0003;sunL.shadow.normalBias=.035;W3.add(sunL,sunL.target);
   ov=document.createElement('div');ov.className='ov';
   ov.innerHTML='<span class="hint" id="hint"></span><span class="xh"></span><button class="fs" id="fsBtn">Full screen</button><div class="hand" id="hand"><span id="handT"></span><button id="handR">Rotate</button><button id="handX">Cancel</button></div><div class="pad"><button data-k="w" aria-label="Forward">↑</button><button data-k="arrowleft" aria-label="Turn left">←</button><button data-k="s" aria-label="Back">↓</button><button data-k="arrowright" aria-label="Turn right">→</button></div>'+
    '<div class="pop" id="pop"><div class="pt"><span id="popT"></span><button id="popX" aria-label="Close">×</button></div><div class="pl" id="popVL">Model</div><div class="cards" id="popV"></div><div class="pl">Color</div><div class="chips" id="popC"></div><div id="popFB"><div class="pl">Wood and metal finish</div><div class="chips" id="popF"></div></div><div class="row" style="margin-top:14px"><button class="btn sm" id="popS">Sit here</button><button class="btn ghost sm" id="popR">Rotate</button><button class="btn ghost sm" id="popM">Move</button><button class="btn ghost sm" id="popD">Remove</button></div></div>'+
@@ -79,10 +79,12 @@ function pickAt(e){
     while(o&&o!==HOME.root&&o.userData.fi==null&&o.userData.fl==null&&!o.userData.door)o=o.parent;
     if(!o||o===HOME.root){if(role&&(mode!=='walk'||h.distance<14))openPart(role);else if(S.type!=='row'&&(h.point.z>.6||h.point.z<-HOME.D-.3||Math.abs(h.point.x)>HOME.W/2+.4)&&h.point.y<3.2)openDockTab('yard');return}
     if(o.userData.door){if(h.distance<9||mode==='orbit'||mode==='fly')HOME.dt=HOME.dt?0:1;return}
-    if(o.userData.fi!=null){if(mode==='walk'&&h.distance>14)return;openPop(o.userData.fi);return}
+    if(o.userData.fi!=null){if(mode==='walk'&&!SIT&&h.point.y<PL.feet+.12){walkTo(h.point);return}if(mode==='walk'&&h.distance>14)return;openPop(o.userData.fi);return}
     if(o.userData.fl!=null){floorClick(h.point,o.userData.fl);return}}
+  if(mode==='walk'&&!SIT&&WORLD){const g=ray.intersectObject(WORLD,true).find(x=>vis(x.object)&&x.distance<40&&Math.abs(x.point.y-PL.feet)<.8);if(g)walkTo(g.point)}
 }
-function floorClick(p,L){closePop();if(mode==='plan'&&!blocked(p.x,p.z,HOME.b+L*HOME.F)){Object.assign(PL,{x:p.x,z:p.z,feet:HOME.b+L*HOME.F})}}
+function walkTo(p){PL.go={x:p.x,z:p.z,t:0}}
+function floorClick(p,L){closePop();if(mode==='walk'&&!SIT){walkTo(p);return}if(mode==='plan'&&!blocked(p.x,p.z,HOME.b+L*HOME.F)){Object.assign(PL,{x:p.x,z:p.z,feet:HOME.b+L*HOME.F})}}
 let MAXED=false;const PLN={t:new T3.Vector3(),th:0,ph:.001,r:20};
 // post-processing: ambient occlusion, soft glow, color grade, antialias
 let PRT=null,PQ=null,PC=null,PM=null;const _pv=new T3.Vector2();
@@ -106,7 +108,7 @@ void main(){vec3 col=fxaa(vUv);float d=texture2D(tD,vUv).x;
  col=mix(vec3(dot(col,vec3(.299,.587,.114))),col,1.06);col=col*col*(3.-2.*col)*.18+col*.82;
  vec2 q=vUv-.5;col*=1.-vig*.32*dot(q,q)*1.6;gl_FragColor=vec4(col,1.);}`});
   PM.extensions={derivatives:true};PQ=new T3.Mesh(new T3.PlaneGeometry(2,2),PM);PQ.frustumCulled=false;PC=new T3.OrthographicCamera(-1,1,1,-1,0,1);PQ.scene=new T3.Scene();PQ.scene.add(PQ)}
-function renderPost(){if(PRT===null&&PM===null&&!renderPost.tried){renderPost.tried=1;try{initPost()}catch(e){PRT=null}}
+function renderPost(){if(S.lowq){R.render(W3,cam);return}if(PRT===null&&PM===null&&!renderPost.tried){renderPost.tried=1;try{initPost()}catch(e){PRT=null}}
   if(!PRT){R.render(W3,cam);return}R.getDrawingBufferSize(_pv);if(PRT.width!==_pv.x||PRT.height!==_pv.y)PRT.setSize(_pv.x,_pv.y);
   R.setRenderTarget(PRT);R.render(W3,cam);R.setRenderTarget(null);PM.uniforms.res.value.copy(_pv);PM.uniforms.proj.value.copy(cam.projectionMatrix);PM.uniforms.iproj.value.copy(cam.projectionMatrixInverse);PM.uniforms.ao.value=mode==='plan'?.6:1;PM.uniforms.vig.value=mode==='plan'?0:1;R.render(PQ.scene,PC)}
 function toggleMax(on){const st=mounted&&mounted.parentElement;if(!st)return;MAXED=on==null?!MAXED:on;try{if(MAXED&&document.fullscreenEnabled&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});else if(!MAXED&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}for(const s of document.querySelectorAll('.stage.max'))s.classList.remove('max');if(MAXED)st.classList.add('max');document.body.style.overflow=MAXED?'hidden':'';
@@ -175,6 +177,7 @@ function blocked(x,z,feet){if(x<BND[0]||x>BND[1]||z<BND[2]||z>BND[3])return true
 function walkStep(dt){
   if(SIT){const mv=['w','a','s','d','arrowup','arrowdown'].some(k=>keys.has(k));if(!mv){if(keys.has('arrowleft'))PL.yaw+=dt*1.8;if(keys.has('arrowright'))PL.yaw-=dt*1.8;cam.position.set(SIT.x,SIT.y,SIT.z);cam.rotation.set(PL.pitch,PL.yaw,0);return}standUp()}
   let f=0,s=0;if(keys.has('w')||keys.has('arrowup'))f++;if(keys.has('s')||keys.has('arrowdown'))f--;if(keys.has('a'))s--;if(keys.has('d'))s++;
+  if(f||s)PL.go=null;else if(PL.go){const g=PL.go,dx=g.x-PL.x,dz=g.z-PL.z,dd=Math.hypot(dx,dz);if(dd<.12||g.t>6)PL.go=null;else{g.t+=dt;const want=Math.atan2(-dx,-dz);let dy=want-PL.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));PL.yaw+=dy*Math.min(1,dt*5);const sp=Math.min(dd,2.6*dt),mx=dx/dd*sp,mz=dz/dd*sp;let mv=0;if(!blocked(PL.x+mx,PL.z+mz,PL.feet)){PL.x+=mx;PL.z+=mz;mv=1}else for(const a of[.5,-.5,1,-1,1.5,-1.5]){const c=Math.cos(a),sn=Math.sin(a),ax=mx*c-mz*sn,az=mx*sn+mz*c;if(!blocked(PL.x+ax,PL.z+az,PL.feet)){PL.x+=ax;PL.z+=az;mv=1;break}}if(!mv)PL.go=null}}
   if(keys.has('arrowleft'))PL.yaw+=dt*1.8;if(keys.has('arrowright'))PL.yaw-=dt*1.8;
   const d=HOME.door;if(d&&(f||s)&&Math.hypot(PL.x-d.position.x*HOME.sx,PL.z+.1)<1.7&&Math.abs(PL.feet-HOME.b)<.7)HOME.dt=1;
   if(f||s){const sp=(keys.has('shift')?5.5:2.8)*dt,dx=(-Math.sin(PL.yaw)*f+Math.cos(PL.yaw)*s)*sp,dz=(-Math.cos(PL.yaw)*f-Math.sin(PL.yaw)*s)*sp;if(!blocked(PL.x+dx,PL.z,PL.feet))PL.x+=dx;if(!blocked(PL.x,PL.z+dz,PL.feet))PL.z+=dz}
@@ -196,7 +199,7 @@ function applyMode(){if(!HOME||!R)return;const plan=mode==='plan';
   HOME.walls.forEach(w=>{w.material=plan?BPW:w.userData.m0;if(w.userData.hdr)w.visible=!plan});
   W3.background=plan?new T3.Color(1,1,1):null;if(plan){PLN.r=Math.max(HOME.D,HOME.W*1.6)*1.25*(S.bp2d?3.4:1);PLN.th=0;PLN.ph=.001}if(BEAMS)BEAMS.visible=!plan;W3.fog=plan?null:FOG;cam.fov=mode==='tour'?(TOUR.fov||62):mode==='walk'?(PL.fov||72):mode==='fly'?60:mode==='plan'?(S.bp2d?12:40):50;cam.updateProjectionMatrix();
   if(mounted){mounted.classList.toggle('walk',mode==='walk');mounted.classList.toggle('tour',mode==='tour')}stripUI();size();
-  showHint(mode==='tour'?'Drag to look around. Pick a view below, or choose Walk to explore on your own.':mode==='orbit'?'Drag to orbit, scroll to zoom. W A S D to move around, Q and E for down and up.':mode==='fly'?'Fly mode. Drag to look, W A S D to fly, E or Space up, Q down, Shift for speed, scroll to dash.':mode==='walk'?'Drag to look, W A S D to walk, scroll to zoom. Doors open as you walk in. Click furniture to change it.':S.bp2d?'Flat plan. Drag to move around, scroll to zoom. Click a wall or furniture to change it.':'Blueprint. Drag to turn it in 3D, scroll to zoom. Click a wall or furniture to change it.');if(HOME.landG)HOME.landG.visible=!plan;
+  showHint(mode==='tour'?'Drag to look around. Pick a view below, or choose Walk to explore on your own.':mode==='orbit'?'Drag to orbit, scroll to zoom. W A S D to move around, Q and E for down and up.':mode==='fly'?'Fly mode. Drag to look, W A S D to fly, E or Space up, Q down, Shift for speed, scroll to dash.':mode==='walk'?(matchMedia('(pointer:coarse)').matches?'Tap the floor to walk there. Drag to look. Tap furniture to change it.':'Click the floor to walk there, or use W A S D. Drag to look. Click furniture to change it.'):S.bp2d?'Flat plan. Drag to move around, scroll to zoom. Click a wall or furniture to change it.':'Blueprint. Drag to turn it in 3D, scroll to zoom. Click a wall or furniture to change it.');if(HOME.landG)HOME.landG.visible=!plan;
   if(plan)setLvl(bpL);if(OVER)ovApply()}
 const fv=new T3.Vector3();
 function setSun(){

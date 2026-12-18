@@ -147,7 +147,7 @@ details summary{cursor:pointer;font-weight:600;min-height:28px}
 .ov .fs{top:auto;right:auto;left:12px;bottom:12px}.ov .hint{left:50%;transform:translateX(-50%);bottom:12px;max-width:min(560px,calc(100% - 200px));text-align:center;transition:opacity .8s}.ov .hint.off{opacity:0}
 @media (max-width:700px){.dock{top:auto;left:8px;right:8px;width:auto;height:52%}.tb{right:12px}}
 .ov .shop{z-index:7}.ov .pop{z-index:7}
-#hero,#s1{--acc:#ff9f8f}#s2{--acc:#ffc75f}#s3{--acc:#7fd8a0}#s4{--acc:#7cc0ff}#s5{--acc:#ffb36b}#s6{--acc:#b79cff}
+#hero,#s1{--acc:#ff9f8f}#s2{--acc:#ffc75f}#s3{--acc:#7fd8a0}#s4{--acc:#7cc0ff}#s5{--acc:#ffb36b}#s6{--acc:#b79cff}#s6 .split{align-items:start}
 .btn{background:var(--acc)!important;color:#1d1d1f!important;box-shadow:0 6px 18px #0000001a!important}.btn.ghost{background:#fff!important}
 .tbb{min-height:48px;padding:0 18px;font-size:15px}.seg.sm button{min-height:42px;padding:0 16px;font-size:15px}.tbb.hi,.dopen{background:var(--acc)}
 .dock{width:min(380px,calc(100% - 24px))}.dtabs button{font-size:15px;min-height:42px}.dl{font-size:14px}.dh{cursor:move}.dh .seg{cursor:auto}
@@ -278,6 +278,50 @@ button,input,select,textarea{font-family:var(--ff);color:var(--ink)}
 .btb button{padding:7px 11px!important;font-size:13px!important}
 #st3.planm .stt,#st3.planm .stt *{color:#1d1d1f!important;text-shadow:none!important}
 #lvl .d2{display:none;margin-left:6px;font-weight:700}#st3.planm #lvl .d2{display:inline-block}
+/* survey round: timeline, filters, money, lot check, save, waitlist, how it's built */
+#hero .tl,#hero .nl,#hero .sv{opacity:0;animation:up 1s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:1.3s}
+.tl{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:34px auto 0;padding:0;max-width:900px}
+.tl li{flex:1 1 170px;max-width:210px;border-radius:18px;padding:14px 16px;text-align:left;font:400 14px/1.35 var(--ff);color:#48484d}
+.tl li b{display:block;font:700 17px/1.2 var(--ff);color:var(--ink);margin-bottom:3px}
+.tl li:nth-child(1){background:#fde7e3}.tl li:nth-child(2){background:#fff1d6}.tl li:nth-child(3){background:#e3f6e8}.tl li:nth-child(4){background:#e4f1fd}
+#hero .nl{display:block;font-size:16px;margin:16px 0 0;color:#48484d}#hero .nl .lnk{font-size:16px;color:#1d1d1f}
+#hero .sv{margin-top:12px}
+.flt{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 18px}
+.flt .bud{display:flex;flex-direction:column;gap:2px;min-width:220px;margin:0;font:500 14px/1.2 var(--ff);color:#48484d}.flt .bud b{color:var(--ink)}
+.flt input[type=range]{padding:0;border:0;min-height:28px;accent-color:#7cc4ff}
+.pick .meta{display:block;padding:0 16px 4px;font:600 14px/1.3 var(--ff);color:#1d1d1f}.pick .meta i{font-style:normal;color:#2f8f5b}
+.fnote{margin:14px 0 0;font-size:15px;color:#48484d}
+.paybig{font:700 40px/1 var(--ff);letter-spacing:-.02em;margin:4px 0 6px}.paybig small{font-size:17px;font-weight:500;color:#48484d}
+.rent{margin-top:14px;padding:14px 16px;border-radius:16px;background:#e3f6e8;display:flex;flex-direction:column;gap:4px;font-size:14px;color:#48484d}.rent b{color:var(--ink);font-size:16px}
+.inc{display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:14px}.inc ul{margin:6px 0 0;padding-left:18px;color:#48484d}.inc li{margin:3px 0}.inc b{font-size:15px}
+@media(max-width:600px){.inc{grid-template-columns:1fr}}
+.lq{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}.lq span{font:600 14px/1.3 var(--ff)}.lq .seg{flex-wrap:wrap;align-self:flex-start}
+#lotR{font-size:14px;color:#48484d;margin:4px 0 0;line-height:1.45}#lotR a{color:#2a7fc4}
+.col{display:flex;flex-direction:column;gap:20px}
+.card h3{margin-top:0}
+.mdl{position:fixed;inset:0;z-index:90;background:#0004;display:none;align-items:center;justify-content:center;padding:16px}.mdl.on{display:flex}
+.mdl .box{background:#fff;border-radius:22px;padding:22px;width:min(460px,100%);box-shadow:0 20px 60px #0003}
+.mdl h3{margin:0 0 6px}.mdl .r{display:flex;gap:8px;margin:12px 0}.mdl input{flex:1;min-width:0}
+.mdl .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.mdl .acts .btn{flex:1;text-align:center;text-decoration:none}
+.wl .seg{flex-wrap:wrap;margin:0 0 16px}.wl label{display:block}
+.how{list-style:none;padding:0;margin:0 0 28px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;counter-reset:h}
+.how li{border-radius:20px;padding:18px;background:#f6f7f9;counter-increment:h;font-size:15px;color:#48484d;line-height:1.4}
+.how li::before{content:counter(h);display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--acc);font:700 14px/1 var(--ff);color:#1d1d1f;margin-bottom:8px}
+.how li b{display:block;color:var(--ink);font-size:17px;margin-bottom:3px}.how li small{display:block;margin-top:6px;font-weight:600;color:#2f8f5b}
+.trust{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:24px}
+.trust .card{font-size:15px;color:#48484d;line-height:1.45}.trust h3{color:var(--ink)}
+#sw{--acc:#7fd8a0}#sh{--acc:#ffc75f}
+nav .hib{margin-left:8px;box-shadow:inset 0 0 0 1.5px var(--line)}
+#move [data-m=fly]{display:none}#move.x [data-m=fly]{display:inline-block}#move [data-more2]{min-width:42px;padding:0 12px}
+footer .lnk{font-size:13px}
+.ptop{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:-8px 0 24px}
+.ptop div{border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:2px}.ptop span{font:500 13px/1.2 var(--ff);color:#555}.ptop b{font:700 28px/1.15 var(--ff);letter-spacing:-.02em}.ptop small{font-size:13px;color:#555}
+.ptop div:nth-child(1){background:#e3f6e8}.ptop div:nth-child(2){background:#e4f1fd}.ptop div:nth-child(3){background:#fff1dc}
+@media(max-width:600px){.cart div{flex-direction:column;gap:3px}.cart div span:last-child{text-align:left}}
+.flt .bd span{align-self:center;padding:0 6px 0 12px;font:600 14px/1 var(--ff);color:#48484d}
+.wl .opts,.lq .opts{margin:0 0 16px}.lq .opts{margin:0}
+.opts button{min-height:40px}
+@media(max-width:600px){nav button{padding:8px 7px;font-size:13px}header{gap:8px}nav .hib{display:none}nav{overflow-x:auto;scrollbar-width:none}.flt{gap:8px}.flt .bud{min-width:0;flex:1 1 100%}}
 </style>
 </head>
 <body>
@@ -285,8 +329,10 @@ button,input,select,textarea{font-family:var(--ff);color:var(--ink)}
 <main>
 <section id="hero">
   <h1>HŌMM<span class="dot">.</span></h1>
-  <p class="tag">The all-in-one home builder.<br><b>You buy the land, we do the rest.</b></p>
+  <p class="tag">The all-in-one home builder.<br><b>Have land? See your home on it in 60 seconds.</b><span class="nl">No land yet? <button class="lnk" data-go="5">Join the waitlist, and we'll help you find some.</button></span></p>
   <button class="btn" data-go="1">Get started</button>
+  <div class="sv"><button class="lnk" id="heroSaved" style="display:none">Open my saved design</button></div>
+  <ol class="tl"><li><b>Today</b>Design your home online</li><li><b>8 to 12 weeks</b>Built indoors at our partner factory</li><li><b>About 1 week</b>Set on your foundation</li><li><b>About 3 months</b>From permit to move-in</li></ol>
   <div class="street" id="heroStreet"></div>
 </section>
 
@@ -300,12 +346,12 @@ button,input,select,textarea{font-family:var(--ff);color:var(--ink)}
 <section id="s2">
   <h2 id="picksH">Homes for your lot.</h2>
   <p class="lead" id="fitNote"></p><div class="lotc" id="lotCard"></div><div class="thbar done" id="thbar"><i></i></div>
-  <div class="picks" id="picks"></div>
+  <div class="flt" id="flt"></div><div class="picks" id="picks"></div><p class="fnote" id="fltNote"></p>
   <p class="note"><button class="lnk" id="swapType"></button></p>
 </section>
 
 <section id="s3">
-  <div class="shead"><div><h2 id="stTitle">Your home.</h2><button class="lnk est" id="estChip" data-go="4"></button></div><div class="row r0"><button class="btn ghost" data-go="2">Other homes</button><button class="btn" data-go="4">Reserve</button></div></div>
+  <div class="shead"><div><h2 id="stTitle">Your home.</h2><button class="lnk est" id="estChip" data-go="4"></button></div><div class="row r0"><button class="btn ghost" data-go="2">Other homes</button><button class="btn ghost" id="saveBtn">Save or share</button><button class="btn" data-go="4">See price</button></div></div>
   <div class="stage bigv" id="st3"><div class="v3" id="v3"></div><div class="vstrip" id="vs"></div>
     <div class="stt" id="stt"><b id="sttN"></b><small id="sttA"></small></div>
     <div class="tb">
@@ -314,13 +360,13 @@ button,input,select,textarea{font-family:var(--ff);color:var(--ink)}
     <div class="seg sm lvlv" id="lvl"></div>
     <div class="tbr">
       <button class="tbb dyob" id="dyoBtn" style="display:none">Design</button>
-      <button class="tbb rd" data-dock="dock3" title="Customize" aria-label="Customize">✎</button>
+      <button class="tbb rd" id="saveBtn2" title="Save or share" aria-label="Save or share">♡</button><button class="tbb rd" data-dock="dock3" title="Customize" aria-label="Customize">✎</button>
       <button class="tbb rd fsr" id="fsR" title="Full screen" aria-label="Full screen">⤢</button>
       <button class="tbb rd" id="xR" title="Back to homes" aria-label="Back to homes">✕</button>
       <button class="tbb hi" id="shopBtn">Shop</button>
     </div>
-    <div class="seg sm mv" id="move"><button data-m="tour" class="on">Views</button><button data-m="walk">Walk</button><button data-m="fly">Fly</button></div>
-    <div class="ovl" id="ovl"></div><div class="ovp" id="ovp"></div><div class="estp" id="estp"><span id="estP"></span><button data-go="4">Reserve</button></div>
+    <div class="seg sm mv" id="move"><button data-m="tour" class="on">Views</button><button data-m="walk">Walk</button><button data-m="fly">Fly</button><button data-more2="1" title="More ways to move" aria-label="More ways to move">⋯</button></div>
+    <div class="ovl" id="ovl"></div><div class="ovp" id="ovp"></div><div class="estp" id="estp"><span id="estP"></span><button data-go="4">See price</button></div>
     <div class="dock" id="dock3">
       <div class="dh"><b>Customize</b><button class="dx" data-dock="dock3" aria-label="Close">×</button></div>
       <div class="dtabs" id="tabs3"><button data-tab="style" class="on">Style</button><button data-tab="ext">Outside</button><button data-tab="colors">Colors</button><button data-tab="int">Inside</button><button data-tab="yard">Yard</button><button data-tab="lot">Size</button><button data-tab="light">Light</button><button data-shop="1">Shop</button></div>
@@ -332,7 +378,7 @@ button,input,select,textarea{font-family:var(--ff);color:var(--ink)}
         <div class="pane" data-pane="yard"><div class="ylist" id="yardBox"></div><p class="note" id="yardNote"></p></div>
         <div class="pane" data-pane="lot"><div id="lotBox"></div></div>
         <div class="pane" data-pane="light">
-          <div class="tg"><label><input type="checkbox" id="lampOn" checked> Lamps on</label></div>
+          <div class="tg"><label><input type="checkbox" id="lampOn" checked> Lamps on</label><label><input type="checkbox" id="lowQ"> Faster mode (less detail, best for phones)</label></div>
           <label for="sun" class="dl">Time of day: <b id="sunL"></b></label><input type="range" id="sun" min="6" max="21.5" step=".25">
           <label for="warm" class="dl">Bulb color: <b id="warmL"></b></label><input type="range" id="warm" min="2200" max="6500" step="100">
           <label for="bright" class="dl">Lamp brightness</label><input type="range" id="bright" min="0" max="2" step=".05">
@@ -345,28 +391,78 @@ button,input,select,textarea{font-family:var(--ff);color:var(--ink)}
 </section>
 
 <section id="s6">
-  <h2>Reserve your HŌMM.</h2>
-  <p class="lead">Your home is built indoors in our factory in 8 to 12 weeks, then set on your lot and assembled in about a week. Finishing work takes 3 to 5 more weeks.</p>
+  <h2>Your price, all in.</h2>
+  <p class="lead">Design today. Your home is built indoors in 8 to 12 weeks while your foundation goes in, set on your lot in about a week, and finished in 3 to 5 more. Most homes are ready to move in about 3 months after permits.</p>
+  <div class="ptop" id="ptop"></div>
   <div class="split">
-    <div class="card"><h3>Your build estimate</h3><div class="cart" id="sum"></div><p class="note" id="saveNote"></p><p class="note">Costs per square foot use 2026 to 2027 regional averages (RSMeans-based state ranges, and Rider Levett Bucknall for New York City), adjusted for your materials, roof, style and ceiling height. Factory building typically saves 10 to 20 percent. A final quote follows a site survey.</p></div>
-    <form class="card" id="resForm">
-      <label for="nm">Full name</label><input id="nm" autocomplete="name" style="margin-bottom:16px">
-      <label for="em">Email</label><input id="em" type="email" autocomplete="email" style="margin-bottom:20px">
-      <button class="btn" style="width:100%" id="resBtn">Reserve with deposit</button>
-      <p class="note">Fully refundable until you approve your final plans. This is a prototype, so nothing is charged yet.</p>
-      <div class="ok" id="ok">You're on the list. Next we book a site survey and send your final quote. (Prototype: nothing was sent.)</div>
-    </form>
+    <div class="col">
+      <div class="card"><h3>Your build estimate</h3><div class="cart" id="sum"></div><p class="note" id="saveNote"></p><p class="note">Costs per square foot use 2026 to 2027 regional averages (RSMeans-based state ranges, and Rider Levett Bucknall for New York City), adjusted for your materials, roof, style and ceiling height. Factory building typically saves 10 to 20 percent. A final quote follows a site survey.</p></div>
+      <div class="card"><h3>What's included</h3><div class="inc"><div><b>Included</b><ul><li>Your factory-built home with the finishes you picked</li><li>Kitchen appliances, bathrooms, lighting</li><li>Design, engineering and permits</li><li>Foundation and utility hookups</li><li>Delivery, crane, setting and finishing</li><li>A 6% contingency for surprises</li></ul></div><div><b>Not included</b><ul><li>The land</li><li>Extra site work your lot needs (see the lot check)</li><li>Landscaping beyond a basic yard</li><li>Property taxes and HOA fees</li><li>Furniture (priced separately, optional)</li></ul></div></div></div>
+      <div class="card"><h3>Will my lot work?</h3><div id="lotQ"></div><p id="lotR"></p></div>
+    </div>
+    <div class="col">
+      <div class="card"><h3>Your monthly payment</h3><div id="payBox"></div><p class="note">Most buyers use a construction-to-permanent loan: one closing, interest only while it's built, then a normal 30-year mortgage. Land you own can often count toward the down payment. The 30-year average was 7.21% on December 10, 2026 (Freddie Mac). Not financial advice.</p></div>
+      <form class="card" id="resForm">
+        <h3>Reserve your HŌMM</h3>
+        <label for="nm">Full name</label><input id="nm" autocomplete="name" style="margin-bottom:16px">
+        <label for="em">Email</label><input id="em" type="email" autocomplete="email" required style="margin-bottom:20px">
+        <button class="btn" style="width:100%" id="resBtn">Reserve with deposit</button>
+        <p class="note">Fully refundable until you approve your final plans. This is a prototype, so nothing is charged yet. Not ready? <button type="button" class="lnk" data-go="5">Join the free waitlist</button>.</p>
+        <div class="ok" id="ok">You're on the list. Next we book a site survey and send your final quote.</div>
+      </form>
+    </div>
   </div>
 </section>
+
+<section id="sw">
+  <h2>Join the HŌMM waitlist.</h2>
+  <p class="lead">Free, with no commitment. Tell us where you want to live. We'll tell you when we build there, and help you find land if you need it.</p>
+  <form class="card wl" id="wlForm" style="max-width:640px">
+    <label for="wnm">Name</label><input id="wnm" autocomplete="name" style="margin-bottom:16px">
+    <label for="wem">Email</label><input id="wem" type="email" autocomplete="email" required style="margin-bottom:16px">
+    <label for="wwh">Where do you want to build? Town or ZIP code</label><input id="wwh" autocomplete="postal-code" style="margin-bottom:16px">
+    <label>Do you own land?</label><div class="opts"><button type="button" data-wl="land" data-v="yes">Yes</button><button type="button" data-wl="land" data-v="looking">Looking now</button><button type="button" data-wl="land" data-v="later">Not yet</button></div>
+    <label>What do you want to build?</label><div class="opts"><button type="button" data-wl="what" data-v="home">A home</button><button type="button" data-wl="what" data-v="adu">A backyard cottage</button><button type="button" data-wl="what" data-v="unsure">Not sure</button></div>
+    <label>When?</label><div class="opts"><button type="button" data-wl="when" data-v="year">This year</button><button type="button" data-wl="when" data-v="1-2">In 1 to 2 years</button><button type="button" data-wl="when" data-v="looking">Just looking</button></div>
+    <button class="btn" style="width:100%">Join the waitlist</button>
+    <div class="ok" id="wlOk">You're on the waitlist. We'll be in touch when we build near you.</div>
+  </form>
+</section>
+
+<section id="sh">
+  <h2>How your HŌMM gets built.</h2>
+  <p class="lead">A real house, built indoors where weather can't slow it down, then finished on your land.</p>
+  <ol class="how">
+    <li><b>Design it online</b>Pick a home, change anything, and see your price.<small>Today</small></li>
+    <li><b>Lot check and site survey</b>We confirm slope, water, sewer, power and setbacks, then send a final fixed quote.<small>1 to 2 weeks</small></li>
+    <li><b>Final plans and permits</b>Our architects stamp the plans and file them with your town.<small>4 to 8 weeks, depends on your town</small></li>
+    <li><b>Built in the factory</b>Walls, floors, wiring, plumbing and finishes go in indoors.<small>8 to 12 weeks</small></li>
+    <li><b>Foundation, at the same time</b>A local crew pours your foundation and runs utilities while the home is built.<small>Same 8 to 12 weeks</small></li>
+    <li><b>Delivery and set</b>The home arrives in sections and a crane sets them on the foundation.<small>About 1 week</small></li>
+    <li><b>Finishing</b>Crews join the sections, connect utilities and finish siding, porches and paint.<small>3 to 5 weeks</small></li>
+    <li><b>Final inspection and keys</b>Your town inspects the home and you move in.<small>About 3 months after permits</small></li>
+  </ol>
+  <div class="trust">
+    <div class="card"><h3>Inspected twice</h3>Each home is checked in the factory by a state-approved inspector, then again on site by your town's building inspector.</div>
+    <div class="card"><h3>A normal house, legally</h3>Modular homes are built to the same state building code as site-built homes, sit on a permanent foundation, and are financed and appraised like any other house.</div>
+    <div class="card"><h3>Warranty (planned)</h3>1 year on workmanship, 2 years on plumbing, electrical and heating, and 10 years on the structure.</div>
+    <div class="card"><h3>Who builds it</h3>We're choosing our factory partner now, starting with established modular builders in the Northeast. We'll name them here before taking any deposit.</div>
+  </div>
+  <button class="btn" data-go="1">Start with your address</button>
+</section>
 </main>
-<footer><span>HŌMM. The all-in-one home builder.</span><span>Prototype</span></footer>
+<footer><span>HŌMM. The all-in-one home builder.</span><span><button class="lnk" data-go="6">How it's built</button> · <button class="lnk" data-go="5">Waitlist</button> · Prototype</span></footer>
+<div class="mdl" id="saveM" role="dialog" aria-modal="true" aria-labelledby="saveH"><div class="box"><h3 id="saveH">Save or share your design</h3><p class="note" id="saveD" style="margin:0"></p>
+  <div class="r"><input id="saveL" readonly aria-label="Link to your design"><button class="btn sm" id="saveC" type="button">Copy link</button></div>
+  <p class="note" style="margin:0">Anyone with the link sees your home exactly as you left it. Send it to your partner, family or builder.</p>
+  <div class="acts"><a class="btn" id="saveE" href="#">Email it to me</a><button class="btn ghost" id="saveX" type="button">Done</button></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
 const O='#ffc79a',K='#000',Wh='#fff';
-const steps=['Home','Address','Homes','Design','Reserve'];
-const ids=['hero','s1','s2','s3','s6'];
+const steps=['Home','Address','Homes','Design','Price'];
+const ids=['hero','s1','s2','s3','s6','sw','sh'];
 const styles={brown:{n:'Brownstone'}};
 const RS={
  greek:{n:'Greek Revival',d:'Flat roof, dentiled cornice, columned doorway. 1830s Manhattan.',fl:3,base:.6,mat:'brick',fc:'#8b3a2b',tc:'#f4f2ec',dc:'#1a1a1a',roof:'flat',cor:'dentil',win:'lintel',door:{ped:1,tran:1}},
@@ -1712,12 +1808,12 @@ function blobM(){if(BLOBM)return BLOBM;const [c,g]=cnv(128);const gr=g.createRad
 const _mk0=mkFurn;mkFurn=function(o){const g=_mk0(o);if(!SKIPBLOB[o.k]){const bx=new T3.Box3().setFromObject(g),sx=bx.max.x-bx.min.x,sz=bx.max.z-bx.min.z;if(sx>.05&&sz>.05){const p=new T3.Mesh(new T3.PlaneGeometry(sx*1.25+.2,sz*1.25+.2),blobM());p.rotation.x=-P2;p.position.set((bx.max.x+bx.min.x)/2,.008,(bx.max.z+bx.min.z)/2);p.renderOrder=1;g.add(p)}}return g};
 function init3d(){
   if(R)return true;if(!T3){for(const v of['v3'])$(v).innerHTML='<p class="hint">3D failed to load. Check your connection and reload.</p>';return false}
-  R=new T3.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.outputEncoding=T3.sRGBEncoding;R.toneMapping=T3.ACESFilmicToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T3.PCFSoftShadowMap;
+  R=new T3.WebGLRenderer({antialias:true});R.setPixelRatio(S.lowq?1:Math.min(devicePixelRatio,1.5));R.outputEncoding=T3.sRGBEncoding;R.toneMapping=T3.ACESFilmicToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T3.PCFSoftShadowMap;
   initMats();ray=new T3.Raycaster();v2=new T3.Vector2();
   W3=new T3.Scene();cam=new T3.PerspectiveCamera(50,1,.1,1200);cam.rotation.order='YXZ';tCam=new T3.OrthographicCamera(-8,8,8,-8,.1,200);tCam.up.set(0,0,-1);orb.t=new T3.Vector3(0,6,0);
   W3.environment=envFor(R);
   hemi=new T3.HemisphereLight(col('#cfe3f7'),col('#6d6559'),.4);W3.add(hemi);
-  sunL=new T3.DirectionalLight(0xffffff,2.4);sunL.castShadow=true;sunL.shadow.mapSize.set(4096,4096);Object.assign(sunL.shadow.camera,{left:-45,right:45,top:45,bottom:-45,far:300});sunL.shadow.bias=-.0003;sunL.shadow.normalBias=.035;W3.add(sunL,sunL.target);
+  sunL=new T3.DirectionalLight(0xffffff,2.4);sunL.castShadow=true;sunL.shadow.mapSize.set(S.lowq?1024:4096,S.lowq?1024:4096);Object.assign(sunL.shadow.camera,{left:-45,right:45,top:45,bottom:-45,far:300});sunL.shadow.bias=-.0003;sunL.shadow.normalBias=.035;W3.add(sunL,sunL.target);
   ov=document.createElement('div');ov.className='ov';
   ov.innerHTML='<span class="hint" id="hint"></span><span class="xh"></span><button class="fs" id="fsBtn">Full screen</button><div class="hand" id="hand"><span id="handT"></span><button id="handR">Rotate</button><button id="handX">Cancel</button></div><div class="pad"><button data-k="w" aria-label="Forward">↑</button><button data-k="arrowleft" aria-label="Turn left">←</button><button data-k="s" aria-label="Back">↓</button><button data-k="arrowright" aria-label="Turn right">→</button></div>'+
    '<div class="pop" id="pop"><div class="pt"><span id="popT"></span><button id="popX" aria-label="Close">×</button></div><div class="pl" id="popVL">Model</div><div class="cards" id="popV"></div><div class="pl">Color</div><div class="chips" id="popC"></div><div id="popFB"><div class="pl">Wood and metal finish</div><div class="chips" id="popF"></div></div><div class="row" style="margin-top:14px"><button class="btn sm" id="popS">Sit here</button><button class="btn ghost sm" id="popR">Rotate</button><button class="btn ghost sm" id="popM">Move</button><button class="btn ghost sm" id="popD">Remove</button></div></div>'+
@@ -1783,10 +1879,12 @@ function pickAt(e){
     while(o&&o!==HOME.root&&o.userData.fi==null&&o.userData.fl==null&&!o.userData.door)o=o.parent;
     if(!o||o===HOME.root){if(role&&(mode!=='walk'||h.distance<14))openPart(role);else if(S.type!=='row'&&(h.point.z>.6||h.point.z<-HOME.D-.3||Math.abs(h.point.x)>HOME.W/2+.4)&&h.point.y<3.2)openDockTab('yard');return}
     if(o.userData.door){if(h.distance<9||mode==='orbit'||mode==='fly')HOME.dt=HOME.dt?0:1;return}
-    if(o.userData.fi!=null){if(mode==='walk'&&h.distance>14)return;openPop(o.userData.fi);return}
+    if(o.userData.fi!=null){if(mode==='walk'&&!SIT&&h.point.y<PL.feet+.12){walkTo(h.point);return}if(mode==='walk'&&h.distance>14)return;openPop(o.userData.fi);return}
     if(o.userData.fl!=null){floorClick(h.point,o.userData.fl);return}}
+  if(mode==='walk'&&!SIT&&WORLD){const g=ray.intersectObject(WORLD,true).find(x=>vis(x.object)&&x.distance<40&&Math.abs(x.point.y-PL.feet)<.8);if(g)walkTo(g.point)}
 }
-function floorClick(p,L){closePop();if(mode==='plan'&&!blocked(p.x,p.z,HOME.b+L*HOME.F)){Object.assign(PL,{x:p.x,z:p.z,feet:HOME.b+L*HOME.F})}}
+function walkTo(p){PL.go={x:p.x,z:p.z,t:0}}
+function floorClick(p,L){closePop();if(mode==='walk'&&!SIT){walkTo(p);return}if(mode==='plan'&&!blocked(p.x,p.z,HOME.b+L*HOME.F)){Object.assign(PL,{x:p.x,z:p.z,feet:HOME.b+L*HOME.F})}}
 let MAXED=false;const PLN={t:new T3.Vector3(),th:0,ph:.001,r:20};
 // post-processing: ambient occlusion, soft glow, color grade, antialias
 let PRT=null,PQ=null,PC=null,PM=null;const _pv=new T3.Vector2();
@@ -1810,7 +1908,7 @@ void main(){vec3 col=fxaa(vUv);float d=texture2D(tD,vUv).x;
  col=mix(vec3(dot(col,vec3(.299,.587,.114))),col,1.06);col=col*col*(3.-2.*col)*.18+col*.82;
  vec2 q=vUv-.5;col*=1.-vig*.32*dot(q,q)*1.6;gl_FragColor=vec4(col,1.);}`});
   PM.extensions={derivatives:true};PQ=new T3.Mesh(new T3.PlaneGeometry(2,2),PM);PQ.frustumCulled=false;PC=new T3.OrthographicCamera(-1,1,1,-1,0,1);PQ.scene=new T3.Scene();PQ.scene.add(PQ)}
-function renderPost(){if(PRT===null&&PM===null&&!renderPost.tried){renderPost.tried=1;try{initPost()}catch(e){PRT=null}}
+function renderPost(){if(S.lowq){R.render(W3,cam);return}if(PRT===null&&PM===null&&!renderPost.tried){renderPost.tried=1;try{initPost()}catch(e){PRT=null}}
   if(!PRT){R.render(W3,cam);return}R.getDrawingBufferSize(_pv);if(PRT.width!==_pv.x||PRT.height!==_pv.y)PRT.setSize(_pv.x,_pv.y);
   R.setRenderTarget(PRT);R.render(W3,cam);R.setRenderTarget(null);PM.uniforms.res.value.copy(_pv);PM.uniforms.proj.value.copy(cam.projectionMatrix);PM.uniforms.iproj.value.copy(cam.projectionMatrixInverse);PM.uniforms.ao.value=mode==='plan'?.6:1;PM.uniforms.vig.value=mode==='plan'?0:1;R.render(PQ.scene,PC)}
 function toggleMax(on){const st=mounted&&mounted.parentElement;if(!st)return;MAXED=on==null?!MAXED:on;try{if(MAXED&&document.fullscreenEnabled&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});else if(!MAXED&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}for(const s of document.querySelectorAll('.stage.max'))s.classList.remove('max');if(MAXED)st.classList.add('max');document.body.style.overflow=MAXED?'hidden':'';
@@ -1879,6 +1977,7 @@ function blocked(x,z,feet){if(x<BND[0]||x>BND[1]||z<BND[2]||z>BND[3])return true
 function walkStep(dt){
   if(SIT){const mv=['w','a','s','d','arrowup','arrowdown'].some(k=>keys.has(k));if(!mv){if(keys.has('arrowleft'))PL.yaw+=dt*1.8;if(keys.has('arrowright'))PL.yaw-=dt*1.8;cam.position.set(SIT.x,SIT.y,SIT.z);cam.rotation.set(PL.pitch,PL.yaw,0);return}standUp()}
   let f=0,s=0;if(keys.has('w')||keys.has('arrowup'))f++;if(keys.has('s')||keys.has('arrowdown'))f--;if(keys.has('a'))s--;if(keys.has('d'))s++;
+  if(f||s)PL.go=null;else if(PL.go){const g=PL.go,dx=g.x-PL.x,dz=g.z-PL.z,dd=Math.hypot(dx,dz);if(dd<.12||g.t>6)PL.go=null;else{g.t+=dt;const want=Math.atan2(-dx,-dz);let dy=want-PL.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));PL.yaw+=dy*Math.min(1,dt*5);const sp=Math.min(dd,2.6*dt),mx=dx/dd*sp,mz=dz/dd*sp;let mv=0;if(!blocked(PL.x+mx,PL.z+mz,PL.feet)){PL.x+=mx;PL.z+=mz;mv=1}else for(const a of[.5,-.5,1,-1,1.5,-1.5]){const c=Math.cos(a),sn=Math.sin(a),ax=mx*c-mz*sn,az=mx*sn+mz*c;if(!blocked(PL.x+ax,PL.z+az,PL.feet)){PL.x+=ax;PL.z+=az;mv=1;break}}if(!mv)PL.go=null}}
   if(keys.has('arrowleft'))PL.yaw+=dt*1.8;if(keys.has('arrowright'))PL.yaw-=dt*1.8;
   const d=HOME.door;if(d&&(f||s)&&Math.hypot(PL.x-d.position.x*HOME.sx,PL.z+.1)<1.7&&Math.abs(PL.feet-HOME.b)<.7)HOME.dt=1;
   if(f||s){const sp=(keys.has('shift')?5.5:2.8)*dt,dx=(-Math.sin(PL.yaw)*f+Math.cos(PL.yaw)*s)*sp,dz=(-Math.cos(PL.yaw)*f-Math.sin(PL.yaw)*s)*sp;if(!blocked(PL.x+dx,PL.z,PL.feet))PL.x+=dx;if(!blocked(PL.x,PL.z+dz,PL.feet))PL.z+=dz}
@@ -1900,7 +1999,7 @@ function applyMode(){if(!HOME||!R)return;const plan=mode==='plan';
   HOME.walls.forEach(w=>{w.material=plan?BPW:w.userData.m0;if(w.userData.hdr)w.visible=!plan});
   W3.background=plan?new T3.Color(1,1,1):null;if(plan){PLN.r=Math.max(HOME.D,HOME.W*1.6)*1.25*(S.bp2d?3.4:1);PLN.th=0;PLN.ph=.001}if(BEAMS)BEAMS.visible=!plan;W3.fog=plan?null:FOG;cam.fov=mode==='tour'?(TOUR.fov||62):mode==='walk'?(PL.fov||72):mode==='fly'?60:mode==='plan'?(S.bp2d?12:40):50;cam.updateProjectionMatrix();
   if(mounted){mounted.classList.toggle('walk',mode==='walk');mounted.classList.toggle('tour',mode==='tour')}stripUI();size();
-  showHint(mode==='tour'?'Drag to look around. Pick a view below, or choose Walk to explore on your own.':mode==='orbit'?'Drag to orbit, scroll to zoom. W A S D to move around, Q and E for down and up.':mode==='fly'?'Fly mode. Drag to look, W A S D to fly, E or Space up, Q down, Shift for speed, scroll to dash.':mode==='walk'?'Drag to look, W A S D to walk, scroll to zoom. Doors open as you walk in. Click furniture to change it.':S.bp2d?'Flat plan. Drag to move around, scroll to zoom. Click a wall or furniture to change it.':'Blueprint. Drag to turn it in 3D, scroll to zoom. Click a wall or furniture to change it.');if(HOME.landG)HOME.landG.visible=!plan;
+  showHint(mode==='tour'?'Drag to look around. Pick a view below, or choose Walk to explore on your own.':mode==='orbit'?'Drag to orbit, scroll to zoom. W A S D to move around, Q and E for down and up.':mode==='fly'?'Fly mode. Drag to look, W A S D to fly, E or Space up, Q down, Shift for speed, scroll to dash.':mode==='walk'?(matchMedia('(pointer:coarse)').matches?'Tap the floor to walk there. Drag to look. Tap furniture to change it.':'Click the floor to walk there, or use W A S D. Drag to look. Click furniture to change it.'):S.bp2d?'Flat plan. Drag to move around, scroll to zoom. Click a wall or furniture to change it.':'Blueprint. Drag to turn it in 3D, scroll to zoom. Click a wall or furniture to change it.');if(HOME.landG)HOME.landG.visible=!plan;
   if(plan)setLvl(bpL);if(OVER)ovApply()}
 const fv=new T3.Vector3();
 function setSun(){
@@ -2230,6 +2329,82 @@ Rules: kind is "row" for attached row houses or townhouses sharing side walls, "
   const src=(Array.isArray(v.sources)?v.sources:[]).filter(o=>o&&/^https:\/\//.test(o.url||'')).slice(0,3).map(o=>({t:s(o.title)||s(o.url),u:s(o.url)}));
   const fr=n(v.lot_front_ft),dp=n(v.lot_depth_ft),ar=n(v.lot_sqft)||(fr&&dp?fr*dp:0);
   return{formatted:s(v.formatted),kind:s(v.kind),found:!!v.found,lot:ar?{front:fr||Math.sqrt(ar),depth:dp||ar/(fr||Math.sqrt(ar)),area:ar,zone:s(v.zoning),zone2:'',hist:s(v.historic_district),year:n(v.year_built),floors:n(v.stories),hgt:n(v.max_height_ft)||0,src:'Web search'+(src.length?' ('+src.map(o=>o.t).join(', ')+')':''),links:src,kind:s(v.kind)}:null}}
+// ===== survey round (12-18): money, trust, saving, waitlist, lot check, beds/baths/budget, ADUs, faster mode =====
+// Optional: paste a free form endpoint (for example Formspree) here and the waitlist and reserve forms will send to it.
+const FORM_URL='';
+const ADU_ST=['cottage','craftsman','midcentury','ranch','cape','spanish','dutchc','log'];
+// bedrooms and bathrooms come from the furnished floor plans
+function bedBath(type,k,adu){if(type==='row')return[3,2];if(adu)return[2,1];return(SS[k]||{}).fl>1?[3,2]:[2,1]}
+// lot questions: each answer can add typical site costs (rough national ranges; a site survey confirms)
+const LOTQ=[
+ ['slope','Is the lot mostly flat?',[['y','Yes',0],['n','No, it slopes',25000],['u','Not sure',0]],'Sloped lots need grading or a stepped foundation.'],
+ ['water','Where does water come from?',[['y','City water',0],['n','Needs a well',15000],['u','Not sure',0]],''],
+ ['sewer','Where does waste go?',[['y','City sewer',0],['n','Needs a septic system',18000],['u','Not sure',0]],''],
+ ['power','Is there power at the street?',[['y','Yes',0],['n','No',12000],['u','Not sure',0]],''],
+ ['flood','Is it in a flood zone?',[['y','No',0],['n','Yes',20000],['u','Not sure',0]],'flood'],
+ ['tear','Is there an old house to remove?',[['y','No',0],['n','Yes',0],['u','Not sure',0]],'tear'],
+ ['hoa','Is there an HOA or design review?',[['y','No',0],['n','Yes',0],['u','Not sure',0]],'We send your design to the HOA for approval before ordering.']];
+function lotAdd(){const q=S.lq||{};let t=0;for(const[k,,opts]of LOTQ){const a=q[k];const o=opts.find(x=>x[0]===a);if(o)t+=o[2];if(k==='tear'&&a==='n')t+=S.type==='row'?45000:25000}return t}
+function lotUI(){const el=$('lotQ');if(!el)return;const q=S.lq||(S.lq={});
+  el.innerHTML=LOTQ.map(([k,t,opts])=>`<div class="lq"><span>${t}</span><div class="opts">${opts.map(([v,n])=>`<button type="button" data-lq="${k}" data-v="${v}" class="${q[k]===v?'on':''}">${n}</button>`).join('')}</div></div>`).join('');
+  const add=lotAdd(),uns=LOTQ.filter(([k])=>q[k]==='u').length,ans=LOTQ.filter(([k])=>q[k]).length,notes=[];
+  if(q.flood==='n'||q.flood==='u')notes.push('Check your flood zone on the <a href="https://msc.fema.gov/portal/search" target="_blank" rel="noopener">FEMA flood map</a>. Homes in a flood zone sit on a raised foundation.');
+  if(q.hoa==='n')notes.push('We send your design to your HOA for approval before anything is ordered.');
+  if(q.tear==='n')notes.push('Removing an old house usually takes 1 to 2 weeks and its own permit.');
+  $('lotR').innerHTML=(ans?(add?`<b>Adds about ${usd(add)}</b> to site work, now included in your estimate.`:'<b>Your lot looks ready.</b> No extra site work so far.'):'Answer what you know. Each answer updates your estimate.')+(uns?` ${uns} unsure answer${uns>1?'s':''} will be checked at the site survey.`:'')+(notes.length?'<br>'+notes.join('<br>'):'')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-lq]');if(!b)return;(S.lq||(S.lq={}))[b.dataset.lq]=b.dataset.v;lotUI();if(S.step===4)summary();estChip()});
+// monthly payment: 30-year loan on the total after the down payment, plus taxes and insurance
+function monthly(total){const dp=S.dp==null?10:S.dp,rate=S.rate==null?7.2:S.rate,L=total*(1-dp/100),r=rate/1200,pi=r?L*r/(1-Math.pow(1+r,-360)):L/360,ti=total*.016/12;return{pi,ti,m:pi+ti,dp,rate,down:total*dp/100}}
+function moveIn(){const d=new Date();d.setMonth(d.getMonth()+6+((S.lq||{}).tear==='n'?1:0));return d.toLocaleDateString('en-US',{month:'long',year:'numeric'})}
+function payUI(){const el=$('payBox');if(!el)return;const E=estimate(),M=monthly(E.total);
+  const pt=$('ptop');if(pt)pt.innerHTML=`<div><span>All in</span><b>${usd(E.total)}</b><small>Land not included</small></div><div><span>Monthly</span><b>${usd(M.m)}</b><small>${M.dp}% down, ${M.rate}% rate</small></div><div><span>Move in around</span><b>${moveIn()}</b><small>If you start this month</small></div>`;
+  el.innerHTML=`<div class="paybig">${usd(M.m)}<small>/month</small></div><div class="cart"><div><span>Loan payment (${M.rate}%, 30 years)</span><span>${usd(M.pi)}</span></div><div><span>Property taxes and insurance (rough)</span><span>${usd(M.ti)}</span></div><div><span>Down payment</span><span>${usd(M.down)}</span></div></div>
+  <div class="lr"><label class="dl" for="dpR"><span>Down payment</span><b>${M.dp}%</b></label><input type="range" id="dpR" min="3.5" max="40" step=".5" value="${M.dp}"></div>
+  <div class="lr"><label class="dl" for="rtR"><span>Interest rate</span><b>${M.rate}%</b></label><input type="range" id="rtR" min="4" max="9.5" step=".05" value="${M.rate}"></div>
+  ${S.adu?aduRent(E,M):''}`}
+document.addEventListener('input',e=>{if(e.target.id==='dpR'){S.dp=+e.target.value;payUI();estChip()}else if(e.target.id==='rtR'){S.rate=Math.round(+e.target.value*100)/100;payUI();estChip()}});
+// backyard cottage: rough rent from local building costs (higher-cost areas rent higher)
+function aduRent(E,M){const mid=(E.R0.r[0]+E.R0.r[1])/2,rent=Math.round(E.sq*Math.max(1.2,1.6+(mid-150)/100)/25)*25,net=rent*.75,yrs=E.total/(net*12);
+  return`<div class="rent"><b>Rent it out: about ${usd(rent)}/month</b><span>After taxes, insurance and upkeep you keep about ${usd(net)} a month${M?`, ${net>M.m?'more than':'covering '+Math.round(net/M.m*100)+'% of'} the payment above`:''}. Paid for in about ${Math.round(yrs)} years if you pay cash. A rough guess from local costs; check rents near you.</span></div>`}
+// save and share: the design lives in the link, and on this device
+function designData(){const{step,nm,em,...d}=S;return d}
+function b64u(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function unb64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');return decodeURIComponent(escape(atob(s)))}
+function shareLink(){return location.href.split('#')[0]+'#d='+b64u(JSON.stringify(designData()))}
+function readLink(){try{const m=location.hash.match(/[#&]d=([^&]+)/);if(m)return JSON.parse(unb64u(m[1]))}catch(e){}return null}
+function saveLocal(){try{localStorage.setItem('homm.design',JSON.stringify(designData()));return true}catch(e){return false}}
+function loadLocal(){try{const s=localStorage.getItem('homm.design');return s?JSON.parse(s):null}catch(e){return null}}
+function openSave(){const m=$('saveM');if(!m)return;const ok=saveLocal(),link=shareLink(),E=estimate(),what=(S.custom&&S.type!=='row'?'My own design':(S.adu?'Backyard cottage, ':'')+SD()[S.style].n)+', about '+usd(E.total);
+  $('saveL').value=link;$('saveD').textContent=what+(ok?'. Saved on this device too.':'.');
+  const body='Here is my HŌMM design: '+what+'.\n\n'+link;$('saveE').href='mailto:'+encodeURIComponent(S.em||'')+'?subject='+encodeURIComponent('My HŌMM design')+'&body='+encodeURIComponent(body);
+  (document.fullscreenElement||document.body).appendChild(m);m.classList.add('on');$('heroSaved')&&($('heroSaved').style.display='')}
+document.addEventListener('click',e=>{const t=e.target;
+  if(t.closest('#saveBtn,#saveBtn2')){openSave();return}
+  if(t.closest('#saveX')||t.id==='saveM'){$('saveM').classList.remove('on');return}
+  if(t.closest('#saveC')){const i=$('saveL');i.select();let ok=false;try{navigator.clipboard.writeText(i.value).then(()=>{$('saveC').textContent='Copied'},()=>{});ok=true}catch(x){}try{ok=document.execCommand('copy')||ok}catch(x){}$('saveC').textContent=ok?'Copied':'Select and copy';setTimeout(()=>$('saveC').textContent='Copy link',2200);return}
+  if(t.closest('#heroSaved')){const d=loadLocal();if(d){applyDesign(d)}return}
+  if(t.closest('[data-more2]')){$('move').classList.toggle('x');return}});
+function applyDesign(d){if(!d||!d.type||!(d.type==='row'?RS:SS)[d.style])return false;S={...S,...d,step:0};$('addr').value=S.addr||'';BUILT='';go(S.addr?3:1);return true}
+// waitlist and reserve: stored on this device, and sent to FORM_URL once one is set
+async function sendForm(kind,data){const rec={kind,at:new Date().toISOString(),...data};try{const a=JSON.parse(localStorage.getItem('homm.forms')||'[]');a.push(rec);localStorage.setItem('homm.forms',JSON.stringify(a))}catch(e){}
+  if(!FORM_URL)return false;try{const r=await fetch(FORM_URL,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(rec)});return r.ok}catch(e){return false}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-wl]');if(!b)return;const k=b.dataset.wl;for(const x of b.parentElement.children)x.classList.toggle('on',x===b);(S.wl||(S.wl={}))[k]=b.dataset.v});
+// beds, baths and budget filter on the homes page
+const BUDG=[250e3,300e3,350e3,400e3,450e3,500e3,600e3,700e3,800e3,1e6,1.25e6,1.5e6,2e6,3e6,0];
+function estFor(k,adu){const keep={...S,furn:S.furn};const c=SD()[k];if(!c)return null;setStyle(k);S.adu=adu?1:0;S.custom=0;if(adu){S.hw=.8;S.hd=.8}else if(keep.adu){S.hw=1;S.hd=1.15}const E=estimate();S=keep;return E}
+function fltUI(){const el=$('flt');if(!el)return;if(PICK){el.innerHTML='';return}const row=S.type==='row',f=S.flt||(S.flt={beds:0,b:14});
+  el.innerHTML=(row?'':`<div class="seg sm"><button data-kind="home" class="${S.aduView?'':'on'}">Homes</button><button data-kind="adu" class="${S.aduView?'on':''}">Backyard cottages</button></div>`)+
+   `<div class="seg sm bd" aria-label="Bedrooms"><span>Beds</span>${[[0,'Any'],[2,'2+'],[3,'3+'],[4,'4+']].map(([v,n])=>`<button data-beds="${v}" class="${f.beds===v?'on':''}">${n}</button>`).join('')}</div>`+
+   `<label class="bud"><span>Budget <b>${BUDG[f.b]?'up to '+usdK(BUDG[f.b]):'any'}</b></span><input type="range" id="budR" min="0" max="${BUDG.length-1}" value="${f.b}"></label>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-beds],[data-kind]');if(!b||!b.closest('#flt'))return;if(b.dataset.kind){S.aduView=b.dataset.kind==='adu'?1:0}else S.flt.beds=+b.dataset.beds;picks()});
+document.addEventListener('input',e=>{if(e.target.id!=='budR')return;S.flt.b=+e.target.value;clearTimeout(fltUI.t);const lb=e.target.previousElementSibling.querySelector('b');lb.textContent=BUDG[S.flt.b]?'up to '+usdK(BUDG[S.flt.b]):'any';fltUI.t=setTimeout(picks,120)});
+// faster mode for phones and older computers: lower resolution, smaller shadows, no post effects, plain textures
+function autoLow(){try{return matchMedia('(pointer:coarse)').matches||innerWidth<760||(navigator.deviceMemory&&navigator.deviceMemory<=4)}catch(e){return false}}
+function setLowQ(on){S.lowq=on?1:0;RICH=on?0:1;if(!R)return;const pr=on?1:Math.min(devicePixelRatio||1,1.5);QUAL.pr=pr;R.setPixelRatio(pr);if(sunL){sunL.shadow.mapSize.set(on?1024:4096,on?1024:4096);if(sunL.shadow.map){sunL.shadow.map.dispose();sunL.shadow.map=null}}size();for(const C of[TX,MC])for(const k in C)if(/^plank/.test(k))delete C[k];if(HOME)busy(()=>{buildWorld();buildHome();if(mode==='tour')setTour(TOUR.i,1)})}
+document.addEventListener('change',e=>{if(e.target.id==='lowQ')setLowQ(e.target.checked)});
+// test hook for automated checks
+window.HX={get S(){return S},get mode(){return mode},get PL(){return PL},setWhere,set(o){Object.assign(S,o)},estimate,monthly,lotAdd};
+HX.hits=(x,y)=>{setRay(x,y);return ray.intersectObject(HOME.root,true).slice(0,5).map(h=>{let o=h.object,u=[];while(o&&o!==HOME.root){const k=Object.keys(o.userData);if(k.length)u.push(k.join('/'));o=o.parent}return h.distance.toFixed(2)+' vis:'+vis(h.object)+' '+u.join('<')})};
 // ===== pages =====
 const hash=a=>[...a].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
 const SWC={};
@@ -2294,16 +2469,16 @@ function estimate(){const D=SD()[S.style]||{},row=S.type==='row',R0=region(S.add
   const matK={brick:1.08,stone:1.14,limestone:1.16,rough:1.14,field:1.12,stucco:1.03,concrete:1.1,wood:1,vinyl:.96,board:1.01,shingle:1.03,log:1.1,panel:1.02,metalc:1.05}[S.mat]||1,roofK={slate:1.04,tile:1.03,metal:1.02,shake:1.02}[S.rm]||1,
    ornK=/queen|gothic|victorian|empire|deco|fairy|roman|cottage|tudor|french|spanish/.test(S.style)?1.07:1,chK=1+Math.max(0,((S['ch'+S.type]||(row?3.4:2.85))-(row?3.4:2.85)))*.08;
   const mid=(R0.r[0]+R0.r[1])/2,psf=Math.round(mid*matK*roofK*ornK*chK),site=Math.round(sq*psf),fact=Math.round(site*.84),
-   design=Math.round(fact*.07),permit=Math.round(fact*(R0.nyc?.045:.025)),siteW=row?(R0.nyc?95000:60000):Math.round(22000+(S.dw!=='none'?9000:0)+(S.lw||20)*900),deliv=R0.nyc?32000:14000,
-   furn=fdata().filter(Boolean).reduce((s,o)=>s+(PRICE[o.k]||0),0),sub=fact+design+permit+siteW+deliv,cont=Math.round(sub*.06),total=sub+cont+furn,dep=Math.max(5000,Math.round(total*.01/500)*500);
+   design=Math.round(fact*.07),permit=Math.round(fact*(R0.nyc?.045:.025)),siteW=(row?(R0.nyc?95000:60000):Math.round(22000+(S.dw!=='none'?9000:0)+(S.lw||20)*900)*(S.adu?.6:1))+lotAdd(),deliv=R0.nyc?32000:14000,
+   furn=fdata().filter(Boolean).reduce((s,o)=>s+(PRICE[o.k]||0),0),sub=fact+design+permit+siteW+deliv,cont=Math.round(sub*.06),total=sub+cont,dep=Math.max(5000,Math.round(total*.01/500)*500);
   return{R0,sq,psf,site,fact,design,permit,siteW,deliv,furn,cont,total,dep,fl}}
 const usd=n=>'$'+Math.round(n).toLocaleString();
 function summary(){const nm=(l,c)=>(l.find(x=>x[1]===c)||[cname(c)])[0],E=estimate();
-  const rows=[['Address',fmtAddr(S.addr)||'Not entered'],['Home',(S.type==='row'?'Row house, ':'Detached house, ')+SD()[S.style].n+', '+E.fl+(E.fl>1?' floors':' floor')+', about '+E.sq.toLocaleString()+' sq ft'],['Outside',(nm(FCOL,S.fc).toLowerCase()===MATS[S.mat].toLowerCase()?MATS[S.mat]:nm(FCOL,S.fc)+' '+MATS[S.mat].toLowerCase())+', '+nm(TCOL,S.tc).toLowerCase()+' trim, '+nm(DCOL,S.dc).toLowerCase()+' door'],['Inside',THEMES[S.ist].n+', '+fdata().filter(Boolean).length+' pieces of furniture'],
-   ['Typical site-built cost',usd(E.site)+'  ('+usd(E.psf)+' per sq ft in '+E.R0.name+')'],['HŌMM factory-built home',usd(E.fact)],['Design and engineering',usd(E.design)],['Permits and fees',usd(E.permit)],['Foundation, utilities and site work',usd(E.siteW)],['Delivery and crane',usd(E.deliv)],['Contingency (6%)',usd(E.cont)],['Furniture you picked',usd(E.furn)],['Estimated total',usd(E.total)],['Refundable deposit to reserve',usd(E.dep)]];
+  const rows=[['Address',fmtAddr(S.addr)||'Not entered'],['Home',(S.type==='row'?'Row house, ':S.adu?'Backyard cottage, ':'Detached house, ')+SD()[S.style].n+', '+bedBath(S.type,S.style,S.adu).join(' bed, ').replace(/$/,' bath')+', '+E.fl+(E.fl>1?' floors':' floor')+', about '+E.sq.toLocaleString()+' sq ft'],['Outside',(nm(FCOL,S.fc).toLowerCase()===MATS[S.mat].toLowerCase()?MATS[S.mat]:nm(FCOL,S.fc)+' '+MATS[S.mat].toLowerCase())+', '+nm(TCOL,S.tc).toLowerCase()+' trim, '+nm(DCOL,S.dc).toLowerCase()+' door'],['Inside',THEMES[S.ist].n+', '+fdata().filter(Boolean).length+' pieces of furniture'],
+   ['Typical site-built cost',usd(E.site)+'  ('+usd(E.psf)+' per sq ft in '+E.R0.name+')'],['HŌMM factory-built home',usd(E.fact)],['Design and engineering',usd(E.design)],['Permits and fees',usd(E.permit)],['Foundation, utilities and site work',usd(E.siteW)],['Delivery and crane',usd(E.deliv)],['Contingency (6%)',usd(E.cont)],['Estimated total',usd(E.total)],['Refundable deposit to reserve',usd(E.dep)],['Optional: furnish it like the 3D view',usd(E.furn)]];
   $('sum').innerHTML=rows.map(()=>'<div><span></span><span></span></div>').join('');[...$('sum').children].forEach((d,i)=>{d.firstChild.textContent=rows[i][0];d.lastChild.textContent=rows[i][1];if(/total|deposit/i.test(rows[i][0]))d.classList.add('tot')});
-  $('saveNote').textContent='You save about '+usd(E.site-E.fact)+' against building the same home on site. Land is not included, since you already own it.';$('resBtn').textContent='Reserve with a '+usd(E.dep)+' deposit'}
-function estChip(){const c=$('estChip');if(c&&S.addr){const E=estimate();c.textContent='About '+usd(E.total)+' all in';const q=$('estP');if(q)q.textContent=usdK(E.total)+' all in'}}
+  $('saveNote').textContent='You save about '+usd(E.site-E.fact)+' against building the same home on site. Land is not included.';$('resBtn').textContent='Reserve with a '+usd(E.dep)+' refundable deposit';payUI();lotUI()}
+function estChip(){const c=$('estChip');if(c&&S.addr){const E=estimate();const M=monthly(E.total);c.textContent='About '+usd(E.total)+' all in, or '+usd(M.m)+' a month';const q=$('estP');if(q)q.textContent=usdK(E.total)+' · '+usd(M.m)+'/mo'}}
 function usdK(v){return v>=1e6?'$'+(v/1e6).toFixed(2).replace(/0$/,'')+'M':'$'+Math.round(v/1000)+'k'}
 function seg(id,v,attr){for(const b of $(id).children)b.classList.toggle('on',b.dataset[attr]===v)}
 let BUILT='';
@@ -2325,20 +2500,25 @@ function picks(){if(window.THREE)init3d();const row=S.type==='row',a=S.addr||'Yo
   const fa=fmtAddr(S.addr);$('picksH').textContent=fa?'Homes for '+fa.split(',')[0]+'.':'Homes for your lot.';
   $('fitNote').textContent=(fa?fa+'. ':'')+(row?'Row houses that share walls with their neighbors. ':'Detached homes with their own yard. ')+lotLine();lotCard();
   $('swapType').textContent=row?'Not right? Show standalone homes instead':'Not right? Show city row houses instead';
-  $('picks').innerHTML=(row?'':`<button class="pick dyo" data-dyo="1"><div class="dyoi">${dyoArt()}</div><span>Design your own</span><small>Snap rooms, wings, a garage and a porch together on your lot.</small></button>`)+Object.entries(SD()).map(([k,v])=>`<button class="pick" data-pick="${k}"><img alt=""><span>${v.n}</span><small>${v.d}</small></button>`).join('');
+  const adu=!row&&S.aduView,f=S.flt||(S.flt={beds:0,b:14}),cap=BUDG[f.b]||0;fltUI();
+  if(adu)$('picksH').textContent=fa?'Backyard cottages for '+fa.split(',')[0]+'.':'Backyard cottages.';
+  if(adu)$('fitNote').textContent=(fa?fa+'. ':'')+'A small one-floor home for your backyard: a place for family, guests, an office, or rental income. Check your town allows one.';
+  const L=Object.entries(SD()).filter(([k])=>!adu||ADU_ST.includes(k)).map(([k,v])=>{const E=estFor(k,adu),bb=bedBath(S.type,k,adu);return{k,v,E,bb,M:monthly(E.total)}}),ok=L.filter(o=>o.bb[0]>=f.beds&&(!cap||o.E.total<=cap)),hid=L.length-ok.length;
+  $('picks').innerHTML=(row||adu?'':`<button class="pick dyo" data-dyo="1"><div class="dyoi">${dyoArt()}</div><span>Design your own</span><small>Snap rooms, wings, a garage and a porch together on your lot. Add as many bedrooms as you like.</small></button>`)+ok.map(({k,v,E,bb,M})=>`<button class="pick" data-pick="${k}"><img alt=""><span>${v.n}</span><b class="meta">${bb[0]} bed · ${bb[1]} bath · ${E.sq.toLocaleString()} sq ft<br><i>About ${usdK(E.total)} · ${usd(M.m)}/mo</i></b><small>${v.d}</small></button>`).join('');
+  $('fltNote').innerHTML=hid?(ok.length?`${hid} more ${hid>1?'homes don\'t':'home doesn\'t'} match your bedrooms or budget. `:`No ready-made home matches yet. `)+(row||adu?'':'Design your own lets you add rooms and size it to your budget.'):'';
   for(const b of $('picks').querySelectorAll('[data-pick]')){const im=b.querySelector('img');houseSketch(S.type,b.dataset.pick,u=>im.src=u,null,lineArtHD)}}
 function studioUI(){if(S.step!==3)return;const plan=mode==='plan',w=OVER?'over':plan?'plan':S.where;seg('where',w,'w');const n=HOME?HOME.NL:1;$('lvl').style.display=!OVER&&(S.where==='in'||plan)?'':'none';$('st3').classList.toggle('planm',plan);
   $('shopBtn').style.display=S.where==='in'||plan?'':'none';$('move').style.display=plan?'none':'';seg('move',mode==='walk'||mode==='fly'?mode:'tour','m');
-  $('stTitle').textContent=S.custom&&S.type!=='row'?'Your own design.':'Your '+SD()[S.style].n+'.';$('sttN').textContent=S.custom&&S.type!=='row'?'Your own design':SD()[S.style].n;$('sttA').textContent=(fmtAddr(S.addr)||'').split(',').slice(0,2).join(',');$('dyoBtn').style.display=S.custom&&S.type!=='row'?'':'none';$('dyoBtn').classList.toggle('on',!!BLD);$('st3').classList.toggle('bldon',!!BLD);estChip()}
+  $('stTitle').textContent=S.custom&&S.type!=='row'?'Your own design.':'Your '+SD()[S.style].n+(S.adu?' cottage':'')+'.';$('sttN').textContent=S.custom&&S.type!=='row'?'Your own design':SD()[S.style].n;$('sttA').textContent=(fmtAddr(S.addr)||'').split(',').slice(0,2).join(',');$('dyoBtn').style.display=S.custom&&S.type!=='row'?'':'none';$('dyoBtn').classList.toggle('on',!!BLD);$('st3').classList.toggle('bldon',!!BLD);estChip()}
 window.studioUI=studioUI;
 function setWhere(w){if(!R||!HOME)return;closePop();if(HAND)cancelHand();if(w==='over'){ovEnter();return}ovExit();
   if(w==='plan'){bpL=S.where==='in'&&mode==='tour'&&TOUR.list[TOUR.i]?TOUR.list[TOUR.i][6]||0:S.where==='in'?curL():0;S.where='in';mode='plan';applyMode();studioUI();return}
   S.where=w;mode='tour';HOME.dt=w==='in'?1:0;setTour(0,1);applyMode();if(w==='in')lvlBtns();studioUI()}
 function insideHouse(){const c=cam.position;if(HOME&&HOME.cviews)return cps().some(q=>{if(!BLDGK(q.k))return false;const o=bx(q);return c.x>o.x0&&c.x<o.x1&&c.z>o.z0&&c.z<o.z1&&c.y>HOME.b-.5});return HOME&&Math.abs(c.x)<HOME.W/2&&c.z<-.1&&c.z>-HOME.D&&c.y>HOME.b-.5}
 function go(n){
-  if(n>4)n=3;if(n>=2&&!S.addr)n=1;S.step=n;closePop();closeMenus();
+  if(n>6)n=3;if(n>=2&&n<=4&&!S.addr)n=1;S.step=n;closePop();closeMenus();
   ids.forEach((id,i)=>$(id).classList.toggle('on',i===n));
-  $('nav').innerHTML=steps.slice(1).map((s,i)=>`<button data-go="${i+1}" class="${n===i+1?'on':''}"${i>0&&!S.addr?' disabled':''}>${s}</button>`).join('');
+  $('nav').innerHTML=steps.slice(1).map((s,i)=>`<button data-go="${i+1}" class="${n===i+1?'on':''}"${i>0&&!S.addr?' disabled':''}>${s}</button>`).join('')+`<button data-go="6" class="hib${n===6?' on':''}">How it's built</button>`;
   if(n===2){PICK=null;picks()}
   if(n===3){controls();interiorCards();wxCards();lt();$('dock3').classList.remove('on');
     if(init3d()){const key=S.type+'|'+S.style+(S.custom&&S.type!=='row'?'|c':''),needW=!HOME||!BUILT||BUILT.split('|')[0]!==S.type||BUILT.endsWith('|c')!==!!(S.custom&&S.type!=='row'),needH=needW||BUILT!==key;
@@ -2348,7 +2528,7 @@ function go(n){
   if(n===4)summary();
   scrollTo({top:0});
 }
-function start(d){if(d&&d.v!==9)Object.assign(d,{lw:20,fy:-5,by:8,hd:1.15,v:9});
+function start(d){{const L=readLink();if(L){d={...L,step:L.addr?3:1};try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){}}}if(S.lowq==null&&(!d||d.lowq==null)){S.lowq=autoLow()?1:0}if(d&&d.lowq!=null)S.lowq=d.lowq;RICH=S.lowq?0:1;if(d&&d.v!==9)Object.assign(d,{lw:20,fy:-5,by:8,hd:1.15,v:9});
   if(d&&d.type&&(d.type==='row'?RS:SS)[d.style])S={...S,...d};
   $('heroStreet').innerHTML=scene({style:'brown',facade:O,trim:Wh},1200,null);
   $('addr').value=S.addr;$('nm').value=S.nm;$('em').value=S.em;
@@ -2389,10 +2569,12 @@ function start(d){if(d&&d.v!==9)Object.assign(d,{lw:20,fy:-5,by:8,hd:1.15,v:9});
     else if(c.y<3)Object.assign(PL,{x:c.x,z:c.z,feet:groundAt(c.x,c.z,c.y-1),yaw:cam.rotation.y,pitch:0});else startStreet();
     mode='walk';applyMode();studioUI()};
   $('lvl').onclick=e=>{const b=e.target.closest('button');if(!b||!R)return;if(b.dataset.l==='out'){setWhere('out');return}const L=+b.dataset.l;if(mode==='plan'){bpL=L;applyMode()}else if(mode==='tour'){const i=TOUR.list.findIndex(v=>v[6]===L);if(i>=0)setTour(i)}else{startInside(L)}setLvl(L)};
-  $('picks').onclick=e=>{const v=e.target.closest('[data-var]');if(e.target.closest('[data-dyo]')){goFS();S.custom=1;if(!SS[S.style])setStyle('midcentury');S.where='out';S.bldGo=1;go(3);return}if(v&&PICK){goFS();S.custom=0;const {n,...o}=variants(S.type,PICK)[+v.dataset.var];setStyle(PICK);Object.assign(S,o);S.where='out';go(3);return}const b=e.target.closest('[data-pick]');if(!b)return;PICK=b.dataset.pick;picks();scrollTo({top:0})};
+  $('picks').onclick=e=>{const v=e.target.closest('[data-var]');if(e.target.closest('[data-dyo]')){goFS();S.custom=1;S.adu=0;if(!SS[S.style])setStyle('midcentury');S.where='out';S.bldGo=1;go(3);return}if(v&&PICK){goFS();S.custom=0;const {n,...o}=variants(S.type,PICK)[+v.dataset.var];setStyle(PICK);Object.assign(S,o);const ad=S.type!=='row'&&S.aduView?1:0;if(ad){S.hw=.8;S.hd=.8}else if(S.adu){S.hw=1;S.hd=1.15}S.adu=ad;S.where='out';go(3);return}const b=e.target.closest('[data-pick]');if(!b)return;PICK=b.dataset.pick;picks();scrollTo({top:0})};
   $('swapType').onclick=()=>{if(PICK){PICK=null;picks();return}S.type=S.type==='row'?'sub':'row';setStyle(S.type==='row'?'brown':(SS.trad?'trad':Object.keys(SS)[0]));picks()};
   for(const f of['nm','em'])$(f).oninput=e=>S[f]=e.target.value;
-  $('resForm').onsubmit=e=>{e.preventDefault();$('ok').style.display='block'};
+  $('resForm').onsubmit=async e=>{e.preventDefault();const E=estimate();const sent=await sendForm('reserve',{name:S.nm,email:S.em,addr:S.addr,style:S.style,adu:S.adu||0,total:Math.round(E.total),link:shareLink()});$('ok').textContent="You're on the list. Next we book a site survey and send your final quote."+(sent?'':' (Prototype: saved on this device only, nothing was sent.)');$('ok').style.display='block'};
+  $('wlForm').onsubmit=async e=>{e.preventDefault();const w=S.wl||{};const sent=await sendForm('waitlist',{name:$('wnm').value,email:$('wem').value,where:$('wwh').value,...w});$('wlOk').textContent="You're on the waitlist. We'll be in touch when we build near you."+(sent?'':' (Prototype: saved on this device only, nothing was sent.)');$('wlOk').style.display='block'};
+  if(loadLocal())$('heroSaved').style.display='';$('lowQ').checked=!!S.lowq;
   window.claude?.hot?.snapshot?.(()=>S);
   go(S.step||0);
 }

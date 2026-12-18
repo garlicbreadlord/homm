@@ -3,8 +3,8 @@
 {
 const $=i=>document.getElementById(i);
 const O='#ffc79a',K='#000',Wh='#fff';
-const steps=['Home','Address','Homes','Design','Reserve'];
-const ids=['hero','s1','s2','s3','s6'];
+const steps=['Home','Address','Homes','Design','Price'];
+const ids=['hero','s1','s2','s3','s6','sw','sh'];
 const styles={brown:{n:'Brownstone'}};
 const RS={
  greek:{n:'Greek Revival',d:'Flat roof, dentiled cornice, columned doorway. 1830s Manhattan.',fl:3,base:.6,mat:'brick',fc:'#8b3a2b',tc:'#f4f2ec',dc:'#1a1a1a',roof:'flat',cor:'dentil',win:'lintel',door:{ped:1,tran:1}},
