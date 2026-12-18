@@ -71,7 +71,7 @@ function summary(){const nm=(l,c)=>(l.find(x=>x[1]===c)||[cname(c)])[0],E=estima
    ['Typical site-built cost',usd(E.site)+'  ('+usd(E.psf)+' per sq ft in '+E.R0.name+')'],['HŌMM factory-built home',usd(E.fact)],['Design and engineering',usd(E.design)],['Permits and fees',usd(E.permit)],['Foundation, utilities and site work',usd(E.siteW)],['Delivery and crane',usd(E.deliv)],...(E.addon?[['Add-ons you picked',usd(E.addon)]]:[]),['Contingency (6%)',usd(E.cont)],['Estimated total',usd(E.total)],['Refundable deposit to reserve',usd(E.dep)],['Optional: furnish it like the 3D view',usd(E.furn)]];
   $('sum').innerHTML=rows.map(()=>'<div><span></span><span></span></div>').join('');[...$('sum').children].forEach((d,i)=>{d.firstChild.textContent=rows[i][0];d.lastChild.textContent=rows[i][1];if(/total|deposit/i.test(rows[i][0]))d.classList.add('tot')});
   $('saveNote').textContent='You save about '+usd(E.site-E.fact)+' against building the same home on site. Land is not included.';$('resBtn').textContent='Reserve with a '+usd(E.dep)+' refundable deposit';payUI();lotUI();addonUI()}
-function estChip(){const c=$('estChip');if(c&&S.addr){if(S.custom&&S.type!=='row'&&!custStats().sq){c.textContent='Add rooms to see your price';const q=$('estP');if(q)q.textContent='Add rooms to see a price';return}const E=estimate();const M=monthly(E.total);c.textContent='About '+usd(E.total)+' all in, or '+usd(M.m)+' a month';const q=$('estP');if(q)q.textContent=usdK(E.total)+' · '+usd(M.m)+'/mo'}}
+function estChip(){const c=$('estChip');if(c&&S.addr){if(S.custom&&S.type!=='row'&&!custStats().sq){c.textContent='Add rooms to see your price';const q=$('estP');if(q)q.textContent='Add rooms to see a price';return}const E=estimate();const M=monthly(E.total);c.textContent='About '+usd(E.total)+' all in, or '+usd(M.m)+' a month';const q=$('estP');if(q)q.innerHTML=usdK(E.total)+'<i> · '+usd(M.m)+'/mo</i>'}}
 function usdK(v){return v>=1e6?'$'+(v/1e6).toFixed(2).replace(/0$/,'')+'M':'$'+Math.round(v/1000)+'k'}
 function seg(id,v,attr){for(const b of $(id).children)b.classList.toggle('on',b.dataset[attr]===v)}
 let BUILT='';
@@ -86,7 +86,7 @@ function variants(t,k){const c=(t==='row'?RS:SS)[k],r=rec(t,k),U=a=>[...new Set(
   return out}
 function picks(){if(window.THREE)init3d();const row=S.type==='row',a=S.addr||'Your lot';
   if(PICK&&!SD()[PICK])PICK=null;
-  if(PICK){if($('lotCard'))$('lotCard').style.display='none';const c=SD()[PICK],V=variants(S.type,PICK);$('fitNote').innerHTML='';$('fitNote').append(c.d+' Here are '+V.length+' ways to build it. Every one is still fully customizable.');
+  if(PICK){if($('flt'))$('flt').innerHTML='';if($('fltNote'))$('fltNote').innerHTML='';if($('lotCard'))$('lotCard').style.display='none';const c=SD()[PICK],V=variants(S.type,PICK);$('fitNote').innerHTML='';$('fitNote').append(c.d+' Here are '+V.length+' ways to build it. Every one is still fully customizable.');
     $('swapType').textContent='← All styles';
     $('picks').innerHTML=V.map((v,i)=>`<button class="pick" data-var="${i}"><img alt=""><span>${i?c.n:c.n+', the classic'}</span><small>${i?v.n:'The way it usually looks.'}</small></button>`).join('');
     [...$('picks').children].forEach((b,i)=>{const im=b.querySelector('img'),{n,...o}=V[i];houseSketch(S.type,PICK,u=>im.src=u,o,watercolor)});$('picksH').textContent=c.n+'.';return}

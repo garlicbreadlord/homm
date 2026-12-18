@@ -316,6 +316,10 @@ nav .hib{margin-left:8px;box-shadow:inset 0 0 0 1.5px var(--line)}
 footer .lnk{font-size:13px}
 .rtags{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}.rtags span{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;background:#ffffffd9;border-radius:10px;padding:4px 8px;font:500 12px/1.25 var(--ff);color:#48484d;white-space:nowrap;box-shadow:0 1px 6px #0001}.rtags b{font-weight:600;color:#1d1d1f}
 @media(max-width:1100px){#st3 .estp{bottom:auto;top:70px}}
+@media(max-width:700px){#st3 .stt{display:none}#st3 .tb{left:8px;right:8px;top:8px}#st3 .tb .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}#st3 .tb .seg button{padding:0 12px}
+ #st3 .tbr{top:62px!important;right:8px;bottom:auto!important;gap:6px}#st3 .tbr .fsr{display:none}#st3 .tbr .tbb{min-height:42px;min-width:42px;padding:0 12px}
+ #st3 .estp{top:62px;left:8px;padding:4px 4px 4px 12px;font-size:13px}#st3 .estp button{min-height:34px;padding:0 12px}#st3 .estp i{display:none}
+ #st3 .ovp{left:8px;right:8px;transform:none;border-radius:20px;flex-wrap:wrap;padding:10px 12px;gap:6px 10px}#st3 .ovp button{margin-left:auto}}
 .ptop{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:-8px 0 24px}
 .ptop div{border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:2px}.ptop span{font:500 13px/1.2 var(--ff);color:#555}.ptop b{font:700 28px/1.15 var(--ff);letter-spacing:-.02em}.ptop small{font-size:13px;color:#555}
 .ptop div:nth-child(1){background:#e3f6e8}.ptop div:nth-child(2){background:#e4f1fd}.ptop div:nth-child(3){background:#fff1dc}
@@ -2500,7 +2504,7 @@ function summary(){const nm=(l,c)=>(l.find(x=>x[1]===c)||[cname(c)])[0],E=estima
    ['Typical site-built cost',usd(E.site)+'  ('+usd(E.psf)+' per sq ft in '+E.R0.name+')'],['HŌMM factory-built home',usd(E.fact)],['Design and engineering',usd(E.design)],['Permits and fees',usd(E.permit)],['Foundation, utilities and site work',usd(E.siteW)],['Delivery and crane',usd(E.deliv)],...(E.addon?[['Add-ons you picked',usd(E.addon)]]:[]),['Contingency (6%)',usd(E.cont)],['Estimated total',usd(E.total)],['Refundable deposit to reserve',usd(E.dep)],['Optional: furnish it like the 3D view',usd(E.furn)]];
   $('sum').innerHTML=rows.map(()=>'<div><span></span><span></span></div>').join('');[...$('sum').children].forEach((d,i)=>{d.firstChild.textContent=rows[i][0];d.lastChild.textContent=rows[i][1];if(/total|deposit/i.test(rows[i][0]))d.classList.add('tot')});
   $('saveNote').textContent='You save about '+usd(E.site-E.fact)+' against building the same home on site. Land is not included.';$('resBtn').textContent='Reserve with a '+usd(E.dep)+' refundable deposit';payUI();lotUI();addonUI()}
-function estChip(){const c=$('estChip');if(c&&S.addr){if(S.custom&&S.type!=='row'&&!custStats().sq){c.textContent='Add rooms to see your price';const q=$('estP');if(q)q.textContent='Add rooms to see a price';return}const E=estimate();const M=monthly(E.total);c.textContent='About '+usd(E.total)+' all in, or '+usd(M.m)+' a month';const q=$('estP');if(q)q.textContent=usdK(E.total)+' · '+usd(M.m)+'/mo'}}
+function estChip(){const c=$('estChip');if(c&&S.addr){if(S.custom&&S.type!=='row'&&!custStats().sq){c.textContent='Add rooms to see your price';const q=$('estP');if(q)q.textContent='Add rooms to see a price';return}const E=estimate();const M=monthly(E.total);c.textContent='About '+usd(E.total)+' all in, or '+usd(M.m)+' a month';const q=$('estP');if(q)q.innerHTML=usdK(E.total)+'<i> · '+usd(M.m)+'/mo</i>'}}
 function usdK(v){return v>=1e6?'$'+(v/1e6).toFixed(2).replace(/0$/,'')+'M':'$'+Math.round(v/1000)+'k'}
 function seg(id,v,attr){for(const b of $(id).children)b.classList.toggle('on',b.dataset[attr]===v)}
 let BUILT='';
@@ -2515,7 +2519,7 @@ function variants(t,k){const c=(t==='row'?RS:SS)[k],r=rec(t,k),U=a=>[...new Set(
   return out}
 function picks(){if(window.THREE)init3d();const row=S.type==='row',a=S.addr||'Your lot';
   if(PICK&&!SD()[PICK])PICK=null;
-  if(PICK){if($('lotCard'))$('lotCard').style.display='none';const c=SD()[PICK],V=variants(S.type,PICK);$('fitNote').innerHTML='';$('fitNote').append(c.d+' Here are '+V.length+' ways to build it. Every one is still fully customizable.');
+  if(PICK){if($('flt'))$('flt').innerHTML='';if($('fltNote'))$('fltNote').innerHTML='';if($('lotCard'))$('lotCard').style.display='none';const c=SD()[PICK],V=variants(S.type,PICK);$('fitNote').innerHTML='';$('fitNote').append(c.d+' Here are '+V.length+' ways to build it. Every one is still fully customizable.');
     $('swapType').textContent='← All styles';
     $('picks').innerHTML=V.map((v,i)=>`<button class="pick" data-var="${i}"><img alt=""><span>${i?c.n:c.n+', the classic'}</span><small>${i?v.n:'The way it usually looks.'}</small></button>`).join('');
     [...$('picks').children].forEach((b,i)=>{const im=b.querySelector('img'),{n,...o}=V[i];houseSketch(S.type,PICK,u=>im.src=u,o,watercolor)});$('picksH').textContent=c.n+'.';return}
