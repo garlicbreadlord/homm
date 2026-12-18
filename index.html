@@ -2375,7 +2375,7 @@ function readLink(){try{const m=location.hash.match(/[#&]d=([^&]+)/);if(m)return
 function saveLocal(){try{localStorage.setItem('homm.design',JSON.stringify(designData()));return true}catch(e){return false}}
 function loadLocal(){try{const s=localStorage.getItem('homm.design');return s?JSON.parse(s):null}catch(e){return null}}
 function openSave(){const m=$('saveM');if(!m)return;const ok=saveLocal(),link=shareLink(),E=estimate(),what=(S.custom&&S.type!=='row'?'My own design':(S.adu?'Backyard cottage, ':'')+SD()[S.style].n)+', about '+usd(E.total);
-  $('saveL').value=link;$('saveD').textContent=what+(ok?'. Saved on this device too.':'.');
+  $('saveL').value=link;$('saveD').textContent=what+(ok?'. Saved on this device too.':'.');if(window.claude&&!/github\.io/.test(location.hostname))$('saveD').textContent+=' Share links start working once the site is live on its own web address.';
   const body='Here is my HŌMM design: '+what+'.\n\n'+link;$('saveE').href='mailto:'+encodeURIComponent(S.em||'')+'?subject='+encodeURIComponent('My HŌMM design')+'&body='+encodeURIComponent(body);
   (document.fullscreenElement||document.body).appendChild(m);m.classList.add('on');$('heroSaved')&&($('heroSaved').style.display='')}
 document.addEventListener('click',e=>{const t=e.target;
