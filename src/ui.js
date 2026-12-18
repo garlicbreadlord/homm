@@ -54,7 +54,8 @@ function init3d(){
   addEventListener('keyup',e=>keys.delete(e.key===' '?'space':e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());
   requestAnimationFrame(loop);return true;
 }
-function size(){if(!mounted||!R)return;const w=mounted.clientWidth,h=mounted.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(!HOME)return;
+function dFov(b){const a=cam&&cam.aspect||1.6;if(a>=1)return b;return Math.min(84,2*Math.atan(Math.tan(b*Math.PI/360)*1.15/Math.sqrt(a))*180/Math.PI)}
+function size(){if(!mounted||!R)return;const w=mounted.clientWidth,h=mounted.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;if(mode==='tour'&&!TOUR.fov)cam.fov=dFov(62);else if(mode==='walk'&&!PL.fov)cam.fov=dFov(72);cam.updateProjectionMatrix();if(!HOME)return;
   const a=w/h,hh=Math.max(HOME.D/2+1,(HOME.W/2+1)/a);Object.assign(tCam,{left:-hh*a,right:hh*a,top:hh,bottom:-hh});tCam.position.set(0,60,-HOME.D/2);tCam.lookAt(0,0,-HOME.D/2);tCam.updateProjectionMatrix()}
 function mount(id){if(!init3d())return false;const v=$(id);if(R.domElement.parentNode!==v){v.prepend(R.domElement);v.appendChild(ov)}mounted=v;size();return true}
 function view(p){const row=S.type==='row';const V=p==='style'?(row?[1.8,5.5,0,12.5,.12,1.42]:[3.5,3.5,-3,24,.3,1.36]):(row?[0,4,4,24,.75,1.25]:[0,3,6,36,.8,1.2]);orb.t.set(V[0],V[1],V[2]);Object.assign(orb,{r:V[3],th:V[4],ph:V[5]});
@@ -197,7 +198,7 @@ function setLvl(L){for(const b of $('lvl').children)b.classList.toggle('on',+b.d
 function applyMode(){if(!HOME||!R)return;const plan=mode==='plan';
   WORLD.visible=!plan;if(RAIN){RAIN.visible=!plan&&S.wx==='rain';SNOWP.visible=!plan&&S.wx==='snow'}HOME.ext.visible=!plan;HOME.ceil.visible=!plan;for(let l=0;l<3;l++)HOME.lv[l].visible=HOME.flv[l].visible=l<HOME.NL&&(!plan||l===bpL);if(plan){PLN.t.set(0,HOME.b+bpL*HOME.F,-HOME.D/2)}
   HOME.walls.forEach(w=>{w.material=plan?BPW:w.userData.m0;if(w.userData.hdr)w.visible=!plan});
-  W3.background=plan?new T3.Color(1,1,1):null;if(plan){PLN.r=Math.max(HOME.D,HOME.W*1.6)*1.25*(S.bp2d?3.4:1);PLN.th=0;PLN.ph=.001}if(BEAMS)BEAMS.visible=!plan;W3.fog=plan?null:FOG;cam.fov=mode==='tour'?(TOUR.fov||62):mode==='walk'?(PL.fov||72):mode==='fly'?60:mode==='plan'?(S.bp2d?12:40):50;cam.updateProjectionMatrix();
+  W3.background=plan?new T3.Color(1,1,1):null;if(plan){PLN.r=Math.max(HOME.D,HOME.W*1.6)*1.25*(S.bp2d?3.4:1);PLN.th=0;PLN.ph=.001}if(BEAMS)BEAMS.visible=!plan;W3.fog=plan?null:FOG;cam.fov=mode==='tour'?(TOUR.fov||dFov(62)):mode==='walk'?(PL.fov||dFov(72)):mode==='fly'?60:mode==='plan'?(S.bp2d?12:40):50;cam.updateProjectionMatrix();
   if(mounted){mounted.classList.toggle('walk',mode==='walk');mounted.classList.toggle('tour',mode==='tour')}stripUI();size();
   showHint(mode==='tour'?'Drag to look around. Pick a view below, or choose Walk to explore on your own.':mode==='orbit'?'Drag to orbit, scroll to zoom. W A S D to move around, Q and E for down and up.':mode==='fly'?'Fly mode. Drag to look, W A S D to fly, E or Space up, Q down, Shift for speed, scroll to dash.':mode==='walk'?(matchMedia('(pointer:coarse)').matches?'Tap the floor to walk there. Drag to look. Tap furniture to change it.':'Click the floor to walk there, or use W A S D. Drag to look. Click furniture to change it.'):S.bp2d?'Flat plan. Drag to move around, scroll to zoom. Click a wall or furniture to change it.':'Blueprint. Drag to turn it in 3D, scroll to zoom. Click a wall or furniture to change it.');if(HOME.landG)HOME.landG.visible=!plan;
   if(plan)setLvl(bpL);if(OVER)ovApply()}

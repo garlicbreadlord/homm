@@ -335,6 +335,9 @@ footer .lnk{font-size:13px}
 .opts button{min-height:40px}
 @media(max-width:600px){nav button{padding:8px 7px;font-size:13px}header{gap:8px}nav .hib{display:none}nav{overflow-x:auto;scrollbar-width:none}.flt{gap:8px}.flt .bud{min-width:0;flex:1 1 100%}}
 .wlg{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;max-width:860px}.wlg .full{grid-column:1/-1}.wlg input{width:100%}@media(max-width:700px){.wlg{grid-template-columns:1fr}}
+@media(max-width:600px){.picks{grid-template-columns:1fr 1fr;gap:10px}.pick.dyo{order:99}.pick small{display:none}.ptop{grid-template-columns:repeat(3,1fr);gap:6px;margin:-8px 0 16px}.ptop div{padding:10px 10px;border-radius:14px}.ptop b{font-size:17px}.ptop span,.ptop small{font-size:11px}}
+@media(max-width:700px){#st3 .vstrip{left:8px;right:8px;transform:none;max-width:none;bottom:72px;padding:4px}#st3 .vstrip .ar{display:none}#st3 .vstrip button{min-height:36px;padding:0 12px;font-size:13px}#st3 .hint{bottom:128px;max-width:calc(100% - 32px);font-size:12px}}
+@media(max-width:700px){#st3 #lvl.lvlv{left:8px;top:112px;bottom:auto;transform:none;flex-direction:row;border-radius:99px!important;padding:3px}#st3 #lvl.lvlv button{min-height:32px!important;padding:0 10px!important;font-size:12px}}
 </style>
 </head>
 <body>
@@ -1872,7 +1875,8 @@ function init3d(){
   addEventListener('keyup',e=>keys.delete(e.key===' '?'space':e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());
   requestAnimationFrame(loop);return true;
 }
-function size(){if(!mounted||!R)return;const w=mounted.clientWidth,h=mounted.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(!HOME)return;
+function dFov(b){const a=cam&&cam.aspect||1.6;if(a>=1)return b;return Math.min(84,2*Math.atan(Math.tan(b*Math.PI/360)*1.15/Math.sqrt(a))*180/Math.PI)}
+function size(){if(!mounted||!R)return;const w=mounted.clientWidth,h=mounted.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;if(mode==='tour'&&!TOUR.fov)cam.fov=dFov(62);else if(mode==='walk'&&!PL.fov)cam.fov=dFov(72);cam.updateProjectionMatrix();if(!HOME)return;
   const a=w/h,hh=Math.max(HOME.D/2+1,(HOME.W/2+1)/a);Object.assign(tCam,{left:-hh*a,right:hh*a,top:hh,bottom:-hh});tCam.position.set(0,60,-HOME.D/2);tCam.lookAt(0,0,-HOME.D/2);tCam.updateProjectionMatrix()}
 function mount(id){if(!init3d())return false;const v=$(id);if(R.domElement.parentNode!==v){v.prepend(R.domElement);v.appendChild(ov)}mounted=v;size();return true}
 function view(p){const row=S.type==='row';const V=p==='style'?(row?[1.8,5.5,0,12.5,.12,1.42]:[3.5,3.5,-3,24,.3,1.36]):(row?[0,4,4,24,.75,1.25]:[0,3,6,36,.8,1.2]);orb.t.set(V[0],V[1],V[2]);Object.assign(orb,{r:V[3],th:V[4],ph:V[5]});
@@ -2015,7 +2019,7 @@ function setLvl(L){for(const b of $('lvl').children)b.classList.toggle('on',+b.d
 function applyMode(){if(!HOME||!R)return;const plan=mode==='plan';
   WORLD.visible=!plan;if(RAIN){RAIN.visible=!plan&&S.wx==='rain';SNOWP.visible=!plan&&S.wx==='snow'}HOME.ext.visible=!plan;HOME.ceil.visible=!plan;for(let l=0;l<3;l++)HOME.lv[l].visible=HOME.flv[l].visible=l<HOME.NL&&(!plan||l===bpL);if(plan){PLN.t.set(0,HOME.b+bpL*HOME.F,-HOME.D/2)}
   HOME.walls.forEach(w=>{w.material=plan?BPW:w.userData.m0;if(w.userData.hdr)w.visible=!plan});
-  W3.background=plan?new T3.Color(1,1,1):null;if(plan){PLN.r=Math.max(HOME.D,HOME.W*1.6)*1.25*(S.bp2d?3.4:1);PLN.th=0;PLN.ph=.001}if(BEAMS)BEAMS.visible=!plan;W3.fog=plan?null:FOG;cam.fov=mode==='tour'?(TOUR.fov||62):mode==='walk'?(PL.fov||72):mode==='fly'?60:mode==='plan'?(S.bp2d?12:40):50;cam.updateProjectionMatrix();
+  W3.background=plan?new T3.Color(1,1,1):null;if(plan){PLN.r=Math.max(HOME.D,HOME.W*1.6)*1.25*(S.bp2d?3.4:1);PLN.th=0;PLN.ph=.001}if(BEAMS)BEAMS.visible=!plan;W3.fog=plan?null:FOG;cam.fov=mode==='tour'?(TOUR.fov||dFov(62)):mode==='walk'?(PL.fov||dFov(72)):mode==='fly'?60:mode==='plan'?(S.bp2d?12:40):50;cam.updateProjectionMatrix();
   if(mounted){mounted.classList.toggle('walk',mode==='walk');mounted.classList.toggle('tour',mode==='tour')}stripUI();size();
   showHint(mode==='tour'?'Drag to look around. Pick a view below, or choose Walk to explore on your own.':mode==='orbit'?'Drag to orbit, scroll to zoom. W A S D to move around, Q and E for down and up.':mode==='fly'?'Fly mode. Drag to look, W A S D to fly, E or Space up, Q down, Shift for speed, scroll to dash.':mode==='walk'?(matchMedia('(pointer:coarse)').matches?'Tap the floor to walk there. Drag to look. Tap furniture to change it.':'Click the floor to walk there, or use W A S D. Drag to look. Click furniture to change it.'):S.bp2d?'Flat plan. Drag to move around, scroll to zoom. Click a wall or furniture to change it.':'Blueprint. Drag to turn it in 3D, scroll to zoom. Click a wall or furniture to change it.');if(HOME.landG)HOME.landG.visible=!plan;
   if(plan)setLvl(bpL);if(OVER)ovApply()}
@@ -2251,12 +2255,12 @@ function ovEnter(){if(!HOME||!R)return;closePop();if(HAND)cancelHand();OVER=1;OV
   if(!ovEnter.loop){ovEnter.loop=1;const step=()=>{if(!OVER){ovEnter.loop=0;return}requestAnimationFrame(step);if(OVT){orb.t.lerp(OVT.t,.08);orb.r+=(OVT.r-orb.r)*.08;if(OVT.th!=null){orb.th+=(OVT.th-orb.th)*.06;orb.ph+=(OVT.ph-orb.ph)*.06;if(Math.abs(OVT.th-orb.th)<.003)OVT.th=null}}ovLabels()};step()}}
 function ovExit(){if(!OVER)return;OVER=0;OVF=-1;ovClear();const L=$('ovl');if(L)L.innerHTML='';const P=$('ovp');if(P)P.classList.remove('on')}
 function ovApply(){if(!OVER||!HOME)return;if(OVH!==HOME||!OVG)ovBuild();WORLD.visible=false;if(RAIN){RAIN.visible=SNOWP.visible=false}if(BEAMS)BEAMS.visible=false;W3.background=new T3.Color('#f6f6f4');W3.fog=null;HOME.ceil.visible=false;for(let l=0;l<3;l++)HOME.lv[l].visible=HOME.flv[l].visible=l<HOME.NL;HOME.ext.visible=true;
-  showHint(OVF<0?'Your home and each floor. Click a floor to look closer, or drag to turn.':'Floor '+(OVF+1)+'. Go inside to walk it, or drag to turn.')}
+  showHint(OVF<0?'Your home and each floor. '+(matchMedia('(pointer:coarse)').matches?'Tap':'Click')+' a floor to look closer, or drag to turn.':'Floor '+(OVF+1)+'. Go inside to walk it, or drag to turn.')}
 function ovLabels(){const L=$('ovl');if(!L||!OVER||!R)return;if(L.childElementCount!==OVP.length)L.innerHTML=OVP.map(p=>`<button data-ovl="${p.l}">${p.l<0?'Whole house':'Floor '+(p.l+1)}</button>`).join('');
   const r=R.domElement.getBoundingClientRect(),hr=L.getBoundingClientRect();OVP.forEach((p,i)=>{const v=p.c.clone();v.y+=p.l<0?HOME.F*.9+2:2.2;v.project(cam);const el=L.children[i];if(!el)return;el.style.left=((v.x+1)/2*r.width+r.left-hr.left)+'px';el.style.top=((1-v.y)/2*r.height+r.top-hr.top)+'px';el.style.opacity=v.z<1?1:0;el.classList.toggle('on',p.l===OVF)})}
 function ovFocus(l){const p=OVP.find(q=>q.l===l);if(!p)return;OVF=l;if(l<0){OVT={t:p.c.clone(),r:Math.max(p.W,p.D)*2.2+8,th:.45,ph:1.12}}else OVT={t:p.c.clone().setY(.6),r:Math.max(p.W,p.D)*1.45+3,th:.15,ph:.78};ovPanel();ovApply()}
 function ovPanel(){const P=$('ovp');if(!P)return;P.classList.toggle('on',OVER&&OVF!==-2);
-  P.innerHTML=OVF<0&&!(OVF===-1&&OVT&&OVT.r<ovHome().r*.9)?`<b>Your home</b><span>${HOME.NL} floor${HOME.NL>1?'s':''}. Click a floor to look closer.</span><button data-ovgo="out">See it on the street</button>`
+  P.innerHTML=OVF<0&&!(OVF===-1&&OVT&&OVT.r<ovHome().r*.9)?`<b>Your home</b><span>${HOME.NL} floor${HOME.NL>1?'s':''}. ${matchMedia('(pointer:coarse)').matches?'Tap':'Click'} a floor to look closer.</span><button data-ovgo="out">See it on the street</button>`
    :OVF<0?`<b>Whole house</b><button data-ovgo="out">See it on the street</button><button class="gh" data-ovgo="back">Back to overview</button>`
    :`<b>Floor ${OVF+1}</b><button data-ovgo="in">Go inside</button><button class="gh" data-ovgo="plan">Blueprint</button><button class="gh" data-ovgo="back">Back</button>`}
 function ovPick(){if(!OVG)return false;const h=ray.intersectObject(OVG,true).find(x=>x.object.visible&&!(x.object.material&&x.object.material.isShadowMaterial));let l=null;

@@ -268,6 +268,9 @@ footer .lnk{font-size:13px}
 .opts button{min-height:40px}
 @media(max-width:600px){nav button{padding:8px 7px;font-size:13px}header{gap:8px}nav .hib{display:none}nav{overflow-x:auto;scrollbar-width:none}.flt{gap:8px}.flt .bud{min-width:0;flex:1 1 100%}}
 .wlg{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;max-width:860px}.wlg .full{grid-column:1/-1}.wlg input{width:100%}@media(max-width:700px){.wlg{grid-template-columns:1fr}}
+@media(max-width:600px){.picks{grid-template-columns:1fr 1fr;gap:10px}.pick.dyo{order:99}.pick small{display:none}.ptop{grid-template-columns:repeat(3,1fr);gap:6px;margin:-8px 0 16px}.ptop div{padding:10px 10px;border-radius:14px}.ptop b{font-size:17px}.ptop span,.ptop small{font-size:11px}}
+@media(max-width:700px){#st3 .vstrip{left:8px;right:8px;transform:none;max-width:none;bottom:72px;padding:4px}#st3 .vstrip .ar{display:none}#st3 .vstrip button{min-height:36px;padding:0 12px;font-size:13px}#st3 .hint{bottom:128px;max-width:calc(100% - 32px);font-size:12px}}
+@media(max-width:700px){#st3 #lvl.lvlv{left:8px;top:112px;bottom:auto;transform:none;flex-direction:row;border-radius:99px!important;padding:3px}#st3 #lvl.lvlv button{min-height:32px!important;padding:0 10px!important;font-size:12px}}
 </style>
 </head>
 <body>
