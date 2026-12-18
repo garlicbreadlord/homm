@@ -86,7 +86,7 @@ function bldUI(){let el=$('bld');const host=$('pop')&&$('pop').parentElement;if(
 let BPT='home';function palUI(){const p=$('bpal');if(!p)return;const ks=Object.keys(PK).filter(k=>BPT==='yard'?PK[k].land:!PK[k].land);
   p.innerHTML=`<div class="bpt"><button data-bpt="home" class="${BPT==='home'?'on':''}">Home</button><button data-bpt="yard" class="${BPT==='yard'?'on':''}">Yard</button></div>`+ks.map(k=>`<button data-pk="${k}">${pIcon(k)}<span>${PK[k].n}</span></button>`).join('')}
 function bldStats(){const s=$('bst');if(!s)return;if(!cps().length){s.innerHTML='<div class="bline"><span>Empty lot</span><span style="font-weight:400;opacity:.75">Pick a piece below, then click inside the dashed line.</span></div>';return}const t=custStats(),E=estimate(),ok=!t.bad.length;
-  s.innerHTML=`<div class="bline"><span>${t.sq.toLocaleString()} sq ft</span><span class="${ok?'ok':'no'}">${ok?'✓ Fits':'✕ Doesn\u2019t fit'}</span><span>${t.hft} of ${t.allow} ft</span><span>${usdK(E.total)}</span><span style="opacity:.5">▾</span></div><div class="bmore"><div class="bs">About ${t.beds} bedroom${t.beds>1?'s':''} · ${t.fl} floor${t.fl>1?'s':''}</div>
+  const bb=custBB();s.innerHTML=`<div class="bline"><span>${t.sq.toLocaleString()} sq ft</span><span>${bb[0]} bed · ${bb[1]} bath</span><span class="${ok?'ok':'no'}">${ok?'✓ Fits':'✕ Doesn\u2019t fit'}</span><span>${t.hft} of ${t.allow} ft</span><span>${usdK(E.total)}</span><span style="opacity:.5">▾</span></div><div class="bmore"><div class="bs">About ${t.beds} bedroom${t.beds>1?'s':''} · ${t.fl} floor${t.fl>1?'s':''}</div>
    <div class="bc c2"><b>Height</b><span>${t.hft} ft of ${t.allow} ft allowed</span><div class="bbar"><i style="width:${Math.min(100,Math.round(100*t.hft/t.allow))}%;${t.hft>t.allow?'background:#ff8a8a':''}"></i></div></div>
    <div class="bc ${ok?'c0':'cx'}"><b>${ok?'✓ Fits your lot':'Doesn\u2019t fit yet'}</b><span>${ok?'Inside the dashed setback lines.':t.bad.map(x=>({side:'Too close to a side line',front:'Too far toward the street',back:'Too close to the back line',overlap:'Two pieces overlap'})[x]).join('. ')+'.'}</span></div>
    <div class="bc c3"><b>Estimate</b><span>About ${usd(E.total)} all in</span></div></div>`}
@@ -125,13 +125,15 @@ function bldInit(){if(!R||bldInit.done)return;bldInit.done=1;const cv=R.domEleme
   cv.addEventListener('pointermove',e=>{if(!BLD)return;const r=cv.getBoundingClientRect();PTR=[(e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1];if(BMOVE){BMOVE.moved=1;e.stopImmediatePropagation()}ghostMove()},{capture:true});
   cv.addEventListener('pointerup',e=>{if(BMOVE){const m=BMOVE.moved;BMOVE=null;e.stopImmediatePropagation();if(m){const p=cps()[BSEL];if(!unstick(p,BSEL)){S.cust=JSON.parse(BUNDO.pop());showHint('No room there. It went back where it was.')}bRebuild()}else BUNDO.pop()}},{capture:true});
   addEventListener('keydown',e=>{if(BLD&&e.key==='Escape'&&GHOST){GHOST=null;if(GM){W3.remove(GM);GM=null}}})}
+function custBB(){const f=autoFurn();return[f.filter(o=>o.k==='bed').length,f.filter(o=>o.k==='tub').length]}
 function autoFurn(){const P=cps(),enc=P.filter(p=>BLDGK(p.k)&&p.k!=='garage'),out=[],A=(k,x,z,L,r,y)=>out.push({k,x,z,L,r:r||0,y:y||0});
   const ground=enc.filter(p=>p.k!=='sun').sort((a,b)=>b.w*b.d-a.w*a.d);let used=0;
+  let bath=0;const bedroom=(p,q,l)=>{const bxp=p.x+(p.w>6?1.2:0);A('bed',bxp,q.z0+1.3,l);A('night',bxp-1.2,q.z0+.45,l);A('night',bxp+1.2,q.z0+.45,l);A('tablelamp',bxp-1.2,q.z0+.45,l,0,.62);if(!bath&&p.w>=3.4&&p.d>=4){bath=1;A('tub',q.x1-1.0,q.z1-.5,l);A('vanity',q.x0+.6,q.z1-.35,l,PI)}else A('rug',bxp,q.z0+2.6,l);A('plant',q.x1-.5,q.z1-.6,l)};
   ground.forEach((p,i)=>{const q=bx(p);
     if(i===0){const cz=q.z0+Math.min(p.d*.45,3.2);A('rug',p.x+.6,cz+1.1,0);A('sofa',p.x+.6,cz-.2,0);A('coffee',p.x+.6,cz+1.2,0);A('armchair',p.x+.6-1.9,cz+1.3,0,P2);A('floorlamp',p.x+.6-1.9,cz,0);A('side',p.x+.6+1.4,cz-.2,0);A('tablelamp',p.x+.6+1.4,cz-.2,0,0,.58);A('plant',q.x1-.5,q.z1-.6,0);A('art',p.x+.6,q.z0+.12,0,0)}
     else if(i===1){A('counter',p.x-1.1,q.z0+.5,0);A('counter',p.x+1.1,q.z0+.5,0);A('dining',p.x,p.z+.6,0,P2);for(const s of[-1,1])for(const dz of[-.5,.5])A('chair',p.x+s*.6,p.z+.6+dz,0,s<0?P2:-P2);A('pendant',p.x,p.z+.6,0)}
-    else{A('armchair',p.x,p.z,0);A('plant',q.x1-.5,q.z0+.5,0)}
-    for(let l=1;l<p.fl;l++){A('bed',p.x+(p.w>6?1.2:0),q.z0+1.3,l);A('night',p.x+(p.w>6?1.2:0)-1.2,q.z0+.45,l);A('night',p.x+(p.w>6?1.2:0)+1.2,q.z0+.45,l);A('tablelamp',p.x+(p.w>6?1.2:0)-1.2,q.z0+.45,l,0,.62);A('rug',p.x+(p.w>6?1.2:0),q.z0+2.6,l);A('plant',q.x1-.5,q.z1-.6,l)}});
+    else if(p.w>=3&&p.d>=3.4)bedroom(p,q,0);else{A('armchair',p.x,p.z,0);A('plant',q.x1-.5,q.z0+.5,0)}
+    for(let l=1;l<p.fl;l++)bedroom(p,q,l)});
   for(const p of enc.filter(p=>p.k==='sun')){A('armchair',p.x-.6,p.z,0,.4);A('plant',p.x+.9,p.z-.9,0);A('plant',p.x+.9,p.z+.9,0)}
   if(!ground.length&&!enc.length)return[];return out}
 function dyoArt(){const O=[110,70,9],P=(x,y,z)=>[O[0]+(x-y)*O[2]*.866,O[1]+(x+y)*O[2]*.5-z*O[2]],pl=(pts,f)=>`<polygon points="${pts.map(q=>q.join(',')).join(' ')}" fill="${f}" stroke="#2b2b2b" stroke-width="1.3" stroke-linejoin="round"/>`,

@@ -50,7 +50,7 @@ async function shareLinkZ(){try{const cs=new Blob([JSON.stringify(designData())]
 async function readLinkZ(){const m=location.hash.match(/[#&]z=([^&]+)/);if(!m)return null;try{const s=atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),a=Uint8Array.from(s,c=>c.charCodeAt(0));const t=await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();return JSON.parse(t)}catch(e){return null}}
 function readLink(){try{const m=location.hash.match(/[#&]d=([^&]+)/);if(m)return JSON.parse(unb64u(m[1]))}catch(e){}return null}
 function saveLocal(){try{const d=designData();localStorage.setItem('homm.design',JSON.stringify(d));const E=estimate(),M=monthly(E.total),bb=bedBath(S.type,S.style,S.adu),cu=S.custom&&S.type!=='row',
-  rec={sig:JSON.stringify(d).length+'|'+Math.round(E.total),name:cu?'Your own design':SD()[S.style].n+(S.adu?' (backyard)':''),beds:cu?null:bb[0],baths:cu?null:bb[1],sq:E.sq,total:E.total,m:M.m,addr:(fmtAddr(S.addr)||'').split(',')[0],at:Date.now(),d};
+  rec={sig:JSON.stringify(d).length+'|'+Math.round(E.total),name:cu?'Your own design':SD()[S.style].n+(S.adu?' (backyard)':''),beds:(cu?custBB():bb)[0],baths:(cu?custBB():bb)[1],sq:E.sq,total:E.total,m:M.m,addr:(fmtAddr(S.addr)||'').split(',')[0],at:Date.now(),d};
   const L=savedList().filter(x=>x.sig!==rec.sig);L.unshift(rec);localStorage.setItem('homm.saved',JSON.stringify(L.slice(0,4)));return true}catch(e){return false}}
 function savedList(){try{return JSON.parse(localStorage.getItem('homm.saved')||'[]')}catch(e){return[]}}
 function cmpUI(){const el=$('cmpBox');if(!el)return;const L=savedList();if(L.length<2){el.style.display='none';return}el.style.display='';
