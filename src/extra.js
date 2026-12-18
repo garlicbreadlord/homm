@@ -27,11 +27,16 @@ function monthly(total){const dp=S.dp==null?10:S.dp,rate=S.rate==null?7.2:S.rate
 function moveIn(){const d=new Date();d.setMonth(d.getMonth()+6+((S.lq||{}).tear==='n'?1:0));return d.toLocaleDateString('en-US',{month:'long',year:'numeric'})}
 function payUI(){const el=$('payBox');if(!el)return;const E=estimate(),M=monthly(E.total);
   const pt=$('ptop');if(pt)pt.innerHTML=`<div><span>All in</span><b>${usd(E.total)}</b><small>Land not included</small></div><div><span>Monthly</span><b>${usd(M.m)}</b><small>${M.dp}% down, ${M.rate}% rate</small></div><div><span>Move in around</span><b>${moveIn()}</b><small>If you start this month</small></div>`;
-  el.innerHTML=`<div class="paybig">${usd(M.m)}<small>/month</small></div><div class="cart"><div><span>Loan payment (${M.rate}%, 30 years)</span><span>${usd(M.pi)}</span></div><div><span>Property taxes and insurance (rough)</span><span>${usd(M.ti)}</span></div><div><span>Down payment</span><span>${usd(M.down)}</span></div><div><span>Plus energy, all-electric (rough)</span><span>about ${usd(E.sq*0.9/12)}/mo</span></div></div>
+  el.innerHTML=`<div class="paybig">${usd(M.m)}<small>/month</small></div><div class="cart"><div><span>Loan payment (${M.rate}%, 30 years)</span><span>${usd(M.pi)}</span></div><div><span>Property taxes and insurance (rough)</span><span>${usd(M.ti)}</span></div><div><span>Down payment</span><span>${usd(M.down)}</span></div><div><span>Plus energy, all-electric (rough)</span><span>about ${usd(E.sq*((S.addon||{}).solar?.2:.9)/12)}/mo</span></div></div>
   <div class="lr"><label class="dl" for="dpR"><span>Down payment</span><b>${M.dp}%</b></label><input type="range" id="dpR" min="3.5" max="40" step=".5" value="${M.dp}"></div>
   <div class="lr"><label class="dl" for="rtR"><span>Interest rate</span><b>${M.rate}%</b></label><input type="range" id="rtR" min="4" max="9.5" step=".05" value="${M.rate}"></div>
   ${S.adu?aduRent(E,M):''}`}
 document.addEventListener('input',e=>{if(e.target.id==='dpR'){S.dp=+e.target.value;payUI();estChip()}else if(e.target.id==='rtR'){S.rate=Math.round(+e.target.value*100)/100;payUI();estChip()}});
+// add-ons that change the price (rough installed costs)
+const ADDONS=[['solar','Solar panels','Cuts the energy bill by about 75%',sq=>Math.round(Math.min(32000,9000+sq*7)/500)*500],['acc','Easy-access design','No-step entry, 36-inch doors, a roll-in shower',()=>9500],['ev','EV charger','A 240-volt charger by the driveway',()=>2200],['smart','Smart home','Thermostat, locks, lights and leak sensors',()=>4500]];
+function addonCost(sq){const a=S.addon||{};return ADDONS.reduce((t,[k,,,c])=>t+(a[k]?c(sq):0),0)}
+function addonUI(){const el=$('addBox');if(!el)return;const a=S.addon||{},sq=estimate().sq;el.innerHTML=ADDONS.map(([k,n,d,c])=>`<button type="button" data-add="${k}" class="${a[k]?'on':''}">${n}<small>${d}. +${usd(c(sq))}</small></button>`).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;const a=S.addon||(S.addon={});a[b.dataset.add]=a[b.dataset.add]?0:1;summary();estChip()});
 // backyard cottage: rough rent from local building costs (higher-cost areas rent higher)
 function aduRent(E,M){const mid=(E.R0.r[0]+E.R0.r[1])/2,rent=Math.round(E.sq*Math.max(1.2,1.6+(mid-150)/100)/25)*25,net=rent*.75,yrs=E.total/(net*12);
   return`<div class="rent"><b>Rent it out: about ${usd(rent)}/month</b><span>After taxes, insurance and upkeep you keep about ${usd(net)} a month${M?`, ${net>M.m?'more than':'covering '+Math.round(net/M.m*100)+'% of'} the payment above`:''}. Paid for in about ${Math.round(yrs)} years if you pay cash. A rough guess from local costs; check rents near you.</span></div>`}
@@ -51,7 +56,7 @@ async function openSave(){const m=$('saveM');if(!m)return;const ok=saveLocal(),l
   const body='Here is my HŌMM design: '+what+'.\n\n'+link;$('saveE').href='mailto:'+encodeURIComponent(S.em||'')+'?subject='+encodeURIComponent('My HŌMM design')+'&body='+encodeURIComponent(body);
   (document.fullscreenElement||document.body).appendChild(m);m.classList.add('on');$('heroSaved')&&($('heroSaved').style.display='')}
 document.addEventListener('click',e=>{const t=e.target;
-  if(t.closest('#saveBtn,#saveBtn2')){openSave();return}
+  if(t.closest('#saveBtn,#saveBtn2,#saveBtn3')){openSave();return}
   if(t.closest('#saveX')||t.id==='saveM'){$('saveM').classList.remove('on');return}
   if(t.closest('#saveC')){const i=$('saveL');i.select();let ok=false;try{navigator.clipboard.writeText(i.value).then(()=>{$('saveC').textContent='Copied'},()=>{});ok=true}catch(x){}try{ok=document.execCommand('copy')||ok}catch(x){}$('saveC').textContent=ok?'Copied':'Select and copy';setTimeout(()=>$('saveC').textContent='Copy link',2200);return}
   if(t.closest('#heroSaved')){const d=loadLocal();if(d){applyDesign(d)}return}

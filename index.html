@@ -295,7 +295,7 @@ button,input,select,textarea{font-family:var(--ff);color:var(--ink)}
 .rent{margin-top:14px;padding:14px 16px;border-radius:16px;background:#e3f6e8;display:flex;flex-direction:column;gap:4px;font-size:14px;color:#48484d}.rent b{color:var(--ink);font-size:16px}
 .inc{display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:14px}.inc ul{margin:6px 0 0;padding-left:18px;color:#48484d}.inc li{margin:3px 0}.inc b{font-size:15px}
 @media(max-width:600px){.inc{grid-template-columns:1fr}}
-.lq{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}.lq span{font:600 14px/1.3 var(--ff)}.lq .seg{flex-wrap:wrap;align-self:flex-start}
+.lq{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;margin:0 0 10px}.lq span{font:600 14px/1.3 var(--ff)}.lq .seg{flex-wrap:wrap;align-self:flex-start}
 #lotR{font-size:14px;color:#48484d;margin:4px 0 0;line-height:1.45}#lotR a{color:#2a7fc4}
 .col{display:flex;flex-direction:column;gap:20px}
 .card h3{margin-top:0}
@@ -397,12 +397,13 @@ footer .lnk{font-size:13px}
   <div class="ptop" id="ptop"></div>
   <div class="split">
     <div class="col">
-      <div class="card"><h3>Your build estimate</h3><div class="cart" id="sum"></div><p class="note" id="saveNote"></p><p class="note">Costs per square foot use 2026 to 2027 regional averages (RSMeans-based state ranges, and Rider Levett Bucknall for New York City), adjusted for your materials, roof, style and ceiling height. Factory building typically saves 10 to 20 percent. A final quote follows a site survey.</p></div>
+      <div class="card"><h3>Your build estimate</h3><div class="cart" id="sum"></div><p class="note" id="saveNote"></p><p class="note"><button type="button" class="lnk" id="saveBtn3">Save or send this quote</button></p><p class="note">Costs per square foot use 2026 to 2027 regional averages (RSMeans-based state ranges, and Rider Levett Bucknall for New York City), adjusted for your materials, roof, style and ceiling height. Factory building typically saves 10 to 20 percent. A final quote follows a site survey.</p></div>
       <div class="card"><h3>What's included</h3><div class="inc"><div><b>Included</b><ul><li>Your factory-built home with the finishes you picked</li><li>Kitchen appliances, bathrooms, lighting</li><li>Design, engineering and permits</li><li>Foundation and utility hookups</li><li>Delivery, crane, setting and finishing</li><li>A 6% contingency for surprises</li></ul></div><div><b>Not included</b><ul><li>The land</li><li>Extra site work your lot needs (see the lot check)</li><li>Landscaping beyond a basic yard</li><li>Property taxes and HOA fees</li><li>Furniture (priced separately, optional)</li></ul></div></div></div>
       <div class="card"><h3>Will my lot work?</h3><div id="lotQ"></div><p id="lotR"></p></div>
     </div>
     <div class="col">
       <div class="card"><h3>Your monthly payment</h3><div id="payBox"></div><p class="note">Most buyers use a construction-to-permanent loan: one closing, interest only while it's built, then a normal 30-year mortgage. Land you own can often count toward the down payment. The 30-year average was 7.21% on December 10, 2026 (Freddie Mac). Not financial advice.</p></div>
+      <div class="card"><h3>Popular add-ons</h3><div class="ylist" id="addBox"></div><p class="note">Tap to add or remove. Your total and monthly payment update.</p></div>
       <form class="card" id="resForm">
         <h3>Reserve your HŌMM</h3>
         <label for="nm">Full name</label><input id="nm" autocomplete="name" style="margin-bottom:16px">
@@ -2359,11 +2360,16 @@ function monthly(total){const dp=S.dp==null?10:S.dp,rate=S.rate==null?7.2:S.rate
 function moveIn(){const d=new Date();d.setMonth(d.getMonth()+6+((S.lq||{}).tear==='n'?1:0));return d.toLocaleDateString('en-US',{month:'long',year:'numeric'})}
 function payUI(){const el=$('payBox');if(!el)return;const E=estimate(),M=monthly(E.total);
   const pt=$('ptop');if(pt)pt.innerHTML=`<div><span>All in</span><b>${usd(E.total)}</b><small>Land not included</small></div><div><span>Monthly</span><b>${usd(M.m)}</b><small>${M.dp}% down, ${M.rate}% rate</small></div><div><span>Move in around</span><b>${moveIn()}</b><small>If you start this month</small></div>`;
-  el.innerHTML=`<div class="paybig">${usd(M.m)}<small>/month</small></div><div class="cart"><div><span>Loan payment (${M.rate}%, 30 years)</span><span>${usd(M.pi)}</span></div><div><span>Property taxes and insurance (rough)</span><span>${usd(M.ti)}</span></div><div><span>Down payment</span><span>${usd(M.down)}</span></div><div><span>Plus energy, all-electric (rough)</span><span>about ${usd(E.sq*0.9/12)}/mo</span></div></div>
+  el.innerHTML=`<div class="paybig">${usd(M.m)}<small>/month</small></div><div class="cart"><div><span>Loan payment (${M.rate}%, 30 years)</span><span>${usd(M.pi)}</span></div><div><span>Property taxes and insurance (rough)</span><span>${usd(M.ti)}</span></div><div><span>Down payment</span><span>${usd(M.down)}</span></div><div><span>Plus energy, all-electric (rough)</span><span>about ${usd(E.sq*((S.addon||{}).solar?.2:.9)/12)}/mo</span></div></div>
   <div class="lr"><label class="dl" for="dpR"><span>Down payment</span><b>${M.dp}%</b></label><input type="range" id="dpR" min="3.5" max="40" step=".5" value="${M.dp}"></div>
   <div class="lr"><label class="dl" for="rtR"><span>Interest rate</span><b>${M.rate}%</b></label><input type="range" id="rtR" min="4" max="9.5" step=".05" value="${M.rate}"></div>
   ${S.adu?aduRent(E,M):''}`}
 document.addEventListener('input',e=>{if(e.target.id==='dpR'){S.dp=+e.target.value;payUI();estChip()}else if(e.target.id==='rtR'){S.rate=Math.round(+e.target.value*100)/100;payUI();estChip()}});
+// add-ons that change the price (rough installed costs)
+const ADDONS=[['solar','Solar panels','Cuts the energy bill by about 75%',sq=>Math.round(Math.min(32000,9000+sq*7)/500)*500],['acc','Easy-access design','No-step entry, 36-inch doors, a roll-in shower',()=>9500],['ev','EV charger','A 240-volt charger by the driveway',()=>2200],['smart','Smart home','Thermostat, locks, lights and leak sensors',()=>4500]];
+function addonCost(sq){const a=S.addon||{};return ADDONS.reduce((t,[k,,,c])=>t+(a[k]?c(sq):0),0)}
+function addonUI(){const el=$('addBox');if(!el)return;const a=S.addon||{},sq=estimate().sq;el.innerHTML=ADDONS.map(([k,n,d,c])=>`<button type="button" data-add="${k}" class="${a[k]?'on':''}">${n}<small>${d}. +${usd(c(sq))}</small></button>`).join('')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;const a=S.addon||(S.addon={});a[b.dataset.add]=a[b.dataset.add]?0:1;summary();estChip()});
 // backyard cottage: rough rent from local building costs (higher-cost areas rent higher)
 function aduRent(E,M){const mid=(E.R0.r[0]+E.R0.r[1])/2,rent=Math.round(E.sq*Math.max(1.2,1.6+(mid-150)/100)/25)*25,net=rent*.75,yrs=E.total/(net*12);
   return`<div class="rent"><b>Rent it out: about ${usd(rent)}/month</b><span>After taxes, insurance and upkeep you keep about ${usd(net)} a month${M?`, ${net>M.m?'more than':'covering '+Math.round(net/M.m*100)+'% of'} the payment above`:''}. Paid for in about ${Math.round(yrs)} years if you pay cash. A rough guess from local costs; check rents near you.</span></div>`}
@@ -2383,7 +2389,7 @@ async function openSave(){const m=$('saveM');if(!m)return;const ok=saveLocal(),l
   const body='Here is my HŌMM design: '+what+'.\n\n'+link;$('saveE').href='mailto:'+encodeURIComponent(S.em||'')+'?subject='+encodeURIComponent('My HŌMM design')+'&body='+encodeURIComponent(body);
   (document.fullscreenElement||document.body).appendChild(m);m.classList.add('on');$('heroSaved')&&($('heroSaved').style.display='')}
 document.addEventListener('click',e=>{const t=e.target;
-  if(t.closest('#saveBtn,#saveBtn2')){openSave();return}
+  if(t.closest('#saveBtn,#saveBtn2,#saveBtn3')){openSave();return}
   if(t.closest('#saveX')||t.id==='saveM'){$('saveM').classList.remove('on');return}
   if(t.closest('#saveC')){const i=$('saveL');i.select();let ok=false;try{navigator.clipboard.writeText(i.value).then(()=>{$('saveC').textContent='Copied'},()=>{});ok=true}catch(x){}try{ok=document.execCommand('copy')||ok}catch(x){}$('saveC').textContent=ok?'Copied':'Select and copy';setTimeout(()=>$('saveC').textContent='Copy link',2200);return}
   if(t.closest('#heroSaved')){const d=loadLocal();if(d){applyDesign(d)}return}
@@ -2474,14 +2480,14 @@ function estimate(){const D=SD()[S.style]||{},row=S.type==='row',R0=region(S.add
    ornK=/queen|gothic|victorian|empire|deco|fairy|roman|cottage|tudor|french|spanish/.test(S.style)?1.07:1,chK=1+Math.max(0,((S['ch'+S.type]||(row?3.4:2.85))-(row?3.4:2.85)))*.08;
   const mid=(R0.r[0]+R0.r[1])/2,psf=Math.round(mid*matK*roofK*ornK*chK),site=Math.round(sq*psf),fact=Math.round(site*.84),
    design=Math.round(fact*.07),permit=Math.round(fact*(R0.nyc?.045:.025)),siteW=(row?(R0.nyc?95000:60000):Math.round(22000+(S.dw!=='none'?9000:0)+(S.lw||20)*900)*(S.adu?.6:1))+lotAdd(),deliv=R0.nyc?32000:14000,
-   furn=fdata().filter(Boolean).reduce((s,o)=>s+(PRICE[o.k]||0),0),sub=fact+design+permit+siteW+deliv,cont=Math.round(sub*.06),total=sub+cont,dep=Math.max(5000,Math.round(total*.01/500)*500);
-  return{R0,sq,psf,site,fact,design,permit,siteW,deliv,furn,cont,total,dep,fl}}
+   furn=fdata().filter(Boolean).reduce((s,o)=>s+(PRICE[o.k]||0),0),addon=addonCost(sq),sub=fact+design+permit+siteW+deliv+addon,cont=Math.round(sub*.06),total=sub+cont,dep=Math.max(5000,Math.round(total*.01/500)*500);
+  return{R0,sq,psf,site,fact,design,permit,siteW,deliv,addon,furn,cont,total,dep,fl}}
 const usd=n=>'$'+Math.round(n).toLocaleString();
 function summary(){const nm=(l,c)=>(l.find(x=>x[1]===c)||[cname(c)])[0],E=estimate();
   const rows=[['Address',fmtAddr(S.addr)||'Not entered'],['Home',(S.type==='row'?'Row house, ':S.adu?'Backyard cottage, ':'Detached house, ')+SD()[S.style].n+', '+bedBath(S.type,S.style,S.adu).join(' bed, ').replace(/$/,' bath')+', '+E.fl+(E.fl>1?' floors':' floor')+', about '+E.sq.toLocaleString()+' sq ft'],['Outside',(nm(FCOL,S.fc).toLowerCase()===MATS[S.mat].toLowerCase()?MATS[S.mat]:nm(FCOL,S.fc)+' '+MATS[S.mat].toLowerCase())+', '+nm(TCOL,S.tc).toLowerCase()+' trim, '+nm(DCOL,S.dc).toLowerCase()+' door'],['Inside',THEMES[S.ist].n+', '+fdata().filter(Boolean).length+' pieces of furniture'],
-   ['Typical site-built cost',usd(E.site)+'  ('+usd(E.psf)+' per sq ft in '+E.R0.name+')'],['HŌMM factory-built home',usd(E.fact)],['Design and engineering',usd(E.design)],['Permits and fees',usd(E.permit)],['Foundation, utilities and site work',usd(E.siteW)],['Delivery and crane',usd(E.deliv)],['Contingency (6%)',usd(E.cont)],['Estimated total',usd(E.total)],['Refundable deposit to reserve',usd(E.dep)],['Optional: furnish it like the 3D view',usd(E.furn)]];
+   ['Typical site-built cost',usd(E.site)+'  ('+usd(E.psf)+' per sq ft in '+E.R0.name+')'],['HŌMM factory-built home',usd(E.fact)],['Design and engineering',usd(E.design)],['Permits and fees',usd(E.permit)],['Foundation, utilities and site work',usd(E.siteW)],['Delivery and crane',usd(E.deliv)],...(E.addon?[['Add-ons you picked',usd(E.addon)]]:[]),['Contingency (6%)',usd(E.cont)],['Estimated total',usd(E.total)],['Refundable deposit to reserve',usd(E.dep)],['Optional: furnish it like the 3D view',usd(E.furn)]];
   $('sum').innerHTML=rows.map(()=>'<div><span></span><span></span></div>').join('');[...$('sum').children].forEach((d,i)=>{d.firstChild.textContent=rows[i][0];d.lastChild.textContent=rows[i][1];if(/total|deposit/i.test(rows[i][0]))d.classList.add('tot')});
-  $('saveNote').textContent='You save about '+usd(E.site-E.fact)+' against building the same home on site. Land is not included.';$('resBtn').textContent='Reserve with a '+usd(E.dep)+' refundable deposit';payUI();lotUI()}
+  $('saveNote').textContent='You save about '+usd(E.site-E.fact)+' against building the same home on site. Land is not included.';$('resBtn').textContent='Reserve with a '+usd(E.dep)+' refundable deposit';payUI();lotUI();addonUI()}
 function estChip(){const c=$('estChip');if(c&&S.addr){if(S.custom&&S.type!=='row'&&!custStats().sq){c.textContent='Add rooms to see your price';const q=$('estP');if(q)q.textContent='Add rooms to see a price';return}const E=estimate();const M=monthly(E.total);c.textContent='About '+usd(E.total)+' all in, or '+usd(M.m)+' a month';const q=$('estP');if(q)q.textContent=usdK(E.total)+' · '+usd(M.m)+'/mo'}}
 function usdK(v){return v>=1e6?'$'+(v/1e6).toFixed(2).replace(/0$/,'')+'M':'$'+Math.round(v/1000)+'k'}
 function seg(id,v,attr){for(const b of $(id).children)b.classList.toggle('on',b.dataset[attr]===v)}
