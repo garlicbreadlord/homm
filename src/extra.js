@@ -36,14 +36,17 @@ document.addEventListener('input',e=>{if(e.target.id==='dpR'){S.dp=+e.target.val
 function aduRent(E,M){const mid=(E.R0.r[0]+E.R0.r[1])/2,rent=Math.round(E.sq*Math.max(1.2,1.6+(mid-150)/100)/25)*25,net=rent*.75,yrs=E.total/(net*12);
   return`<div class="rent"><b>Rent it out: about ${usd(rent)}/month</b><span>After taxes, insurance and upkeep you keep about ${usd(net)} a month${M?`, ${net>M.m?'more than':'covering '+Math.round(net/M.m*100)+'% of'} the payment above`:''}. Paid for in about ${Math.round(yrs)} years if you pay cash. A rough guess from local costs; check rents near you.</span></div>`}
 // save and share: the design lives in the link, and on this device
-function designData(){const{step,nm,em,...d}=S;return d}
+function designData(){const{step,nm,em,wl,flt,aduView,lowq,autoMax,bldGo,...d}=S;return d}
 function b64u(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function unb64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');return decodeURIComponent(escape(atob(s)))}
 function shareLink(){return location.href.split('#')[0]+'#d='+b64u(JSON.stringify(designData()))}
+const u8b64=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+async function shareLinkZ(){try{const cs=new Blob([JSON.stringify(designData())]).stream().pipeThrough(new CompressionStream('deflate-raw'));const a=new Uint8Array(await new Response(cs).arrayBuffer());return location.href.split('#')[0]+'#z='+u8b64(a)}catch(e){return shareLink()}}
+async function readLinkZ(){const m=location.hash.match(/[#&]z=([^&]+)/);if(!m)return null;try{const s=atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),a=Uint8Array.from(s,c=>c.charCodeAt(0));const t=await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();return JSON.parse(t)}catch(e){return null}}
 function readLink(){try{const m=location.hash.match(/[#&]d=([^&]+)/);if(m)return JSON.parse(unb64u(m[1]))}catch(e){}return null}
 function saveLocal(){try{localStorage.setItem('homm.design',JSON.stringify(designData()));return true}catch(e){return false}}
 function loadLocal(){try{const s=localStorage.getItem('homm.design');return s?JSON.parse(s):null}catch(e){return null}}
-function openSave(){const m=$('saveM');if(!m)return;const ok=saveLocal(),link=shareLink(),E=estimate(),what=(S.custom&&S.type!=='row'?'My own design':(S.adu?'Backyard cottage, ':'')+SD()[S.style].n)+', about '+usd(E.total);
+async function openSave(){const m=$('saveM');if(!m)return;const ok=saveLocal(),link=await shareLinkZ(),E=estimate(),what=(S.custom&&S.type!=='row'?'My own design':(S.adu?'Backyard cottage, ':'')+SD()[S.style].n)+', about '+usd(E.total);
   $('saveL').value=link;$('saveD').textContent=what+(ok?'. Saved on this device too.':'.');if(window.claude&&!/github\.io/.test(location.hostname))$('saveD').textContent+=' Share links start working once the site is live on its own web address.';
   const body='Here is my HŌMM design: '+what+'.\n\n'+link;$('saveE').href='mailto:'+encodeURIComponent(S.em||'')+'?subject='+encodeURIComponent('My HŌMM design')+'&body='+encodeURIComponent(body);
   (document.fullscreenElement||document.body).appendChild(m);m.classList.add('on');$('heroSaved')&&($('heroSaved').style.display='')}
@@ -72,5 +75,5 @@ function autoLow(){try{return matchMedia('(pointer:coarse)').matches||innerWidth
 function setLowQ(on){S.lowq=on?1:0;RICH=on?0:1;if(!R)return;const pr=on?1:Math.min(devicePixelRatio||1,1.5);QUAL.pr=pr;R.setPixelRatio(pr);if(sunL){sunL.shadow.mapSize.set(on?1024:4096,on?1024:4096);if(sunL.shadow.map){sunL.shadow.map.dispose();sunL.shadow.map=null}}size();for(const C of[TX,MC])for(const k in C)if(/^plank/.test(k))delete C[k];if(HOME)busy(()=>{buildWorld();buildHome();if(mode==='tour')setTour(TOUR.i,1)})}
 document.addEventListener('change',e=>{if(e.target.id==='lowQ')setLowQ(e.target.checked)});
 // test hook for automated checks
-window.HX={get S(){return S},get mode(){return mode},get PL(){return PL},setWhere,set(o){Object.assign(S,o)},estimate,monthly,lotAdd};
+window.HX={shareLinkZ:()=>shareLinkZ(),openSave,get S(){return S},get mode(){return mode},get PL(){return PL},setWhere,set(o){Object.assign(S,o)},estimate,monthly,lotAdd};
 HX.hits=(x,y)=>{setRay(x,y);return ray.intersectObject(HOME.root,true).slice(0,5).map(h=>{let o=h.object,u=[];while(o&&o!==HOME.root){const k=Object.keys(o.userData);if(k.length)u.push(k.join('/'));o=o.parent}return h.distance.toFixed(2)+' vis:'+vis(h.object)+' '+u.join('<')})};

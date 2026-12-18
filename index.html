@@ -2367,14 +2367,17 @@ document.addEventListener('input',e=>{if(e.target.id==='dpR'){S.dp=+e.target.val
 function aduRent(E,M){const mid=(E.R0.r[0]+E.R0.r[1])/2,rent=Math.round(E.sq*Math.max(1.2,1.6+(mid-150)/100)/25)*25,net=rent*.75,yrs=E.total/(net*12);
   return`<div class="rent"><b>Rent it out: about ${usd(rent)}/month</b><span>After taxes, insurance and upkeep you keep about ${usd(net)} a month${M?`, ${net>M.m?'more than':'covering '+Math.round(net/M.m*100)+'% of'} the payment above`:''}. Paid for in about ${Math.round(yrs)} years if you pay cash. A rough guess from local costs; check rents near you.</span></div>`}
 // save and share: the design lives in the link, and on this device
-function designData(){const{step,nm,em,...d}=S;return d}
+function designData(){const{step,nm,em,wl,flt,aduView,lowq,autoMax,bldGo,...d}=S;return d}
 function b64u(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function unb64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');return decodeURIComponent(escape(atob(s)))}
 function shareLink(){return location.href.split('#')[0]+'#d='+b64u(JSON.stringify(designData()))}
+const u8b64=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+async function shareLinkZ(){try{const cs=new Blob([JSON.stringify(designData())]).stream().pipeThrough(new CompressionStream('deflate-raw'));const a=new Uint8Array(await new Response(cs).arrayBuffer());return location.href.split('#')[0]+'#z='+u8b64(a)}catch(e){return shareLink()}}
+async function readLinkZ(){const m=location.hash.match(/[#&]z=([^&]+)/);if(!m)return null;try{const s=atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),a=Uint8Array.from(s,c=>c.charCodeAt(0));const t=await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();return JSON.parse(t)}catch(e){return null}}
 function readLink(){try{const m=location.hash.match(/[#&]d=([^&]+)/);if(m)return JSON.parse(unb64u(m[1]))}catch(e){}return null}
 function saveLocal(){try{localStorage.setItem('homm.design',JSON.stringify(designData()));return true}catch(e){return false}}
 function loadLocal(){try{const s=localStorage.getItem('homm.design');return s?JSON.parse(s):null}catch(e){return null}}
-function openSave(){const m=$('saveM');if(!m)return;const ok=saveLocal(),link=shareLink(),E=estimate(),what=(S.custom&&S.type!=='row'?'My own design':(S.adu?'Backyard cottage, ':'')+SD()[S.style].n)+', about '+usd(E.total);
+async function openSave(){const m=$('saveM');if(!m)return;const ok=saveLocal(),link=await shareLinkZ(),E=estimate(),what=(S.custom&&S.type!=='row'?'My own design':(S.adu?'Backyard cottage, ':'')+SD()[S.style].n)+', about '+usd(E.total);
   $('saveL').value=link;$('saveD').textContent=what+(ok?'. Saved on this device too.':'.');if(window.claude&&!/github\.io/.test(location.hostname))$('saveD').textContent+=' Share links start working once the site is live on its own web address.';
   const body='Here is my HŌMM design: '+what+'.\n\n'+link;$('saveE').href='mailto:'+encodeURIComponent(S.em||'')+'?subject='+encodeURIComponent('My HŌMM design')+'&body='+encodeURIComponent(body);
   (document.fullscreenElement||document.body).appendChild(m);m.classList.add('on');$('heroSaved')&&($('heroSaved').style.display='')}
@@ -2403,7 +2406,7 @@ function autoLow(){try{return matchMedia('(pointer:coarse)').matches||innerWidth
 function setLowQ(on){S.lowq=on?1:0;RICH=on?0:1;if(!R)return;const pr=on?1:Math.min(devicePixelRatio||1,1.5);QUAL.pr=pr;R.setPixelRatio(pr);if(sunL){sunL.shadow.mapSize.set(on?1024:4096,on?1024:4096);if(sunL.shadow.map){sunL.shadow.map.dispose();sunL.shadow.map=null}}size();for(const C of[TX,MC])for(const k in C)if(/^plank/.test(k))delete C[k];if(HOME)busy(()=>{buildWorld();buildHome();if(mode==='tour')setTour(TOUR.i,1)})}
 document.addEventListener('change',e=>{if(e.target.id==='lowQ')setLowQ(e.target.checked)});
 // test hook for automated checks
-window.HX={get S(){return S},get mode(){return mode},get PL(){return PL},setWhere,set(o){Object.assign(S,o)},estimate,monthly,lotAdd};
+window.HX={shareLinkZ:()=>shareLinkZ(),openSave,get S(){return S},get mode(){return mode},get PL(){return PL},setWhere,set(o){Object.assign(S,o)},estimate,monthly,lotAdd};
 HX.hits=(x,y)=>{setRay(x,y);return ray.intersectObject(HOME.root,true).slice(0,5).map(h=>{let o=h.object,u=[];while(o&&o!==HOME.root){const k=Object.keys(o.userData);if(k.length)u.push(k.join('/'));o=o.parent}return h.distance.toFixed(2)+' vis:'+vis(h.object)+' '+u.join('<')})};
 // ===== pages =====
 const hash=a=>[...a].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
@@ -2478,7 +2481,7 @@ function summary(){const nm=(l,c)=>(l.find(x=>x[1]===c)||[cname(c)])[0],E=estima
    ['Typical site-built cost',usd(E.site)+'  ('+usd(E.psf)+' per sq ft in '+E.R0.name+')'],['HŌMM factory-built home',usd(E.fact)],['Design and engineering',usd(E.design)],['Permits and fees',usd(E.permit)],['Foundation, utilities and site work',usd(E.siteW)],['Delivery and crane',usd(E.deliv)],['Contingency (6%)',usd(E.cont)],['Estimated total',usd(E.total)],['Refundable deposit to reserve',usd(E.dep)],['Optional: furnish it like the 3D view',usd(E.furn)]];
   $('sum').innerHTML=rows.map(()=>'<div><span></span><span></span></div>').join('');[...$('sum').children].forEach((d,i)=>{d.firstChild.textContent=rows[i][0];d.lastChild.textContent=rows[i][1];if(/total|deposit/i.test(rows[i][0]))d.classList.add('tot')});
   $('saveNote').textContent='You save about '+usd(E.site-E.fact)+' against building the same home on site. Land is not included.';$('resBtn').textContent='Reserve with a '+usd(E.dep)+' refundable deposit';payUI();lotUI()}
-function estChip(){const c=$('estChip');if(c&&S.addr){const E=estimate();const M=monthly(E.total);c.textContent='About '+usd(E.total)+' all in, or '+usd(M.m)+' a month';const q=$('estP');if(q)q.textContent=usdK(E.total)+' · '+usd(M.m)+'/mo'}}
+function estChip(){const c=$('estChip');if(c&&S.addr){if(S.custom&&S.type!=='row'&&!custStats().sq){c.textContent='Add rooms to see your price';const q=$('estP');if(q)q.textContent='Add rooms to see a price';return}const E=estimate();const M=monthly(E.total);c.textContent='About '+usd(E.total)+' all in, or '+usd(M.m)+' a month';const q=$('estP');if(q)q.textContent=usdK(E.total)+' · '+usd(M.m)+'/mo'}}
 function usdK(v){return v>=1e6?'$'+(v/1e6).toFixed(2).replace(/0$/,'')+'M':'$'+Math.round(v/1000)+'k'}
 function seg(id,v,attr){for(const b of $(id).children)b.classList.toggle('on',b.dataset[attr]===v)}
 let BUILT='';
@@ -2523,7 +2526,7 @@ function go(n){
   if(n===3){controls();interiorCards();wxCards();lt();$('dock3').classList.remove('on');
     if(init3d()){const key=S.type+'|'+S.style+(S.custom&&S.type!=='row'?'|c':''),needW=!HOME||!BUILT||BUILT.split('|')[0]!==S.type||BUILT.endsWith('|c')!==!!(S.custom&&S.type!=='row'),needH=needW||BUILT!==key;
       loadRun($('st3'),[['Setting up the view',()=>mount('v3')],needW&&['Laying out the street',()=>buildWorld()],needH&&['Building your home',()=>buildHome()],
-        ['Turning on the lights',()=>{BUILT=key;if(S.where!=='in')S.where='out';mode='tour';HOME.dt=S.where==='in'?1:0;setTour(0,1);applyMode();lvlBtns();setSun();studioUI();try{R.compile(W3,cam)}catch(e){}if(S.autoMax){S.autoMax=0;toggleMax(true)}if(S.bldGo){S.bldGo=0;setBld(1)}else if(S.where!=='in')ovEnter()}]].filter(Boolean))}}
+        ['Turning on the lights',()=>{BUILT=key;if(S.where!=='in')S.where='out';mode='tour';HOME.dt=S.where==='in'?1:0;setTour(0,1);applyMode();lvlBtns();setSun();studioUI();try{R.compile(W3,cam)}catch(e){}if(S.autoMax){S.autoMax=0;toggleMax(true)}if(S.bldGo||(S.custom&&S.type!=='row'&&!custStats().sq)){S.bldGo=0;setBld(1)}else if(S.where!=='in')ovEnter()}]].filter(Boolean))}}
   if(n!==3){if($('shop'))$('shop').classList.remove('on');if(HAND)cancelHand();if(MAXED)toggleMax(false)}
   if(n===4)summary();
   scrollTo({top:0});
@@ -2577,6 +2580,7 @@ function start(d){{const L=readLink();if(L){d={...L,step:L.addr?3:1};try{history
   if(loadLocal())$('heroSaved').style.display='';$('lowQ').checked=!!S.lowq;
   window.claude?.hot?.snapshot?.(()=>S);
   go(S.step||0);
+  readLinkZ().then(L=>{if(L){try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){}applyDesign(L)}});
 }
 function fmtAddr(s){if(!s)return'';const AB={st:'Street',ave:'Avenue',av:'Avenue',rd:'Road',blvd:'Boulevard',dr:'Drive',ln:'Lane',ct:'Court',pl:'Place',ter:'Terrace',pkwy:'Parkway',hwy:'Highway',sq:'Square',cir:'Circle',n:'North',s:'South',e:'East',w:'West'};
  return s.trim().replace(/\s+/g,' ').split(',').map((part,pi)=>part.trim().split(' ').map(w=>{const k=w.toLowerCase().replace(/\.$/,'');if(/^[a-z]{2}$/i.test(w)&&pi>1)return w.toUpperCase();if(/^\d/.test(w))return w.toLowerCase();if(pi===0&&AB[k])return AB[k];if(/^(ny|nj|ca|tx|pa|ma|usa)$/i.test(k))return w.toUpperCase();return w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()}).join(' ')).filter(Boolean).join(', ')}

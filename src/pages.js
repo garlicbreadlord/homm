@@ -71,7 +71,7 @@ function summary(){const nm=(l,c)=>(l.find(x=>x[1]===c)||[cname(c)])[0],E=estima
    ['Typical site-built cost',usd(E.site)+'  ('+usd(E.psf)+' per sq ft in '+E.R0.name+')'],['HŌMM factory-built home',usd(E.fact)],['Design and engineering',usd(E.design)],['Permits and fees',usd(E.permit)],['Foundation, utilities and site work',usd(E.siteW)],['Delivery and crane',usd(E.deliv)],['Contingency (6%)',usd(E.cont)],['Estimated total',usd(E.total)],['Refundable deposit to reserve',usd(E.dep)],['Optional: furnish it like the 3D view',usd(E.furn)]];
   $('sum').innerHTML=rows.map(()=>'<div><span></span><span></span></div>').join('');[...$('sum').children].forEach((d,i)=>{d.firstChild.textContent=rows[i][0];d.lastChild.textContent=rows[i][1];if(/total|deposit/i.test(rows[i][0]))d.classList.add('tot')});
   $('saveNote').textContent='You save about '+usd(E.site-E.fact)+' against building the same home on site. Land is not included.';$('resBtn').textContent='Reserve with a '+usd(E.dep)+' refundable deposit';payUI();lotUI()}
-function estChip(){const c=$('estChip');if(c&&S.addr){const E=estimate();const M=monthly(E.total);c.textContent='About '+usd(E.total)+' all in, or '+usd(M.m)+' a month';const q=$('estP');if(q)q.textContent=usdK(E.total)+' · '+usd(M.m)+'/mo'}}
+function estChip(){const c=$('estChip');if(c&&S.addr){if(S.custom&&S.type!=='row'&&!custStats().sq){c.textContent='Add rooms to see your price';const q=$('estP');if(q)q.textContent='Add rooms to see a price';return}const E=estimate();const M=monthly(E.total);c.textContent='About '+usd(E.total)+' all in, or '+usd(M.m)+' a month';const q=$('estP');if(q)q.textContent=usdK(E.total)+' · '+usd(M.m)+'/mo'}}
 function usdK(v){return v>=1e6?'$'+(v/1e6).toFixed(2).replace(/0$/,'')+'M':'$'+Math.round(v/1000)+'k'}
 function seg(id,v,attr){for(const b of $(id).children)b.classList.toggle('on',b.dataset[attr]===v)}
 let BUILT='';
@@ -116,7 +116,7 @@ function go(n){
   if(n===3){controls();interiorCards();wxCards();lt();$('dock3').classList.remove('on');
     if(init3d()){const key=S.type+'|'+S.style+(S.custom&&S.type!=='row'?'|c':''),needW=!HOME||!BUILT||BUILT.split('|')[0]!==S.type||BUILT.endsWith('|c')!==!!(S.custom&&S.type!=='row'),needH=needW||BUILT!==key;
       loadRun($('st3'),[['Setting up the view',()=>mount('v3')],needW&&['Laying out the street',()=>buildWorld()],needH&&['Building your home',()=>buildHome()],
-        ['Turning on the lights',()=>{BUILT=key;if(S.where!=='in')S.where='out';mode='tour';HOME.dt=S.where==='in'?1:0;setTour(0,1);applyMode();lvlBtns();setSun();studioUI();try{R.compile(W3,cam)}catch(e){}if(S.autoMax){S.autoMax=0;toggleMax(true)}if(S.bldGo){S.bldGo=0;setBld(1)}else if(S.where!=='in')ovEnter()}]].filter(Boolean))}}
+        ['Turning on the lights',()=>{BUILT=key;if(S.where!=='in')S.where='out';mode='tour';HOME.dt=S.where==='in'?1:0;setTour(0,1);applyMode();lvlBtns();setSun();studioUI();try{R.compile(W3,cam)}catch(e){}if(S.autoMax){S.autoMax=0;toggleMax(true)}if(S.bldGo||(S.custom&&S.type!=='row'&&!custStats().sq)){S.bldGo=0;setBld(1)}else if(S.where!=='in')ovEnter()}]].filter(Boolean))}}
   if(n!==3){if($('shop'))$('shop').classList.remove('on');if(HAND)cancelHand();if(MAXED)toggleMax(false)}
   if(n===4)summary();
   scrollTo({top:0});
@@ -170,6 +170,7 @@ function start(d){{const L=readLink();if(L){d={...L,step:L.addr?3:1};try{history
   if(loadLocal())$('heroSaved').style.display='';$('lowQ').checked=!!S.lowq;
   window.claude?.hot?.snapshot?.(()=>S);
   go(S.step||0);
+  readLinkZ().then(L=>{if(L){try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){}applyDesign(L)}});
 }
 function fmtAddr(s){if(!s)return'';const AB={st:'Street',ave:'Avenue',av:'Avenue',rd:'Road',blvd:'Boulevard',dr:'Drive',ln:'Lane',ct:'Court',pl:'Place',ter:'Terrace',pkwy:'Parkway',hwy:'Highway',sq:'Square',cir:'Circle',n:'North',s:'South',e:'East',w:'West'};
  return s.trim().replace(/\s+/g,' ').split(',').map((part,pi)=>part.trim().split(' ').map(w=>{const k=w.toLowerCase().replace(/\.$/,'');if(/^[a-z]{2}$/i.test(w)&&pi>1)return w.toUpperCase();if(/^\d/.test(w))return w.toLowerCase();if(pi===0&&AB[k])return AB[k];if(/^(ny|nj|ca|tx|pa|ma|usa)$/i.test(k))return w.toUpperCase();return w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()}).join(' ')).filter(Boolean).join(', ')}
