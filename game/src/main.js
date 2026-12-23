@@ -15,6 +15,7 @@ import * as town from './townapi.js';
 import {Stream,Site,loadLods} from './stream.js';
 import {Cars} from './cars.js';
 import {F,packOne,shapeOf} from './lod.js';
+import {Adapt} from './adapt.js';
 import {floraSteps} from './flora.js';
 import {makeWeapon,makeHands,VIEW_POSES} from './weapons.js';
 import {Sfx} from './audio.js';
@@ -287,7 +288,7 @@ function setWorld(k,v){if(k==='time'){W.want=v;(v==='night'?nightReady():Promise
 function repair(){while(W.des.live.length)W.des.drop(0);for(const v of W.cars)if(v.fire>0){v.fire=0;v.fl.on=0;v.fl.gone=1;const i=W.lights.indexOf(v.fl);if(i>=0)W.lights.splice(i,1);v.floop?.stop();v.floop=null;}W.fleet.repair();W.stream.repair();W.signs.all(1);W.hot.length=0;relight();W.sfx.play('ui_place');}
 
 // ------------------------------------------------------------------ frame
-const FD=W.fdir=new V3(0,0,-1);let acc=0,last=0,scale=1,ema=16,adT=0;const cpu={};const tick=(n,f)=>{const t=performance.now();f();cpu[n]=lerp(cpu[n]||0,W.cpuT=performance.now()-t,.1);if(W.rec)W.rec[n]=(W.rec[n]||0)+W.cpuT;};
+const FD=W.fdir=new V3(0,0,-1);let acc=0,last=0,scale=1;const cpu={};const tick=(n,f)=>{const t=performance.now();f();cpu[n]=lerp(cpu[n]||0,W.cpuT=performance.now()-t,.1);if(W.rec)W.rec[n]=(W.rec[n]||0)+W.cpuT;};
 function fixed(dt){W.t+=dt;for(const v of W.cars){v.pp.copy(v.pos);v.pq.copy(v.q);}
   tick('player',()=>{if(!W.drive)stepPlayer(dt);});tick('cars',()=>{for(const v of W.cars)stepCar(v,dt);});
   W.doorsOn=0;for(const D of W.doors){if(D.dead)continue;if(D.ang===D.to&&!D.gh)continue;if(D.col){const q=atDoor(D,W.player.p,D.ang*D.sw),y=W.player.p.y-D.wp[1],in_=D.to>0&&!W.drive||(D.gh||D.ang!==D.to)&&!W.drive&&q[0]>-.32&&q[0]<D.d.w+.32&&Math.abs(q[1])<.34&&y>-1.7&&y<D.d.h;if(in_!==!!D.gh){D.gh=in_;D.col.setCollisionGroups((G.DOOR<<16)|(in_?G.ALL&~G.PLAYER:G.ALL));}}else D.gh=0;if(D.ang===D.to)continue;W.doorsOn=1;const s=(D.fast?7:2.7)*dt,o=D.ang;D.ang+=clamp(D.to-D.ang,-s,s);D.sync();if(!D.to&&D.ang<.02&&o>=.02){D.ang=0;const c=D.wc();sfx.door(D.d.glass?'glass':D.snd==='metal'?'metal':'wood',D.fast?'slam':'close',{p:A(c),occl:occ(c)});D.sync();}}
@@ -336,9 +337,10 @@ let alT=0;function ambientLoops(dt){if((alT-=dt)>0)return;alT=.4;const l=W.sl;if
   let f=null,c=null,fd=9,cd=7;for(const B of W.near||[])for(const u of B.uses){if(u.dead)continue;const d=u.wp.distanceTo(cam.position);if(u.t==='fridge'&&d<fd){fd=d;f=u;}if(u.t==='clock'&&d<cd){cd=d;c=u;}}if(!W.hum)W.hum=sfx.loop('fridge_hum',{v:0});W.hum.set(f?{p:A(f.wp),v:1,occl:occ(f.wp)}:{v:0});if(c&&W.t>(W.ck||0)){W.ck=W.t+.98;sfx.play('clock_tick',{p:A(c.wp)});}
   for(const u of W.uloops){if(!u.lp){W.uloops.delete(u);continue;}if(u.dead){u.lp.stop();u.lp=null;if(u.l)u.l.on=0;continue;}u.lp.set({occl:occ(u.wp)});}}
 function resize(){const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,W.q.low?1.6:1.5)*(W.q.res||1);cam.aspect=w/h;cam.updateProjectionMatrix();const s=dpr*scale;R.setPixelRatio(1);R.setSize(Math.round(w*s),Math.round(h*s),false);post.size(Math.round(w*s),Math.round(h*s));}
-function quality(n){W.auto=n==='auto';if(n==='auto')n=touch?'low':'high';W.qn=n;post.ao=n==='high';post.samples=n==='high'?4:n==='medium'?2:touch?2:0;W.q.res=n==='low'?(touch?.8:.7):n==='medium'?.85:1;scale=1;resize();}
-function adapt(ms){ema=lerp(ema,ms,.05);if((adT+=ms)<900)return;adT=0;if(!W.auto)return;let s=scale;if(ema>19.5)s=Math.max(.5,scale-.1);else if(ema<14.5||(ema<17.2&&W.up++>6)){s=Math.min(1,scale+.05);W.up=0;}if(Math.abs(s-scale)>.01){scale=s;resize();}if(scale<=.55&&ema>21&&post.ao){post.ao=false;}}
-function loop(t){requestAnimationFrame(loop);if(W.hold)return;const dt=Math.min(.1,(t-last)/1000||.016);last=t;if(document.hidden)return;frame(dt);if(W.play&&!W.paused)adapt(dt*1000);}
+const effects=(n,fx)=>{post.ao=n==='high'&&fx<1;post.samples=n==='high'?[4,4,2,0][fx]:n==='medium'?2:touch&&fx<3?2:0;};
+const auto=W.adapt=new Adapt(q=>{scale=q.s;effects(W.qn,q.fx);resize();});
+function quality(n){W.auto=n==='auto';if(n==='auto')n=touch?'low':'high';W.qn=n;W.q.res=n==='low'?(touch?.8:.7):n==='medium'?.85:1;scale=1;effects(n,0);auto.reset();resize();}
+function loop(t){requestAnimationFrame(loop);if(W.hold)return;const ms=t-last,dt=Math.min(.1,ms/1000||.016);last=t;if(document.hidden)return;frame(dt);if(W.auto&&W.play&&!W.paused&&!ui.menuOpen)auto.frame(ms);}
 
 // ------------------------------------------------------------------ getting every shader ready before play
 // First they are handed to the driver a few at a time and compile side by side, then each is drawn once into a corner two

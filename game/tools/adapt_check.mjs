@@ -1,0 +1,4 @@
+// node tools/adapt_check.mjs  Automatic picture quality against made-up phones: how fast it reacts and whether it settles.
+import{Adapt,LADDER}from'../src/adapt.js';
+function sim(name,cost,secs=120,vs=16.67){let l=0,ch=[],t=0;const a=new Adapt((q,i)=>{l=i;ch.push((t/1000).toFixed(1)+'s->'+i);});let bad=0;while(t<secs*1000){let c=cost(LADDER[l].s,LADDER[l].fx,t)*(1+.15*Math.random());if(Math.random()<.02)c+=25;const ms=Math.max(1,Math.ceil(c/vs))*vs;a.frame(ms);t+=ms;if(t>4000&&ms>17.7)bad++;}console.log(name,'| end step',l,'|',ch.join(' ')||'no change','| late frames after 4 s',bad);}
+sim('fast phone',()=>8);sim('a bit slow (18 ms)',(s)=>3+15*s*s);sim('slow (30 ms)',(s,f)=>4+(26-f*2)*s*s);sim('very slow (60 ms)',(s,f)=>5+55*s*s,300);sim('30 a second power saving',()=>8,120,33.3);sim('processor slow',()=>28);sim('heavy place for 20 s',(s,f,t)=>t>30000&&t<50000?6+24*s*s:9,180);sim('120 Hz fast',()=>5,60,8.33);sim('edge 10 min',(s)=>4+13.5*s*s,600);
