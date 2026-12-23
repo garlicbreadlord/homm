@@ -48,7 +48,7 @@ export class TownMap{
     f.querySelector('.tkey').innerHTML=Object.values(KIND).map(([a,b,n])=>`<div><i style="background:${a};border-color:${b}"></i>${n}</div>`).join('');this.bind();}
   mini(v){this.want=v;if(this.el)this.el.d.hidden=!v||!this.ready;this.sz=0;}
   me(){const W=this.W,v=W.drive;if(!v)return{x:W.player.p.x,z:W.player.p.z,yaw:W.player.yaw,sp:W.player.sp||0};const q=v.q,x=-2*(q.x*q.z+q.w*q.y),z=-(1-2*(q.x*q.x+q.y*q.y));return{x:v.pos.x,z:v.pos.z,yaw:Math.atan2(-x,-z),sp:Math.abs(v.fs||0)};}
-  people(f){for(const p of this.W.people||[]){if(!p||p.dead||p.gone)continue;const q=p.pos||p.p||p;if(q.x!=null&&q.z!=null)f(q.x,q.z,p);}}
+  people(f){for(const p of this.W.people?.list||[]){if(!p||p.dead||p.gone)continue;const q=p.pos||p.p||p;if(q.x!=null&&q.z!=null)f(q.x,q.z,p);}}
   update(dt){if(!this.ready||this.W.paused)return;this.f++;const m=this.me();
     if(this.mark){const dx=this.mark.x-m.x,dz=this.mark.z-m.z,d=Math.hypot(dx,dz);if(d<(this.W.drive?14:7)){this.mark=null;this.W.ui.toast('You are there');this.W.sfxRaw?.play('ui_tick');}else if(this.f%3===0){const a=Math.atan2(dx,-dz)+m.yaw+(this.W.drive?-(this.W.carYaw||0)*0:0);this.el.ha.style.transform=`rotate(${a.toFixed(2)}rad)`;const t=d<1000?`${Math.round(d/5)*5} m`:`${(d/1000).toFixed(1)} km`;if(t!==this.ht)this.el.ht.textContent=this.ht=t;}}
     if(!!this.mark===this.el.h.hidden)this.el.h.hidden=!this.mark;
