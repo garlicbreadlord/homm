@@ -105,7 +105,7 @@ export class Destruct{
       const t=b.translation(),dw=this.w.wet(t.x,t.y,t.z);if(dw>0){if(!d.wet){d.wet=1;if((d.sp||0)>1.2)this.w.splash({x:t.x,y:t.y+dw,z:t.z},Math.min(1,d.size*.5));b.setLinearDamping(2.2);b.setAngularDamping(2.5);}
         if(FLOAT.test(d.snd))b.applyImpulse({x:0,y:d.mass*9.81*dt*Math.min(1.7,1+(dw-.05)*3),z:0},true);}else if(d.wet&&dw<-.4){d.wet=0;b.setLinearDamping(.12);b.setAngularDamping(.35);}
       if(d.wait)continue;if(t.y<-60||Math.hypot(t.x-P.x,t.z-P.z)>110){this.drop(i);continue;}const v=b.linvel(),sp=Math.hypot(v.x,v.y,v.z),dv=(d.sp||0)-sp;
-      if(d.sp>1.1&&dv>.9&&d.age>.06&&loud<4&&this.t-(d.ls||0)>.09){loud++;d.ls=this.t;this.w.sfx.impact(d.snd,Math.min(1,dv*.09*Math.min(2,Math.cbrt(d.mass))),{p:V.set(t.x,t.y,t.z).clone(),size:d.size});if(dv>4&&d.mass>8)this.w.fx.dust(V,2,.4);}
+      if(d.sp>1.1&&dv>.9&&d.age>.06&&loud<4&&this.t-(d.ls||0)>.09){loud++;d.ls=this.t;const E=Math.min(1,dv*.09*Math.min(2,Math.cbrt(d.mass))),at={p:V.set(t.x,t.y,t.z).clone(),size:d.obj?Math.max(...d.parts.map(q=>Math.max(...q.s))):d.size};if(E>.16&&this.t-(d.lt||-9)>.7){d.lt=this.t;this.w.sfx.hitPiece(d.p||{snd:d.snd},E,at);}else this.w.sfx.impact(d.snd,E,at);V.set(t.x,t.y,t.z);if(dv>4&&d.mass>8)this.w.fx.dust(V,2,.4);}
       d.sp=sp;this.sync(d);}
   }
 }

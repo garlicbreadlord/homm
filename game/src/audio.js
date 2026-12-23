@@ -115,18 +115,28 @@ function SYNTH() {
     dirt: { f: [260, 160, 90], rt: [1, 1.7], t: [.03, .04, .06], hd: .8, tilt: .4, nf: 900, nd: .06, ng: 1.5, th: 1 }
   };
   function modes(m, si, br = 1, fs = 1) {
-    const f0 = J(m.f[si], .1) * fs, T = m.t[si];
+    const f0 = J(m.f[si], .15) * fs, T = m.t[si];
     return m.rt.map((r, i) => { const f = f0 * J(r, .035); return [f, Math.pow(m.tilt * br, i) * (.35 + .65 * Math.abs(Math.sin((i + 1) * R(.5, 2.6)))), J(T, .2) / (1 + m.hd * i)]; });
   }
   function hit(o, t, mat, si, g = 1, br = 1, fs = 1) {
     const m = MAT[mat];
     modal(o, t, modes(m, si, br, fs), g * .5);
-    noise(o, t, m.nd * (1 + si * .6) * 3, { f: J(m.nf, .15) / (1 + si * .35), q: .7, g: g * m.ng * br, c: 6, a: .0004 });
-    if (m.th) chirp(o, t, .05 + si * .05, [170, 120, 82][si] * J(1), [95, 68, 46][si], g * m.th * .7, { c: 5 });
+    noise(o, t, m.nd * (1 + si * .6) * R(2.2, 4), { f: J(m.nf, .3) / (1 + si * .35), q: R(.55, .95), g: g * m.ng * br * R(.75, 1.2), c: R(5, 7), a: .0004 });
+    if (m.th) chirp(o, t, (.05 + si * .05) * R(.8, 1.3), [170, 120, 82][si] * J(1, .16), [95, 68, 46][si] * J(1, .1), g * m.th * R(.4, .75), { c: 5 });
   }
   const crackle = (o, t, d, n, f1, f2, g) => cloud(n, d, 1.6, (u, a) => noise(o, t + u, R(.002, .009), { f: RL(f1, f2), q: 1.4, g: g * a * R(.3, 1), a: .0002, c: 4 }));
   const snap = (o, t, g, f = 1) => { noise(o, t, .012, { ty: 'h', f: 1800 * f, g: g * 1.1, a: .0002, c: 7 }); modal(o, t, [[J(1250, .3) * f, g * .7, .02], [J(2900, .3) * f, g * .6, .014], [J(520, .2) * f, g * .5, .035]]); noise(o, t, .05, { f: 900 * f, q: .8, g: g * .6, c: 6 }); };
 
+  // what follows the blow: the panel or frame it is part of answers, and loose bits trickle down
+  const GRIT = { brick: [1500, 6000, 1], concrete: [1100, 5200, 1], plaster: [1300, 5600, .9], ceramic: [2800, 9000, .5], dirt: [900, 4200, .9] };
+  function after(o, mat, si, g = 1) {
+    if (mat === 'wood') { noise(o, .002, .07 + si * .07, { f: J(620, .25) / (1 + si * .45), q: 1.6, g: g * (.3 + si * .16), a: .002, c: 5 }); if (si) for (let i = 0, n = 1 + rnd() * (1 + si) | 0; i < n; i++) hit(o, R(.03, .11 + si * .05), 'wood', si - 1, g * R(.07, .24), .8, R(.8, 1.4)); }
+    else if (mat === 'metal') { noise(o, .001, .05 + si * .05, { f: J(1500, .3) / (1 + si * .5), q: .9, g: g * .35, c: 5 }); if (si) for (let i = 0, t = R(.035, .06); i < 3; i++) { hit(o, t, 'metal', 0, g * R(.04, .13) / (1 + i), .8, R(.7, 1.3)); t += R(.02, .05); } }
+    else if (GRIT[mat]) { const [a, b, k] = GRIT[mat]; noise(o, .003, .09 + si * .07, { f: J(900, .25) / (1 + si * .3), q: .6, g: g * .4 * k, c: 5 }); crackle(o, .02, .1 + si * .12, 10 + si * 12, a, b, g * .4 * k); if (si) for (let i = 0; i < 2 + si * 2; i++) hit(o, R(.06, .16 + si * .1), mat, 0, g * R(.04, .16), 1, R(.9, 1.7)); }
+    else if (mat === 'glass') { modal(o, R(.012, .03), [[J(4200, .3), g * .16, .1], [J(6400, .3), g * .12, .07]]); noise(o, 0, .05, { f: J(2600, .3), q: .8, g: g * .22, c: 5 }); }
+    else if (mat === 'plastic' || mat === 'rubber') { noise(o, .001, .05 + si * .05, { f: J(mat === 'rubber' ? 420 : 1300, .35) / (1 + si * .4), q: 1.1, g: g * R(.25, .55), c: 5 }); if (mat === 'plastic' && rnd() < .7) hit(o, R(.025, .08), mat, 0, g * R(.1, .3), .9, R(.8, 1.4)); }
+    else if (mat === 'fabric' || mat === 'paper') { noise(o, R(.005, .03), .1 + si * .07, { f: J(mat === 'paper' ? 3400 : 1300, .3), q: .6, g: g * R(.15, .4), a: .02, c: 4 }); if (mat === 'paper') crackle(o, .01, .1 + si * .06, 12 + si * 8, 1800, 7500, g * .5); }
+  }
   const SZ = ['s', 'm', 'l'], MATS = Object.keys(MAT);
   const brkLen = [.7, 1.1, 1.7];
   const BREAK = {
@@ -150,22 +160,23 @@ function SYNTH() {
       cloud(4 + si * 4, brkLen[si] * .75, 1, (u, a) => hit(o, .06 + u, 'metal', Math.max(0, si - 1), a * R(.08, .3), .9, R(.7, 1.6)));
     },
     concrete(o, si) { rubble(o, si, 'concrete', 1); }, brick(o, si) { rubble(o, si, 'brick', 1.25); }, plaster(o, si) { rubble(o, si, 'plaster', .9); snap(o, 0, .7, .8); },
-    dirt(o, si) { hit(o, 0, 'dirt', si, 1); noise(o, 0, .3 + si * .2, { ty: 'l', f: 1600, f2: 300, g: .9, c: 5 }); crackle(o, .02, .4 + si * .3, 50, 900, 4200, .22); },
+    dirt(o, si) { hit(o, 0, 'dirt', si, 1); noise(o, 0, .3 + si * .2, { ty: 'l', f: 1600, f2: 300, g: .9, c: 5 }); crackle(o, .02, .55 + si * .3, 70, 900, 4200, .4); cloud(5 + si * 4, .4 + si * .2, 1, (u, a) => hit(o, .06 + u, 'dirt', 0, a * R(.15, .5), 1, R(.8, 1.6))); },
     ceramic(o, si) {
       snap(o, 0, .9, 1.6); cloud(9 + si * 9, .16 + si * .1, 1.6, (u, a) => hit(o, u, 'ceramic', rnd() * 2 | 0, a * R(.15, .6), 1, R(.8, 1.9)));
       cloud(8 + si * 8, brkLen[si] * .8, 1, (u, a) => hit(o, .1 + u * .8, 'ceramic', 0, a * R(.05, .22), 1, R(1, 2))); crackle(o, 0, .3, 24, 3000, 9000, .3);
     },
     plastic(o, si) { snap(o, 0, 1, 1.1); cloud(4 + si * 3, .12, 1, (u, a) => snap(o, u, a * R(.3, .8), R(.8, 1.7))); cloud(5 + si * 4, brkLen[si] * .6, 1, (u, a) => hit(o, .08 + u, 'plastic', rnd() * 2 | 0, a * R(.1, .35), 1, R(.8, 1.6))); },
-    fabric(o, si) { const d = .28 + si * .16, r = R(60, 90); noise(o, .01, d, { f: 1900, f2: 3400, q: .7, g: 1, a: .02, c: 2, am: t => .25 + .75 * Math.pow(Math.abs(Math.sin(t * r * (1 + t * 2) * 3)), 3) }); hit(o, d * .8, 'fabric', si, .7); },
-    paper(o, si) { crackle(o, 0, .3 + si * .2, 60 + si * 40, 1800, 8500, .8); noise(o, 0, .22 + si * .1, { f: 4200, q: .6, g: .5, a: .01, c: 4 }); },
+    fabric(o, si) { const d = .4 + si * .16, r = R(60, 90); noise(o, .01, d, { f: 1900, f2: 3400, q: .7, g: 1, a: .02, c: 2, am: t => .25 + .75 * Math.pow(Math.abs(Math.sin(t * r * (1 + t * 2) * 3)), 3) }); hit(o, d * .8, 'fabric', si, .7); },
+    paper(o, si) { crackle(o, 0, .45 + si * .2, 80 + si * 40, 1800, 8500, .8); hit(o, R(.1, .2), 'paper', si, .5); noise(o, 0, .3 + si * .1, { f: 4200, q: .6, g: .5, a: .01, c: 4 }); },
     foliage(o, si) { rustle(o, 0, .45 + si * .3, .8); for (let i = 0; i < 2 + si * 3; i++) snap(o, R(0, .18 + si * .15), R(.4, 1), R(.8, 1.5)); },
-    rubber(o, si) { noise(o, 0, .05, { ty: 'l', f: 2600, g: 1.2, c: 5 }); chirp(o, 0, .16, 210, 70, 1); noise(o, .03, .35 + si * .2, { ty: 'h', f: 2400, g: .4, c: 4 }); hit(o, .22, 'rubber', si, .5); }
+    rubber(o, si) { noise(o, 0, R(.03, .07), { ty: 'l', f: J(2600, .3), g: R(.8, 1.3), c: 5 }); chirp(o, 0, R(.1, .2), J(210, .2), J(75, .15), R(.5, .9)); noise(o, .02, .4 + si * .2, { f: J(2700, .25), f2: J(1300, .3), q: .5, g: R(.5, .9), c: R(2.5, 4) }); cloud(4 + si * 2, .35, 1, (u, a) => hit(o, .1 + u, 'rubber', rnd() * (si + 1) | 0, a * R(.25, .7), 1, R(.8, 1.5))); }
   };
   function rubble(o, si, mat, fs) {
-    hit(o, 0, mat, si, 1, 1, 1); noise(o, 0, .07, { f: 1500 * fs, q: .5, g: 1, a: .0004, c: 5 }); chirp(o, 0, .16 + si * .14, 120, 38, .9 + si * .3, { c: 4 });
-    noise(o, .01, brkLen[si] * .8, { ty: 'l', f: 2600 * fs, f2: 420, g: .5, a: .01, c: 5 });
-    cloud(12 + si * 16, brkLen[si] * .7, 1.5, (u, a) => hit(o, .02 + u, mat, rnd() * (1 + si) | 0, a * R(.07, .4), 1, R(.6, 1.5) * fs));
-    crackle(o, .08, brkLen[si] * .85, 60 + si * 40, 1300, 5200, .1);
+    hit(o, 0, mat, si, 1, 1, 1); noise(o, 0, .07 + si * .03, { f: J(1500, .2) * fs, q: .5, g: 1.5, a: .0004, c: 5 }); chirp(o, 0, .14 + si * .08, J(125, .12), 46, .5 + si * .1, { c: 5 });
+    { const r = R(28, 46); noise(o, .01, .3 + si * .22, { f: J(1000, .2) * fs, f2: 560 * fs, q: .6, g: 1.3 + si * .35, a: .006, c: 4, am: t => .35 + .65 * Math.abs(Math.sin(t * r * (1 + t)) * Math.sin(t * r * 2.7 + 1)) }); }
+    noise(o, .01, brkLen[si] * .8, { ty: 'l', f: 2600 * fs, f2: 520, g: .5, a: .01, c: 5 });
+    cloud(12 + si * 16, brkLen[si] * .7, 1.5, (u, a) => hit(o, .02 + u, mat, rnd() * Math.min(2, 1 + si) | 0, a * R(.12, .55), 1, R(.6, 1.5) * fs));
+    crackle(o, .05, brkLen[si] * .9, 80 + si * 60, 1300, 6000, .34);
   }
   function rustle(o, t, d, g, f = 4600) {
     const p = Array.from({ length: 4 }, () => [R(5, 17), R(0, 6)]);
@@ -173,12 +184,12 @@ function SYNTH() {
     crackle(o, t, d * .9, d * 90 | 0, 2500, 9500, g * .5);
   }
   for (const mat of MATS) SZ.forEach((s, si) => {
-    const len = Math.max(.12, MAT[mat].t[si] * 1.4 + .1 + (mat === 'foliage' ? .3 : 0));
-    def(`impact_${mat}_${s}`, 4, () => { const o = mk(len); if (mat === 'foliage') { rustle(o, 0, .26 + si * .1, 1); hit(o, 0, mat, si, .3); } else { hit(o, 0, mat, si, 1); if (rnd() < .4 && si < 2) hit(o, R(.03, .07), mat, si, R(.15, .35), .9, 1.05); } return o; }, { g: .55, ref: 3 + si * 1.5, core: 1 });
-    def(`break_${mat}_${s}`, 3, () => { const o = mk(brkLen[si] + .25); BREAK[mat](o, si); return sat(finish(o, 1), 1.5); }, { g: .75 + si * .1, ref: 4 + si * 3, core: si < 2 });
+    const len = Math.max(.12, MAT[mat].t[si] * 1.4 + .1 + (mat === 'foliage' ? .3 : GRIT[mat] ? .14 + si * .16 : .06 + si * .06));
+    def(`impact_${mat}_${s}`, 4, () => { const o = mk(len); if (mat === 'foliage') { rustle(o, 0, .26 + si * .1, 1); hit(o, 0, mat, si, .3); } else { hit(o, 0, mat, si, 1, R(.85, 1.1)); after(o, mat, si, R(.7, 1.2)); if (rnd() < .4 && si < 2) hit(o, R(.03, .07), mat, si, R(.15, .35), .9, 1.05); } return o; }, { g: .55, ref: 3 + si * 1.5, core: 1 });
+    def(`break_${mat}_${s}`, 4, () => { const o = mk(brkLen[si] + .25); BREAK[mat](o, si); return sat(finish(o, 1), 1.5); }, { g: .75 + si * .1, ref: 4 + si * 3, core: si < 2 });
   });
   for (const mat of MATS) {
-    def(`touch_${mat}`, 4, () => { const o = mk(mat === 'foliage' ? .45 : MAT[mat].t[1] * .8 + .16); if (mat === 'foliage') rustle(o, 0, .4, 1, 5200); else { hit(o, 0, mat, 1, .7, .72); noise(o, .015, .12, { f: MAT[mat].nf * .8, q: .8, g: .3, a: .03, c: 3 }); biq(o, 'l', Math.min(9000, 1500 + MAT[mat].nf)); } return o; }, { g: .16, ref: 1.4, core: 1 });
+    def(`touch_${mat}`, 4, () => { const o = mk(mat === 'foliage' ? .45 : MAT[mat].t[1] * .8 + .16); if (mat === 'foliage') rustle(o, 0, .4, 1, 5200); else { const z = rnd() < .5 ? 1 : 0; hit(o, 0, mat, z, .7, R(.6, .85), z ? 1 : .62); if (rnd() < .5) hit(o, R(.03, .09), mat, 1, R(.15, .4), .6, R(.9, 1.2)); noise(o, R(.005, .04), R(.08, .2), { f: J(MAT[mat].nf * .8, .3), q: .8, g: R(.2, .5), a: R(.015, .05), c: 3 }); biq(o, 'l', Math.min(9000, 1500 + MAT[mat].nf)); } return o; }, { g: .16, ref: 1.4, core: 1 });
     def(`settle_${mat}`, 3, () => {
       const o = mk(1.5);
       if (mat === 'fabric' || mat === 'paper' || mat === 'foliage') { rustle(o, 0, 1.2, .7, mat === 'fabric' ? 1100 : 4300); return o; }
@@ -196,7 +207,7 @@ function SYNTH() {
 
   // ---- footsteps: heel then toe ----
   const FOOT = {
-    grass(o, t, g) { noise(o, t, .13, { f: 3400, f2: 2300, q: .6, g: g * .55, a: .018, c: 4 }); chirp(o, t, .06, 95, 55, g * .6); crackle(o, t, .12, 16, 2500, 8000, g * .35); },
+    grass(o, t, g) { noise(o, t, R(.09, .17), { f: J(3200, .25), f2: J(2200, .25), q: R(.5, .8), g: g * R(.4, .65), a: R(.008, .025), c: 4 }); chirp(o, t, .06, J(95, .15), 55, g * R(.35, .7)); crackle(o, t, .13, 10 + rnd() * 16, 2500, 8000, g * R(.25, .55)); },
     leaves(o, t, g) { noise(o, t, .16, { f: 3800, q: .5, g: g * .45, a: .01, c: 4 }); crackle(o, t, .2, 60, 1700, 8500, g * .9); chirp(o, t, .06, 100, 60, g * .4); },
     dirt(o, t, g) { noise(o, t, .08, { ty: 'l', f: 1300, f2: 500, g, a: .002, c: 5 }); chirp(o, t, .07, 110, 58, g * .9); crackle(o, t, .1, 12, 1200, 4200, g * .25); },
     gravel(o, t, g) { cloud(22, .15, 1.3, (u, a) => { const f = RL(1300, 5200); modal(o, t + u, [[f, g * a * R(.15, .6), .012], [f * 1.7, g * a * .3, .008]]); noise(o, t + u, R(.004, .012), { f: f * .8, q: 1, g: g * a * R(.3, .9), a: .0003 }); }); noise(o, t, .14, { f: 1900, q: .5, g: g * .4, a: .008, c: 4 }); chirp(o, t, .06, 105, 60, g * .5); },
@@ -211,7 +222,7 @@ function SYNTH() {
   };
   for (const s in FOOT) {
     def(`step_${s}`, 6, () => { const o = mk(.42); FOOT[s](o, 0, 1); FOOT[s](o, R(.05, .085), R(.35, .6)); return o; }, { g: { gravel: .3, leaves: .3, snow: .3, metal: .28, water: .34, wood: .28, carpet: .15 }[s] || .23, ref: 2, core: 1 });
-    def(`land_${s}`, 2, () => { const o = mk(.6); FOOT[s](o, 0, 1); FOOT[s](o, .022, .9); FOOT[s](o, .09, .35); chirp(o, 0, .16, 95, 42, 1.1); return o; }, { g: .5, ref: 3, core: 1 });
+    def(`land_${s}`, 4, () => { const o = mk(.7), b = R(.01, .06), k = s === 'metal' || s === 'wood' ? 1 : 1.25; FOOT[s](o, 0, R(.9, 1.2) * k); FOOT[s](o, b, R(.6, 1.1) * k); FOOT[s](o, b + R(.06, .13), R(.2, .5) * k); chirp(o, 0, R(.1, .17), J(96, .15), J(46, .1), R(.35, .65)); noise(o, R(.02, .06), .22, { f: J(1200, .3), q: .5, g: .16, a: .05, c: 3 }); return o; }, { g: .5, ref: 3, core: 1 });
   }
 
   // ---- doors, switches, household ----
@@ -347,12 +358,54 @@ function SYNTH() {
   def('cardoor_open', 3, () => { const o = mk(.7); latch(o, 0, 1, .7); hit(o, .01, 'metal', 1, .25, .8); creak(o, .06, .35, 120, 1.2, HB()); return o; }, { g: .36, ref: 2.5 });
   def('cardoor_close', 3, () => { const o = mk(.8); chirp(o, 0, .14, 118, 52, 1.2); noise(o, 0, .06, { ty: 'l', f: 1300, g: 1, c: 5 }); hit(o, 0, 'metal', 2, .22, .7); latch(o, .012, .7, .6); hit(o, .02, 'glass', 2, .06); return o; }, { g: .5, ref: 3.5 });
   SZ.forEach((s, si) => def(`crash_${s}`, 4, () => {
-    const o = mk([.9, 1.8, 3][si]); chirp(o, 0, .18 + si * .18, 130, 34, 1.4 + si * .3, { c: 4 }); noise(o, 0, .1 + si * .12, { f: 1300, f2: 420, q: .5, g: 1.6, a: .0008, c: 4 }); hit(o, 0, 'metal', Math.min(2, si + 1), .9);
+    const o = mk([1.1, 1.9, 3][si]); chirp(o, 0, .14 + si * .1, J(130, .12), 42, .75 + si * .15, { c: 5 }); noise(o, 0, .1 + si * .12, { f: J(1700, .2), f2: 620, q: .5, g: 2.4, a: .0008, c: 4 }); hit(o, 0, 'metal', Math.min(2, si + 1), .9);
     const x = mk(.2 + si * .35); let t = 0; while (t < x.length / SR) { x[t * SR | 0] = R(.4, 1) * (1 - t * SR / x.length); t += 1 / R(80, 420); }       // crumpling sheet
-    add(o, bank(x, modes(MAT.metal, 1, 1, .8).map(([f, a, T]) => [f, a, T * .12]), .3), .008, 4); cloud(6 + si * 9, .15 + si * .35, 1.4, (u, a) => hit(o, u, pick(['metal', 'metal', 'plastic']), rnd() * 3 | 0, a * R(.15, .6), .95, R(.7, 1.4)));
+    add(o, bank(x, modes(MAT.metal, 1, 1, .8).map(([f, a, T]) => [f, a, T * .12]), .3), .008, 6); if (!si) cloud(7, .6, 1, (u, a) => hit(o, .12 + u, pick(['metal', 'plastic']), 0, a * R(.12, .4), 1, R(.7, 1.4))); cloud(6 + si * 9, .15 + si * .35, 1.4, (u, a) => hit(o, u, pick(['metal', 'metal', 'plastic']), rnd() * 3 | 0, a * R(.15, .6), .95, R(.7, 1.4)));
     if (si) { const g = mk(brkLen[si] + .25); BREAK.glass(g, si); finish(g, 1); add(o, g, .03, .4 + si * .12); } if (si > 1) cloud(16, 2, 1, (u, a) => hit(o, .5 + u, pick(['metal', 'plastic', 'glass']), rnd() * 2 | 0, a * R(.05, .22), 1, R(.8, 1.6)));
     return sat(finish(o, 1), 1.9);
   }, { g: [.65, .9, 1][si], ref: [5, 9, 14][si], core: si < 2 }));
+
+  // ---- what the tool adds to the material: the bite of an axe, the weight of a sledge, the ring of a crowbar ----
+  const TOOL = {
+    sledge: {
+      wood(o) { chirp(o, 0, R(.1, .16), J(135, .15), 58, 1); noise(o, 0, .06, { f: J(1100, .2), q: .6, g: 1.4, a: .0004, c: 5 }); snap(o, R(.002, .008), R(.6, 1), R(.55, .85)); noise(o, .004, .22, { f: J(330, .2), q: 2, g: .9, a: .003, c: 5 }); cloud(5, .3, 1, (u, a) => hit(o, .05 + u, 'wood', rnd() * 2 | 0, a * R(.1, .3), .9, R(.7, 1.3))); },
+      stone(o) { chirp(o, 0, .1, J(150, .15), 62, .8); noise(o, 0, .03, { f: J(2400, .2), q: .7, g: 1.8, a: .0003, c: 5 }); modal(o, 0, [[J(1750, .12), .5, .06], [J(3300, .12), .35, .04], [J(740), .5, .05]]); const r = R(34, 52); noise(o, .008, .26, { f: J(1200, .2), f2: 700, q: .6, g: 1.1, a: .004, c: 4, am: t => .3 + .7 * Math.abs(Math.sin(t * r) * Math.sin(t * r * 2.3)) }); crackle(o, .03, .5, 55, 1300, 6000, .5); cloud(9, .5, 1.2, (u, a) => hit(o, .08 + u, 'brick', 0, a * R(.1, .35), 1, R(.7, 1.5))); },
+      metal(o) { chirp(o, 0, .1, 150, 60, .7); noise(o, 0, .04, { f: J(2000, .2), q: .7, g: 1.6, a: .0003, c: 5 }); modal(o, 0, modes(MAT.metal, 2, 1, .85).map(([f, a, T]) => [f, a * .8, T])); cloud(5, .2, 1, (u, a) => hit(o, .03 + u, 'metal', 0, a * R(.1, .25), 1, R(.7, 1.3))); },
+      soft(o) { chirp(o, 0, R(.1, .16), J(120, .15), 55, .8); noise(o, 0, .09, { ty: 'l', f: J(1100, .25), g: 1.4, c: 5 }); noise(o, .02, .2, { f: J(1500, .3), q: .5, g: .4, a: .02, c: 4 }); } },
+    axe: {
+      wood(o) { noise(o, 0, .012, { ty: 'h', f: J(2600, .2), g: 1.5, a: .0002, c: 5 }); modal(o, 0, [[J(690, .15), 1, .05], [J(1280, .15), .7, .035], [J(2350, .15), .4, .02], [J(260, .1), .8, .08]]); noise(o, .002, R(.05, .09), { f: J(1500, .2), f2: 800, q: 1, g: 1.1, c: 5 }); chirp(o, 0, .07, J(190, .15), 95, .6); for (let i = 0; i < 3; i++) snap(o, R(.012, .08), R(.15, .5), R(1, 1.7)); creak(o, R(.06, .1), .12, R(150, 260), .5, [[J(900), 1, .02], [J(1700), .7, .015]]); },
+      stone(o) { noise(o, 0, .008, { ty: 'h', f: 3400, g: 1.4, a: .0002 }); modal(o, 0, [[J(2900, .15), .8, .13], [J(4700, .15), .5, .09], [J(1650, .15), .4, .06]]); noise(o, 0, .05, { f: J(2200, .2), q: .7, g: .9, c: 5 }); crackle(o, .015, .25, 22, 1700, 7000, .5); },
+      metal(o) { noise(o, 0, .008, { ty: 'h', f: 3200, g: 1.3, a: .0002 }); modal(o, 0, [[J(2350, .15), .9, .3], [J(3900, .15), .6, .22], [J(5600, .15), .3, .13], [J(1150, .15), .6, .16]]); noise(o, 0, .04, { f: 2000, q: .7, g: .8, c: 5 }); noise(o, 0, .1, { f: J(620, .25), q: .8, g: .9, c: 5 }); chirp(o, 0, .06, J(170, .15), 90, .5); if (rnd() < .6) noise(o, .02, .09, { f: J(3000, .2), f2: 2000, q: 3, g: .4, a: .01, c: 4 }); },
+      soft(o) { noise(o, 0, .02, { f: J(2600, .25), q: .7, g: 1, a: .0004, c: 5 }); noise(o, .004, R(.07, .14), { f: J(1300, .3), f2: 700, q: .8, g: .9, c: 4 }); chirp(o, 0, .07, J(140, .2), 75, .7); } },
+    crow: {
+      wood(o) { modal(o, 0, [[J(2100, .12), .35, .2], [J(3650, .12), .25, .14], [J(840, .15), .8, .04]]); noise(o, 0, .03, { f: J(1900, .2), q: .7, g: 1, a: .0003, c: 5 }); snap(o, R(.005, .03), R(.4, .8), R(.9, 1.4)); chirp(o, 0, .06, J(175, .15), 90, .5); },
+      stone(o) { modal(o, 0, [[J(2100, .12), .7, .28], [J(3650, .12), .5, .2], [J(5900, .12), .3, .12]]); noise(o, 0, .025, { f: J(2700, .2), q: .7, g: 1.1, a: .0003, c: 5 }); crackle(o, .012, .2, 22, 1500, 6500, .6); noise(o, 0, .08, { f: J(900, .25), q: .6, g: 1.1, c: 5 }); chirp(o, 0, .05, J(180, .15), 95, .5); if (rnd() < .5) modal(o, R(.05, .09), [[J(2150, .1), .3, .2], [J(3700, .1), .2, .12]]); },
+      metal(o) { modal(o, 0, [[J(1980, .12), .9, .42], [J(3400, .12), .7, .3], [J(5500, .12), .4, .18], [J(960, .15), .5, .2]]); noise(o, 0, R(.012, .03), { f: J(3000, .2), q: .6, g: 1.2, a: .0002 }); noise(o, 0, .09, { f: J(700, .3), q: .8, g: R(.6, 1), c: 5 }); if (rnd() < .6) modal(o, R(.04, .08), [[J(2000, .12), .4, .3], [J(3450, .12), .3, .2]]); },
+      soft(o) { noise(o, 0, .05, { f: J(1300, .3), q: .7, g: 1, a: .001, c: 5 }); chirp(o, 0, .06, J(150, .2), 80, .6); modal(o, 0, [[J(2100), .08, .15]]); } },
+    torch: {
+      wood(o) { hit(o, 0, 'plastic', 0, .9, 1, .8); hit(o, 0, 'wood', 0, .7); modal(o, R(.015, .03), [[J(3300, .1), .25, .04]]); },
+      stone(o) { hit(o, 0, 'plastic', 0, 1, 1, .9); noise(o, 0, .05, { f: J(2200, .25), q: .6, g: 1 }); crackle(o, .01, .1, 9, 1500, 6000, .4); modal(o, R(.015, .03), [[J(3300, .1), .3, .05], [J(5200, .1), .2, .03]]); },
+      metal(o) { hit(o, 0, 'plastic', 0, .8); hit(o, 0, 'metal', 1, .5, .9, 1.1); noise(o, 0, .05, { f: J(1500, .3), q: .6, g: .8 }); modal(o, R(.015, .03), [[J(3300, .1), .3, .06]]); },
+      soft(o) { hit(o, 0, 'fabric', 0, 1); hit(o, 0, 'plastic', 0, .35); modal(o, R(.015, .03), [[J(3300, .1), .15, .04]]); } }
+  };
+  const TL = { sledge: .8, axe: .5, crow: .55, torch: .22 }, TG = { sledge: .62, axe: .5, crow: .42, torch: .3 };
+  for (const t in TOOL) for (const k in TOOL[t]) def(`tool_${t}_${k}`, 5, () => { const o = mk(TL[t] + (k === 'metal' ? .5 : 0)); TOOL[t][k](o); return t === 'sledge' ? sat(finish(o, 1), 1.4) : o; }, { g: TG[t], ref: t === 'sledge' ? 5 : 3.5 });
+  // a car going through boards, into masonry, into a trunk, over a kerb
+  for (const [s, si] of [['m', 1], ['l', 2]]) {
+    def('crash_wood_' + s, 3, () => { const o = mk(1.6 + si * .6); chirp(o, 0, .16, J(120, .12), 48, .6, { c: 5 }); noise(o, 0, .1 + si * .05, { f: J(1500, .2), f2: 600, q: .5, g: 1.6, a: .0006, c: 4 }); cloud(12 + si * 9, .22 + si * .2, 1.3, (u, a) => snap(o, u, a * R(.5, 1.3), R(.5, 1.25))); creak(o, .03, .35 + si * .15, R(70, 120), 3, [[J(420), 1, .04], [J(880), .9, .03], [J(1700), .6, .02]]); noise(o, .01, .4 + si * .2, { f: 900, f2: 500, q: .7, g: .9, a: .01, c: 4 }); cloud(12 + si * 10, 1 + si * .5, .9, (u, a) => hit(o, .15 + u * .9, 'wood', rnd() * 3 | 0, a * R(.15, .55), .95, R(.7, 1.4))); crackle(o, .05, 1.2, 80, 1500, 6500, .35); return sat(finish(o, 1), 1.6); }, { g: .75 + si * .12, ref: 6 + si * 4 });
+    def('crash_stone_' + s, 3, () => { const o = mk(1.8 + si * .7); BREAK.brick(o, si); BREAK.concrete(o, si); noise(o, 0, .06, { f: 2200, q: .5, g: 2, a: .0005, c: 5 }); cloud(8 + si * 8, .9 + si * .5, .8, (u, a) => hit(o, .2 + u, 'brick', rnd() * 3 | 0, a * R(.3, .9), 1, R(.6, 1.3))); return sat(finish(o, 1), 1.7); }, { g: .8 + si * .12, ref: 6 + si * 4 });
+  }
+  def('crash_tree', 3, () => { const o = mk(1.9); hit(o, 0, 'wood', 2, 1.2, 1, .8); chirp(o, 0, .16, J(110, .1), 48, .8); noise(o, 0, .08, { f: J(1200, .2), q: .6, g: 1.4, c: 5 }); for (let i = 0; i < 5; i++) snap(o, R(.01, .3), R(.3, .9), R(.5, 1)); rustle(o, .06, 1.5, .8, 4200); return sat(finish(o, 1), 1.4); }, { g: .8, ref: 8 });
+  def('car_thump', 4, () => { const o = mk(.6); chirp(o, 0, .13, J(105, .15), 52, .9); noise(o, 0, .06, { ty: 'l', f: J(1500, .25), g: 1.1, c: 5 }); hit(o, .012, 'rubber', 2, .8); const t = R(.05, .12); hit(o, t, 'metal', 1, .16, .7, .8); chirp(o, t, .08, 90, 55, .4); for (let i = 0; i < 4; i++) hit(o, t + R(.02, .25), pick(['plastic', 'metal']), 0, R(.03, .12), .8); return o; }, { g: .5, ref: 3.5 });
+  // tyres on loose ground: stones thrown about, or the hush of grass
+  def('roll_gravel', 1, () => { const o = mk(3.4); noise(o, 0, 3.4, { f: 750, q: .5, g: .5, c: .01 }); crackle(o, 0, 3.35, 900, 900, 5200, .9); cloud(60, 3.2, 1, u => hit(o, u, 'concrete', 0, R(.1, .5), .9, R(.8, 1.8))); return loopify(o, .4); }, { g: .3, ref: 3.5, loop: 1, sr: 16000 });
+  def('roll_grass', 1, () => { const o = mk(3.4); noise(o, 0, 3.4, { f: 2700, q: .45, g: .7, c: .01, am: s => .75 + .25 * Math.sin(s * 14.8) }); noise(o, 0, 3.4, { ty: 'l', f: 260, g: .8, c: .01 }); crackle(o, 0, 3.35, 260, 2200, 7000, .5); return loopify(o, .4); }, { g: .22, ref: 3, loop: 1, sr: 16000 });
+  // ivy: flat dry leaves that slap a wall, over a scratch of stems
+  def('ivy_brush', 6, () => { const o = mk(.7); rustle(o, 0, R(.35, .6), 1, R(3000, 4300)); cloud(10 + rnd() * 8, .4, 1, (u, a) => noise(o, u, R(.008, .02), { f: RL(1200, 3000), q: 1.4, g: a * R(.2, .8), a: .001, c: 5 })); for (let i = 0; i < 2; i++) modal(o, R(.02, .4), [[RL(700, 1500), R(.1, .3), .02]]); return o; }, { g: .24, ref: 1.8 });
+  const out = (n, len, fn, g = .26) => def('draw_' + n, 4, () => { const o = mk(len); noise(o, 0, R(.14, .22), { f: J(1500, .25), f2: 900, q: .5, g: .5, a: .05, c: 3 }); fn(o); return o; }, { g, ref: 2 });
+  out('pistol', .45, o => { noise(o, .05, .09, { f: 2300, q: .7, g: .5, a: .03 }); latch(o, R(.14, .18), .7, 1.05); }); out('long', .6, o => { hit(o, R(.08, .12), 'wood', 0, .5, .8, .8); latch(o, R(.2, .26), .8, .7); hit(o, R(.24, .3), 'metal', 0, .15, .8, .8); }); out('launcher', .7, o => { hit(o, .1, 'metal', 1, .35, .7, .6); hit(o, R(.24, .3), 'plastic', 1, .7); latch(o, .33, .6, .6); });
+  out('grenade', .4, o => { hit(o, R(.08, .12), 'metal', 0, .35, .9, .9); modal(o, .15, [[J(4200), .3, .12]]); }); out('tool', .5, o => { hit(o, R(.1, .15), 'wood', 0, .7, .8, .7); hit(o, R(.11, .17), 'metal', 1, .12, .8, 1.2); noise(o, .16, .1, { f: 700, q: .8, g: .4, a: .02 }); }); out('crowbar', .7, o => { modal(o, R(.1, .15), [[J(2100), .5, .3], [J(3650), .35, .2], [J(980), .3, .1]]); noise(o, .12, .05, { f: 2200, q: .8, g: .4 }); }); out('torch', .35, o => { hit(o, R(.08, .12), 'plastic', 0, .8); });
+  def('battery_in', 3, () => { const o = mk(.75); latch(o, 0, .4, 1.2); for (const t of [R(.14, .18), R(.28, .33)]) { noise(o, t - .05, .05, { f: 2600, q: .9, g: .3, a: .02 }); hit(o, t, 'metal', 0, .3, .8, 1.5); hit(o, t, 'plastic', 0, .6); } creak(o, .42, .1, 260, .8, [[J(2100), 1, .015]]); latch(o, .54, .8, 1.1); return o; }, { g: .28, ref: 1.6 });
 
   // ---- guns ----
   // cr crack brightness, lo body frequency, d body length, dr drive, tl tail length, th tail level
@@ -361,7 +414,7 @@ function SYNTH() {
     const G = GUN[k];
     def(`gun_${k}`, 4, () => {
       const o = mk(G.d * 2.6 + .1), a = J(.0009, .2) * SR | 0; for (let i = 0; i < a * 2; i++) o[i] += 1.6 * (1 - i / a);          // muzzle N-wave
-      noise(o, .0004, .05, { ty: 'h', f: G.cr, g: 2.6, a: .0002, c: 5 }); noise(o, .0006, G.d, { f: G.cr * .55, f2: 480, q: .35, g: 3, a: .0004, c: 6 }); noise(o, .002, G.d * 2.2, { ty: 'l', f: 900, f2: 160, g: 1.2, a: .002, c: 6 });
+      noise(o, .0004, R(.035, .065), { ty: 'h', f: J(G.cr, .15), g: R(2.1, 3), a: .0002, c: 5 }); noise(o, .0006, G.d * R(.85, 1.2), { f: J(G.cr * .55, .15), f2: J(480, .15), q: .35, g: R(2.6, 3.4), a: .0004, c: 6 }); noise(o, .002, G.d * 2.2, { ty: 'l', f: 900, f2: 160, g: 1.2, a: .002, c: 6 });
       chirp(o, 0, G.d * 1.1, G.lo * 1.9, G.lo * .55, 1.25, { c: 6, k: 2 }); finish(o, 1); sat(o, G.dr);
       modal(o, R(.03, .05), [[J(2700), .09, .05], [J(4100), .07, .035], [J(1350), .08, .05]]); return o;                             // action cycling
     }, { g: { smg: .95, pistol: 1.1 }[k] || 1.3, ref: 16, core: 1, peak: .97 });
@@ -431,8 +484,8 @@ function SYNTH() {
   def('jump', 3, () => { const o = mk(.35); noise(o, 0, .2, { f: 900, f2: 1700, q: .5, g: .7, a: .05 }); chirp(o, 0, .05, 95, 60, .4); return o; }, { g: .16, ref: 1.5, core: 1 });
   def('breath_in', 4, () => { const o = mk(.62); noise(o, 0, .55, { f: 1150, f2: 2100, q: 1.4, g: .8, a: .24, c: 4 }); noise(o, 0, .55, { f: 3300, q: 1.2, g: .3, a: .22, c: 4 }); return o; }, { g: .03, ref: 1.5 });
   def('breath_out', 4, () => { const o = mk(.75); noise(o, 0, .68, { f: 950, f2: 620, q: 1.2, g: 1, a: .12, c: 4 }); noise(o, 0, .6, { f: 2500, q: 1, g: .2, a: .1, c: 4 }); return o; }, { g: .035, ref: 1.5 });
-  def('body_fall', 3, () => { const o = mk(.6); hit(o, 0, 'fabric', 2, 1); chirp(o, 0, .18, 90, 40, 1.3); hit(o, .09, 'fabric', 1, .5); return o; }, { g: .5, ref: 2.5 });
-  def('thud', 4, () => { const o = mk(.4); chirp(o, 0, .2, 100, 42, 1.2); noise(o, 0, .09, { ty: 'l', f: 600, g: .8, c: 5 }); return o; }, { g: .5, ref: 4, core: 1 });
+  def('body_fall', 5, () => { const o = mk(.6); hit(o, 0, 'fabric', 2, 1); chirp(o, 0, R(.12, .2), J(92, .15), 42, R(.6, 1)); noise(o, .01, .3, { f: J(1100, .3), q: .5, g: R(.25, .5), a: .03, c: 4 }); const t = R(.07, .16); hit(o, t, 'fabric', 1, R(.4, .9)); chirp(o, t, .1, J(110, .2), 60, R(.2, .5)); if (rnd() < .5) hit(o, t + R(.08, .16), 'fabric', 1, R(.2, .5)); return o; }, { g: .5, ref: 2.5 });
+  def('thud', 4, () => { const o = mk(.4); chirp(o, 0, R(.14, .24), J(100, .18), J(44, .15), R(.7, 1.1)); noise(o, 0, R(.06, .13), { ty: 'l', f: J(800, .35), g: R(.8, 1.2), c: 5 }); noise(o, .004, .1, { f: J(380, .3), q: 1, g: R(.2, .6), c: 5 }); return o; }, { g: .5, ref: 4, core: 1 });
   def('dust_fall', 3, () => { const o = mk(2.4); noise(o, 0, 2.3, { f: 2900, f2: 1700, q: .4, g: .5, a: .25, c: 4 }); crackle(o, .05, 2, 110, 1200, 6000, .4); return o; }, { g: .22, ref: 4, sr: 24000 });
   def('collapse', 2, () => { const o = mk(4.6); chirp(o, 0, 1.4, 70, 28, 1.8, { a: .05, c: 3 }); noise(o, 0, 3.6, { ty: 'l', f: 900, f2: 130, g: 1.5, a: .15, c: 4 }); cloud(70, 2.6, 1.3, (u, a) => { const m = pick(['wood', 'wood', 'plaster', 'brick', 'concrete', 'glass']); hit(o, u, m, rnd() * 3 | 0, a * R(.12, .6), 1, R(.6, 1.3)); }); cloud(14, 1.6, 1, (u, a) => snap(o, u, a * R(.4, 1), R(.5, 1))); crackle(o, .5, 3.6, 160, 1300, 5600, .14); return sat(finish(o, 1), 2); }, { g: 1, ref: 14, sr: 24000 });
 
@@ -503,9 +556,10 @@ function SYNTH() {
   T1('bottle_clink', 5, .8, o => { const f = RL(1700, 2700); for (const [t, g] of [[0, 1], [R(.06, .12), .4]]) modal(o, t, [[f, g, .22], [f * 1.74, g * .5, .15], [f * 2.9, g * .4, .1], [f * .31, g * .25, .05]]); }, { g: .16 });
   T1('glass_rattle', 4, .6, o => { chirp(o, 0, .06, 190, 120, .8); let t = 0; for (let i = 0; i < 7; i++) { modal(o, t, [[J(410), .5 / (1 + i * .5), .05], [J(1280), .35 / (1 + i * .5), .06], [J(2350), .2 / (1 + i * .5), .05]]); t += R(.02, .04); } }, { g: .24, ref: 2 });
   T1('pan', 4, 1.5, o => { const f = RL(480, 820); modal(o, 0, [[f, 1, .7], [f * 1.51, .8, .8], [f * 2.27, .55, .6], [f * 3.6, .4, .4], [f * 5.1, .22, .22]]); noise(o, 0, .006, { f: 3600, g: .7, a: .0002 }); if (rnd() < .5) modal(o, .11, [[f * 1.01, .3, .4], [f * 1.5, .25, .4]]); }, { g: .24, ref: 2.5 });
+  T1('toy_rattle', 4, .5, o => cloud(14 + rnd() * 10, .3, 1.2, (u, a) => hit(o, u, 'plastic', 0, a * R(.2, .8), 1, R(1.3, 2.4))));
   T1('carton', 5, .4, o => { modal(o, 0, [[J(165), 1, .06], [J(290), .5, .04]]); noise(o, 0, .1, { f: 900, q: .6, g: .9, a: .004, c: 5 }); noise(o, .05, .22, { f: 2300, q: .6, g: .25, a: .06, c: 3 }); });
   T1('frame_wobble', 4, .8, o => { let t = 0, d = .13; for (let i = 0; i < 6; i++) { hit(o, t, 'wood', 0, .8 / (1 + i), .8); noise(o, t - (i ? .04 : 0), .05, { f: 1900, q: .7, g: .16, a: .02 }); t += d; d *= .8; } }, { g: .2 });
-  T1('cushion', 5, .5, o => { chirp(o, 0, .12, 82, 48, 1); noise(o, 0, .26, { ty: 'l', f: 650, f2: 260, g: .8, a: .015, c: 4 }); noise(o, .05, .3, { f: 1800, q: .5, g: .18, a: .08, c: 3 }); if (rnd() < .4) creak(o, .08, .22, 90, .5, [[420, 1, .03], [980, .6, .02]]); }, { g: .3 });
+  T1('cushion', 5, .5, o => { chirp(o, 0, R(.09, .15), J(84, .15), 48, R(.6, 1)); noise(o, 0, R(.18, .32), { ty: 'l', f: J(750, .3), f2: 260, g: R(.7, 1.1), a: R(.006, .025), c: 4 }); noise(o, R(.02, .08), .3, { f: J(1800, .25), q: .5, g: R(.15, .35), a: .08, c: 3 }); if (rnd() < .4) creak(o, .08, .22, 90, .5, [[420, 1, .03], [980, .6, .02]]); }, { g: .3 });
   T1('tree_knock', 5, .4, o => { modal(o, 0, [[J(215), 1, .06], [J(380), .6, .045], [J(720), .3, .03]]); noise(o, 0, .03, { f: 1100, q: .6, g: 1.1, a: .0006, c: 5 }); crackle(o, .01, .22, 12, 1500, 5200, .35); }, { g: .32, ref: 2.5 });
   T1('bush_brush', 6, .9, o => { rustle(o, 0, .8, 1, R(3000, 4200)); rustle(o, .12, .5, .6, 5600); if (rnd() < .4) snap(o, R(.1, .4), .4, 1.5); }, { g: .22, core: 1 });
   T1('fence_rattle', 4, .9, o => { hit(o, 0, 'wood', 1, 1); for (let i = 0; i < 8; i++) { const t = .03 + i * R(.028, .05); hit(o, t, 'wood', 1, .5 / (1 + i * .45), .9, R(.8, 1.4)); } modal(o, .02, [[J(1900), .1, .08]]); }, { g: .36, ref: 3.5 });
@@ -513,7 +567,7 @@ function SYNTH() {
   T1('mailbox_flap', 4, .8, o => { creak(o, 0, .18, 260, .8, [[1100, 1, .03], [2300, .7, .02]]); hit(o, .22, 'metal', 1, 1, .9, 1.15); modal(o, .22, [[J(390), .7, .16], [J(720), .5, .14]]); hit(o, .31, 'metal', 1, .25, .9, 1.15); }, { g: .3, ref: 2.5 });
   T1('sign_wobble', 4, 1.7, o => { const f = J(150, .15), M = [[1, 1], [1.7, .8], [2.6, .6], [3.9, .45], [5.6, .28], [8.1, .14]], w = R(6, 8), x = mk(1.7); modal(x, 0, M.map(([r, a]) => [f * r * J(1, .02), a, 1.1 / (1 + r * .12)])); for (let i = 0; i < x.length; i++) o[i] += x[i] * (.55 + .45 * Math.sin(TAU * w * i / SR)); noise(o, 0, .01, { f: 2600, g: .6, a: .0003 }); }, { g: .26, ref: 3.5, sr: 22050 });
   T1('car_tap', 5, .6, o => { const f = J(118, .12); modal(o, 0, [[f, 1, .12], [f * 1.68, .7, .1], [f * 2.4, .5, .08], [f * 4.3, .3, .06], [f * 7.2, .16, .04]]); noise(o, 0, .012, { f: 1700, q: .7, g: .9, a: .0004 }); cloud(3, .1, 1, u => hit(o, .02 + u, 'plastic', 0, .08)); }, { g: .36, ref: 3 });
-  T1('tyre_kick', 4, .4, o => { chirp(o, 0, .16, 118, 72, 1.2, { c: 4 }); modal(o, 0, [[J(205), .4, .09], [J(330), .22, .06]]); noise(o, 0, .02, { ty: 'l', f: 900, g: .9, c: 5 }); }, { g: .4, ref: 3 });
+  T1('tyre_kick', 4, .4, o => { chirp(o, 0, R(.12, .19), J(118, .15), J(72, .1), R(.7, 1.1), { c: 4 }); modal(o, 0, [[J(205, .15), R(.3, .6), .09], [J(330, .15), R(.15, .4), .06], [J(640, .2), R(.08, .25), .04]]); noise(o, 0, R(.02, .05), { f: J(1000, .3), q: .6, g: R(.8, 1.4), c: 5 }); }, { g: .4, ref: 3 });
   T1('swing_squeak', 4, 1.7, o => { creak(o, 0, .5, R(330, 420), 1.5, [[J(1450), 1, .04], [J(2300), .8, .03], [3700, .3, .02]]); creak(o, .85, .42, R(270, 340), 1.2, [[J(1300), 1, .04], [J(2150), .8, .03]]); cloud(8, 1.2, 1, u => modal(o, u, [[RL(2600, 4600), .05, .04]])); biq(o, 'l', 3800); biq(o, 'l', 4500); }, { g: .15, ref: 4 });
   T1('keyboard', 4, 1.1, o => { let t = 0; while (t < 1) { const g = R(.5, 1), f = R(.85, 1.2); modal(o, t, [[2300 * f, .5 * g, .012], [900 * f, .4 * g, .02], [340, .3 * g, .025]]); noise(o, t, .006, { f: 3300, q: .7, g: g * .7, a: .0003 }); noise(o, t + .06, .004, { f: 4200, g: g * .25, a: .0003 }); t += RL(.07, .2); } }, { g: .15 });
   T1('hangers', 4, .9, o => { noise(o, 0, .4, { f: 1300, f2: 900, q: .6, g: .3, a: .12, c: 3 }); for (let i = 0; i < 6; i++) modal(o, R(0, .5), [[RL(1900, 3600), R(.1, .5), .07], [RL(4200, 6000), .1, .04]]); }, { g: .2 });
@@ -536,10 +590,11 @@ function SYNTH() {
 
   // ---- impulse responses, two channels ----
   function impulse(kind, rate) {     // convolvers need the rate of the audio context
-    SR = rate; rnd = seeded(kind === 'out' ? 5 : 9); const out = [];
+    SR = rate; rnd = seeded({ out: 5, hall: 13 }[kind] || 9); const out = [];
     for (let c = 0; c < 2; c++) {
       let o;
       if (kind === 'out') { o = mk(1.9); for (let i = 0; i < 46; i++) { const t = .035 + rnd() ** 1.5 * .7; noise(o, t, R(.01, .05), { f: RL(450, 2400), q: .5, g: Math.exp(-t * 4.2) * R(.3, 1), a: .003 }); } noise(o, .03, 1.85, { ty: 'l', f: 1700, f2: 260, g: .22, a: .09, c: 6.5 }); }
+      else if (kind === 'hall') { o = mk(1.7); for (let i = 0; i < 26; i++) { const t = .012 + rnd() * .11; o[t * SR | 0] += R(-1, 1) * Math.exp(-t * 11); } noise(o, .015, 1.65, { ty: 'l', f: 4200, f2: 500, g: .42, a: .012, c: 6.9 }); biq(o, 'h', 100); }
       else { o = mk(.55); for (let i = 0; i < 16; i++) { const t = .003 + rnd() * .04; o[t * SR | 0] += R(-1, 1) * Math.exp(-t * 26); } noise(o, .004, .52, { ty: 'l', f: 5200, f2: 900, g: .5, a: .004, c: 6.9 }); biq(o, 'h', 110); }
       let e = 0; for (const v of o) e += v * v; const g = 1 / Math.sqrt(e); for (let i = 0; i < o.length; i++) o[i] *= g;
       const b = 400; for (let i = 0; i < b; i++) o[o.length - 1 - i] *= i / b; out.push(o);
@@ -563,7 +618,7 @@ function workerMain(makeSynth) {
   ch.port1.onmessage = () => { const t = performance.now(); while (queue.length && performance.now() - t < 12) { const [n, i] = queue.shift(); send(n, i); } if (queue.length) ch.port2.postMessage(0); else busy = false; };
   self.onmessage = e => {
     if (e.data.cap) cap = e.data.cap;
-    if (e.data.ir) { for (const k of ['out', 'in']) { const r = S.impulse(k, e.data.rate); self.postMessage({ ir: k, sr: r.sr, ch: r.ch }, r.ch.map(c => c.buffer)); } return; }
+    if (e.data.ir) { for (const k of ['out', 'hall', 'in']) { const r = S.impulse(k, e.data.rate); self.postMessage({ ir: k, sr: r.sr, ch: r.ch }, r.ch.map(c => c.buffer)); } return; }
     if (e.data.need) queue.unshift(...e.data.need); else queue.push(...e.data.queue);
     if (!busy && queue.length) { busy = true; ch.port2.postMessage(0); }
   };
@@ -571,15 +626,18 @@ function workerMain(makeSynth) {
 
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 const SIZE = s => typeof s === 'string' ? s : s == null ? 'm' : s < .35 ? 's' : s < 1.1 ? 'm' : 'l';   // metres or 's' 'm' 'l'
+// Within a size class the pitch still follows the size: a stick sounds higher than a beam
+const PITCH = (size, s = SIZE(size)) => typeof size === 'number' ? clamp(Math.pow({ s: .2, m: .65, l: 1.9 }[s] / Math.max(.03, size), .22), .78, 1.32) : 1;
+const TOOLS = { hammer: 'sledge', axe: 'axe', crowbar: 'crow', flashlight: 'torch' }, TMAT = { wood: 'wood', metal: 'metal', concrete: 'stone', brick: 'stone', plaster: 'stone', ceramic: 'stone', fabric: 'soft', rubber: 'soft', dirt: 'soft', plastic: 'soft' };
 const MATERIALS = ['wood', 'glass', 'metal', 'concrete', 'brick', 'fabric', 'ceramic', 'plastic', 'paper', 'foliage', 'plaster', 'rubber', 'dirt'];
 const SURFACE = { grass_ground: 'grass', forest_floor: 'leaves', sidewalk: 'concrete', floor_wood: 'wood', tile_white: 'tile', tile_checker: 'tile', rug: 'carpet', brick: 'concrete', stone: 'concrete', barnwood: 'wood', corrugated: 'metal', fabric: 'carpet', plaster: 'wood', ceramic: 'tile', plastic: 'tile', glass: 'tile', foliage: 'leaves', rubber: 'asphalt', paper: 'leaves',
   clapboard: 'wood', shingle_wall: 'wood', board_batten: 'wood', log: 'wood', cedar: 'wood', wood_grain: 'wood', wood_worn: 'wood', painted_wood: 'wood', painted_worn: 'wood', broken_wood: 'wood', butcher: 'wood', bark_pine: 'wood', bark_birch: 'wood', roof_shake: 'wood', cardboard: 'carpet', books: 'carpet', leather: 'carpet', linen: 'carpet', wicker: 'wood',
   roof_asphalt: 'asphalt', roof_tile: 'tile', slate: 'tile', vinyl: 'tile', marble: 'tile', granite: 'tile', ceiling: 'wood', ceiling_tile: 'wood', wallpaper: 'wood', roof_metal: 'metal', metal_brushed: 'metal', metal_painted: 'metal', stainless: 'metal', rust: 'metal', stucco: 'concrete', cinder: 'concrete', rock: 'concrete', road_paint: 'asphalt', moss: 'grass', litter: 'leaves' };
-const MAXV = 32;
+const MAXV = 32, HRTF = 10, NATURAL = /^(impact|break|tool|touch|step|land|settle|crash|body|thud|bullet)_?/;
 
 const THINGS = {
   curtain: 'curtain', blinds: 'blinds', book: 'book_touch', carton: 'carton', dish: 'dish_clink', dishes: 'dish_stack', bottle: 'bottle_clink', window: 'glass_rattle', mirror: 'glass_rattle', frame: 'frame_wobble', pan: 'pan', cutlery: 'cutlery',
-  cushion: 'cushion', sofa: 'cushion', bed: 'cushion', plant: 'bush_brush', keyboard: 'keyboard', drum: 'metal_can', barrel: 'metal_can', chair: 'chair_scrape', hangers: 'hangers', clothes: ['hangers', 'cloth'], pool: 'pool_balls', toy: 'toy_squeak',
+  cushion: 'cushion', sofa: 'cushion', bed: 'cushion', plant: 'bush_brush', keyboard: 'keyboard', drum: 'metal_can', barrel: 'metal_can', chair: 'chair_scrape', hangers: 'hangers', clothes: (s, o) => { s.touch('fabric', { ...o, v: 1.3 * (o.v || 1) }); s.play('cloth', { ...o, v: 2 }); }, rackclothes: (s, o) => { s.touch('fabric', o); s.play('hangers', { ...o, v: .5 * (o.v || 1) }); }, pool: 'pool_balls', toy: 'toy_squeak',
   tree: 'tree_knock', bush: 'bush_brush', shrub: 'bush_brush', reeds: 'bush_brush', corn: 'bush_brush', hedge: 'bush_brush', fence: 'fence_rattle', gate: 'gate_latch', chainlink: 'chain', mailbox: 'mailbox_flap', postbox: 'mailbox_flap', newsbox: 'mailbox_flap',
   roadsign: 'sign_wobble', stopsign: 'sign_wobble', speedsign: 'sign_wobble', sign: 'sign_wobble', car: 'car_tap', tyre: 'tyre_kick', tyres: 'tyre_kick', swing: 'swing_squeak', bin: 'bin_lid', tent: 'tent_flap', ball: 'ball_bounce', hoop: 'rim',
   bench: (s, o) => s.impact('wood', .3, { p: o.p, size: 'm' }), picnic: (s, o) => s.impact('wood', .35, { p: o.p, size: 'l' }), pole: 'tree_knock', logseat: 'tree_knock', jetty: 'floorboard', lamp: (s, o) => { s.play('halyard', { ...o, v: .8 }); s.touch('metal', o); }, flagpole: 'halyard',
@@ -590,12 +648,13 @@ const THINGS = {
   doghouse: 'tree_knock', shed: 'tree_knock', woodpile: ['tree_knock', 'scrape_wood'], pallets: 'fence_rattle', crates: 'tree_knock', gazebo: 'tree_knock', bandstand: 'floorboard', playset: 'floorboard', seesaw: 'swing_squeak', sandbox: 'scrape_dirt', gardenbed: 'bush_brush', planter: 'bush_brush', hayroll: 'bush_brush', trampoline: 'cushion', hammock: 'swing_squeak', lawnchair: 'chair_scrape', cafetable: 'chair_scrape', patioset: 'chair_scrape',
   clothesline: 'cloth', grill: (s, o) => { s.touch('metal', o); s.play('pan', { ...o, v: .7 }); }, firepit: ['touch_concrete', 'scrape_concrete'], propane: 'metal_can', trough: (s, o) => { s.touch('metal', o); s.play('splash_s', { ...o, v: .5 }); }, wheelbarrow: ['bin_lid', 'sign_wobble'], mower: (s, o) => { s.touch('metal', o); s.play('bin_lid', { ...o, v: .35, rate: 1.35 }); }, ladder: (s, o) => { s.touch('metal', o); s.play('halyard', { ...o, v: .8, rate: .9 }); }, iron: (s, o) => { s.touch('metal', o); s.play('halyard', { ...o, v: .5, rate: .75 }); }, dumpster: 'bin_lid', cone: 'touch_rubber', barrier: 'sign_wobble', flamingo: 'touch_plastic', kidpool: 'splash_s', pooltub: (s, o) => { s.touch(o.snd || 'plastic', o); s.play('splash_s', { ...o, v: .8 }); },
   rowboat: 'tree_knock', trailerboat: 'touch_plastic', bridge: 'touch_concrete', grave: 'touch_concrete', statue: 'touch_concrete', fencepost: 'fence_rattle',
-  rock: 'touch_concrete', stump: 'tree_knock', log: 'tree_knock', reed: 'bush_brush', flower: 'rustle', fern: 'bush_brush', deadBranch: 'branch_snap', mushroom: 'rustle', wheat: 'bush_brush', grass: 'rustle',
+  rock: 'touch_concrete', stump: 'tree_knock', log: 'tree_knock', reed: 'bush_brush', flower: 'rustle', fern: 'bush_brush', person: (s, o) => { s.touch('fabric', o); s.play('cloth', { ...o, v: 3 }); }, deadBranch: (s, o) => s.play('branch_snap', { ...o, v: .6 * (o.v || 1) }), mushroom: 'rustle', wheat: 'bush_brush', grass: 'rustle',
   // furniture, by the object it is part of (see furn)
   door: (s, o) => { if (o.snd === 'glass') return s.play('glass_rattle', o); s.touch(o.snd, o); s.play('door_latch', { ...o, v: .45 * (o.v || 1) }); },
   pianokey: (s, o) => s.piano(48 + [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19][Math.random() * 12 | 0], { p: o.p, v: .8 }), pianobody: (s, o) => { s.touch('wood', o); s.play('piano', { ...o, v: .12, rate: .5 }); },
   sheet: (s, o) => { s.touch('metal', o); s.play('sign_wobble', { ...o, v: .5 * (o.v || 1), rate: 1.15 }); }, fridge: (s, o) => { s.touch('metal', o); s.play('bottle_clink', { ...o, v: .5 }); }, stove: (s, o) => { s.touch('metal', o); s.play('pan', { ...o, v: .5 }); }, drawers: (s, o) => { s.touch('wood', o); s.play('cutlery', { ...o, v: .22, rate: .8 }); }, dishes2: (s, o) => { s.touch('wood', o); s.play('dish_clink', { ...o, v: .6 }); },
   gascan: (s, o) => { s.touch('plastic', o); s.play('splash_s', { ...o, v: .2, rate: .7 }); }, bulb: (s, o) => s.play('touch_glass', { ...o, rate: 1.35 }), knob: (s, o) => s.play('door_latch', { ...o, v: .5 }), blackboard: (s, o) => s.play('touch_concrete', { ...o, rate: 1.4 }), tank: (s, o) => { s.touch('ceramic', o); s.play('splash_s', { ...o, v: .25 }); }, hangers2: (s, o) => { s.touch('wood', o); s.play('hangers', { ...o, v: .5 }); }, screen_: 'touch_glass', shade: 'touch_paper', watertop: 'splash_s', awning: 'tent_flap', shelfgoods: ['touch_paper', 'metal_can'], tin: 'metal_can', bell: 'bell', antenna: 'halyard',
+  sheets: (s, o) => { s.touch('paper', o); s.play('book_touch', { ...o, v: .5 * (o.v || 1), rate: 1.3 }); }, swinging: (s, o) => { s.touch(o.snd || 'metal', o); s.play('swing_squeak', { ...o, v: .35, rate: 1.3 }); }, pills: (s, o) => { s.touch('wood', o); s.play('toy_rattle', { ...o, v: .5 }); }, rail: (s, o) => { s.touch('metal', o); s.play('hangers', { ...o, v: .6 }); },
   // use entries, by label or type
   'Fuel pump': 'pump_nozzle', Cooler: 'cooler_door', 'Filing cabinet': 'file_cabinet', 'Tool chest': 'file_cabinet', Wardrobe: 'wardrobe_open', 'Bell rope': 'church_bell', Dryer: 'dryer'
 };
@@ -611,12 +670,13 @@ const SHEET = /^(lockers|toolchest|filecab|metalshelf|washer|dryers|acunit|rack|
 function furn(q) {
   const f = q.fk, n = q.snd, big = q.s ? Math.max(...q.s) : 1, y = q.s ? q.s[1] : 1;
   if (n === 'glass') return q.e > 0 ? 'bulb' : q.mir ? 'mirror' : f === 'blackboard' ? 'blackboard' : big > .45 || f === 'tv' ? 'window' : null;
-  if (n === 'fabric') { if (/lamp|ceil/.test(f)) return 'shade'; if (f === 'toybox') return 'toy'; if (/coatrack|rack|clothtable|mannequin|towel|dryers/.test(f)) return 'clothes'; if (f === 'patioset' && big > 1) return 'awning'; if (/rug|mat/.test(f) || q.flat) return 'plain'; if (f === 'hay') return 'haybale'; if (f === 'display') return 'plain'; if (f === 'screen') return 'curtain'; if (SOFT.test(f)) return 'cushion'; return null; }
+  if (n === 'fabric') { if (/lamp|ceil/.test(f)) return 'shade'; if (f === 'toybox') return 'toy'; if (f === 'rack') return 'rackclothes'; if (/coatrack|clothtable|mannequin|towel|dryers/.test(f)) return 'clothes'; if (f === 'patioset' && big > 1) return 'awning'; if (/rug|mat/.test(f) || q.flat) return 'plain'; if (f === 'hay') return 'haybale'; if (f === 'display') return 'plain'; if (f === 'screen') return 'curtain'; if (SOFT.test(f)) return 'cushion'; return null; }
   if (n === 'foliage') return f === 'hay' ? 'haybale' : 'plant';
   if (f === 'piano') return n === 'plastic' ? 'pianokey' : 'pianobody'; if (f === 'pool') return 'pool';
   if (/^(plant|pot|fireplace)$/.test(f) && n === 'ceramic') return 'plain'; if (/^(toilet|bath|sink|vanity)$/.test(f) && n === 'ceramic') return big > .3 ? 'tank' : 'plain';
   if (n === 'rubber') return f === 'tyres' ? 'tyre' : 'plain'; if (f === 'gascan') return 'gascan'; if (f === 'barrel') return 'barrel'; if (f === 'bin') return 'bin';
-  if (n === 'metal') { if (CHAIR.test(f)) return 'chair'; if (f === 'fridge') return 'fridge'; if (/^(stove|grill)$/.test(f)) return big > .25 ? 'stove' : null; if (big < .2 && !/rack|goods/.test(f)) return q.k === 'cyl' && big > .06 && /counter|gondola|wallshelf|metalshelf|cooler/.test(f) ? 'tin' : 'knob'; if (SHEET.test(f)) return q.k === 'cyl' && big < .3 ? 'tin' : 'sheet'; if (/lamp|ceil|tube/.test(f)) return 'plain'; if (f === 'mower') return 'mower'; if (f === 'pan') return 'pan'; return 'plain'; }
+  if (n === 'metal') { if (CHAIR.test(f)) return 'chair'; if (f === 'fridge') return 'fridge'; if (/^(stove|grill)$/.test(f)) return big > .25 ? 'stove' : null; if (big < .2 && !/rack|goods/.test(f)) return q.k === 'cyl' && big > .06 && /counter|gondola|wallshelf|metalshelf|cooler/.test(f) ? 'tin' : 'knob'; if (SHEET.test(f)) return q.k === 'cyl' && big < .3 ? 'tin' : 'sheet'; if (/lamp|ceil|tube/.test(f)) return 'plain'; if (f === 'mower') return 'mower'; if (f === 'hood') return 'sheet'; if (f === 'showercurtain') return 'rail'; if (f === 'rail') return 'rail'; if (f === 'pan') return 'pan'; return 'plain'; }
+  if (f === 'bookledge') return /leather|books/.test(q.m) || n === 'paper' ? 'book' : 'plain'; if (/^(paperroll|kitchentowel|papers|poster)$/.test(f)) return n === 'paper' ? 'sheets' : 'plain'; if (f === 'kettle') return 'pan'; if (f === 'cupshelf') return n === 'wood' ? 'plain' : 'dish'; if (/^(picture|menuboard)$/.test(f)) return 'frame'; if (f === 'hangsign' || f === 'pendant') return 'swinging'; if (f === 'medcab') return 'pills'; if (f === 'hooks') return 'plain'; if (/^(outlet|fruit)$/.test(f)) return 'plain';
   if (n === 'wood') { if (CHAIR.test(f)) return 'chair'; if (/^(counter|dresser|desk|side|night|cabinet|filecab|island|vanity|sink|workbench)$/.test(f)) return y < .06 ? 'plain' : 'drawers'; if (f === 'hutch') return 'dishes2'; if (f === 'wardrobe') return 'hangers2'; if (f === 'frame') return 'frame'; return 'plain'; }
   return null;
 }
@@ -643,9 +703,9 @@ export class Sfx {
     cmp.threshold.value = -16; cmp.knee.value = 12; cmp.ratio.value = 3.5; cmp.attack.value = .004; cmp.release.value = .22;
     this.out = G(this.volume, cmp); cmp.connect(lim); lim.connect(pre); clip.connect(ctx.destination);
     this.world = G(1, this.out); this.ui = G(1, this.out); this.bed = G(.6, this.out);
-    this.sendOut = G(.2); this.sendIn = G(0); this.revOut = ctx.createConvolver(); this.revIn = ctx.createConvolver(); this.revOut.normalize = this.revIn.normalize = false;
+    this.sendOut = G(.2); this.sendIn = G(0); this.revOut = ctx.createConvolver(); this.revIn = ctx.createConvolver(); this.revOut.normalize = this.revIn.normalize = false; this.sendHall = G(0); this.revHall = ctx.createConvolver(); this.revHall.normalize = false; this.sendHall.connect(this.revHall); this.revHall.connect(this.out);
     this.sendOut.connect(this.revOut); this.sendIn.connect(this.revIn); this.revOut.connect(this.out); this.revIn.connect(this.out);
-    this.wet = G(1); this.wet.connect(this.sendOut); this.wet.connect(this.sendIn);
+    this.wet = G(1); this.wet.connect(this.sendOut); this.wet.connect(this.sendIn); this.wet.connect(this.sendHall);
 
     // Only the core set is rendered up front. Everything else is made by the worker the first time it is needed (a few
     // milliseconds) and the least recently used of those are dropped again when the memory budget is reached.
@@ -655,7 +715,7 @@ export class Sfx {
     // one variation of everything important first, so the wait is short
     jobs.sort((a, b) => a[1] - b[1]); const firstN = jobs.filter(j => j[1] < 2).length; let got = 0, done; const core = new Promise(r => done = r);
     const count = () => { got++; if (onProgress && got <= firstN) onProgress(got / firstN); if (got === firstN) done(); };
-    const setIR = (k, sr, ch) => { const b = ctx.createBuffer(2, ch[0].length, sr); ch.forEach((c, i) => b.copyToChannel(c, i)); (k === 'out' ? this.revOut : this.revIn).buffer = b; };
+    const setIR = (k, sr, ch) => { const b = ctx.createBuffer(2, ch[0].length, sr); ch.forEach((c, i) => b.copyToChannel(c, i)); ({ out: this.revOut, hall: this.revHall }[k] || this.revIn).buffer = b; };
     let ok = false;
     try {
       const url = URL.createObjectURL(new Blob([`const S=${SYNTH.toString()};(${workerMain.toString()})(S);`], { type: 'text/javascript' }));
@@ -665,7 +725,7 @@ export class Sfx {
       w.onerror = () => this._mainRender(jobs, count);
       w.postMessage({ queue: jobs }); ok = true; URL.revokeObjectURL(url);
     } catch (e) { this.worker = null; }
-    if (!ok) { for (const k of ['out', 'in']) { const r = this.synth.impulse(k, ctx.sampleRate); setIR(k, r.sr, r.ch); } this._mainRender(jobs, count); }
+    if (!ok) { for (const k of ['out', 'hall', 'in']) { const r = this.synth.impulse(k, ctx.sampleRate); setIR(k, r.sr, r.ch); } this._mainRender(jobs, count); }
     await core; this.ready = true; if (this._amb) this.ambience(this._amb);
   }
   async _mainRender(jobs, count) {
@@ -698,9 +758,12 @@ export class Sfx {
     if (!this.ctx) return; const L = this.ctx.listener, t = this.ctx.currentTime; this.lp = [p[0], p[1], p[2]]; this.lf = [f[0], f[1], f[2]];
     if (L.positionX) { const s = (a, v) => a.setTargetAtTime(v, t, .02); s(L.positionX, p[0]); s(L.positionY, p[1]); s(L.positionZ, p[2]); s(L.forwardX, f[0]); s(L.forwardY, f[1]); s(L.forwardZ, f[2]); s(L.upX, u[0]); s(L.upY, u[1]); s(L.upZ, u[2]); }
     else { L.setPosition(...p); L.setOrientation(...f, ...u); }
-    if (this.sendOut && Math.abs(indoors - this.indoors) > .01) { this.sendOut.gain.setTargetAtTime(.2 * (1 - indoors) + .03, t, .12); this.sendIn.gain.setTargetAtTime(.42 * indoors, t, .12); this.indoors = indoors; if (this._amb) this.ambience({ ...this._amb, indoors }); }
+    if (this.sendOut && Math.abs(indoors - this.indoors) > .01) { this.sendOut.gain.setTargetAtTime(.2 * (1 - indoors) + .03, t, .12); this.indoors = indoors; this._rooms(t); if (this._amb) this.ambience({ ...this._amb, indoors }); }
     if (this.ready) this._tick(t);
   }
+  // room volume in m3: a cupboard is dry, a living room short, a church or barn long
+  room(v) { if (Math.abs(v - (this.vol || 60)) < 1) return; this.vol = v; if (this.sendIn && this.indoors > .01) this._rooms(this.ctx.currentTime); }
+  _rooms(t) { const v = this.vol || 60, big = clamp(Math.log(v / 140) / Math.log(8)), n = this.indoors; this.sendIn.gain.setTargetAtTime(n * (1 - big * .8) * (.26 + .2 * clamp(Math.log(v / 12) / Math.log(10))), t, .12); this.sendHall.gain.setTargetAtTime(n * big * .46, t, .12); }
   _dist(p) { return Math.hypot(p[0] - this.lp[0], p[1] - this.lp[1], p[2] - this.lp[2]); }
   _air(d, occl) { return clamp(20000 * Math.exp(-d / 70) * Math.pow(.045, clamp(occl || 0)), 180, 20000); }
 
@@ -714,9 +777,9 @@ export class Sfx {
     }
     const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; s.loop = loop; s.playbackRate.value = rate; f.type = 'lowpass'; f.Q.value = .3; f.frequency.value = Math.min(lp, this._air(d, occl)); g.gain.value = vol * (1 - .45 * occl);
     s.connect(f); f.connect(g); let last = g, pan = null;
-    if (p) { pan = c.createPanner(); pan.panningModel = this.touchDevice || d > 45 ? 'equalpower' : 'HRTF'; pan.distanceModel = 'inverse'; pan.refDistance = ref; pan.rolloffFactor = 1; this._pos(pan, p); g.connect(pan); last = pan; }
+    if (p) { pan = c.createPanner(); pan.panningModel = this.touchDevice || d > 45 || d < .5 || this.voices.reduce((n, x) => n + (x.hr ? 1 : 0), 0) >= HRTF ? 'equalpower' : 'HRTF'; pan.distanceModel = 'inverse'; pan.refDistance = ref; pan.rolloffFactor = 1; this._pos(pan, p); g.connect(pan); last = pan; }
     const dst = bus || (p ? this.world : this.ui); last.connect(dst); let sg = null; if (wet && dst === this.world || wet > 1) { sg = c.createGain(); sg.gain.value = wet; last.connect(sg); sg.connect(this.wet); }
-    const o = { s, f, g, pan, sg, m, loop, heard, vol, t0: c.currentTime, dead: false }; s.onended = () => this._drop(o); s.start(c.currentTime + delay, loop ? Math.random() * buf.duration : 0); this.voices.push(o); return o;
+    const o = { hr: pan && pan.panningModel === 'HRTF', s, f, g, pan, sg, m, loop, heard, vol, t0: c.currentTime, dead: false }; s.onended = () => this._drop(o); s.start(c.currentTime + delay, loop ? Math.random() * buf.duration : 0); this.voices.push(o); return o;
   }
   _pos(pan, p, t) { if (pan.positionX) { if (t) { pan.positionX.setTargetAtTime(p[0], t, .03); pan.positionY.setTargetAtTime(p[1], t, .03); pan.positionZ.setTargetAtTime(p[2], t, .03); } else { pan.positionX.value = p[0]; pan.positionY.value = p[1]; pan.positionZ.value = p[2]; } } else pan.setPosition(p[0], p[1], p[2]); }
   _drop(o) { if (o.dead) return; o.dead = true; const i = this.voices.indexOf(o); if (i >= 0) this.voices.splice(i, 1); for (const n of [o.s, o.f, o.g, o.pan, o.sg]) if (n) n.disconnect(); }
@@ -725,9 +788,10 @@ export class Sfx {
   // play any name from Sfx.names. Without p it plays in the head (own hands, interface).
   play(name, o = {}) {
     if (!this.ready) return null; const m = this.meta.get(name); if (!m) { if (!this._bad) this._bad = new Set(); if (!this._bad.has(name)) { this._bad.add(name); console.warn('Sfx: no sound called', name); } return null; }
+    if (!o.again) { const t = this.ctx.currentTime, b = this._burst || (this._burst = new Map()), q = b.get(name); if (q && t - q.t < .07) { if (++q.n > 3) return null; } else b.set(name, { t, n: 1 }); }   // a wall coming down is not twenty of the same
     const b = this._get(name, o.variant);
     if (!b) { if (!o.again) { const t = this.ctx.currentTime; this._ask(name, () => { const w = this.ctx.currentTime - t; if (w < 1.2) this.play(name, { ...o, delay: Math.max(0, (o.delay || 0) - w), again: 1 }); }, o.variant); } return null; }
-    return this._voice(b, m, { ...o, rate: (o.rate || 1) * (o.exact ? 1 : .95 + Math.random() * .1), v: (o.v == null ? 1 : o.v) * (o.exact ? 1 : .86 + Math.random() * .2), wet: o.wet == null ? (o.p ? 1 : 0) : o.wet });
+    return this._voice(b, m, { ...o, rate: (o.rate || 1) * (o.exact ? 1 : NATURAL.test(name) ? .91 + Math.random() * .18 : .95 + Math.random() * .1), v: (o.v == null ? 1 : o.v) * (o.exact ? 1 : .86 + Math.random() * .2), wet: o.wet == null ? (o.p ? 1 : 0) : o.wet });
   }
   _loud(v) { if (v > this.quiet) this.quiet = v; }                       // crickets fall silent after a loud noise
 
@@ -735,10 +799,12 @@ export class Sfx {
   impact(snd, energy = .5, { p, size, occl } = {}) {
     if (!MATERIALS.includes(snd)) snd = 'wood'; const e = clamp(energy); if (e < .015) return null; if (e > .6) this._loud(e * .7);
     const key = snd + (p ? Math.round(p[0]) + ',' + Math.round(p[2]) : ''), t = this.ctx ? this.ctx.currentTime : 0; if (t - (this._next[key] || -1) < .035) return null; this._next[key] = t;
-    return this.play(`impact_${snd}_${SIZE(size)}`, { p, occl, v: Math.pow(e, .75) * 1.25, lp: 700 + 19000 * e, rate: 1.08 - e * .12 });
+    return this.play(`impact_${snd}_${SIZE(size)}`, { p, occl, v: Math.pow(e, .75) * 1.25, lp: 700 + 19000 * e, rate: (1.08 - e * .12) * PITCH(size) });
   }
-  breakSnd(snd, size, { p, occl } = {}) { if (!MATERIALS.includes(snd)) snd = 'wood'; const s = SIZE(size); this._loud(.7); if (s !== 's' && Math.random() < .7) this.play(`settle_${snd}`, { p, occl, v: .8, delay: s === 'l' ? .8 : .45 }); return this.play(`break_${snd}_${s}`, { p, occl }); }
-  touch(snd, { p, v = 1 } = {}) { if (!MATERIALS.includes(snd)) snd = 'wood'; return this.play(`touch_${snd}`, { p, v }); }
+  breakSnd(snd, size, { p, occl } = {}) { if (!MATERIALS.includes(snd)) snd = 'wood'; const s = SIZE(size); this._loud(.7); if (s !== 's' && Math.random() < .7) this.play(`settle_${snd}`, { p, occl, v: .8, delay: s === 'l' ? .8 : .45 }); return this.play(`break_${snd}_${s}`, { p, occl, rate: PITCH(size, s) }); }
+  // the tool on top of the material: sledge, axe, crowbar, flashlight, or a fist
+  tool(kind, snd, { p, v = 1, occl } = {}) { const k = TMAT[snd], t = TOOLS[kind]; if (kind === 'hammer') this._loud(.6); if (t && k) return this.play(`tool_${t}_${k}`, { p, v, occl }); if (kind === 'heavy') return this.play('thud', { p, v: .45 * v, occl }); return null; }
+  touch(snd, { p, v = 1, size } = {}) { if (!MATERIALS.includes(snd)) snd = 'wood'; return this.play(`touch_${snd}`, { p, v, rate: size == null ? 1 : clamp(Math.pow(.65 / Math.max(.03, size), .16), .82, 1.28) }); }
   // room: floor area in square metres, so boards in a small room sound tighter than in a hall
   step(surface, { p, run, crouch, land, occl, self = true, room } = {}) {
     let s = SURFACE[surface] || surface; if (!this.meta.has('step_' + s)) s = 'dirt'; const v = land ? (typeof land === 'number' ? .5 + land * .7 : 1) : run ? 1.5 : crouch ? .3 : .85;
@@ -753,7 +819,9 @@ export class Sfx {
   }
   explosion({ p, occl = 0, v = 1 } = {}) { const d = p ? this._dist(p) : 0, dl = d > 25 ? d / 343 : 0; this._loud(1); this._duck(.1, 1.6); if (d < 140) this.play('explosion', { p, occl, delay: dl, v, wet: 1.8 }); if (d > 25) this.play('explosion_far', { p, delay: dl + .05, v }); }
   // size 's' 'm' 'l' or an impact speed in m/s
-  crash(size, { p, occl } = {}) { const s = typeof size === 'number' ? size < 6 ? 's' : size < 13 ? 'm' : 'l' : size; this._loud(.9); if (s === 'l') this._duck(.4, .8); return this.play('crash_' + s, { p, occl }); }
+  crash(size, { p, occl, mat } = {}) { const s = typeof size === 'number' ? size < 6 ? 's' : size < 13 ? 'm' : 'l' : size; this._loud(.9); if (s === 'l') this._duck(.4, .8);
+    const on = { wood: 'wood', brick: 'stone', concrete: 'stone', plaster: 'stone', ceramic: 'stone', stone: 'stone' }[mat], x = mat === 'tree' ? 'crash_tree' : on && `crash_${on}_${s === 'l' ? 'l' : 'm'}`; if (x) this.play(x, { p, occl, v: { s: .5, m: .85, l: 1 }[s] });   // the wall is heard first, the car under it
+    return this.play('crash_' + s, { p, occl, v: x ? .5 : 1, delay: x ? .012 : 0 }); }
   // kind 'wood' 'metal' 'glass', act 'open' 'close' 'slam' 'locked', speed 0..1 changes the creak
   door(kind, act, { p, speed = .5, occl, bell } = {}) {
     const o = { p, occl };
@@ -823,7 +891,7 @@ export class Sfx {
   // thing(kind, {p, v}): curtain, fence, mailbox, car ... (see THINGS). Returns false if the kind is unknown.
   thing(kind, o = {}) { const t = THINGS[kind]; if (!t) return false; const n = Array.isArray(t) ? t[Math.random() * t.length | 0] : t; if (typeof n === 'function') n(this, o); else this.play(n, o); return true; }
   // pc is a building or prop piece {k,s,m,snd,sup,g,mir,pic,leaf}, or anything with th: 'thing name'
-  touchPiece(pc, o = {}) { const k = Sfx.kindOf(pc); if (k && this.thing(k, { ...o, snd: pc.snd })) return; this.touch(pc && pc.snd, o); }
+  touchPiece(pc, o = {}) { const k = Sfx.kindOf(pc); if (k && this.thing(k, { ...o, snd: pc.snd })) return; this.touch(pc && pc.snd, { size: pc && pc.s ? Math.max(...pc.s) : undefined, ...o }); }
   hitPiece(pc, energy, o = {}) { const k = Sfx.kindOf(pc); this.impact(pc && pc.snd, energy, { size: pc && pc.s ? Math.max(...pc.s) : undefined, ...o }); if (k && HITS.has(k) && energy < .85) this.thing(k, { ...o, snd: pc.snd, v: .4 + energy * .6 }); }
   breakPiece(pc, o = {}) {
     const k = Sfx.kindOf(pc), size = pc && pc.s ? Math.max(...pc.s) : 1; this.breakSnd(pc && pc.snd, o.size || size, o); const x = BREAKS[k]; if (x) this.play(x, { ...o, size: undefined });

@@ -178,7 +178,7 @@ export class Storage{
   dead(B,a){return B.isDead(a.f)||B.isDead(a.body);}
   sound(u,on){const W=this.W,a=u.a,c=v0.setFromMatrixPosition(u.M0),p=[c.x,c.y,c.z],S=W.sfxRaw,play=(n,o)=>S.play(n,{p,...o}),metal=/metal/.test(u.B.ps[a.f].m);W.log.push(['storage',on?'open':'close',a.kd]);
     if(/fridge|freezer/.test(a.kd))play(on?'fridge_open':'fridge_close');else if(a.kd==='filecab')play(on?'file_cabinet':'drawer_close');else if(a.kd==='till')play(on?'register':'drawer_close');else if(a.kd==='wardrobe')play(on?'wardrobe_open':'door_latch');else if(a.mv==='drawer'){play(on?'drawer_open':'drawer_close',{rate:metal?1.25:1});if(metal)S.touch('metal',{p,v:.7});}
-    else if(a.kd==='stove'||a.kd==='lockers')play(on?'door_metal_close':'door_metal_close',{v:.35,rate:1.5});else{if(on)play('door_latch',{v:.5,rate:1.4});else S.touch('wood',{p,v:1.1});}
+    else if(a.kd==='stove'||a.kd==='lockers')play(on?'door_metal_close':'door_metal_close',{v:.35,rate:1.5});else{if(on)play('door_latch',{v:.5,rate:1.4});else S.touch(u.B.ps[a.f].snd||'wood',{p,v:1.1});}
     if(on&&!u.m.x)for(const[n,v]of ALSO[a.kd]||[])W.delay.push([.28,()=>play(n,{v:v*.8})]);}
   // The register itself works its cash drawer
   till(u){if(u.t!=='register'||!u.grp||!u.B)return false;const a=this.fronts(u.B).find(a=>a.grp===u.grp&&a.kd==='till');if(!a||this.dead(u.B,a))return false;this.toggle(u.B,a);return true;}
@@ -194,7 +194,7 @@ export class Storage{
     return b;}
   loose(e){return{label:'Take '+NAME(e.item).toLowerCase(),act:()=>{const D=this.W.des,i=D.live.indexOf(e);if(i>=0)D.drop(i);this.give(e.item,e.p0);}};}
   take(u,it){const i=u.items.indexOf(it);if(i<0)return;u.items.splice(i,1);u.m.t[it.i]=1;const c=v0.setFromMatrixPosition(it.parts[0].h?m1.multiplyMatrices(it.rides?u.M:u.M0,it.at):u.M).toArray();for(const q of it.parts){this.W.prims.remove(q.h);this.n--;u.list.splice(u.list.indexOf(q),1);}this.W.prims.fresh=1;this.give(it.id,c);}
-  give(id,p){const W=this.W,S=W.sfxRaw,x=I[id];W.log.push(['take',id]);S.play('cloth',{p,v:2.2});S.play('pickup',{p});if(x.snd==='metal'||x.snd==='glass'||x.snd==='paper'||x.snd==='ceramic')S.touch(x.snd,{p,v:.6});
+  give(id,p){const W=this.W,S=W.sfxRaw,x=I[id];W.log.push(['take',id]);S.play('cloth',{p,v:2.2});S.play('pickup',{p});S.touch(x.snd||'plastic',{p,v:1,size:Math.max(...x.s)});
     const g=GIVE[id];let say='';if(g){this.o.addAmmo(g[0],g[1]);say=`${x.n} +${g[1]}`;}
     else if(id==='battery'){this.add(id);say='Batteries';if(W.bat<.6)this.reload(1),say='Fresh batteries in the flashlight';}
     else if(id==='bandage'){if(W.player.hp<.98){W.player.hp=1;say='Bandaged up';}else{this.add(id);say='Bandage, used when you are hurt';}}
@@ -214,7 +214,7 @@ export class Storage{
   reset(){while(this.live.length)this.shut(this.live[0]);for(const L of this.W.stream.lots)L.sv.box=null;for(const B of this.W.buildings){B.look=0;if(B.rec)B.rec.box=null;}}
 
   // ---- flashlight battery: twelve minutes, dim for the last one and a half
-  reload(q){const W=this.W;if(!this.pocket.get('battery'))return false;this.add('battery',-1);W.bat=1;if(!q)this.o.say('New batteries in the flashlight');W.sfxRaw.play('drawer_close',{v:.25,rate:2});W.log.push(['battery']);return true;}
+  reload(q){const W=this.W;if(!this.pocket.get('battery'))return false;this.add('battery',-1);W.bat=1;if(!q)this.o.say('New batteries in the flashlight');W.sfxRaw.play('battery_in');W.log.push(['battery']);return true;}
   torch(){const W=this.W;if(!W.torch&&!W.creative&&(W.bat??1)<=0&&!this.reload()){W.sfxRaw.play('light_switch');this.o.say('The batteries are empty. Look for more in drawers.');return false;}return true;}
   light(){const b=this.W.creative?1:this.W.bat??1;if(b>.125)return 1;const k=.22+.78*(b/.125);return b<.04&&Math.sin(this.W.t*23)*Math.sin(this.W.t*7.1)>.55?k*.35:k;}
   gauge(dt){const W=this.W;W.bat??=1;if(W.creative)W.bat=Math.max(W.bat,1);else if(W.torch&&!W.drive&&W.play&&!W.paused){W.bat=Math.max(0,W.bat-dt/720);if(W.bat<=0&&!this.reload()){W.torch=false;W.sfxRaw.play('flashlight');this.o.say('The flashlight went out: the batteries are empty.');}}
