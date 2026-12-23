@@ -141,6 +141,7 @@ const FMAP=`
   #endif
   float lay=floor(tnt.w+.5); gUv=q/mTile(lay);
   vec4 c=texture(tC,vec3(gUv,lay)); vec4 n=texture(tN,vec3(gUv,lay));
+  if(lay==float(L_BRICK))tnt.rgb=mix(vec3(.88)*(.35+.65*dot(tnt.rgb,vec3(.3,.59,.11))),tnt.rgb,smoothstep(.015,.07,c.r-c.b)); // paint the bricks, not the mortar
   diffuseColor.rgb=c.rgb*tnt.rgb*(lay==float(L_BROKEN)?1.:1.18); gNm=n.xy*2.-1.; gRough=n.b;
   if(lay==float(L_BRUSH))gMetal=.75; if(lay==float(L_CORR)||lay==float(L_RMET))gMetal=.35; if(lay==float(L_PAINT))gMetal=.12;
   // Dirt: broad stains everywhere, splash-back near the ground outside.
@@ -344,6 +345,7 @@ const HEAD=`
 #define NW ${NW}
 ${NL<10?'#define LOWQ':''}
 #define L_BROKEN ${LI.broken_wood}
+#define L_BRICK ${LI.brick}
 #define L_BRUSH ${LI.metal_brushed}
 #define L_CORR ${LI.corrugated}
 #define L_RMET ${LI.roof_metal}

@@ -8,7 +8,7 @@ export const F=32; // floats per instance: matrix 16, aO 4, aT 4, aI 4, aL 4
 export const ROLES=['wall','trim','door','roof','accent'];
 // Plans are generated with this palette, so whatever is shaded from a palette colour can be told apart from it.
 export const PROBE={wall:'#b4b4b4',trim:'#b4b4b4',door:'#b4b4b4',roof:'#b4b4b4',accent:'#b4b4b4'};
-const lc={};export const lin=h=>lc[h||'#ffffff']||(lc[h||'#ffffff']=[1,3,5].map(i=>{const v=parseInt((h||'#ffffff').slice(i,i+2),16)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}));
+const lc={};export const lin=h=>lc[h||'#ffffff']||(lc[h||'#ffffff']=[1,3,5].map((i,j)=>{const v=(h&&h.length===4?parseInt(h[j+1],16)*17:parseInt((h||'#ffffff').slice(i,i+2),16))/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}));
 export const hex=c=>'#'+c.map(v=>{v=Math.min(1,Math.max(0,v));return Math.round((v<=.0031308?v*12.92:1.055*v**(1/2.4)-.055)*255).toString(16).padStart(2,'0')}).join('');
 const PL=lin('#b4b4b4')[0];
 export const shapeOf=p=>p.g?'glass':p.k==='box'||!p.k?((p.b??.008)<=.0005?'panel':'box'):p.k;
@@ -70,8 +70,8 @@ function facesOf(p,i,out,opt){
       const steep=s[1]>s[0];out.push({...base,ax:3,sg:1,o:a,u:steep?z:h,v:steep?h:z,n:nn,uv:steep?[org[2]-s[2]/2,org[1]-s[1]/2]:[org[0]-s[0]/2,org[2]-s[2]/2],lu:steep?s[2]:s[0],lv:steep?s[1]:s[2]});}
   }else{ // round things as a few flat sides
     const N=opt.sides||7,top=k==='cone'?.6:1,sph=k==='sph',y1=s[1]/2;const P=(a,y,r)=>W([Math.sin(a)*s[0]/2*r,y,Math.cos(a)*s[2]/2*r]),C=Math.PI*Math.max(s[0],s[2]);
-    const band=(ya,ra,yb,rb)=>{for(let j=0;j<N;j++){const a=j/N*6.28319,b=(j+1)/N*6.28319,o=P(a,ya,ra),q=P(b,ya,ra),t=P(a,yb,rb);let u=add(q,o,-1),v=add(t,o,-1);const mid=(a+b)/2;let n=[0,1,2].map(q=>col(m,0)[q]*Math.sin(mid)+col(m,2)[q]*Math.cos(mid)+col(m,1)[q]*((ra-rb)*Math.max(s[0],s[2])/2/Math.max(.01,yb-ya)));const l=Math.hypot(...n);n=n.map(v=>v/l);
-      out.push({...base,ax:4,sg:1,o,u,v,n,uv:[j/N*C,ya],lu:C/N,lv:yb-ya,w:rb/ra});}};
+    const band=(ya,ra,yb,rb)=>{if(rb>ra)[ya,ra,yb,rb]=[yb,rb,ya,ra];for(let j=0;j<N;j++){const a=j/N*6.28319,b=(j+1)/N*6.28319,o=P(a,ya,ra),q=P(b,ya,ra),t=P(a,yb,rb);let u=add(q,o,-1),v=add(add(t,o,-1),u,(rb/ra-1)/2);const mid=(a+b)/2;let n=[0,1,2].map(q=>col(m,0)[q]*Math.sin(mid)+col(m,2)[q]*Math.cos(mid)+col(m,1)[q]*((ra-rb)*Math.max(s[0],s[2])/2/(Math.abs(yb-ya)<.01?.01:yb-ya)));const l=Math.hypot(...n);n=n.map(v=>v/l);
+      out.push({...base,ax:4,sg:1,o,u,v,n,uv:[j/N*C,Math.min(ya,yb)],lu:C/N,lv:Math.abs(yb-ya),w:rb/ra});}};
     if(sph){band(-y1*.95,.35,0,1);band(0,1,y1*.95,.35);}else band(-y1,1,y1,top);
     if(Math.max(s[0],s[2])>.12)for(const sg of[-1,1]){const r=sph?.35:sg>0?top:1,y=y1*(sph?.95:1)*sg,h=.42*r,o=W([-h*s[0],y,-h*s[2]]);out.push({...base,ax:4,sg,o,u:col(m,0).map(v=>v*2*h*s[0]),v:col(m,2).map(v=>v*2*h*s[2]),n:col(m,1).map(v=>v*sg),uv:[-h*s[0],-h*s[2]],lu:2*h*s[0],lv:2*h*s[2]});}
   }
@@ -104,7 +104,7 @@ export function shell(ps,opt={}){
   const src=[...ps,...doorPieces(opt.doors)],bb=boxes(src,.004),S=solids(src,bb),out=[],fs=[];
   src.forEach((p,i)=>{if(p.nolod||p.flat||p.txt&&p.nocol&&p.s[2]<.01)return;if(p.in&&!(opt.inside&&STRUCT[p.sup]))return;const mx=Math.max(...p.s);if(mx<(opt.min||.13)||p.p[1]+mx/2<-.02)return;facesOf(p,i,fs,opt);});
   for(const f of fs){if(f.back&&!opt.inside)continue;const area=f.lu*f.lv;if(area<(opt.area??.004)||Math.min(f.lu,f.lv)<(opt.thin??.012)&&area<.05)continue;if(f.n[1]<-.7&&!opt.under&&f.o[1]<1.2)continue;
-    let ok=0;const pts=f.tri?[[.2,.2],[.6,.12],[.12,.6]]:area>.3?[[.5,.5],[.1,.1],[.9,.1],[.1,.9],[.9,.9]]:[[.5,.5],[.12,.12],[.88,.88]];
+    let ok=0;const pts=f.tri?[[.2,.2],[.6,.12],[.12,.6]]:f.ax===4?[[.5,.5],[.5,.2],[.3,.88],[.12,.12],[.88,.88]]:area>.3?[[.5,.5],[.1,.1],[.9,.1],[.1,.9],[.9,.9]]:[[.5,.5],[.12,.12],[.88,.88]];
     for(const[a,b]of pts){const q=add(add(add(f.o,f.u,a),f.v,b),f.n,.012);if(q[1]<-.02||S.at(q,f.i))continue;if(!opt.rays){ok=1;break;}
       for(const d of DIRS)if(dot(d,f.n)>.06&&S.free(q,d,f.i)){ok=1;break;}if(ok)break;}
     if(ok)out.push(f);}
