@@ -25,3 +25,9 @@ Open `index.html#test`: nothing is drawn until asked. `GAME.step(1/60,n)`, `GAME
 - Frame work is shared out: `late()` in main.js says when a frame has done enough; `chrt -r 10 node tools/bench.mjs town visit drive` with `NODE=1` (and `MOBILE=1`) measures it.
 - `node tools/touch.mjs out` plays with simulated fingers and checks sizes and overlaps on five screens; `node tools/fail.mjs out` checks the failure messages and that sound starts with the tap on Play.
 - `MOBILE=1 node tools/profile.mjs out` counts calls, triangles and graphics memory (`TOP=1` lists the largest); `INIT=file` runs a script before the page.
+
+## Hands, swings and car views
+- `src/viewmodel.js`: `SWINGS` and `PUNCH` hold the key poses (camera space, seconds); the tool is posed first, then both hands are put on its grips and the arms solved, so hands cannot come loose. `contact()` in main.js applies a blow on the frame it lands; anything with `hurt(dmg,point,dir)` takes it.
+- `armMesh(side)` returns `{hands:{relaxed,fist,grip,trigger,support},forearm,upper}`: swap modelled arms in there. Origin at the wrist, forearm +z, fingers -z, palm down; `splitArm()` cuts a one-piece arm at the wrist; `BAR` is the middle of a held rod in that space.
+- `src/views.js`: zoom (`lens`) and the car cameras (`CAR_VIEWS`).
+- `node tools/vm_sheet.mjs out [axe punch c_shotgunL ...]` draws contact sheets of the hands in seconds, without the town. `node tools/play.mjs hands contact` checks the logic.
