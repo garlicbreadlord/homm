@@ -45,9 +45,11 @@ export function graph(ps){
   const[no,N]=flat(nb),[ro,R]=flat(rest),G={bb,st,no,N,ro,R};G.base=solve(G,ps,null);return G;
 }
 // What touches nothing that reaches the ground any more, by way of any piece: 0 stands, 1 floats. Parts of one object hold together.
-export function floats(G,ps,dead){const n=ps.length,bb=G.bb,C=1.6,H=new Map(),out=new Uint8Array(n),q=[],by=new Map(),e=.03,cells=(o,f)=>{for(let x=Math.floor((bb[o]-e)/C);x<=Math.floor((bb[o+3]+e)/C);x++)for(let y=Math.floor((bb[o+1]-e)/C);y<=Math.floor((bb[o+4]+e)/C);y++)for(let z=Math.floor((bb[o+2]-e)/C);z<=Math.floor((bb[o+5]+e)/C);z++)f(x*73856093^y*19349663^z*83492791);};
-  for(let i=0;i<n;i++){if(dead&&dead[i])continue;if(ps[i].sup==='found'||bb[i*6+1]<.3)q.push(i);else{out[i]=1;cells(i*6,k=>{const a=H.get(k);if(a)a.push(i);else H.set(k,[i]);});}const g=ps[i].grp;if(g){const a=by.get(g);if(a)a.push(i);else by.set(g,[i]);}}
-  while(q.length){const i=q.pop(),a=i*6,g=ps[i].grp;if(g&&by.has(g)){for(const j of by.get(g))if(out[j]){out[j]=0;q.push(j);}by.delete(g);}
+export function floats(G,ps,dead){const g=floating(G,ps,dead);let r;while(!(r=g.next()).done);return r.value;}
+// The same with a pause every so often, so that a big house does not hold up a frame
+export function*floating(G,ps,dead){const n=ps.length,bb=G.bb,C=1.6,H=new Map(),out=new Uint8Array(n),q=[],by=new Map(),e=.03,cells=(o,f)=>{for(let x=Math.floor((bb[o]-e)/C);x<=Math.floor((bb[o+3]+e)/C);x++)for(let y=Math.floor((bb[o+1]-e)/C);y<=Math.floor((bb[o+4]+e)/C);y++)for(let z=Math.floor((bb[o+2]-e)/C);z<=Math.floor((bb[o+5]+e)/C);z++)f(x*73856093^y*19349663^z*83492791);};
+  for(let i=0;i<n;i++){if(!(i&127))yield;if(dead&&dead[i])continue;if(ps[i].sup==='found'||bb[i*6+1]<.3)q.push(i);else{out[i]=1;cells(i*6,k=>{const a=H.get(k);if(a)a.push(i);else H.set(k,[i]);});}const g=ps[i].grp;if(g){const a=by.get(g);if(a)a.push(i);else by.set(g,[i]);}}
+  for(let c=0;q.length;c++){if(!(c&63))yield;const i=q.pop(),a=i*6,g=ps[i].grp;if(g&&by.has(g)){for(const j of by.get(g))if(out[j]){out[j]=0;q.push(j);}by.delete(g);}
     cells(a,k=>{const l=H.get(k);if(!l)return;let w=0;for(const j of l){if(!out[j])continue;const b=j*6;if(bb[a]<bb[b+3]+e&&bb[a+3]>bb[b]-e&&bb[a+1]<bb[b+4]+e&&bb[a+4]>bb[b+1]-e&&bb[a+2]<bb[b+5]+e&&bb[a+5]>bb[b+2]-e){out[j]=0;q.push(j);}else l[w++]=j;}l.length=w;});}
   return out;}
 // Cost of the easiest path to the ground: up is free, sideways costs 1, hanging costs 2.
