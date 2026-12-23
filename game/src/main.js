@@ -292,7 +292,7 @@ function spawn(it){const P=W.player;if(it.tab==='vehicles'){if(W.inB){ui.toast('
 
 // ------------------------------------------------------------------ what is near: visibility and colliders
 const ahead=[],spots=[];
-function nearby(dt){const v=W.drive,P=v?v.pos:W.player.p;ahead.length=spots.length=0;const lv=v?v.body3.linvel():W.creative?.aloft?W.creative.vel:null,sp=lv?Math.hypot(lv.x,lv.z):0;if(sp>7)for(const k of[.8,1.7])ahead.push({x:P.x+lv.x*k,z:P.z+lv.z*k});W.stream.budget=!v&&sp>14?4.5:W.q.low?1.6:2;
+function nearby(dt){const v=W.drive,P=v?v.pos:W.player.p;ahead.length=spots.length=0;const lv=v?v.body3.linvel():W.creative?.aloft?W.creative.vel:null,sp=lv?Math.hypot(lv.x,lv.z):0;if(sp>7)for(const k of[.8,1.7])ahead.push({x:P.x+lv.x*k,z:P.z+lv.z*k});W.stream.budget=!v&&sp>14?4.5:W.q.low?1.6:2;if(W.des.todo.length||W.des.wave.length||W.des.pend.size)W.stream.budget*=.35; /* while things break, new houses can wait */
   if(W.jumped){W.jumped=0;W.phys.ground([P],1);}
   tick('stream',()=>W.stream.update(cam,P,W.fx_,W.fz_,W.hf,dt,ahead));
   tick('fleet',()=>W.fleet.update(cam.position,W.fx_,W.fz_,W.stream.cone,ahead));
