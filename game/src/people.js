@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import {RAPIER,G} from './physics.js';
 import {TOWN,along,roadsAt,lotAt,waterD,bridgeAt,deckAt} from './town.js';
-import {Crowd,Pose,lookOf,HITS,JOINT,PART,PARENT,NB,HIPS,CHEST,HEAD,UAL,UAR,FAL,FAR,HAL,HAR,THL,THR,SHL,SHR,FTL,FTR} from './body.js';
+import {Crowd,Pose,lookOf,HITS,JOINT,PART,PARENT,NB,TW,HIPS,CHEST,HEAD,UAL,UAR,FAL,FAR,HAL,HAR,THL,THR,SHL,SHR,FTL,FTR} from './body.js';
 const {sin,cos,abs,min,max,PI,exp,hypot,sqrt,floor,atan2,random}=Math,V3=THREE.Vector3,cl=(v,a=0,b=1)=>min(b,max(a,v)),wrap=a=>atan2(sin(a),cos(a)),pick=a=>a[floor(random()*a.length)],R=(a,b)=>a+random()*(b-a);
 const HELLO=['Morning!','Hello there.','Nice day, isn\'t it?','Hey, how are you?','Afternoon.','Lovely weather today.','Hi! Lost?','Good to see you.','The bakery is worth a visit.','Mind the traffic.','Hey, neighbor.','Have a good one.'],EVENING=['Good evening.','Getting dark, isn\'t it?','Evening. Off home?'],ANGRY=['Hey! Watch it!','Ow! What was that for?','Leave me alone!','Stop that!'];
 const CELL=20,ck=(x,z)=>floor(x/CELL)*4096+floor(z/CELL),put=(m,x,z,o)=>{const k=ck(x,z),a=m.get(k);a?a.push(o):m.set(k,[o]);};
@@ -33,7 +33,7 @@ export function walkways(){
   return{N,grid,near};}
 
 const RAD={lamp:.16,pole:.2,hydrant:.24,bin:.34,meter:.14,planter:.55,postbox:.38,phonebox:.62,newsbox:.36,busstop:0,trafficlight:.2,streetsign:.1,speedsign:.1,bikerack:.7,bike:.5,table:.6,cafetable:.6,aboard:.4,crate:.45,flag:.2,fence:0,hedge:0,bridge:0};
-const ragShape=[[HIPS,-1,'cap',.05,.115,[0,0,0],9],[CHEST,HIPS,'cap',.09,.125,[0,.13,.004],22],[HEAD,CHEST,'ball',0,.098,[0,.142,-.02],5],[UAL,CHEST,'cap',.10,.045,[-.009,-.135,0],2.2],[UAR,CHEST,'cap',.10,.045,[.009,-.135,0],2.2],[FAL,UAL,'cap',.14,.038,[-.003,-.19,-.005],1.8],[FAR,UAR,'cap',.14,.038,[.003,-.19,-.005],1.8],[THL,HIPS,'cap',.15,.068,[-.002,-.21,0],8],[THR,HIPS,'cap',.15,.068,[.002,-.21,0],8],[SHL,THL,'cap',.15,.048,[-.002,-.21,.003],4.2],[SHR,THR,'cap',.15,.048,[.002,-.21,.003],4.2]];
+const ragShape=[[HIPS,-1,'cap',.05,.115,[0,0,0],9],[CHEST,HIPS,'cap',.09,.125,[0,.15,.004],22],[HEAD,CHEST,'ball',0,.098,[0,.17,-.02],5],[UAL,CHEST,'cap',.10,.045,[0,-.135,0],2.2],[UAR,CHEST,'cap',.10,.045,[0,-.135,0],2.2],[FAL,UAL,'cap',.14,.038,[0,-.19,-.005],1.8],[FAR,UAR,'cap',.14,.038,[0,-.19,-.005],1.8],[THL,HIPS,'cap',.15,.068,[0,-.21,0],8],[THR,HIPS,'cap',.15,.068,[0,-.21,0],8],[SHL,THL,'cap',.15,.048,[0,-.21,.006],4.2],[SHR,THR,'cap',.15,.048,[0,-.21,.006],4.2]];
 const q0=new THREE.Quaternion(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),q3=new THREE.Quaternion(),a0=new V3(),a1=new V3(),a2=new V3(),a3=new V3(),EU=new THREE.Euler();
 // how far shoulders, hips, neck and waist may turn: centre of the range (turn about x) and its width
 const LIMIT={[CHEST]:[.12,.55],[HEAD]:[.05,.6],[UAL]:[.7,1.5],[UAR]:[.7,1.5],[THL]:[.5,.85],[THR]:[.5,.85]};
@@ -58,7 +58,7 @@ class Person{
   // dmg as for pieces of a wall: pistol 26, rifle 95, fist about 8
   hurt(dmg,point,dir,part=CHEST,o={}){if(this.gone)return;const M=this.M,W=M.W,p=point||this.pos;if(part&&part.isVector3===undefined&&typeof part==='string')part=PART.indexOf(part);const k=part===HEAD?2.6:part===CHEST||part===HIPS?1:.5,was=this.hp;this.hp-=dmg*k;
     if(point){W.fx.dust(point,3,.12,[.62,.58,.5],.5);W.sfx.impact('fabric',cl(.3+dmg*.008),{p:point});}
-    const d=dir?a0.copy(dir):a0.set(0,0,1);if(this.rag){this.push(part,d,min(5,dmg*.05),point);return;}
+    if(point&&dmg>=12&&o.mark!==0)M.crowd.mark(this.slot,part===HAL||part===HAR?part-2:part,point,this.pose.P,this.pose.R,this.s,this.L,dmg>60?.0055:.0042);const d=dir?a0.copy(dir):a0.set(0,0,1);if(this.rag){this.push(part,d,min(5,dmg*.05),point);return;}
     // flinch: bend away from the blow
     const c=cos(this.yaw),s=sin(this.yaw),lx=d.x*c-d.z*s,lz=d.x*s+d.z*c,f=cl(dmg/55,.15,.7);const up=part===HEAD||part===CHEST||part>=UAL&&part<=HAR?1:-.6;this.pose.fx+=lz*f*up;this.pose.fz+=-lx*f*up;this.pose.fr+=(part%2?1:-1)*lz*f*.6*(part>=UAL&&part<=HAR?1:.2);
     this.vx+=d.x*f*1.4;this.vz+=d.z*f*1.4;
@@ -193,7 +193,7 @@ export class People{
   // keep the parts joined while one pose melts into another
   join(q){const P=q.pose,s=q.s;for(let i=1;i<NB;i++){const a=JOINT[i],b=JOINT[PARENT[i]];P.P[i].set((a[0]-b[0])*s,(a[1]-b[1])*s,(a[2]-b[2])*s).applyQuaternion(P.R[PARENT[i]]).add(P.P[PARENT[i]]);}}
   under(x,z){return this.W.ter.surface?.(x,z,this.W.snow)||'concrete';}
-  sink(q){const d=this.crowd.d,k=1-cl(q.fade),w=q.slot*(NB*3+6)*4;for(let i=0;i<NB;i++)for(let j=0;j<3;j++)for(let c=0;c<3;c++)d[w+(i*3+j)*4+c]*=1;for(let i=0;i<NB;i++)d[w+(i*3+1)*4+3]-=(1-k)*.55;}
+  sink(q){const d=this.crowd.d,k=1-cl(q.fade),w=q.slot*TW*4;for(let i=0;i<NB;i++)for(let j=0;j<3;j++)for(let c=0;c<3;c++)d[w+(i*3+j)*4+c]*=1;for(let i=0;i<NB;i++)d[w+(i*3+1)*4+3]-=(1-k)*.55;}
   mind(q,P,dp,cars){const W=this.W,T=W.t;q.cool-=.2;
     // a fast car coming this way: jump aside, then run
     for(const c of cars){if(c.s<2.2)continue;const ex=q.x-c.x,ez=q.z-c.z,d=hypot(ex,ez);if(d>c.s*1.8+4)continue;const ux=c.vx/c.s,uz=c.vz/c.s,al=ex*ux+ez*uz,la=ex*uz-ez*ux;if(al<-c.l||al>c.s*1.5+c.l||abs(la)>c.w+1.1)continue;const sd=la>=0?1:-1;let gx=uz*sd,gz=-ux*sd;if(lotAt(q.x+gx*1.1,q.z+gz*1.1,.2)&&!lotAt(q.x-gx*1.6,q.z-gz*1.6,.2)&&abs(la)<c.w){gx=-gx;gz=-gz;}if(q.state==='sit'&&c.s<5)continue;if(q.state==='sit'||q.state==='chat'){q.leave();q.state='walk';}q.dodge=.55;q.dx=gx;q.dz=gz;if(c.s>8)q.scare({x:c.x,z:c.z},R(3,6));}
