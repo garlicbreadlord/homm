@@ -1,0 +1,417 @@
+// HUD, title screen, creative menu and all input (keyboard, mouse, touch). No three.js here.
+// Everything the player does leaves through `hooks`; everything shown is set through the methods below.
+import './style.css';
+
+const SAVE = 'homm-town-ui-1';
+const ic = (d, x = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" ${x}>${d}</svg>`;
+const ICON = {
+  jump: ic('<path d="M12 20V5M5.500 11.500 12 5l6.500 6.500"/>'),
+  crouch: ic('<path d="M12 4v11M5.500 9.500 12 16l6.500-6.500M5 20h14"/>'),
+  use: ic('<path d="M8 12V6.500a1.500 1.500 0 0 1 3 0V11m0-5.500a1.500 1.500 0 0 1 3 0V11m0-4a1.500 1.500 0 0 1 3 0v7.500c0 3.500-2 6-5.500 6-2.800 0-4-1.200-5.200-3.300L4.200 13c-.8-1.500 1-2.600 2.100-1.400L8 13.500"/>'),
+  fire: ic('<circle cx="12" cy="12" r="6.500"/><path d="M12 2.500v5M12 16.500v5M2.500 12h5M16.500 12h5"/>'),
+  aim: ic('<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><circle cx="12" cy="12" r="1.400" fill="currentColor"/>'),
+  light: ic('<path d="M3 9.500h9l4-3v11l-4-3H3zM19 12h3M18.500 7l2-1.500M18.500 17l2 1.500"/>'),
+  next: ic('<path d="M5 8h12l-3.500-3.500M19 16H7l3.500 3.500"/>'),
+  reload: ic('<path d="M19 12a7 7 0 1 1-2.200-5.100M17.500 3v4.500H13"/>'),
+  menu: ic('<path d="M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z"/>'),
+  left: ic('<path d="M15 5l-7 7 7 7"/>'), right: ic('<path d="M9 5l7 7-7 7"/>'),
+  gas: ic('<path d="M8 3.500h7l2 17H7zM9 8h6.300M8.700 12h7M8.300 16h7.900"/>'),
+  brake: ic('<rect x="4" y="6" width="16" height="9" rx="1.500"/><path d="M12 15v5M8 9v3M12 9v3M16 9v3"/>'),
+  hand: ic('<circle cx="12" cy="12" r="8"/><path d="M12 8v5M12 15.800v.2"/>'),
+  exit: ic('<path d="M10 4H5v16h5M9.500 12H20M16 8l4 4-4 4"/>'),
+  horn: ic('<path d="M4 10v4h3l7 4V6l-7 4zM17.500 9a4 4 0 0 1 0 6"/>'),
+  camera: ic('<path d="M4 7h4l1.500-2h5L16 7h4v12H4z"/><circle cx="12" cy="13" r="3.500"/>'),
+  bolt: ic('<path d="M13 2 6 13.500h5L10.500 22 18 10h-5.500z" fill="currentColor" stroke="none"/>'),
+  sound: ic('<path d="M4 9.500v5h3.500l5 4v-13l-5 4z" fill="currentColor" stroke="none"/>'),
+  close: ic('<path d="M5 5l14 14M19 5 5 19"/>'),
+  search: ic('<circle cx="10.500" cy="10.500" r="6"/><path d="m15 15 5 5"/>'),
+};
+const TABS = [['weapons', 'Weapons'], ['vehicles', 'Vehicles'], ['props', 'Props'], ['world', 'World'], ['settings', 'Settings']];
+const QUALITY = [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']];
+const KEYS = [['W A S D', 'Move, drive'], ['Mouse', 'Look'], ['Left click', 'Fire or place'], ['Right click', 'Aim'], ['E', 'Use, open, get in or out'],
+  ['F', 'Flashlight'], ['Shift', 'Run'], ['Space', 'Jump, handbrake'], ['C', 'Crouch'], ['R', 'Reload'], ['1 to 9', 'Pick a slot'], ['Q or Tab', 'Item menu']];
+const TOUCH = [['Left side', 'Drag to move, push far to run'], ['Right side', 'Drag to look'], ['Hand button', 'Use, open, get in'], ['Grid button', 'Item menu'], ['Slots', 'Tap to switch']];
+const CODES = { Space: 'jump', KeyC: 'crouch', ControlLeft: 'crouch', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyE: 'use', KeyF: 'light', KeyR: 'reload', KeyH: 'horn', KeyV: 'camera', KeyZ: 'aim' };
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+export class UI {
+  constructor(root, hooks = {}) {
+    this.root = root; this.h = hooks;
+    this.touch = hooks.touch ?? (matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0);
+    this.lookMode = this.touch ? 'touch' : 'lock';   // 'lock' | 'drag' | 'touch'
+    this.playing = false; this.menuOpen = false; this.paused = false; this.driving = false;
+    this.items = []; this.slots = Array(9).fill(null); this.sel = 0; this.tab = 'weapons';
+    this.settings = { quality: 'auto', volume: .8, sens: 1, invert: false, fov: 75 };
+    this.world = { time: 'night', weather: 'clear', fog: .5, slowmo: false };
+    this.held = new Set(); this.keys = {}; this.move = [0, 0];
+    this.load();
+    root.classList.add('ui'); root.classList.toggle('is-touch', this.touch);
+    root.innerHTML = this.html();
+    this.$ = {}; root.querySelectorAll('[data-r]').forEach(e => { this.$[e.dataset.r] = e; });
+    this.bindScreens(); this.bindMenu(); this.touch ? this.bindTouch() : this.bindMouse(); this.bindKeys();
+    this.drawSlots(); this.syncControls();
+  }
+
+  // ---------- saved state
+  load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(SAVE) || '{}');
+      for (const k of ['settings', 'world']) for (const i in this[k]) if (typeof s[k]?.[i] === typeof this[k][i]) this[k][i] = s[k][i];
+      if (Array.isArray(s.slots)) this.savedSlots = s.slots.slice(0, 9);
+      if (s.sel >= 0 && s.sel < 9) this.sel = s.sel | 0;
+    } catch { /* storage may be blocked */ }
+    this.world.slowmo = false;
+  }
+  save() {
+    try { localStorage.setItem(SAVE, JSON.stringify({ settings: this.settings, world: this.world, slots: this.slots.map(i => i && i.id), sel: this.sel })); } catch { /* storage may be blocked */ }
+  }
+
+  // ---------- markup
+  html() {
+    const seg = (k, scope, list) => `<div class="seg" role="group">${list.map(([v, n]) => `<button data-set="${scope}.${k}" data-v="${v}">${n}</button>`).join('')}</div>`;
+    const range = (k, scope, a, b, st, n) => `<label class="row"><span>${n}</span><input type="range" min="${a}" max="${b}" step="${st}" data-range="${scope}.${k}" aria-label="${n}"><output data-out="${scope}.${k}"></output></label>`;
+    const sw = (k, scope, n) => `<label class="row"><span>${n}</span><input type="checkbox" role="switch" data-check="${scope}.${k}"></label>`;
+    const tb = (n, cls, label) => `<button class="tb ${cls}" data-b="${n}" aria-label="${label}">${ICON[n]}</button>`;
+    return `
+<div class="hud" data-r="hud" hidden>
+  <div class="hurt" data-r="hurt"></div>
+  <div class="dot"></div>
+  <div class="hit" data-r="hit"><i></i><i></i><i></i><i></i></div>
+  <button class="prompt" data-r="prompt" hidden><kbd data-r="pkey"></kbd><span data-r="plabel"></span></button>
+  <div class="belt" data-r="belt">
+    <div class="bar"><i><b data-r="bat"></b></i>${ICON.bolt}</div>
+    <div class="slots" data-r="slots"></div>
+    <div class="bar loud"><i><b data-r="noise"></b></i>${ICON.sound}</div>
+    <div class="ammo" data-r="ammo" hidden></div>
+  </div>
+  <div class="dash" data-r="dash" hidden><div class="spd"><b data-r="spd">0</b><span>mph</span></div><div class="rev"><b data-r="rev"></b></div><div class="gear" data-r="gear">P</div></div>
+</div>
+<div class="toasts" data-r="toasts" role="status"></div>
+${this.touch ? `<div class="touch" data-r="touch" hidden>
+  <div class="pad" data-r="pad"></div>
+  <div class="stick" data-r="stick"><i data-r="nub"></i></div>
+  ${tb('menu', 'menu', 'Item menu')}
+  <div class="walk">${tb('light', 'light', 'Flashlight')}${tb('reload', 'reload', 'Reload')}${tb('next', 'next', 'Next item')}
+    ${tb('fire', 'fire', 'Fire or place')}${tb('aim', 'aim', 'Aim')}${tb('jump', 'jump', 'Jump')}${tb('crouch', 'crouch', 'Crouch')}${tb('use', 'use', 'Use')}</div>
+  <div class="car">${tb('left', 'left', 'Steer left')}${tb('right', 'right', 'Steer right')}${tb('gas', 'gas', 'Gas')}${tb('brake', 'brake', 'Brake or reverse')}
+    ${tb('hand', 'hand', 'Handbrake')}${tb('horn', 'horn', 'Horn')}${tb('camera', 'camera', 'Change view')}${tb('light', 'clight', 'Headlights')}${tb('exit', 'exit', 'Get out')}</div>
+</div>` : ''}
+<div class="menu" data-r="menu" role="dialog" aria-label="Item menu" hidden>
+  <div class="card">
+    <header><nav role="tablist">${TABS.map(([k, n]) => `<button role="tab" data-tab="${k}">${n}</button>`).join('')}</nav>
+      <button class="x" data-r="mclose" aria-label="Close menu">${ICON.close}</button></header>
+    <div class="body">
+      <section data-r="pick"><label class="find">${ICON.search}<input data-r="q" type="search" placeholder="Search items" aria-label="Search items" autocomplete="off" spellcheck="false"></label>
+        <div class="grid" data-r="grid"></div></section>
+      <section data-p="world" class="form" hidden>
+        <h3>Time</h3>${seg('time', 'world', [['night', 'Night'], ['dusk', 'Dusk'], ['dawn', 'Dawn']])}
+        <h3>Weather</h3>${seg('weather', 'world', [['clear', 'Clear'], ['rain', 'Rain'], ['snow', 'Snow']])}
+        ${range('fog', 'world', 0, 1, .05, 'Fog')}${sw('slowmo', 'world', 'Slow motion')}
+        <div class="row"><span>Broken walls, doors and glass</span><button class="btn" data-r="repair">Repair town</button></div></section>
+      <section data-p="settings" class="form" hidden>
+        <h3>Picture quality</h3>${seg('quality', 'settings', QUALITY)}
+        ${range('volume', 'settings', 0, 1, .05, 'Sound volume')}${range('sens', 'settings', .2, 3, .1, 'Look speed')}${range('fov', 'settings', 60, 100, 1, 'Field of view')}
+        ${sw('invert', 'settings', 'Flip up and down look')}</section>
+    </div>
+    <footer><div class="slots big" data-r="mslots"></div>
+      <div class="picked"><span data-r="pname"></span><button class="btn main" data-r="place" hidden>Place now</button></div></footer>
+  </div>
+</div>
+<div class="title" data-r="title" hidden>
+  <div class="tin"><h1>HŌMM <br>TOWN</h1><p>A small town after dark. Go inside anywhere, drive anything, break what you like.</p>
+    <button class="play" data-r="play">Play</button>
+    <div class="q"><span>Picture quality</span>${seg('quality', 'settings', QUALITY)}</div></div>
+  <dl class="how">${(this.touch ? TOUCH : KEYS).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
+</div>
+<div class="pause" data-r="pause" hidden><div><h2>Paused</h2><button class="play" data-r="resume">Keep playing</button><button class="btn" data-r="opts">Settings</button></div></div>
+<div class="load" data-r="load"><h1>HŌMM TOWN</h1><div class="lbar"><i data-r="lbar"></i></div><p data-r="ltext">Starting</p></div>
+<div class="ghost" data-r="ghost" hidden></div>`;
+  }
+
+  // ---------- loading, title, pause
+  setProgress(p, label) {
+    this.$.lbar.style.transform = `scaleX(${clamp(p, 0, 1)})`;
+    if (label) this.$.ltext.textContent = label;
+  }
+  showTitle() { this.$.load.classList.add('gone'); setTimeout(() => { this.$.load.hidden = true; }, 700); this.$.title.hidden = false; }
+  bindScreens() {
+    this.$.play.onclick = () => this.start();
+    this.$.resume.onclick = () => this.resume();
+    this.$.opts.onclick = () => { this.setPaused(false); this.openMenu('settings'); };
+  }
+  start() {
+    this.$.load.hidden = true; this.$.title.hidden = true; this.playing = true; this.$.hud.hidden = false;
+    if (this.touch) this.$.touch.hidden = false;
+    this.h.onPlay?.();
+    const it = this.slots[this.sel]; if (it) this.h.onSelect?.(it, this.sel);
+    this.lock();
+  }
+  setPaused(on) { this.paused = on; this.$.pause.hidden = !on; this.root.classList.toggle('is-paused', on); if (on) this.releaseAll(); this.h.onPause?.(on); }
+  resume() { this.setPaused(false); this.lock(); }
+
+  // ---------- HUD setters
+  bar(e, v) { if (e._v !== (v = Math.round(clamp(v, 0, 1) * 50) / 50)) { e._v = v; e.style.transform = `scaleY(${v})`; } }
+  setBattery(v) { this.bar(this.$.bat, v); }
+  setNoise(v) { this.bar(this.$.noise, v); }
+  setAmmo(clip, spare) {
+    const t = clip == null ? '' : spare == null ? `${clip}` : `${clip} / ${spare}`;
+    if (t !== this._ammo) { this._ammo = t; this.$.ammo.hidden = !t; this.$.ammo.textContent = t; }
+  }
+  setPrompt(p) {
+    const k = p ? `${p.key}|${p.label}` : '';
+    if (k === this._prompt) return; this._prompt = k;
+    this.$.prompt.hidden = !p; this.root.classList.toggle('can-use', !!p);
+    if (p) { this.$.pkey.textContent = this.touch ? 'Tap' : p.key || 'E'; this.$.plabel.textContent = p.label; }
+  }
+  setDriving(on) {
+    if (on === this.driving) return; this.driving = on; this.releaseAll();
+    this.root.classList.toggle('driving', on); this.$.dash.hidden = !on; this.$.belt.hidden = on;
+  }
+  setSpeed(mph, gear = 'D', rpm = 0) {
+    const s = Math.round(Math.abs(mph)); if (s !== this._spd) this.$.spd.textContent = this._spd = s;
+    if (gear !== this._gear) this.$.gear.textContent = this._gear = gear;
+    const r = Math.round(clamp(rpm, 0, 1) * 40) / 40; if (r !== this._rev) { this._rev = r; this.$.rev.style.transform = `scaleX(${r})`; }
+  }
+  replay(e, cls) { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
+  hitMarker(broke = false) { this.$.hit.classList.toggle('broke', broke); this.replay(this.$.hit, 'on'); }
+  damage(v = .5) { this.$.hurt.style.setProperty('--a', clamp(v, .15, 1)); this.replay(this.$.hurt, 'on'); }
+  toast(text, ms = 2200) {
+    const e = document.createElement('div'); e.textContent = text; this.$.toasts.append(e);
+    while (this.$.toasts.children.length > 3) this.$.toasts.firstChild.remove();
+    setTimeout(() => { e.classList.add('gone'); setTimeout(() => e.remove(), 400); }, ms);
+  }
+
+  // ---------- items and slots
+  /** items: {id, name, icon: SVG string | canvas | img, tab: 'weapons' | 'vehicles' | 'props'} */
+  setItems(items, defaults = []) {
+    this.items = items; const by = new Map(items.map(i => [i.id, i]));
+    const ids = this.savedSlots?.some(i => by.has(i)) ? this.savedSlots : defaults;
+    this.slots = Array.from({ length: 9 }, (_, i) => by.get(ids[i]) || null);
+    this.drawSlots(); this.drawGrid();
+  }
+  icon(it) {
+    const s = document.createElement('span'); s.className = 'ico'; if (!it?.icon) return s;
+    if (typeof it.icon === 'string') s.innerHTML = it.icon;
+    else if (it.icon.tagName === 'CANVAS') { const c = document.createElement('canvas'); c.width = it.icon.width; c.height = it.icon.height; c.getContext('2d').drawImage(it.icon, 0, 0); s.append(c); } else s.append(it.icon.cloneNode(true));
+    return s;
+  }
+  drawSlots() {
+    const last = Math.max(1, this.sel, this.slots.reduce((a, s, i) => (s ? i : a), 0));
+    const make = (i, big) => {
+      const b = document.createElement('button'), it = this.slots[i]; b.className = 'slot'; b.dataset.slot = i;
+      b.classList.toggle('on', i === this.sel); b.setAttribute('aria-label', `Slot ${i + 1}: ${it ? it.name : 'empty'}`);
+      b.append(this.icon(it)); const n = document.createElement('em'); n.textContent = i + 1; b.append(n);
+      if (big) b.onpointerdown = e => { if (it) this.dragStart(e, it, i); };
+      b.onclick = () => { if (!this._dragged) this.selectSlot(i); };
+      return b;
+    };
+    this.$.slots.replaceChildren(...Array.from({ length: last + 1 }, (_, i) => make(i)));
+    this.$.mslots.replaceChildren(...this.slots.map((_, i) => make(i, true)));
+    const it = this.slots[this.sel];
+    this.$.pname.textContent = it ? it.name : 'Tap an item to put it in this slot';
+    this.$.place.hidden = !it || it.tab === 'weapons';
+  }
+  selectSlot(i, quiet) {
+    i = (i + 9) % 9; this.sel = i; this.drawSlots(); this.save();
+    this.h.onSelect?.(this.slots[i], i);
+    if (!quiet && this.slots[i] && !this.menuOpen) this.toast(this.slots[i].name, 900);
+  }
+  cycle(d) { const f = this.slots.map((s, i) => (s ? i : -1)).filter(i => i >= 0); if (f.length) this.selectSlot(f[(Math.max(0, f.indexOf(this.sel)) + d + f.length) % f.length]); }
+  putInSlot(it, i) {
+    const old = this.slots.findIndex(s => s?.id === it.id); if (old >= 0) this.slots[old] = old === i ? it : this.slots[i];
+    this.slots[i] = it; this.selectSlot(i, true);
+  }
+  tapItem(it) {
+    const have = this.slots.findIndex(s => s?.id === it.id); if (have >= 0) return this.selectSlot(have, true);
+    const free = this.slots.indexOf(null); this.putInSlot(it, this.slots[this.sel] && free >= 0 ? free : this.sel);
+  }
+  get held_() { return this.slots[this.sel]; }
+
+  // ---------- creative menu
+  bindMenu() {
+    const r = this.root;
+    r.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => this.setTab(b.dataset.tab); });
+    this.$.q.oninput = () => this.drawGrid();
+    this.$.mclose.onclick = () => this.closeMenu();
+    this.$.menu.onclick = e => { if (e.target === this.$.menu) this.closeMenu(); };
+    this.$.place.onclick = () => { const it = this.held_; if (it) { this.h.onSpawn?.(it); this.closeMenu(); } };
+    this.$.repair.onclick = () => { this.h.onWorld?.('repair', true); this.toast('Town repaired'); };
+    r.querySelectorAll('[data-set]').forEach(b => { b.onclick = () => this.setVal(b.dataset.set, b.dataset.v); });
+    r.querySelectorAll('[data-range]').forEach(e => { e.oninput = () => this.setVal(e.dataset.range, +e.value); });
+    r.querySelectorAll('[data-check]').forEach(e => { e.onchange = () => this.setVal(e.dataset.check, e.checked); });
+    addEventListener('pointermove', e => this.dragMove(e)); addEventListener('pointerup', e => this.dragEnd(e)); addEventListener('pointercancel', () => this.dragEnd());
+  }
+  setVal(path, v) {
+    const [s, k] = path.split('.'); this[s][k] = v; this.syncControls(); this.save();
+    (s === 'world' ? this.h.onWorld : this.h.onSetting)?.(k, v);
+  }
+  syncControls() {
+    const get = p => { const [s, k] = p.split('.'); return this[s][k]; }, r = this.root;
+    r.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', String(get(b.dataset.set)) === b.dataset.v));
+    r.querySelectorAll('[data-range]').forEach(e => { const v = get(e.dataset.range); e.value = v; e.style.setProperty('--p', `${(v - e.min) / (e.max - e.min) * 100}%`); });
+    r.querySelectorAll('[data-out]').forEach(o => { const v = get(o.dataset.out), k = o.dataset.out; o.textContent = k.endsWith('fov') ? `${v}°` : k.endsWith('sens') ? `${(+v).toFixed(1)}×` : `${Math.round(v * 100)}%`; });
+    r.querySelectorAll('[data-check]').forEach(e => { e.checked = get(e.dataset.check); });
+  }
+  setTab(t) {
+    this.tab = t; const form = t === 'world' || t === 'settings';
+    this.root.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
+    this.root.querySelectorAll('[data-p]').forEach(p => { p.hidden = p.dataset.p !== t; });
+    this.$.pick.hidden = form; if (!form) this.drawGrid();
+  }
+  drawGrid() {
+    const q = this.$.q.value.trim().toLowerCase();
+    const list = this.items.filter(i => (q ? i.name.toLowerCase().includes(q) : i.tab === this.tab));
+    this.$.grid.replaceChildren(...list.map(it => {
+      const b = document.createElement('button'); b.className = 'item'; b.append(this.icon(it)); const n = document.createElement('span'); n.textContent = it.name; b.append(n);
+      b.onpointerdown = e => this.dragStart(e, it, -1); b.onclick = () => { if (!this._dragged) this.tapItem(it); }; return b;
+    }));
+    if (!list.length) { const p = document.createElement('p'); p.textContent = q ? `Nothing called "${this.$.q.value.trim()}"` : 'Nothing here yet'; this.$.grid.append(p); }
+  }
+  dragStart(e, it, from) { this._dragged = false; this._drag = { it, from, x: e.clientX, y: e.clientY, id: e.pointerId, touch: e.pointerType === 'touch' }; }
+  dragMove(e) {
+    const d = this._drag; if (!d || e.pointerId !== d.id) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (!d.on) {
+      if (Math.hypot(dx, dy) < 9) return;
+      d.on = this._dragged = true; this.$.ghost.replaceChildren(this.icon(d.it)); this.$.ghost.hidden = false;
+    }
+    this.$.ghost.style.transform = `translate(${e.clientX}px,${e.clientY}px)`;
+    const s = this.slotAt(e); this.$.mslots.querySelectorAll('.slot').forEach((b, i) => b.classList.toggle('over', i === s));
+  }
+  slotAt(e) { const b = document.elementsFromPoint(e.clientX, e.clientY).find(x => x.dataset?.slot && this.$.mslots.contains(x)); return b ? +b.dataset.slot : -1; }
+  dragEnd(e) {
+    const d = this._drag; if (!d || (e && e.pointerId !== d.id)) return; this._drag = null; this.$.ghost.hidden = true;
+    if (d.on && e) { const s = this.slotAt(e); if (s >= 0) this.putInSlot(d.it, s); else if (d.from >= 0) { this.slots[d.from] = null; this.selectSlot(this.sel, true); } }
+    setTimeout(() => { this._dragged = false; }, 0);
+  }
+  openMenu(tab) {
+    if (this.menuOpen || !this.playing) return; this.menuOpen = true; this.releaseAll(); this.$.menu.hidden = false; this.root.classList.add('in-menu');
+    this.$.toasts.replaceChildren(); this.setTab(tab || this.tab); this.h.onMenu?.(true); if (document.pointerLockElement) document.exitPointerLock();
+  }
+  closeMenu() {
+    if (!this.menuOpen) return; this.menuOpen = false; this.$.menu.hidden = true; this.root.classList.remove('in-menu'); this.$.q.value = ''; document.activeElement?.blur?.();
+    this.h.onMenu?.(false); this.lock();
+  }
+
+  // ---------- input shared by keyboard, mouse and touch
+  get live() { return this.playing && !this.menuOpen && !this.paused; }
+  btn(name, down) {
+    if (down === this.held.has(name) || (down && !this.live)) return;
+    down ? this.held.add(name) : this.held.delete(name);
+    if (name === 'next') { if (down) this.cycle(1); return; }
+    if (name === 'menu') { if (down) { this.held.delete(name); this.openMenu(); } return; }
+    const it = this.held_;
+    if (name === 'fire' && !this.driving && it && it.tab !== 'weapons') { if (down) this.h.onSpawn?.(it); return; }
+    this.h.onButton?.(name, down);
+  }
+  setMove(x, y) { if (x !== this.move[0] || y !== this.move[1]) { this.move = [x, y]; this.h.onMove?.(x, y); } }
+  look(dx, dy) { if (this.live && (dx || dy)) { const s = this.settings.sens * .0022; this.h.onLook?.(dx * s, dy * s * (this.settings.invert ? -1 : 1)); } }
+  releaseAll() {
+    this.keys = {}; for (const n of [...this.held]) { this.held.delete(n); if (n !== 'next') this.h.onButton?.(n, false); }
+    this.touchReset?.(); this.setMove(0, 0);
+  }
+
+  bindKeys() {
+    const axis = () => {
+      const k = this.keys, x = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), y = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0);
+      this.setMove(x, y);
+    };
+    addEventListener('keydown', e => {
+      if (!this.playing) { if (e.code === 'Enter' && !this.$.title.hidden && document.activeElement?.tagName !== 'BUTTON') this.start(); return; }
+      const typing = e.target.matches?.('input[type=search]');
+      if (e.code === 'Tab' || (e.code === 'KeyQ' && !typing)) { e.preventDefault(); if (e.repeat || this.paused) return; this.menuOpen ? this.closeMenu() : this.openMenu(); return; }
+      if (e.code === 'Escape') { if (this.menuOpen) this.closeMenu(); else if (this.lookMode !== 'lock') this.setPaused(!this.paused); return; }
+      const n = /^Digit([1-9])$/.exec(e.code); if (n && !typing && !this.paused) { this.selectSlot(n[1] - 1); return; }
+      if (!this.live || e.metaKey) return;
+      if (/^(Key[WASD]|Arrow)/.test(e.code)) { this.keys[e.code] = 1; axis(); e.preventDefault(); return; }
+      const b = CODES[e.code]; if (b) { e.preventDefault(); if (!e.repeat) this.btn(b === 'jump' && this.driving ? 'handbrake' : b, true); }
+    });
+    addEventListener('keyup', e => {
+      if (this.keys[e.code]) { this.keys[e.code] = 0; axis(); }
+      const b = CODES[e.code]; if (b) { this.btn(b, false); if (b === 'jump') this.btn('handbrake', false); }
+    });
+    addEventListener('blur', () => this.releaseAll());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.releaseAll(); });
+    this.$.prompt.onclick = () => { this.btn('use', true); this.btn('use', false); };
+  }
+
+  // ---------- mouse
+  target() { return this.h.canvas || this.root; }
+  lock() {
+    if (this.lookMode !== 'lock') return;
+    const no = () => { if (this.lookMode === 'lock' && !document.pointerLockElement && this.live) { this.lookMode = 'drag'; this.root.classList.add('drag-look'); this.toast('Drag to look around, click to fire', 4000); } };
+    try {
+      const t = this.target(); if (!t.requestPointerLock) return no();
+      const p = t.requestPointerLock(); p?.catch?.(err => { if (err?.name !== 'SecurityError' || !this._locked) no(); });
+      // After Escape the browser refuses a new lock for about a second, so a player who had one before is never moved to drag.
+    } catch { no(); }
+  }
+  bindMouse() {
+    const B = ['fire', 'camera', 'aim']; let d = null;
+    document.addEventListener('pointerlockchange', () => {
+      if (document.pointerLockElement) { this._locked = true; if (this.paused) this.setPaused(false); } else if (this.live) this.setPaused(true);
+    });
+    document.addEventListener('pointerlockerror', () => { if (!this._locked) { this.lookMode = 'drag'; this.root.classList.add('drag-look'); } });
+    document.addEventListener('mousemove', e => {
+      if (document.pointerLockElement) this.look(e.movementX, e.movementY);
+      else if (d) { const x = e.clientX - d.x, y = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; d.far += Math.abs(x) + Math.abs(y); this.look(x * 1.6, y * 1.6); }
+    });
+    document.addEventListener('mousedown', e => {
+      if (!this.live || e.target.closest?.('button,.menu,.pause,.title')) return;
+      if (document.pointerLockElement) return this.btn(B[e.button], true);
+      if (this.lookMode === 'lock') return this.lock();
+      if (d && d.b === 2 && e.button === 0) return this.btn('fire', true);
+      d = { b: e.button, x: e.clientX, y: e.clientY, far: 0, t: performance.now() };
+    });
+    document.addEventListener('mouseup', e => {
+      if (B[e.button]) this.btn(B[e.button], false);
+      if (d && d.b === e.button) { if (e.button === 0 && d.far < 6 && performance.now() - d.t < 300) { this.btn('fire', true); setTimeout(() => this.btn('fire', false), 60); } d = null; }
+    });
+    document.addEventListener('contextmenu', e => { if (this.playing) e.preventDefault(); });
+    addEventListener('wheel', e => { if (this.live && !this.driving && Math.abs(e.deltaY) > 3 && performance.now() - (this._w || 0) > 70) { this._w = performance.now(); this.cycle(Math.sign(e.deltaY)); } }, { passive: true });
+  }
+
+  // ---------- touch
+  bindTouch() {
+    const { pad, stick, nub, touch } = this.$, R = 52; let mv = null; const lk = new Map(), car = new Set();
+    const cap = (e, el) => { try { el.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } };
+    const rest = () => { stick.classList.remove('on'); stick.style.cssText = ''; nub.style.transform = ''; };
+    pad.addEventListener('pointerdown', e => {
+      if (!this.live) return; cap(e, pad); e.preventDefault();
+      if (!this.driving && !mv && e.clientX < innerWidth * .45 && e.clientY > innerHeight * .25) {
+        const x = Math.max(R + 14, e.clientX), y = Math.min(innerHeight - R - 14, e.clientY);
+        mv = { id: e.pointerId, x, y }; stick.classList.add('on'); stick.style.left = `${x}px`; stick.style.top = `${y}px`;
+      } else lk.set(e.pointerId, [e.clientX, e.clientY]);
+    });
+    const lookBy = e => { const l = lk.get(e.pointerId); if (l) { this.look((e.clientX - l[0]) * 2.1, (e.clientY - l[1]) * 2.1); l[0] = e.clientX; l[1] = e.clientY; } };
+    pad.addEventListener('pointermove', e => {
+      if (mv?.id !== e.pointerId) return lookBy(e);
+      let x = (e.clientX - mv.x) / R, y = (e.clientY - mv.y) / R; const m = Math.hypot(x, y), far = m > 1.25;
+      if (m > 1) { x /= m; y /= m; } nub.style.transform = `translate(${x * R}px,${y * R}px)`;
+      const dead = m < .12; this.setMove(dead ? 0 : +x.toFixed(2), dead ? 0 : +(-y).toFixed(2)); stick.classList.toggle('run', far); this.btn('sprint', far);
+    });
+    const end = e => { lk.delete(e.pointerId); if (mv?.id === e.pointerId) { mv = null; rest(); stick.classList.remove('run'); this.btn('sprint', false); this.setMove(0, 0); } };
+    pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
+    const drive = () => this.setMove((car.has('right') ? 1 : 0) - (car.has('left') ? 1 : 0), (car.has('gas') ? 1 : 0) - (car.has('brake') ? 1 : 0));
+    const steer = e => { const b = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.left,.right'); return b?.dataset.b; };
+    touch.querySelectorAll('.tb').forEach(b => {
+      const n = b.dataset.b, act = { hand: 'handbrake', exit: 'use' }[n] || n, isCar = ['left', 'right', 'gas', 'brake'].includes(n), tog = n === 'crouch' || n === 'aim'; let cur = null;
+      b.addEventListener('pointerdown', e => {
+        e.preventDefault(); if (!this.live) return; cap(e, b); navigator.vibrate?.(8);
+        if (tog) { const on = !this.held.has(n); b.classList.toggle('on', on); return this.btn(n, on); }
+        b.classList.add('on'); if (isCar) { cur = n; car.add(n); drive(); } else { if (n === 'fire') lk.set(e.pointerId, [e.clientX, e.clientY]); this.btn(act, true); }
+      });
+      b.addEventListener('pointermove', e => {
+        if (n === 'fire') return lookBy(e);
+        if (cur && (n === 'left' || n === 'right')) { const s = steer(e); if (s && s !== cur) { car.delete(cur); car.add(cur = s); drive(); } } // slide between the two arrows
+      });
+      const up = e => { if (tog) return; b.classList.remove('on'); lk.delete(e.pointerId); if (isCar) { car.delete(cur); cur = null; drive(); } else this.btn(act, false); };
+      b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+    });
+    this.touchReset = () => { mv = null; lk.clear(); car.clear(); rest(); touch.querySelectorAll('.on').forEach(x => x.classList.remove('on')); };
+    for (const n of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(n, e => e.preventDefault());
+    touch.addEventListener('touchend', e => e.preventDefault(), { passive: false });
+    touch.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+  }
+}

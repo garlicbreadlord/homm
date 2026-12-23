@@ -1,0 +1,128 @@
+[
+{
+"name": "lamp",
+"at": [
+27,
+3.5
+],
+"yaw": 1.35,
+"pitch": 0.0,
+"torch": 0
+},
+{
+"name": "woods",
+"at": [
+106,
+-119
+],
+"yaw": 0.9,
+"pitch": -0.1,
+"torch": 1
+},
+{
+"name": "house",
+"at": [
+-45.9,
+-47.2
+],
+"yaw": 3.6,
+"pitch": -0.12,
+"torch": 1,
+"js": "W_.lights.filter(l=>l.kind===1).forEach(l=>l.on=0)"
+},
+{
+"name": "snow",
+"at": [
+125,
+-104
+],
+"yaw": -0.3,
+"pitch": -0.05,
+"torch": 1,
+"weather": "snow"
+},
+{
+"name": "lit",
+"at": [
+-45.9,
+-47.2
+],
+"yaw": 3.6,
+"pitch": -0.12,
+"torch": 0,
+"js": "W_.lights.filter(l=>l.kind===1).forEach(l=>l.on=1)"
+},
+{
+"name": "street",
+"at": [
+-14,
+2.5
+],
+"yaw": -1.5,
+"pitch": 0.02,
+"torch": 0,
+"time": "dawn"
+},
+{
+"name": "suburb",
+"at": [
+-46,
+-57
+],
+"yaw": -0.6,
+"pitch": -0.02,
+"torch": 0,
+"time": "dusk"
+},
+{
+"name": "diner",
+"at": [
+-26,
+3
+],
+"yaw": 3.5,
+"pitch": 0.03,
+"torch": 0
+},
+{
+"name": "bush",
+"yaw": 0,
+"pitch": -0.35,
+"torch": 1,
+"js": "const u=W_.town.under.filter(u=>u.k==='bush'&&Math.hypot(u.x-100,u.z+120)<60)[3];v.at=[u.x,u.z+2.6];",
+"item": "hammer"
+},
+{
+"name": "car",
+"yaw": 1.35,
+"pitch": -0.08,
+"torch": 1,
+"at": [
+23,
+3.4
+],
+"item": "rifle"
+},
+{
+"name": "trees",
+"at": [
+125,
+-104
+],
+"yaw": -0.3,
+"pitch": 0.45,
+"torch": 1,
+"item": "pistol"
+},
+{
+"name": "pistol",
+"at": [
+125,
+-104
+],
+"yaw": -0.3,
+"pitch": -0.1,
+"torch": 1,
+"item": "pistol"
+}
+]
