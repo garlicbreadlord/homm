@@ -29,3 +29,10 @@ Open `index.html#test`: nothing is drawn until asked. `GAME.step(1/60,n)`, `GAME
 - Frame work is shared out: `late()` in main.js says when a frame has done enough; `chrt -r 10 node tools/bench.mjs town visit drive` with `NODE=1` (and `MOBILE=1`) measures it.
 - `node tools/touch.mjs out` plays with simulated fingers and checks sizes and overlaps on five screens; `node tools/fail.mjs out` checks the failure messages and that sound starts with the tap on Play.
 - `MOBILE=1 node tools/profile.mjs out` counts calls, triangles and graphics memory (`TOP=1` lists the largest); `INIT=file` runs a script before the page.
+
+## Creative mode, command line, tinker menu
+- `src/toolbox.js`: the list of everything that can be taken out, with pictures drawn from the real pieces. New furniture (`F` in furniture.js), street kinds (`P` in world.js) and plans appear by themselves; give them a readable name in `NAME`.
+- `src/creative.js`: `W.creative`. A placed thing `T` keeps its pieces (`ps`), place (`x,y,z,q`), size (`sc`) and weight; `build(T)`, `unbuild(T)`, `rebuild(T)`, `free(T,1)` (physics on), `adopt(look())` turns something of the town into a thing. Placed houses use the 40 spare rows of the stream's table of lots.
+- `src/console.js`: `W.console.run('/spawn chair 5')`, and the tinker menu. Commands are one object, `commands()`.
+- The animation page lists `W.anims` (`{name: speed => ...}` or `{name: {play(speed)}}`) when it exists; a vehicle may carry `anims` of its own. `W.animK` is the preview speed (0 when closed).
+- `node tools/play.mjs creative` places, loosens and removes every item without a browser.

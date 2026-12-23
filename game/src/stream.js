@@ -104,7 +104,7 @@ export class Stream{
   // Everything the first frames would otherwise make on the spot
   *warm(){for(const k in this.lods.plans){this.plan(k);yield;}yield*this.farTiles();}
   // All distant buildings as a few big meshes. A small table says how visible each lot's copy is.
-  *farTiles(){const T=375,by=new Map(),n=this.lots.length,xs={};this.table=new THREE.DataTexture(new Uint8Array(n*4),n,1);this.table.needsUpdate=true;const u={value:this.table},mat=lodMat(this.low,u,1),dep=tileDepth(u);this.far=[];
+  *farTiles(){const T=375,by=new Map(),n=this.lots.length+40,xs={};this.table=new THREE.DataTexture(new Uint8Array(n*4),n,1);this.table.needsUpdate=true;const u={value:this.table},mat=lodMat(this.low,u,1),dep=tileDepth(u);this.far=[];
     for(const L of this.lots){const k=Math.floor(L.x/T)+','+Math.floor(L.z/T);let a=by.get(k);if(!a)by.set(k,a=[]);const x=xs[L.plan]||(xs[L.plan]=expand(this.lods.at(L.hd.f)));a.push({x:L.x,y:L.y,z:L.z,yaw:L.yaw,m:x,c:[L.i,0,1],pal:['',...PAL.map(k=>lin(L.l.pal?.[k]||'#b4b4b4'))]});}
     for(const a of by.values()){const g=yield*fuse(a),m=tileMesh(g,mat);m.castShadow=true;m.customDepthMaterial=dep;m.layers.mask=13;this.scene.add(m);this.far.push(m);yield;}}
 
@@ -156,9 +156,9 @@ export class Stream{
   // ---- each frame
   update(cam,P,fx,fz,hf,dt,ahead){const W=this.W,R=this.R,cx=cam.position.x,cz=cam.position.z;this.cone=Math.cos(Math.min(3.1,hf*.5+.16));this.fx=fx;this.fz=fz;
     const near=W.near=[];let midN=0,farN=0;for(const k in this.plans)this.plans[k].ml.length=0;const tb=this.table.image.data;let ch=0;
-    let px=P.x,pz=P.z;const fast=ahead.length?ahead[ahead.length-1]:null;
-    for(const L of this.lots){const dx=L.x-cx,dz=L.z-cz,d=hyp(dx,dz),e=d-L.r;let en=hyp(L.x-px,L.z-pz)-L.r;if(fast)en=Math.min(en,hyp(L.x-fast.x,L.z-fast.z)-L.r+8);
-      if(!L.B){if(en<R.near&&!L.gone){const t=this.want(L.plan);L.en=en;if(t&&!L.q){L.q=1;this.jobs.push({p:()=>L.en,g:this.raise(L,t),end:()=>{L.q=0;}});}}}
+    let px=P.x,pz=P.z;const fast=ahead.length?ahead[ahead.length-1]:null,high=Math.max(0,cam.position.y-P.y>6?0:P.y-W.ter.h(P.x,P.z)-22);
+    for(const L of this.lots){const dx=L.x-cx,dz=L.z-cz,d=hyp(dx,dz),e=d-L.r;let en=hyp(L.x-px,L.z-pz)-L.r;if(fast)en=Math.min(en,hyp(L.x-fast.x,L.z-fast.z)-L.r+8);en+=high;
+      if(!L.B){if(en<R.near&&!L.gone&&!L.ghost){const t=this.want(L.plan);L.en=en;if(t&&!L.q){L.q=1;this.jobs.push({p:()=>L.en,g:this.raise(L,t),end:()=>{L.q=0;}});}}}
       else if(L.B.ready){L.en=en;if(en>R.out){L.up&&this.fell(L);}else{const B=L.B,want=R.in*(B.dead?1.7:1);if(en<want&&!B.inner&&!L.q){L.q=1;this.jobs.push({p:()=>L.en+6,g:this.rooms(L),end:()=>{L.q=0;}});}else if(en>want+9&&B.inner===2)this.empty(L);if(hyp(L.x-P.x,L.z-P.z)-L.r<7)near.push(B);}}
       // which distant copy
       const ds=dt*2.6;if(L.up){L.mf=Math.max(0,L.mf-ds);L.ff=Math.max(0,L.ff-ds);}else if(e<R.mid+(L.mf>=1?8:0)){L.mf=1;L.ff=Math.max(0,L.ff-ds);}else if(e<R.far){L.ff=1;L.mf=Math.max(0,L.mf-ds);}else L.mf=L.ff=0;
@@ -175,7 +175,7 @@ export class Stream{
     for(const t of this.ptile.values()){const d=hyp(t.x-cx,t.z-cz),lim=t.q?R.tall+185:R.propM+(this.low?52:72);if(d<lim+40&&!t.st){t.st=1;this.jobs.push({p:()=>t.q?20:40,g:this.tile(t)});}const m=t.m[0];if(m)m.visible=d<lim;if(m&&d>lim+(this.low?90:300)){this.scene.remove(m);m.geometry.dispose();m.dispose();t.m=[];t.st=0;}}
     this.stat.midN=midN;this.stat.farN=farN;this.work(this.budget);}
   work(ms){const J=this.jobs,t0=now();if(!J.length){this.stat.job=0;return;}for(const j of J)j.k=j.p();J.sort((a,b)=>a.k-b.k);while(J.length){const j=J[0];if(j.g.next().done){J.shift();j.end?.();}if(now()-t0>ms)break;}const d=now()-t0;this.stat.job=d;this.stat.jobMax=Math.max(this.stat.jobMax,d);}
-  busy(){for(const L of this.lots)if(!L.B&&L.en<this.R.near&&hyp(L.x-this.W.player.p.x,L.z-this.W.player.p.z)-L.r<this.R.near)return true;return this.jobs.length>0;}
+  busy(){for(const L of this.lots)if(!L.B&&!L.ghost&&L.en<this.R.near&&hyp(L.x-this.W.player.p.x,L.z-this.W.player.p.z)-L.r<this.R.near)return true;return this.jobs.length>0;}
   // Test and teleport helper: wait for everything around the player
   async settle(cam,P,ms=20000){const t=now();do{this.update(cam,P,this.W.fx_,this.W.fz_,this.W.hf,.5,[]);this.work(50);await new Promise(r=>setTimeout(r,2));}while(this.busy()&&now()-t<ms);this.solid([{x:P.x,y:P.y,z:P.z,r:12}],1e5);return now()-t;}
 
