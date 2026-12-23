@@ -28,10 +28,10 @@ const ICON = {
 };
 const TABS = [['weapons', 'Tools'], ['vehicles', 'Vehicles'], ['props', 'Furniture'], ['street', 'Street'], ['plants', 'Plants'], ['build', 'Building'], ['houses', 'Houses'], ['people', 'People'], ['world', 'Weather'], ['settings', 'Settings']];
 const QUALITY = [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']];
-const KEYS = [['W A S D', 'Move, drive'], ['Mouse', 'Look'], ['Left click', 'Use tool, knock, place'], ['Right click', 'Aim'], ['E', 'Use, open, get in or out'],
-  ['Shift', 'Run'], ['Space', 'Jump, swim up, handbrake'], ['C', 'Crouch'], ['R', 'Reload'], ['F', 'Flashlight, headlights'], ['H, V', 'Horn, change car view'], ['1 to 9', 'Pick a slot'], ['Q or Tab', 'Toolbox'], ['G, B', 'Creative mode, spectator mode'], ['T', 'Tinker: change what you look at'], ['/', 'Command line']];
+const KEYS = [['W A S D', 'Move, drive'], ['Mouse', 'Look'], ['Left click', 'Use tool, punch (hold for a hard one), place'], ['Right click', 'Aim'], ['Hold C', 'Zoom, wheel changes it'], ['E', 'Use, open, get in or out'],
+  ['Shift', 'Run'], ['Space', 'Jump, swim up, handbrake'], ['Ctrl', 'Crouch'], ['R', 'Reload'], ['F', 'Flashlight, headlights'], ['H, V', 'Horn, next car view'], ['1 to 9', 'Pick a slot'], ['Q or Tab', 'Toolbox'], ['G, B', 'Creative mode, spectator mode'], ['T', 'Tinker: change what you look at'], ['/', 'Command line']];
 const TOUCH = [['Left side', 'Drag to move, push far to run'], ['Right side', 'Drag to look'], ['Hand button', 'Use, open, get in'], ['Grid button', 'Item menu'], ['Slots', 'Tap to switch']];
-const CODES = { Space: 'jump', KeyC: 'crouch', ControlLeft: 'crouch', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyE: 'use', KeyF: 'light', KeyR: 'reload', KeyH: 'horn', KeyV: 'camera', KeyZ: 'aim' };
+const CODES = { Space: 'jump', KeyC: 'zoom', ControlLeft: 'crouch', ControlRight: 'crouch', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyE: 'use', KeyF: 'light', KeyR: 'reload', KeyH: 'horn', KeyV: 'camera', KeyZ: 'aim' };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -350,6 +350,8 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       if (this.keys[e.code]) { this.keys[e.code] = 0; axis(); }
       const b = CODES[e.code]; if (b) { this.btn(b, false); if (b === 'jump') this.btn('handbrake', false); }
     });
+    // Ctrl is crouch and W is forward, which together ask the browser to close the page: let it ask first
+    addEventListener('beforeunload', e => { if (this.held.has('crouch') && this.live) { e.preventDefault(); e.returnValue = ''; } });
     addEventListener('blur', () => this.releaseAll());
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.releaseAll(); });
     this.$.prompt.onclick = () => { this.btn('use', true); this.btn('use', false); };
@@ -389,7 +391,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       if (d && d.b === e.button) { if (e.button === 0 && d.far < 6 && performance.now() - d.t < 300) { this.btn('fire', true); setTimeout(() => this.btn('fire', false), 60); } d = null; }
     });
     document.addEventListener('contextmenu', e => { if (this.playing) e.preventDefault(); });
-    addEventListener('wheel', e => { if (this.live && this.h.onWheel?.(e)) return; if (this.live && !this.driving && Math.abs(e.deltaY) > 3 && performance.now() - (this._w || 0) > 70) { this._w = performance.now(); this.cycle(Math.sign(e.deltaY)); } }, { passive: true });
+    addEventListener('wheel', e => { if (this.live && this.held.has('zoom')) { if (e.deltaY) this.h.onZoom?.(-Math.sign(e.deltaY)); return; } if (this.live && this.h.onWheel?.(e)) return; if (this.live && !this.driving && Math.abs(e.deltaY) > 3 && performance.now() - (this._w || 0) > 70) { this._w = performance.now(); this.cycle(Math.sign(e.deltaY)); } }, { passive: true });
   }
 
   // ---------- touch

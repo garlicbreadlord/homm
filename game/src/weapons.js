@@ -14,7 +14,7 @@ const DEF = {
   blued: { col: '#33373c', ro: .4, me: .5, rep: 7 }, steel: { col: '#868a8c', ro: .38, me: .62, rep: 7 }, worn: { col: '#464542', ro: .6, me: .4, rep: 6, rust: 1 },
   wood: { col: '#74452a', ro: .5, me: 0, rep: 3.4, grain: 1 }, ash: { col: '#9a7646', ro: .66, me: 0, rep: 3, grain: 1 }, black: { col: '#1a1b1c', ro: .74, me: 0, rep: 9 },
   olive: { col: '#454a30', ro: .7, me: .1, rep: 5, chips: 1 }, red: { col: '#7c1c17', ro: .55, me: .1, rep: 5, chips: 1 }, brass: { col: '#b98d40', ro: .32, me: .62, rep: 8 },
-  jacket: { col: '#2b3941', ro: .72, me: 0, rep: 9, weave: 1 }, glove: { col: '#2c2620', ro: .7, me: 0, rep: 11, leather: 1 }, knit: { col: '#26292c', ro: .98, me: 0, rep: 24, weave: 1 },
+  jacket: { col: '#2b3941', ro: .72, me: 0, rep: 9, weave: 1 }, glove: { col: '#2c2620', ro: .7, me: 0, rep: 11, leather: 1 }, denim: { col: '#33425a', ro: .9, me: 0, rep: 14, weave: 1 }, boot: { col: '#4a3422', ro: .6, me: 0, rep: 8, leather: 1 }, hide: { col: '#6a4a30', ro: .72, me: 0, rep: 11, leather: 1 }, knit: { col: '#26292c', ro: .98, me: 0, rep: 24, weave: 1 },
 };
 const MATS = {};
 export function weaponMaterial(n) {
@@ -53,7 +53,7 @@ class Gun {
   }
 }
 // Loft along z: stations [z, centreY, halfWidth, halfHeight, squareness 2..6, centreX?]
-function loft(k, b, st, n = 16, o = {}) {
+export function loft(k, b, st, n = 16, o = {}) {
   const P = [], I = [], sub = o.sub ?? 3, S = [];
   for (let i = 0; i < st.length - 1; i++) for (let j = 0; j < sub; j++) { const t = j / sub, q = i ? st[i - 1] : st[i], e = st[i + 2] || st[i + 1]; S.push(st[i].map((v, a) => { const p0 = q[a] ?? 0, p1 = v ?? 0, p2 = st[i + 1][a] ?? 0, p3 = e[a] ?? 0; return a === 0 || o.linear ? lerp(p1, p2, t) : .5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3); })); }
   S.push(st[st.length - 1]);

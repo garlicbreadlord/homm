@@ -36,3 +36,9 @@ Open `index.html#test`: nothing is drawn until asked. `GAME.step(1/60,n)`, `GAME
 - `src/console.js`: `W.console.run('/spawn chair 5')`, and the tinker menu. Commands are one object, `commands()`.
 - The animation page lists `W.anims` (`{name: speed => ...}` or `{name: {play(speed)}}`) when it exists; a vehicle may carry `anims` of its own. `W.animK` is the preview speed (0 when closed).
 - `node tools/play.mjs creative` places, loosens and removes every item without a browser.
+
+## Hands, swings and car views
+- `src/viewmodel.js`: `SWINGS` and `PUNCH` hold the key poses (camera space, seconds); the tool is posed first, then both hands are put on its grips and the arms solved, so hands cannot come loose. `contact()` in main.js applies a blow on the frame it lands; anything with `hurt(dmg,point,dir)` takes it.
+- `armMesh(side)` returns `{hands:{relaxed,fist,grip,trigger,support},forearm,upper}`: swap modelled arms in there. Origin at the wrist, forearm +z, fingers -z, palm down; `splitArm()` cuts a one-piece arm at the wrist; `BAR` is the middle of a held rod in that space.
+- `src/views.js`: zoom (`lens`) and the car cameras (`CAR_VIEWS`).
+- `node tools/vm_sheet.mjs out [axe punch c_shotgunL ...]` draws contact sheets of the hands in seconds, without the town. `node tools/play.mjs hands contact` checks the logic.
