@@ -83,7 +83,7 @@ export class Creative{
   leave(B){const W=this.W,i=W.buildings.indexOf(B);if(i>=0)W.buildings.splice(i,1);W.stream.clear(B);B.lights.length=0;B.thing=null;W.near=(W.near||[]).filter(b=>b!==B);}
   pose(T){if(T.d?.body){const t=T.d.body.translation(),r=T.d.body.rotation();m1.compose(v1.set(t.x,t.y,t.z),q1.set(r.x,r.y,r.z,r.w),ONE).multiply(T.rel);m1.decompose(v1,q1,v2);T.x=v1.x;T.y=v1.y;T.z=v1.z;T.q.copy(T.tilt?q1.multiply(T.tilt):q1);}else if(T.v){const p=T.v.pos;T.x=p.x;T.y=p.y;T.z=p.z;T.q.copy(yq(yawOf(T.v.q)));}return T;}
   // destruct.js tells when the site of a thing became one loose body
-  loosed(d,rel){const T=d.B.thing;if(!T)return;T.d=d;T.rel=rel;T.tilt=level(T.q)?null:T.q.clone();d.thing=T;d.keep=1;d.name=T.name;for(const D of d.B.doors)this.W.stream.hooks.undoor(D);d.B.doors=[];this.trash.push(T.B);T.B=null;}
+  loosed(d,rel){const T=d.B.thing;if(!T)return;T.d=d;T.rel=rel;T.tilt=level(T.q)?null:T.q.clone();d.thing=T;d.keep=1;d.name=T.name;for(const D of d.B.doors)this.W.stream.hooks.undoor(D);d.B.doors=[];if(T.B)this.trash.push(T.B);T.B=null;}
   // Physics on, or fixed in place
   free(T,on){if(!T.ps)return;if(on){if(T.d)return;const B=T.B;if(!B)return;if(B.dead||T.ps.some(p=>STRUCT[p.sup])){this.leave(B);T.B=null;this.build(T,1);}const e=T.B.ent([...Array(T.B.n).keys()].find(i=>!T.B.isDead(i))||0);this.W.des.loose(e,e.wp,{x:0,y:0,z:0},.02);T.d?.body.setLinvel({x:0,y:0,z:0},true);T.d?.body.setAngvel({x:0,y:0,z:0},true);}
     else if(T.d){this.pose(T);const k=this.W.des.live.indexOf(T.d);if(k>=0)this.W.des.drop(k);T.d=null;this.build(T);}}

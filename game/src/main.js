@@ -191,7 +191,7 @@ function stepPlayer(dt){if(W.creative?.step(dt))return;
   const mv={x:P.v.x*dt,y:P.v.y*dt,z:P.v.z*dt};if(P.gr&&P.nm&&P.v.y<=0)mv.y=-(P.nm.x*mv.x+P.nm.z*mv.z)/P.nm.y-.012;P.nm=null;const cc=W.phys.cc,F=((G.PLAYER<<16)|(G.ALL&~G.PLAYER))>>>0;cc.computeColliderMovement(P.col,mv,undefined,F);let m=cc.computedMovement(),g=cc.computedGrounded();
   // The controller now and then refuses a step where a wall or door meets the floor: ask again without the push downwards
   if(g&&Math.hypot(m.x,m.z)<Math.hypot(mv.x,mv.z)*.3){cc.computeColliderMovement(P.col,{x:mv.x,y:0,z:mv.z},undefined,F);const q=cc.computedMovement();if(Math.hypot(q.x,q.z)>Math.hypot(m.x,m.z))m=q;}
-  const fall=P.v.y;for(let i=0;i<W.phys.cc.numComputedCollisions();i++){const q=W.phys.cc.computedCollision(i);if(!q?.collider)continue;if(q.normal1.y>.55){if(!P.nm||q.normal1.y<P.nm.y)P.nm={...q.normal1};}if(Math.abs(q.normal1.y)>.6)continue;const e=W.phys.map.get(q.collider.handle);if(!e||e.t==='ground')continue;const key=e.p?.grp||e;const now=W.t;if((W.tch.get(key)||-9)<now-.9){const v=Math.hypot(P.v.x,P.v.z);if(v>.5){W.sfx.touchPiece(e.t==='car'?{snd:'metal',kind:carPart(e.v,q.witness1)}:e.p||{snd:e.snd||'wood',kind:e.t==='tree'?e.k:e.t==='door'?'door':undefined},{p:e.wp?.isVector3?arr(q.witness1.x,q.witness1.y,q.witness1.z):arr(P.p.x,P.p.y+1,P.p.z),v:clamp(v*.3,.25,1.2)});P.noise=Math.max(P.noise,.25);}}W.tch.set(key,now);}
+  const fall=P.v.y;for(let i=0;i<W.phys.cc.numComputedCollisions();i++){const q=W.phys.cc.computedCollision(i);if(!q?.collider)continue;if(q.normal1.y>.55){if(!P.nm||q.normal1.y<P.nm.y)P.nm={...q.normal1};}if(Math.abs(q.normal1.y)>.6)continue;const e=W.phys.map.get(q.collider.handle);if(!e||e.t==='ground')continue;const key=e.p?.grp||e;const now=W.t;if((W.tch.get(key)||-9)<now-.9){const v=Math.hypot(P.v.x,P.v.z);if(v>.5){bump(e,e.t!=='debris'?arr(q.witness1.x,q.witness1.y,q.witness1.z):arr(P.p.x,P.p.y+1,P.p.z),v);P.noise=Math.max(P.noise,.25);}}W.tch.set(key,now);}
   P.p.x+=m.x;P.p.y+=m.y;P.p.z+=m.z;const gh=W.ter.h(P.p.x,P.p.z);if(P.p.y<gh-.4)P.p.y=gh+.05;P.body.setNextKinematicTranslation({x:P.p.x,y:P.p.y+.9,z:P.p.z});
   if(dt>0){const ax=m.x/dt,az=m.z/dt;if(Math.hypot(ax,az)<Math.hypot(P.v.x,P.v.z)*.3){P.v.x=ax;P.v.z=az;}}
   if(m.y<mv.y*.2&&P.v.y>0&&!g&&m.y<=0)P.v.y=0;
@@ -199,6 +199,8 @@ function stepPlayer(dt){if(W.creative?.step(dt))return;
   const v=Math.hypot(m.x,m.z)/dt;P.sp=v;if(swim){P.stroke=(P.stroke||0)+v*dt;if(P.stroke>1.15){P.stroke=0;sfx.play('step_water',{v:.8,rate:.8});sfx.splash(0,{v:.35});W.log.push(['step','swim']);P.noise=Math.max(P.noise,.4);}}else if(g&&v>.4){P.dist+=v*dt;const st=cr?.72:run?1.42:.82;if(P.dist>st){P.dist=0;const sf=floorOf();sfx.step(sf,{run,crouch:cr});W.log.push(['step',sf]);P.noise=Math.max(P.noise,cr?.1:run?.8:.4);brush(v);}}
   P.bob+=v*dt*(run?2.05:3.1);P.tired=clamp((P.tired||0)+(run?dt*.09:-dt*.14));if(P.tired>.45&&W.t>(P.nb||0)){sfx.breath(run);P.nb=W.t+lerp(1.5,.72,P.tired);}
 }
+// Walking into something, v in m/s
+const bump=W.bump=(e,p,v)=>W.sfx.touchPiece(e.t==='car'?{snd:'metal',kind:carPart(e.v,p)}:e.p||{snd:e.snd||'wood',kind:e.t==='tree'?e.k:e.t==='door'?'door':undefined},{p,v:clamp(v*.3,.25,1.2)});
 // Which part of a car a point is on: tyre, window or the bodywork
 function carPart(v,p){v.group.updateMatrixWorld();const l=v.group.worldToLocal(new V3(p.x,p.y,p.z)),R=v.wheelRadii||[];for(let i=0;i<4;i++){const w=v.wheelPos[i],r=(R[i]||v.wheelR)+.05;if(Math.hypot(l.y-w[1],l.z-w[2])<r&&Math.abs(l.x-w[0])<.35)return'tyre';}const n=v.nearestPane?.(l)??-1;if(n>=0){const c=v.panes[n],s=c.size;if(Math.abs(l.x-c.center.x)<s.x/2+.12&&Math.abs(l.y-c.center.y)<s.y/2+.05&&Math.abs(l.z-c.center.z)<s.z/2+.12)return'window';}return'car';}
 function floorOf(){const P=W.player;if(P.wet>.05)return'water';const h=W.phys.ray(arr(P.p.x,P.p.y+.35,P.p.z),{x:0,y:-1,z:0},1,null);if(h?.e){if(h.e.t==='piece')return h.e.p.m||h.e.p.snd;if(h.e.m)return h.e.m;if(h.e.t==='debris')return h.e.snd;if(h.e.t==='car')return'metal';}return W.ter.surface(P.p.x,P.p.z,W.snow);}
@@ -220,6 +222,7 @@ function waterHit(o,d,max){for(let t=.4;t<=max+.3;t+=t<12?.4:1.5){const q=Math.m
 function knock(h,d,v){const e=h.e,at={p:h.p,v};if(e.t==='person')return W.people.touch(e,d);
   if(e.t==='door'){W.sfx.touchPiece({snd:e.snd,kind:'door'},at);return;}if(e.t==='car'){W.wakeCar(e.v);W.sfx.thing(carPart(e.v,h.p),at);e.v.body3.applyImpulseAtPoint({x:d.x*60,y:0,z:d.z*60},h.p,true);return;}if(e.t==='tree'){W.sfx.thing(e.k||'tree',at);return;}if(e.t==='ground'){sfx.step(floorAt(h.p),{p:A(h.p),crouch:1});return;}
   if(e.t==='debris'){e.body?.applyImpulseAtPoint({x:d.x*Math.min(28,e.mass*2.4),y:Math.min(12,e.mass*.8),z:d.z*Math.min(28,e.mass*2.4)},h.p,true);}W.sfx.touchPiece(e.p||{snd:e.snd},at);}
+W.knock=knock;
 function fire(){
   const it=W.item,g=it&&GUNS[it.id];if(W.t<W.next||W.reload>0||W.drive)return;if(!g||g.melee){W.arms.swing(W.held);return;}const P=W.player,o=cam.getWorldPosition(new V3()),d=cam.getWorldDirection(new V3());W.next=W.t+60/g.rpm;W.arms.fired();
   const am=W.am[it.id];if(am.c<=0){sfx.play('gun_dry');reload();W.trig=0;return;}am.c--;ui.setAmmo(am.c,am.s);P.noise=1;

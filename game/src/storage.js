@@ -209,6 +209,8 @@ export class Storage{
   spill(rest,at,k,a){const W=this.W,D=W.des;if(W.t-(this.st||0)>1){this.st=W.t;this.sn=0;}for(const o of rest){if((this.sn=(this.sn||0)+1)>14||D.live.length>D.max*.8)return;const s=I[o.id].s,L=new M4().makeRotationY(o.yaw).setPosition(o.x*.8,o.y+s[1]/2,.05+(o.z-a.zf)*.3+Math.random()*.1),w=at.clone().multiply(L),pos=new V3(),q=new THREE.Quaternion();w.decompose(pos,q,v2);
       const parts=this.shapeOf(o).map(([kk,m,c,sx,sy,sz,x,y,z,e])=>{const O=new M4();if(e?.r)O.makeRotationFromEuler(e0.set(...e.r,'YXZ'));O.setPosition(x,y+sy/2-s[1]/2,z);const p={k:kk,m:m==='glass'?'metal_brushed':m,c,s:[sx,sy,sz],p:[x,y,z],in:1,b:Math.min(.004,sx*.2,sy*.3,sz*.2),...e};return{h:W.prims.one(p),s:p.s,o:O};});
       const mass=Math.max(.08,s[0]*s[1]*s[2]*500),d={t:'debris',p:{snd:I[o.id].snd||'plastic',s,k:'box'},parts,mass,snd:I[o.id].snd||'plastic',age:0,quiet:0,size:Math.max(...s),item:o.id};const f=v0.set(0,0,1).transformDirection(at);d.body=W.phys.dynamic(pos,q,[{k:'box',s:s.map(v=>Math.max(.02,v))}],mass,d,{vel:{x:f.x*(.6+Math.random()),y:.6+Math.random(),z:f.z*(.6+Math.random())},ang:{x:Math.random()*4-2,y:Math.random()*4-2,z:Math.random()*4-2}});D.live.push(d);D.sync(d);}}
+  ids(){return Object.keys(I);}
+  kind(id){return I[id];}
   reset(){while(this.live.length)this.shut(this.live[0]);for(const L of this.W.stream.lots)L.sv.box=null;for(const B of this.W.buildings){B.look=0;if(B.rec)B.rec.box=null;}}
 
   // ---- flashlight battery: twelve minutes, dim for the last one and a half

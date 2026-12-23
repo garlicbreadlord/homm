@@ -33,5 +33,5 @@ const main=fs.readFileSync(new URL('../src/main.js',import.meta.url),'utf8'),use
 for(const k in Sfx.things)if(!ask(()=>s.thing(k,{p:[0,0,0],snd:'metal'})).length)bad.push('EMPTY thing '+k);
 for(const m of main.matchAll(/sfx\.(?:play|loop)\('([a-z_]+)'[,)]/g))if(!M.has(m[1]))bad.push('main.js plays unknown '+m[1]);for(const x of miss)bad.push('UNKNOWN SOUND NAME '+x);
 if(process.argv.includes('--table')){const by={};for(const[k,r]of rows){const w=r.where.split('|')[0]+' '+k.split(' ')[1]+' '+k.split(' ')[3];(by[w]??=new Set()).add(r.T.join('+'));}for(const k of Object.keys(by).sort())console.log(k.padEnd(34),[...by[k]].join('  /  '));}
-console.log(n+' pieces, '+rows.size+' different, '+use.size+' usable things, '+under.size+' plants');const g={};for(const b of bad){const k=b.split(':')[0].slice(0,40);(g[k]??=[]).push(b);}for(const k in g){console.log('\n'+k+' x'+g[k].length);for(const b of g[k].slice(0,14))console.log('  '+b);}
+console.log(n+' pieces, '+rows.size+' different, '+use.size+' usable things, '+under.size+' plants');const g={};for(const b of bad){const k=b.split(':')[0].slice(0,40);(g[k]??=[]).push(b);}for(const k in g){console.log('\n'+k+' x'+g[k].length);for(const b of g[k].slice(0,process.env.ALL?999:14))console.log('  '+b);}
 const real=bad.filter(b=>!b.startsWith('note'));console.log('\nGAPS '+real.length);process.exit(real.length?1:0);
