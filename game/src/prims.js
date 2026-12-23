@@ -1,9 +1,10 @@
-// Instanced renderer for pieces. Every wall panel, plank, chair leg and lamp in town lives in one
-// of six instanced meshes, so a whole street costs a handful of draw calls. Pieces are kept in
-// master arrays; the visible ones are compacted into the GPU buffers when the view changes.
+// Instanced renderer for pieces. Every wall panel, plank, chair leg and lamp nearby lives in one
+// of seven instanced meshes, so a whole street costs a handful of draw calls. Pieces come in blocks
+// (one shape, one building part). A block owns its data and, while shown, a run of slots on the GPU.
+// Showing, hiding and editing upload only the slots that changed; holes are closed a little each frame.
 import * as THREE from 'three';
 import {patch} from './shaders.js';
-import {LI} from './texlist.js';
+import {F,packOne,shapeOf} from './lod.js';
 
 function chamferBox(){ // 24 inset corners; face quads + 12 edge quads + 8 corner triangles
   const P=[],N=[],B=[],I=[],id={};
@@ -22,53 +23,49 @@ export const SHAPES={
   panel:()=>from(new THREE.BoxGeometry(1,1,1)),box:chamferBox,cyl:()=>from(new THREE.CylinderGeometry(.5,.5,1,18,1)),
   cone:()=>from(new THREE.CylinderGeometry(.3,.5,1,18,1)),wedge,sph:()=>from(new THREE.SphereGeometry(.5,16,11)),glass:()=>from(new THREE.BoxGeometry(1,1,1))
 };
-const DOMAIN={box:'',panel:''};
-const F=32; // floats per instance: matrix 16, aO 4, aT 4, aI 4, aL 4
-const E=new THREE.Euler(),Q=new THREE.Quaternion(),P0=new THREE.Vector3(),S0=new THREE.Vector3(),M0=new THREE.Matrix4(),C0=new THREE.Color();
-const cc={};const lin=h=>cc[h]||(cc[h]=(C0.set(h||'#ffffff'),[C0.r,C0.g,C0.b]));
 
+// Empty slots hold a speck far below the ground: a zero matrix would divide by zero in the shader
+const GONE=new Float32Array(16);GONE[0]=GONE[5]=GONE[10]=1e-3;GONE[13]=-9e3;GONE[15]=1;
+const ZERO=new Float32Array(64*F);for(let i=0;i<64;i++)ZERO.set(GONE,i*F);
+class Pool{ // slots of one shape
+  constructor(scene,geo,mat,cap,glass){const m=this.m=new THREE.InstancedMesh(geo,mat,1);this.g=geo;this.live=0;this.n=0;this.bl=[];this.holes=[];this.dirty=[];this.grow(cap);
+    m.frustumCulled=false;m.count=0;m.visible=false;m.castShadow=!glass;m.receiveShadow=!glass;if(glass)m.renderOrder=5;scene.add(m);}
+  grow(cap){const a=new Float32Array(cap*F);if(this.a)a.set(this.a);this.a=a;this.cap=cap;this.dirty.length=0;const ib=this.ib=new THREE.InstancedInterleavedBuffer(a,F,1);ib.setUsage(THREE.DynamicDrawUsage);
+    this.m.instanceMatrix=new THREE.InterleavedBufferAttribute(ib,16,0);['aO','aT','aI','aL'].forEach((n,i)=>this.g.setAttribute(n,new THREE.InterleavedBufferAttribute(ib,4,16+i*4)));}
+  find(o){let a=0,b=this.bl.length;while(a<b){const c=a+b>>1;this.bl[c].o<o?a=c+1:b=c;}return a;}
+  take(n,below=1e9){for(let i=0;i<this.holes.length;i++){const h=this.holes[i];if(h[0]>=below)break;if(h[1]>=n){const o=h[0];h[0]+=n;h[1]-=n;if(!h[1])this.holes.splice(i,1);return o;}}return-1;}
+  free(o,n){let a=0,b=this.holes.length;const H=this.holes;while(a<b){const c=a+b>>1;H[c][0]<o?a=c+1:b=c;}const p=H[a-1],q=H[a];if(p&&p[0]+p[1]===o){p[1]+=n;if(q&&p[0]+p[1]===q[0]){p[1]+=q[1];H.splice(a,1);}}else if(q&&o+n===q[0]){q[0]=o;q[1]+=n;}else H.splice(a,0,[o,n]);
+    const l=H[H.length-1];if(l&&l[0]+l[1]===this.n){this.n=l[0];H.pop();}}
+  place(b){let o=this.take(b.n);if(o<0){o=this.n;if(o+b.n>this.cap)this.grow(Math.max(o+b.n,this.cap*1.5|0));this.n+=b.n;}b.o=o;const i=this.find(o);i===this.bl.length?this.bl.push(b):this.bl.splice(i,0,b);this.a.set(b.d,o*F);this.dirty.push([o,b.n]);this.live+=b.n;}
+  drop(b){const o=b.o,n=b.n,i=this.find(o);this.bl.splice(i,1);b.o=-1;this.live-=n;for(let k=0;k<n;k+=64)this.a.set(ZERO.subarray(0,Math.min(64,n-k)*F),(o+k)*F);const was=this.n;this.free(o,n);if(o<this.n)this.dirty.push([o,Math.min(n,this.n-o)]);}
+  flush(){let moved=0;
+    while(this.n-this.live>Math.max(64,this.live*.22)&&moved<600){const b=this.bl[this.bl.length-1];if(!b){break;}const o=this.take(b.n,b.o);if(o<0){if(this.squeeze(b))moved+=b.n;else break;continue;}moved+=b.n;this.bl.pop();const old=b.o;b.o=o;const i=this.find(o);this.bl.splice(i,0,b);this.a.set(b.d,o*F);this.dirty.push([o,b.n]);this.free(old,b.n);}
+    const D=this.dirty;if(D.length){D.sort((a,b)=>a[0]-b[0]);let[o,n]=D[0],ib=this.ib;const put=()=>{n=Math.min(n,this.n-o);if(n>0)ib.addUpdateRange(o*F,n*F);};for(let i=1;i<D.length;i++){const[a,c]=D[i];if(a<=o+n+24)n=Math.max(n,a+c-o);else{put();o=a;n=c;}}put();if(ib.updateRanges.length>400){ib.clearUpdateRanges();ib.addUpdateRange(0,this.n*F);}if(ib.updateRanges.length)ib.needsUpdate=true;this.up=ib.updateRanges.reduce((s,r)=>s+r.count,0)/F;D.length=0;}else this.up=0;
+    this.m.count=this.n;this.m.visible=this.live>0;}
+  // No single hole fits the last block: slide the block after the first hole down over it
+  squeeze(){const h=this.holes[0];if(!h)return 0;const b=this.bl[this.find(h[0]+h[1])];if(!b)return 0;const old=b.o,o=h[0];b.o=o;this.holes.shift();this.a.set(b.d,o*F);this.dirty.push([o,b.n]);const f=o+b.n,n=old+b.n-f;for(let k=0;k<n;k+=64)this.a.set(ZERO.subarray(0,Math.min(64,n-k)*F),(f+k)*F);this.dirty.push([f,n]);this.free(f,n);return 1;}
+}
+export {GONE};
 export class Prims{
-  constructor(scene,maxVisible=16000,low=false){
-    const LO={box:SHAPES.panel,cyl:()=>from(new THREE.CylinderGeometry(.5,.5,1,10,1)),cone:()=>from(new THREE.CylinderGeometry(.3,.5,1,10,1)),sph:()=>from(new THREE.SphereGeometry(.5,9,6))};
-    this.scene=scene;this.sets={};this.groups=[];
+  constructor(scene,low=false){
+    const LO={box:SHAPES.panel,cyl:()=>from(new THREE.CylinderGeometry(.5,.5,1,10,1)),cone:()=>from(new THREE.CylinderGeometry(.3,.5,1,10,1)),sph:()=>from(new THREE.SphereGeometry(.5,9,6))},cap={panel:12000,box:24000,cyl:5000,cone:600,wedge:900,sph:3000,glass:900};this.sets={};
     for(const k in SHAPES){const glass=k==='glass',round=/cyl|cone|sph/.test(k);
       const mat=patch(new THREE.MeshStandardMaterial(glass?{transparent:true,opacity:.16,depthWrite:false,color:0xffffff}:{color:0xffffff}),'prim',{...(round?{PRIM_ROUND:1}:{}),...(glass?{IS_GLASS:1}:{}),NSCALE:'1.0'});
-      const cap=k==='panel'?maxVisible:k==='box'?maxVisible:maxVisible>>2, g=(low&&LO[k]||SHAPES[k])(),m=new THREE.InstancedMesh(g,mat,1);
-      m.instanceMatrix=new THREE.InstancedBufferAttribute(new Float32Array(cap*16),16);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      const at={};for(const n of['aO','aT','aI','aL']){at[n]=new THREE.InstancedBufferAttribute(new Float32Array(cap*4),4);at[n].setUsage(THREE.DynamicDrawUsage);g.setAttribute(n,at[n]);}
-      m.frustumCulled=false;m.count=0;m.castShadow=!glass;m.receiveShadow=!glass;if(glass)m.renderOrder=5;scene.add(m);
-      this.sets[k]={m,at,cap,data:new Float32Array(1024*F),n:0,free:[],slot:new Int32Array(1024).fill(-1),vis:new Uint8Array(1024),own:[],dirty:new Set(),full:true};}
+      this.sets[k]=new Pool(scene,(low&&LO[k]||SHAPES[k])(),mat,low?cap[k]>>1:cap[k],glass);}
   }
-  shapeOf(p){return p.g?'glass':p.k==='box'||!p.k?((p.b??.008)<=.0005?'panel':'box'):p.k;}
-  // xf: Matrix4 of the building; returns a handle {k,i}
-  add(p,xf,grp){
-    const k=this.shapeOf(p),s=this.sets[k];let i=s.free.pop();if(i===undefined){i=s.n++;if(i*F>=s.data.length){const d=new Float32Array(s.data.length*2);d.set(s.data);s.data=d;const a=new Int32Array(s.slot.length*2).fill(-1);a.set(s.slot);s.slot=a;const v=new Uint8Array(s.vis.length*2);v.set(s.vis);s.vis=v;}}
-    const d=s.data,o=i*F;E.set(...(p.r||[0,0,0]),'YXZ');Q.setFromEuler(E);M0.compose(P0.set(...p.p),Q,S0.set(...p.s));if(xf)M0.premultiply(xf);M0.toArray(d,o);
-    const t=lin(p.c),it=p.mi?lin(p.ci):t;let h=0;if(p.grp)for(const ch of p.grp)h=(h*31+ch.charCodeAt(0))%997;
-    d.set([p.p[0]+(p.uo?.[0]||0),p.p[1]+(p.uo?.[1]||0),p.p[2]+(p.uo?.[2]||0),k==='panel'?0:Math.max(.001,p.b??.008)],o+16);
-    d.set([t[0],t[1],t[2],p.e||0],o+20);d.set([it[0],it[1],it[2],p.mi?LI[p.mi]??-1:-1],o+24);d.set([LI[p.m]??LI.plastic,p.in??0,0,0],o+28);
-    s.vis[i]=1;s.own[i]=grp;s.slot[i]=-1;s.full=true;if(grp){(grp.h[k]||(grp.h[k]=[])).push(i);}return{k,i};
-  }
-  group(info){const g={vis:0,h:{},...info};this.groups.push(g);return g;}
-  remove(h){const s=this.sets[h.k];s.vis[h.i]=0;const g=s.own[h.i];if(g){const a=g.h[h.k],j=a.indexOf(h.i);if(j>=0)a.splice(j,1);}s.own[h.i]=null;s.free.push(h.i);s.full=true;}
-  hide(h,v){this.sets[h.k].vis[h.i]=v?0:1;this.sets[h.k].full=true;}
-  regroup(h,grp){const s=this.sets[h.k],g=s.own[h.i];if(g===grp)return;if(g){const a=g.h[h.k],j=a.indexOf(h.i);if(j>=0)a.splice(j,1);}s.own[h.i]=grp;if(grp)(grp.h[h.k]||(grp.h[h.k]=[])).push(h.i);s.full=true;}
-  setMatrix(h,m){const s=this.sets[h.k];m.toArray(s.data,h.i*F);s.dirty.add(h.i);}
-  getMatrix(h,m){return m.fromArray(this.sets[h.k].data,h.i*F);}
-  setEmissive(h,e){const s=this.sets[h.k];s.data[h.i*F+23]=e;s.dirty.add(h.i);}
-  setBroken(h){const s=this.sets[h.k];s.data[h.i*F+30]=1;s.dirty.add(h.i);}
-  touchAll(){for(const k in this.sets)this.sets[k].full=true;}
-  // Copy the visible instances into the GPU arrays. Whole rebuild only when the visible set changed.
-  flush(){
-    for(const k in this.sets){const s=this.sets[k],{m,at}=s,A=m.instanceMatrix.array,O=at.aO.array,T=at.aT.array,I=at.aI.array,L=at.aL.array,d=s.data;
-      const put=(i,j)=>{const o=i*F,a=j*16,b=j*4;for(let q=0;q<16;q++)A[a+q]=d[o+q];for(let q=0;q<4;q++){O[b+q]=d[o+16+q];T[b+q]=d[o+20+q];I[b+q]=d[o+24+q];L[b+q]=d[o+28+q];}};
-      if(s.full){let j=0;s.slot.fill(-1);
-        for(const g of this.groups)if(g.vis){const a=g.h[k];if(a)for(let q=0;q<a.length&&j<s.cap;q++){const i=a[q];if(s.vis[i]){put(i,j);s.slot[i]=j++;}}}
-        m.count=j;m.visible=j>0;for(const t of[m.instanceMatrix,at.aO,at.aT,at.aI,at.aL]){t.addUpdateRange(0,j*t.itemSize);t.needsUpdate=true;}s.full=false;s.dirty.clear();
-      }else if(s.dirty.size){const big=s.dirty.size>300;
-        for(const i of s.dirty){const j=s.slot[i];if(j<0)continue;put(i,j);if(!big)for(const t of[m.instanceMatrix,at.aT,at.aL])t.addUpdateRange(j*t.itemSize,t.itemSize);}
-        if(big)for(const t of[m.instanceMatrix,at.aT,at.aL])t.addUpdateRange(0,m.count*t.itemSize);
-        for(const t of[m.instanceMatrix,at.aT,at.aL])t.needsUpdate=true;s.dirty.clear();}
-    }
-  }
+  // A block of packed instances (F floats each, world space). Not drawn until shown.
+  block(k,d,show){const b={k,d,n:d.length/F,o:-1};if(show)this.show(b,1);return b;}
+  show(b,v){if(!b.n||(b.o>=0)===!!v)return;v?this.sets[b.k].place(b):this.sets[b.k].drop(b);}
+  // One piece on its own: debris, thrown things. m: world matrix without scale (else p's own place is used).
+  one(p){const d=new Float32Array(F);packOne(p,d);return{b:this.block(shapeOf(p),d,1),i:0};}
+  copy(h){return{b:this.block(h.b.k,h.b.d.slice(h.i*F,h.i*F+F),1),i:0};}
+  put(h,from=0,n=F){const b=h.b;if(b.o<0)return;const S=this.sets[b.k],a=h.i*F+from;S.a.set(b.d.subarray(a,a+n),(b.o+h.i)*F+from);S.dirty.push([b.o+h.i,1]);}
+  remove(h){if(!h)return;if(h.b.n===1)return this.show(h.b,0);h.b.d.set(GONE,h.i*F);this.put(h,0,16);}
+  setMatrix(h,m){m.toArray(h.b.d,h.i*F);this.put(h,0,16);}
+  getMatrix(h,m){return m.fromArray(h.b.d,h.i*F);}
+  setEmissive(h,e){if(!h)return;h.b.d[h.i*F+23]=e;this.put(h,23,1);}
+  setBroken(h){h.b.d[h.i*F+30]=1;this.put(h,30,1);}
+  color(h){const o=h.i*F+20;return h.b.d.slice(o,o+3);}
+  flush(){for(const k in this.sets)this.sets[k].flush();}
+  stats(){let n=0,l=0,u=0;for(const k in this.sets){const s=this.sets[k];n+=s.n;l+=s.live;u+=s.up||0;}return{slots:n,shown:l,uploaded:u};}
 }
