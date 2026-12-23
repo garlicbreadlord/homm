@@ -29,7 +29,7 @@ const ICON = {
 const TABS = [['weapons', 'Tools'], ['vehicles', 'Vehicles'], ['props', 'Furniture'], ['street', 'Street'], ['plants', 'Plants'], ['build', 'Building'], ['houses', 'Houses'], ['people', 'People'], ['world', 'Weather'], ['settings', 'Settings']];
 const QUALITY = [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']];
 const KEYS = [['W A S D', 'Move, drive'], ['Mouse', 'Look'], ['Left click', 'Use tool, punch (hold for a hard one), place'], ['Right click', 'Aim'], ['Hold C', 'Zoom, wheel changes it'], ['E', 'Use, open, get in or out, say hello'],
-  ['Shift', 'Run'], ['Space', 'Jump, swim up, handbrake'], ['Z or Ctrl', 'Crouch, fly down'], ['R', 'Reload'], ['F', 'Flashlight, headlights'], ['H, V', 'Horn, next car view'], ['M', 'Town map'], ['I', 'Pockets'], ['1 to 9', 'Pick a slot'], ['Q or Tab', 'Toolbox'], ['G, B', 'Creative mode, spectator mode'], ['T', 'Tinker: change what you look at'], ['/', 'Command line'], ['F3', 'Frame counter']];
+  ['Shift', 'Run'], ['Space', 'Jump, swim up, handbrake'], ['Z or Ctrl', 'Crouch, fly down'], ['R', 'Reload'], ['F', 'Flashlight, headlights'], ['H, V', 'Horn, next car view'], ['M', 'Town map'], ['I', 'Pockets'], ['1 to 9', 'Pick a slot'], ['Q or Tab', 'Toolbox'], ['G, B', 'Creative mode, spectator mode'], ['Space twice', 'Fly, in creative mode'], ['X, U', 'Delete what you look at, undo (creative)'], ['T', 'Tinker: change what you look at'], ['/', 'Command line'], ['F3', 'Frame counter']];
 const TOUCH = [['Left side', 'Drag to move, push far to run'], ['Right side', 'Drag to look'], ['Hand button', 'Use, open, get in'], ['Grid button', 'Item menu'], ['Slots', 'Tap to switch']];
 const CODES = { Space: 'jump', KeyC: 'zoom', ControlLeft: 'crouch', ControlRight: 'crouch', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyE: 'use', KeyF: 'light', KeyR: 'reload', KeyH: 'horn', KeyV: 'camera', KeyZ: 'crouch' };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -59,12 +59,13 @@ export class UI {
       const s = JSON.parse(localStorage.getItem(SAVE) || '{}');
       for (const k of ['settings', 'world']) for (const i in this[k]) if (typeof s[k]?.[i] === typeof this[k][i]) this[k][i] = s[k][i];
       if (Array.isArray(s.slots)) this.savedSlots = s.slots.slice(0, 9);
+      if (s.seen && typeof s.seen === 'object') this.seen = s.seen;
       if (s.sel >= 0 && s.sel < 9) this.sel = s.sel | 0;
     } catch { /* storage may be blocked */ }
     this.world.slowmo = false;
   }
   save() {
-    try { localStorage.setItem(SAVE, JSON.stringify({ settings: this.settings, world: this.world, slots: this.slots.map(i => i && i.id), sel: this.sel })); } catch { /* storage may be blocked */ }
+    try { localStorage.setItem(SAVE, JSON.stringify({ settings: this.settings, world: this.world, slots: this.slots.map(i => i && i.id), sel: this.sel, seen: this.seen })); } catch { /* storage may be blocked */ }
   }
 
   // ---------- markup
@@ -85,7 +86,7 @@ export class UI {
     <div class="bar loud"><i><b data-r="noise"></b></i>${ICON.sound}</div>
     <div class="ammo" data-r="ammo" hidden></div>
   </div>
-  <div class="cmode" data-r="cmode" hidden></div><div class="chold" data-r="chold" hidden></div>
+  <div class="cmode" data-r="cmode" hidden></div><div class="chold" data-r="chold" hidden></div><div class="chold tip" data-r="tip" hidden></div>
   <div class="dash" data-r="dash" hidden><div class="spd"><b data-r="spd">0</b><span>mph</span></div><div class="rev"><b data-r="rev"></b></div><div class="gear" data-r="gear">P</div></div>
 </div>
 <div class="toasts" data-r="toasts" role="status"></div>
@@ -125,7 +126,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     <div class="q"><span>Picture quality</span>${seg('quality', 'settings', QUALITY)}</div></div>
   <dl class="how">${(this.touch ? TOUCH : KEYS).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
 </div>
-<div class="pause" data-r="pause" hidden><div><h2>Paused</h2><button class="play" data-r="resume">Keep playing</button><button class="btn" data-r="opts">Settings</button></div></div>
+<div class="pause" data-r="pause" hidden><div><h2>Paused</h2><button class="play" data-r="resume">Keep playing</button><button class="btn" data-r="opts">Settings</button></div>${this.touch ? '' : `<dl class="how">${KEYS.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`}</div>
 <div class="load" data-r="load"><h1>HŌMM TOWN</h1><div class="lbar"><i data-r="lbar"></i></div><p data-r="ltext">Starting</p></div>
 <div class="ghost" data-r="ghost" hidden></div>`;
   }
@@ -146,6 +147,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     if (this.touch) this.$.touch.hidden = false;
     this.h.onPlay?.();
     const it = this.slots[this.sel]; if (it) this.h.onSelect?.(it, this.sel);
+    this.tip('start', [['W A S D', 'walk'], ['Shift', 'run'], ['E', 'open, use, drive'], ['Q', 'toolbox'], ['F', 'flashlight'], ['Esc', 'all keys']]);
     this.lock();
   }
   setPaused(on) { this.paused = on; this._pt = performance.now(); this.$.pause.hidden = !on; this.root.classList.toggle('is-paused', on); if (on) this.releaseAll(); this.h.onPause?.(on); }
@@ -167,7 +169,8 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   }
   setDriving(on) {
     if (on === this.driving) return; this.driving = on; this.releaseAll();
-    this.root.classList.toggle('driving', on); this.$.dash.hidden = !on; this.$.belt.hidden = on;
+    this.root.classList.toggle('driving', on); this.$.dash.hidden = !on; this.$.belt.hidden = on; if (!on && this.$.tip.dataset.for === 'drive') this.$.tip.hidden = true;
+    if (on && this.tip('drive', [['W A S D', 'drive'], ['Space', 'handbrake'], ['V', 'next view'], ['H', 'horn'], ['F', 'lights'], ['E', 'get out']])) { /* shown */ } else if (on) this.endTip();
   }
   setSpeed(mph, gear = 'D', rpm = 0) {
     const s = Math.round(Math.abs(mph)); if (s !== this._spd) this.$.spd.textContent = this._spd = s;
@@ -236,6 +239,13 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     this.$.cmode.textContent = mode; this.$.cmode.hidden = !mode; this.$.chold.hidden = !held;
     if (held) this.$.chold.innerHTML = `<b>${esc(held[0])}</b>${held[1].map(([k, t]) => `<span><kbd>${esc(k)}</kbd>${esc(t)}</span>`).join('')}`;
   }
+  /** One line of keys, shown the first time something new begins. True when it was shown */
+  tip(id, keys) {
+    if (this.touch || this.seen?.[id]) return false; (this.seen ||= {})[id] = 1; this.save();
+    const e = this.$.tip; e.innerHTML = keys.map(([k, t]) => `<span><kbd>${esc(k)}</kbd>${esc(t)}</span>`).join(''); e.hidden = false; e.dataset.for = id;
+    clearTimeout(this._tip); this._tip = setTimeout(() => { e.hidden = true; }, 9000); return true;
+  }
+  endTip() { this.$.tip.hidden = true; }
   setMode(m) { this.root.classList.toggle('spectating', m === 'spectator'); }
   cycle(d) { const f = this.slots.map((s, i) => (s ? i : -1)).filter(i => i >= 0); if (f.length) this.selectSlot(f[(Math.max(0, f.indexOf(this.sel)) + d + f.length) % f.length]); }
   putInSlot(it, i) {
