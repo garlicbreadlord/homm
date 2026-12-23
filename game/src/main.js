@@ -1,4 +1,5 @@
 // Game loop: puts the town, lights, player, weapons, vehicles, weather and sound together.
+import './fast.js';
 import * as THREE from 'three';
 import {U,NL,GLX,patch} from './shaders.js';
 import {Post} from './post.js';
@@ -15,7 +16,8 @@ import * as town from './townapi.js';
 import {Stream,Site,loadLods} from './stream.js';
 import {Cars} from './cars.js';
 import {F,packOne,shapeOf} from './lod.js';
-import {Adapt} from './adapt.js';
+import {Adapt,Scaler} from './adapt.js';
+import {Perf} from './perf.js';
 import {floraSteps} from './flora.js';
 import {loadModels,weeds,Stand} from './models.js';
 import {makeWeapon} from './weapons.js';
@@ -303,7 +305,7 @@ function repair(){W.creative?.stash();W.store.reset();while(W.des.live.length)W.
 
 // ------------------------------------------------------------------ frame
 const FD=W.fdir=new V3(0,0,-1);let acc=0,last=0,scale=1;const cpu={};const tick=(n,f)=>{const t=performance.now();f();cpu[n]=lerp(cpu[n]||0,W.cpuT=performance.now()-t,.1);if(W.rec)W.rec[n]=(W.rec[n]||0)+W.cpuT;};
-function fixed(dt){W.t+=dt;for(const v of W.cars){v.pp.copy(v.pos);v.pq.copy(v.q);}
+function fixed(dt){W.t+=dt;W.perf?.lead();for(const v of W.cars){v.pp.copy(v.pos);v.pq.copy(v.q);}
   tick('player',()=>{if(!W.drive)stepPlayer(dt);});tick('cars',()=>{for(const v of W.cars)stepCar(v,dt);});
   W.doorsOn=0;for(const D of W.doors){if(D.dead)continue;if(D.ang===D.to&&!D.gh)continue;if(D.col){const q=atDoor(D,W.player.p,D.ang*D.sw),y=W.player.p.y-D.wp[1],in_=D.to>0&&!W.drive||(D.gh||D.ang!==D.to)&&!W.drive&&q[0]>-.32&&q[0]<D.d.w+.32&&Math.abs(q[1])<.34&&y>-1.7&&y<D.d.h;if(in_!==!!D.gh){D.gh=in_;D.col.setCollisionGroups((G.DOOR<<16)|(in_?G.ALL&~G.PLAYER:G.ALL));}}else D.gh=0;if(D.ang===D.to)continue;W.doorsOn=1;const s=(D.fast?7:2.7)*dt,o=D.ang;D.ang+=clamp(D.to-D.ang,-s,s);D.sync();if(!D.to&&D.ang<.02&&o>=.02){D.ang=0;const c=D.wc();sfx.door(D.d.glass?'glass':D.snd==='metal'?'metal':'wood',D.fast?'slam':'close',{p:A(c),occl:occ(c)});D.sync();}}
   tick('physics',()=>W.phys.w.step());for(const v of W.cars){const t=v.body3.translation(),r=v.body3.rotation();v.pos.set(t.x,t.y,t.z);v.q.set(r.x,r.y,r.z,r.w);}
@@ -332,7 +334,7 @@ function lightsUpdate(dt){
 }
 // Sun shadows are kept from frame to frame: say what moves or changed since
 dl.cast=(i,k)=>{W.prims.cascade(i,k,W.inB);W.scat.cascade(i,k);W.fleet.cascade(i,k);};
-function shades(){let m=0;for(const v of W.cars)if(v.near&&!v.frozen&&(v===W.drive?Math.abs(v.fs||0)>.03:!v.body3.isSleeping()&&v.pos.distanceToSquared(v.pp)+Math.abs(1-Math.abs(v.q.dot(v.pq)))>1e-7))m=2;if(!m&&(W.doorsOn||W.projs.length||W.people?.moving||W.des.live.some(d=>d.body&&!d.body.isSleeping())))m=1;if(W.people?.moving===2)m=2;dl.moving=m;if(W.prims.fresh){W.prims.fresh=0;dl.stale=1;}}
+function shades(){let m=0;for(const v of W.cars)if(v.near&&!v.frozen&&(v===W.drive?(Math.abs(v.fs||0)>.03&&(m=Math.max(m,1)),0):!v.body3.isSleeping()&&v.pos.distanceToSquared(v.pp)+Math.abs(1-Math.abs(v.q.dot(v.pq)))>1e-7))m=2;if(m<2&&(W.doorsOn||W.projs.length||W.people?.moving||W.des.live.some(d=>d.body&&!d.body.isSleeping())))m=1;if(W.people?.moving===2)m=2;dl.moving=m;if(W.prims.fresh){W.prims.fresh=0;dl.stale=1;}}
 // True when this frame has had its share of work, so that what can wait does
 let f0=0;const late=()=>performance.now()-f0>(W.q.low?2.2:3.2);dl.late=late;
 function frame(dt,render=true){
@@ -344,16 +346,19 @@ function frame(dt,render=true){
   P.noise=Math.max(0,P.noise-dt*1.1);P.hurtT+=dt;if(P.hurtT>4)P.hp=Math.min(1,P.hp+dt*.2);P.black=Math.max(0,(P.black||0)-dt*.8);post.fu.uFade.value=1-(P.black||0);post.fu.uHurt.value=damp(post.fu.uHurt.value,(1-P.hp)*.55,5,dt);post.fu.uFlash.value=damp(post.fu.uFlash.value,0,5,dt);
   if(ui){ui.setNoise(P.noise);if(W.play)W.store.update(dt);tick('map',()=>W.map.update(dt));if(W.drive){const v=W.drive;ui.setSpeed(Math.abs(v.fs||0)*2.237,v.gear,v.rpm);ui.setPrompt(Math.abs(v.fs||0)<4?{key:'E',label:'Get out'}:null);W.cand=null;}else if((W.uf=(W.uf||0)+1)%4===0){tick('use',()=>{W.cand=W.play?findUse():null;});ui.setPrompt(W.cand?.label?{key:'E',label:W.cand.label}:null);}}
   const e=cam.matrixWorld.elements;sfx.listener([cam.position.x,cam.position.y,cam.position.z],[-e[8],-e[9],-e[10]],[e[4],e[5],e[6]],W.indoor);tick('hear',()=>{around(dt);ambientLoops(dt);});
-  if(render){R.info.reset();tick('render',()=>post.render(scene,cam));}
+  if(render){R.info.reset();W.perf?.begin();tick('render',()=>post.render(scene,cam));W.perf?.end();}
 }
 let alT=0;function ambientLoops(dt){if((alT-=dt)>0)return;alT=.4;const l=W.sl;if(!sfx.ready)return;if(!W.buzz)W.buzz=sfx.loop('lamp_buzz',{v:0});if(l)W.buzz.set({p:[l.x,l.y,l.z],v:1});else W.buzz.set({v:0});
   let f=null,c=null,fd=9,cd=7;for(const B of W.near||[])for(const u of B.uses){if(u.dead)continue;const d=u.wp.distanceTo(cam.position);if(u.t==='fridge'&&d<fd){fd=d;f=u;}if(u.t==='clock'&&d<cd){cd=d;c=u;}}if(!W.hum)W.hum=sfx.loop('fridge_hum',{v:0});W.hum.set(f?{p:A(f.wp),v:1,occl:occ(f.wp)}:{v:0});if(c&&W.t>(W.ck||0)){W.ck=W.t+.98;sfx.play('clock_tick',{p:A(c.wp)});}
   for(const u of W.uloops){if(!u.lp){W.uloops.delete(u);continue;}if(u.dead){u.lp.stop();u.lp=null;if(u.l)u.l.on=0;continue;}u.lp.set({occl:occ(u.wp)});}}
-function resize(){const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,W.q.low?1.6:1.5)*(W.q.res||1);cam.aspect=w/h;cam.updateProjectionMatrix();const s=dpr*scale;R.setPixelRatio(1);R.setSize(Math.round(w*s),Math.round(h*s),false);post.size(Math.round(w*s),Math.round(h*s));}
-const effects=(n,fx)=>{post.ao=n==='high'&&fx<1;post.samples=n==='high'?[4,4,2,0][fx]:n==='medium'?2:touch&&fx<3?2:0;};
-const auto=W.adapt=new Adapt(q=>{scale=q.s;effects(W.qn,q.fx);resize();});
-function quality(n){W.auto=n==='auto';if(n==='auto')n=touch?'low':'high';W.qn=n;W.q.res=n==='low'?(touch?.8:.7):n==='medium'?.85:1;scale=1;effects(n,0);auto.reset();resize();}
-function loop(t){requestAnimationFrame(loop);if(W.hold)return;const ms=t-last,dt=Math.min(.1,ms/1000||.016);last=t;if(document.hidden)return;frame(dt);if(W.auto&&W.play&&!W.paused&&!ui.menuOpen)auto.frame(ms);}
+function resize(){const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,W.q.low?1.6:1.5)*(W.q.res||1);cam.aspect=w/h;cam.updateProjectionMatrix();if(!touch)return resizePC(w,h);const s=dpr*scale;R.setPixelRatio(1);R.setSize(Math.round(w*s),Math.round(h*s),false);post.size(Math.round(w*s),Math.round(h*s));}
+// On a PC the canvas always has every pixel of the window (up to 1440p) and only the picture inside it is drawn smaller or finer, so a change of scale never blanks the screen
+const winSize=[1,1];function resizePC(w,h){const d=devicePixelRatio||1,k=Math.min(d,1.5,Math.sqrt(3.7e6/(w*h))),cw=Math.round(w*k),ch=Math.round(h*k);if(winSize[0]!==cw||winSize[1]!==ch||canvas.width!==cw||canvas.height!==ch){winSize[0]=cw;winSize[1]=ch;R.setPixelRatio(1);R.setSize(cw,ch,false);}
+  let s=(W.q.res||1)*scale;if(W.auto)s=Math.min(s,Math.sqrt(2.2e6*scale*scale/(cw*ch)));post.size(Math.round(cw*s),Math.round(ch*s));}
+const effects=(n,fx)=>{if(!touch){post.ao=n==='ultra'||n==='high'&&fx<2;post.samples=n==='ultra'?4:n==='high'?[4,2,2,2][fx]:2;dl.detail(n==='ultra'?4096:n==='low'||fx>2?1024:2048);return;}post.ao=n==='high'&&fx<1;post.samples=n==='high'?[4,4,2,0][fx]:n==='medium'?2:touch&&fx<3?2:0;};
+const auto=W.adapt=new(touch?Adapt:Scaler)(q=>{scale=q.s;effects(W.qn,q.fx);resize();});
+function quality(n){W.auto=n==='auto';if(n==='auto')n=touch?'low':'high';W.qn=n;W.q.res=n==='low'?(touch?.8:.7):n==='medium'?.85:n==='ultra'&&!touch?1.25:1;scale=1;effects(n,0);auto.reset();resize();}
+function loop(t){requestAnimationFrame(loop);if(W.hold)return;const ms=t-last,dt=Math.min(.1,ms/1000||.016);last=t;if(document.hidden)return;const c0=performance.now();W.perf.fresh=0;frame(dt);const cpu=performance.now()-c0;W.perf.frame(ms,cpu);if(W.auto&&W.play&&!W.paused&&!ui.menuOpen)auto.frame(ms,cpu,W.perf.fresh);}
 
 // ------------------------------------------------------------------ getting every shader ready before play
 // First they are handed to the driver a few at a time and compile side by side, then each is drawn once into a corner two
@@ -367,18 +372,19 @@ async function warmUp(on){
   try{for(i=0;i<pend.length;i++){const o=pend[i],g=o.geometry,c=o.count,fc=o.frustumCulled,ic=g.instanceCount;o.visible=true;o.frustumCulled=false;if(o.isInstancedMesh)o.count=Math.max(1,c);if(g.isInstancedBufferGeometry&&!ic)g.instanceCount=1;const up=[];for(let p=o.parent;p&&p!==scene;p=p.parent){up.push([p,p.visible]);p.visible=true;}
       rt.viewport.set(0,0,2,2);R.setRenderTarget(rt);R.render(scene,cam);o.visible=false;o.frustumCulled=fc;if(o.isInstancedMesh)o.count=c;g.instanceCount=ic;for(const[p,v]of up)p.visible=v;on(.7+.3*(i+1)/pend.length);await lap();}}
   finally{rt.viewport.set(0,0,rt.width,rt.height);R.setRenderTarget(null);R.shadowMap.autoUpdate=sh;R.autoClear=ac;for(const[o,v]of L)o.visible=v;for(const g of held)cam.remove(g);}
+  if(!touch){for(const m of[post.volD,post.volDAO])post.pass(m,post.rV);R.setRenderTarget(null);} // the lighter effects too, so that a change of quality does not stop to compile
   W.log.push(['warm',performance.now()-P0|0,pend.length,R.info.programs.length]);}
 // Night brings lamps and a flashlight with shadows of their own, so everything needs a second version. Ask before the switch.
 async function nightReady(){if(W.nightOK||TEST)return;ui.toast('Night is falling');const v=[flash.visible,lampS.visible];const pend=[],seen=new Set();scene.traverse(o=>{if(!o.isMesh)return;const m=[].concat(o.material)[0];if(!seen.has(m)){seen.add(m);pend.push(o);}});
   for(const o of pend){flash.visible=lampS.visible=true;R.setRenderTarget(post.rS);R.compile(o,cam,scene);R.setRenderTarget(null);flash.visible=v[0];lampS.visible=v[1];await nap();}
-  for(let q=0;q<600&&R.info.programs.some(p=>!p.isReady());q++)await new Promise(r=>setTimeout(r,16));W.nightOK=1;}
+  for(let q=0;q<600&&R.info.programs.some(p=>!p.isReady());q++)await new Promise(r=>setTimeout(r,16));if(!touch)for(const m of[post.vol,post.volAO])post.pass(m,post.rV);R.setRenderTarget(null);W.nightOK=1;}
 
 // ------------------------------------------------------------------ start
 let ui=null;
 function pieceAt(o,p){te.set(...(p.r||[0,0,0]),'YXZ');const m=new THREE.Matrix4().makeRotationFromEuler(te).setPosition(...p.p);return m.premultiply(tm.makeRotationY(o.yaw).setPosition(o.x,o.y,o.z));}
 async function boot(){
-  ui=W.ui=new UI(document.getElementById('ui'),{canvas,touch,onPlay(){W.play=true;W.paused=false;sfx.init().then(()=>{sfx.setVolume(ui.settings.volume);}).catch(()=>{});},onPause(p){W.paused=p;if(p)sfx.suspend?.();else sfx.resume?.();},onMenu(o){sfx.play(o?'ui_open':'ui_close');},onKey:e=>W.console?.key(e)||W.creative?.key(e),onBtn:(n,d)=>W.creative?.btn(n,d),onWheel:e=>W.creative?.wheel(e),onSelect(it){W.trig=0;setView(W.creative?.spec?null:it);W.creative?.select(it);sfx.play('ui_tick');},onSpawn:it=>W.creative?.held?W.creative.place():W.creative?.spawn(it),onWorld:setWorld,
-    onSetting(k,v){if(k==='quality')quality(v);if(k==='volume')sfx.setVolume(v);if(k==='fov')W.fov=v;if(k==='minimap')W.map?.mini(v);},onMap(o){W.map?.toggle(o);},onPocket(){W.store?.list();},onMove(x,y){W.in.mx=x;W.in.my=y;if(ui.touch)W.in.sprint=Math.hypot(x,y)>.93;},onLook(x,y){const k=W.views?.sens()??1;W.in.lx-=x*k;W.in.ly-=y*k;},onZoom(s){W.views?.wheel(s);},
+  ui=W.ui=new UI(document.getElementById('ui'),{canvas,touch,onPlay(){W.play=true;W.paused=false;sfx.init().then(()=>{sfx.setVolume(ui.settings.volume);}).catch(()=>{});},onPause(p){W.paused=p;if(p)sfx.suspend?.();else sfx.resume?.();},onMenu(o){sfx.play(o?'ui_open':'ui_close');},onKey:e=>W.perf?.key(e)||W.console?.key(e)||W.creative?.key(e),onBtn:(n,d)=>W.creative?.btn(n,d),onWheel:e=>W.creative?.wheel(e),onSelect(it){W.trig=0;setView(W.creative?.spec?null:it);W.creative?.select(it);sfx.play('ui_tick');},onSpawn:it=>W.creative?.held?W.creative.place():W.creative?.spawn(it),onWorld:setWorld,
+    onSetting(k,v){if(k==='quality')quality(v);if(k==='volume')sfx.setVolume(v);if(k==='fov')W.fov=v;if(k==='minimap')W.map?.mini(v);if(k==='fps')W.perf?.show(v);},onMap(o){W.map?.toggle(o);},onPocket(){W.store?.list();},onMove(x,y){W.in.mx=x;W.in.my=y;if(ui.touch)W.in.sprint=Math.hypot(x,y)>.93;},onLook(x,y){const k=W.views?.sens()??1;W.in.lx-=x*k;W.in.ly-=y*k;},onZoom(s){W.views?.wheel(s);},
     onButton(n,d){const I=W.in;if(n==='use'){if(d){if(W.drive)exitCar();else(W.cand=findUse())?.act();}}else if(n==='fire'){W.trig=d||W.arms?.wait?1:0;W.held=d;}else if(n==='light'){if(d){if(W.drive){W.drive.on=!W.drive.on;sfx.play('light_switch');}else if(W.store.torch()){W.torch=!W.torch;sfx.play('flashlight');}}}else if(n==='reload'){if(d)reload();}else if(n==='horn'){const v=W.drive;if(v){if(d&&!v.hn)v.hn=sfx.loop('horn',{p:A(v.pos)});if(!d&&v.hn){v.hn.stop();v.hn=null;}}}else if(n==='camera'){if(d)W.views.next();}else I[n]=d;}});
   const S=touch?256:512;ui.setProgress(.03,'Loading textures');const tex=loadArrays(R,S,p=>ui.setProgress(.03+p*.5));const[ta,w,lods]=await Promise.all([tex,loadWorld(),loadLods()]);U.tC.value=ta.tC;U.tN.value=ta.tN;W.missing=ta.missing;
   ui.setProgress(.56,'Starting physics');await Physics.init();ui.setProgress(.6,'Growing the forest');await nap();
@@ -402,8 +408,8 @@ async function boot(){
   const P=W.player={p:arr(0,0,0),pp:arr(0,0,0),v:arr(0,0,0),yaw:0,pitch:0,eye:1.66,gr:true,air:0,dist:0,bob:0,noise:0,hp:1,hurtT:9,dip:0,sp:0};const pb=W.phys.makePlayer(P.p);P.body=pb.b;P.col=pb.c;W.views=new Views(W,cam);W.arms=new ViewModel(W,{cam,scene,adopt:g=>adopt(g,true),impact:contact,near:nearest,sound:n=>sfx.play(n)});W.arms.select('hands');W.fx_=0;W.fz_=-1;W.hf=1.5;
   const s=W.town.spawn;teleport(s.x,s.z,s.yaw,s.y);view(0,.016);{let k=0;for(const _ of S2.warm())if(++k%8===0){ui.setProgress(.9+Math.min(.03,k*.0004));await nap();}}await S2.settle(cam,P.p,9000);W.phys.w.step();
   const items=[{id:'hands',name:'Empty hands',tab:'weapons',icon:HAND},...Object.entries(GUNS).map(([id,g])=>({id,name:g.n,tab:'weapons',icon:makeWeapon(id)?.icon?.()||''})),...Object.entries(CARS).map(([id,name])=>({id,name,tab:'vehicles',icon:carIcon(id)})),...(W.creative=new Creative(W,{addCar,exitCar,setView,carName:k=>CARS[k]||'Car'})).items];W.creative.items=items;for(const it of items)if(it.tab==='vehicles'&&W.fleet.kinds[it.id]){const g=W.fleet.kinds[it.id].m[1].geometry;let c;Object.defineProperty(it,'icon',{get:()=>c||(c=carPic(g))});}ui.setItems(items,['hands','hammer','axe','flashlight','pistol','shotgun','sport','crate']);W.items=items;W.anims=animations();W.console=new Console(W,{addCar,enterCar,exitCar,teleport,setView,repair,relight,reload,GUNS,sfx,strike:()=>{W.next=0;fire();}});
-  W.torch=false;W.time=TEST?'day':ui.world.time;W.weather=ui.world.weather;W.fog=ui.world.fog;W.fov=ui.settings.fov;quality(ui.settings.quality);mood(0,true);relight();addEventListener('resize',resize);
-  W.snapF=1;frame(.016,false);dl.jump=1;ui.setProgress(.93,'Warming up');await nap();if(!globalThis.__LITE&&R.info.programs)await warmUp(p=>ui.setProgress(.93+p*.06));dl.jump=1;frame(.016);await nap();ui.setProgress(1,'Ready');ui.showTitle();sfx.onThunder=()=>{post.fu.uFlash.value=.05;};W.ready=true;if(!TEST){last=performance.now();requestAnimationFrame(loop);}
+  W.perf=new Perf(W,{addCar,enterCar,exitCar,teleport,setView,size:()=>touch?[post.w,post.h]:winSize,mood(t,w,f){W.want=null;W.time=t;W.weather=w;W.fog=f;mood(0,true);relight();}});W.perf.show(ui.settings.fps);W.torch=false;W.time=TEST?'day':ui.world.time;W.weather=ui.world.weather;W.fog=ui.world.fog;W.fov=ui.settings.fov;quality(ui.settings.quality);mood(0,true);relight();addEventListener('resize',resize);
+  W.snapF=1;frame(.016,false);dl.jump=1;ui.setProgress(.93,'Warming up');await nap();if(!globalThis.__LITE&&R.info.programs)await warmUp(p=>ui.setProgress(.93+p*.06));dl.jump=1;{let q=null;try{q=TEST?null:W.people.spawn(s.x+3,s.z+3);}catch{/* nobody then */}frame(.016);if(q&&W.people.list.includes(q))W.people.remove(q);} /* one person for one frame: the shadow of people gets ready too */await nap();ui.setProgress(1,'Ready');ui.showTitle();sfx.onThunder=()=>{post.fu.uFlash.value=.05;};W.ready=true;if(!TEST){last=performance.now();requestAnimationFrame(loop);}
 }
 const nap=()=>new Promise(r=>setTimeout(r,0));
 async function inSteps(g,lap){for(;;){const r=g.next();if(r.done)return r.value;await lap();}}
@@ -416,7 +422,7 @@ async function plant(fk){
 function animations(){const o={},show=(id,f)=>k=>{setView(W.items.find(i=>i.id===id));W.animK=k;W.arms.draw=0;f();},H=n=>show('hands',n);o['light punch']=H(()=>W.arms.punch(false));o['heavy punch']=H(()=>W.arms.punch(true));
   for(const[id,g]of Object.entries(GUNS)){const n=g.n.toLowerCase();if(g.melee)o[n+' swing']=show(id,()=>W.arms.swing(false));else{o[n+' shot']=show(id,()=>{W.am[id].c=Math.max(1,W.am[id].c);W.next=0;fire();});if(!g.proj)o[n+' reload']=show(id,()=>{const a=W.am[id];a.c=0;a.s=Math.max(a.s,g.mag);W.reload=0;reload();});}o[n+' take out']=k=>{setView(W.items.find(i=>i.id===id));W.animK=k;};}
   return o;}
-globalThis.GAME={W,SIZE:town.SIZE,roads:town.ROADS,step(dt=1/60,n=1,render=false){for(let i=0;i<n;i++)frame(dt,render&&i===n-1);},start(){ui.start?.();W.play=true;},teleport,look(y,p=0){dl.jump=2;W.player.yaw=y;W.player.pitch=p;W.snapF=1;},setTime(t){W.time=t;mood(0,true);relight();},settleWorld:ms=>W.stream.settle(cam,W.player.p,ms),async go(x,z,yaw=0,y){teleport(x,z,yaw,y);view(0,.016);W.phys.w.step();const t=await W.stream.settle(cam,W.player.p,20000);for(let i=0;i<40;i++)W.fleet.update(cam.position,W.fx_,W.fz_,W.stream.cone,[]);W.phys.w.step();return t;},addCar,setWeather(t){W.weather=t;mood(0,true);U.uWet.value=t==='rain'?1:(W.time==='night'?.24:.02)*(1-W.snow);},torch(b){W.torch=b;W.fi=b?1:0;},spawn(id){return spawn(W.items.find(i=>i.id===id));},make(id,n){return W.creative.spawn(W.items.find(i=>i.id===id),n);},select(id){setView(W.items.find(i=>i.id===id));W.arms.draw=0;},fire(){W.next=0;fire();},enterCar,exitCar,setDoor,toggleLight,useIt,repair,findUse,strike,quality,
+globalThis.GAME={W,run(){last=performance.now();requestAnimationFrame(loop);},SIZE:town.SIZE,roads:town.ROADS,step(dt=1/60,n=1,render=false){for(let i=0;i<n;i++)frame(dt,render&&i===n-1);},start(){ui.start?.();W.play=true;},teleport,look(y,p=0){dl.jump=2;W.player.yaw=y;W.player.pitch=p;W.snapF=1;},setTime(t){W.time=t;mood(0,true);relight();},settleWorld:ms=>W.stream.settle(cam,W.player.p,ms),async go(x,z,yaw=0,y){teleport(x,z,yaw,y);view(0,.016);W.phys.w.step();const t=await W.stream.settle(cam,W.player.p,20000);for(let i=0;i<40;i++)W.fleet.update(cam.position,W.fx_,W.fz_,W.stream.cone,[]);W.phys.w.step();return t;},addCar,setWeather(t){W.weather=t;mood(0,true);U.uWet.value=t==='rain'?1:(W.time==='night'?.24:.02)*(1-W.snow);},torch(b){W.torch=b;W.fi=b?1:0;},spawn(id){return spawn(W.items.find(i=>i.id===id));},make(id,n){return W.creative.spawn(W.items.find(i=>i.id===id),n);},select(id){setView(W.items.find(i=>i.id===id));W.arms.draw=0;},fire(){W.next=0;fire();},enterCar,exitCar,setDoor,toggleLight,useIt,repair,findUse,strike,quality,
   settle(n=40){for(const l of W.lights)if(l.on)l.f=Math.max(l.f,0);for(let i=0;i<n;i++)lightsUpdate(.1);},render(){frame(.0001,true);},stats(){return{calls:post.info?.calls,tris:post.info?.tris,cpu:Object.fromEntries(Object.entries(cpu).map(([k,v])=>[k,+v.toFixed(2)])),pieces:W.prims.stats(),near:W.buildings.filter(b=>!b.isProp).length,rooms:W.buildings.filter(b=>b.gI.vis).length,props:W.buildings.filter(b=>b.isProp).length,mid:W.stream.stat.midN,far:W.stream.stat.farN,cars:W.cars.length,jobs:W.stream.jobs.length,colliders:W.phys.w.colliders.len(),bodies:W.phys.w.bodies.len(),debris:W.des.live.length,lights:slots.filter(Boolean).length,scale,size:[post.w,post.h],missing:W.missing};}};
 const stop=t=>{W.hold=1;W.error=W.error||t;try{sfx.suspend?.();}catch{/* no sound yet */}globalThis.__fail?.(t);};
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!W.hold)stop('The phone took back its graphics memory, so the picture is gone.');});

@@ -234,7 +234,7 @@ export class Terrain{
       const N=Math.ceil(rad/cell),cap=(2*N+1)**2,a=new THREE.InstancedBufferAttribute(new Int8Array(cap*4),4); /* 4 bytes each: Apple's chips cannot read 2 */a.gpuType=THREE.FloatType;a.setUsage(THREE.DynamicDrawUsage);g.setAttribute('aCell',a);g.instanceCount=0;
       const u={...this.uni,tHgt:{value:this.W.tH},uGrid:{value:new THREE.Vector4(0,0,cell,1)},uFade:{value:new THREE.Vector2(rad,inner)},uWid:{value:wid},uPush:{value:push}};
       const m=new THREE.Mesh(g,patch(new THREE.MeshStandardMaterial({side:THREE.DoubleSide}),'grass',{TH:this.W.n+'.',LIFT_H:LIFT.toFixed(3),LIFT_W:LIFTW.toFixed(3)},u,{key:'v2',vp:HARD+GREEN+'uniform sampler2D tSpA;attribute vec2 aRoot;attribute vec2 aBend;uniform float uWid;varying float vWh;varying float vFl;uniform sampler2D tCan;uniform vec2 uCanO;\n',grass:VGR,fp:'varying float vWh;varying float vFl;\n',map:'gFleck=vFl;diffuseColor.rgb=vCol;gRough=mix(.5,.7,vWh);gAO=mix(.55,1.,vH);gUv=vWP.xz;'}));
-      m.frustumCulled=false;m.receiveShadow=true;m.castShadow=false;scene.add(m);this.rings.push({m,g,a,u,cell,N,rad,inner});};
+      m.frustumCulled=false;m.renderOrder=.5;m.receiveShadow=true;m.castShadow=false;scene.add(m);this.rings.push({m,g,a,u,cell,N,rad,inner});};
     if(q.low){ring({blades:20,segs:2,w:.012},.5,9,0,.05);ring({blades:14,segs:1,w:.017},1,24,8,.05);}else{ring({blades:28,segs:3,w:.0095},.42,12,0,.045);ring({blades:20,segs:2,w:.013},.95,44,11,.038);}
   }
   // Keep only the tufts in front of the camera, refresh the close-up map and pick chunk detail.

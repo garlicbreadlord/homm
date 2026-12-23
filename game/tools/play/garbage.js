@@ -1,0 +1,7 @@
+// What each frame leaves for the garbage collector while standing, walking and driving: kilobytes a frame and the functions that make it (node only).
+const ins=await import('node:inspector'),S=new ins.Session();S.connect();const post=(m,p)=>new Promise((r,j)=>S.post(m,p,(e,v)=>e?j(e):r(v)));
+const sp=W.town.spawn;const take=async(name,n,each)=>{for(let i=0;i<60;i++){each(i);step(1);if(i%20===0)await sleep(1);}await post('HeapProfiler.startSampling',{samplingInterval:4096,includeObjectsCollectedByMajorGC:true,includeObjectsCollectedByMinorGC:true});for(let i=0;i<n;i++){each(i+60);step(1);if(i%20===0)await sleep(1);}const{profile}=await post('HeapProfiler.stopSampling');
+  const o={};let tot=0;const w=(x,p)=>{const f=x.callFrame,k=(f.functionName||'fn')+':'+(f.lineNumber+1);if(x.selfSize){tot+=x.selfSize;const q=/^(fn|clone|Vector3|subarray|slice|applyMatrix4)/.test(f.functionName||'fn')?k+'<'+p:k;o[q]=(o[q]||0)+x.selfSize;}for(const c of x.children)w(c,k);};w(profile.head,'');
+  say(name.padEnd(8)+(tot/n/1024).toFixed(1)+' KB a frame: '+Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,ARG.top||22).map(([k,v])=>k+' '+(v/n/1024).toFixed(1)).join(', '));};
+await GAME.go(sp.x,sp.z,sp.yaw);await take('standing',300,()=>{});input({my:1});await take('walking',300,i=>{P.yaw=sp.yaw+Math.sin(i*.02);});input({my:0});
+const v=GAME.addCar('sedan',null,sp.x,sp.z,sp.yaw);step(10);GAME.enterCar(v);input({my:1});await take('driving',300,()=>{});input({my:0});GAME.exitCar();
