@@ -88,7 +88,7 @@ const TMAP=`
       float t=b*6.283; vec2 q=fract(u)-.5-(vec2(b,c)-.5)*.35; q=mat2(cos(t),sin(t),-sin(t),cos(t))*q*mix(1.15,2.,c); float d=length(q*vec2(1.,1.7+1.2*abs(q.x)))*1.-.36+.05*sin(atan(q.y,q.x)*5.),w_=max(px/.115,.03),m=smoothstep(w_,-w_,d)*smoothstep(26.,14.,dist);
       vec3 lc=c<.4?vec3(.21,.125,.035):c<.7?vec3(.13,.075,.030):c<.9?vec3(.235,.17,.045):vec3(.10,.125,.030); C=mix(C,lc*(.75+.5*b)*(1.-.35*smoothstep(.04,.0,abs(q.y))),m*.92); N_=mix(N_,vec4(.5,.5,.8,1.),m); diffuseColor.rgb=C; gRough=N_.b; gNm*=1.-m; } }
   float pn_=vn(p*.45)*.65+vn(p*1.3)*.35,pw_=smoothstep(.25,.9,uWet); float pud=max(smoothstep(.56,.66,pn_),smoothstep(.75,.15,H.r)*step(.0,H.r)*kerb*smoothstep(.36,.52,pn_))*hard*pw_;
-  gWetA=hard*pw_*(.34+.66*pud);
+  gWetA=hard*pw_*(.50+.50*pud);
   gRough=mix(gRough,.06,pud); gNm*=1.-pud*.92; diffuseColor.rgb*=1.-pud*.55;
   if(kn>.01){ vec2 g=vec2(dFdx(H.r),dFdy(H.r)); gNm*=1.-kn; }
 }

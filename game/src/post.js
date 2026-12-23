@@ -82,7 +82,7 @@ void main(){
     vec3 p=vpos(vUv,dz),V=normalize(p),w=(uCW*vec4(p,1.)).xyz; float k=min(1.,6./-p.z); vec2 a=w.xz*7.; vec3 n=normalize(vec3((h(floor(w.xz*37.))-.5)*.02*(1.-wa)+.014*sin(a.x*1.3+a.y+uTime*3.)*k*wa,1.,(h(floor(w.zx*41.))-.5)*.05*(1.-wa)+.014*sin(a.y*1.7-a.x+uTime*2.6)*k*wa)); n=transpose(mat3(uCW))*n;
     vec3 r=reflect(V,n); float F=.04+.96*pow(1.-max(dot(-V,n),0.),5.),t=.12+.04*-p.z,st=t,pt=0.; vec2 hu=vec2(-1.); st*=.75+.5*h(gl_FragCoord.xy);
     for(int i=0;i<26;i++){ vec3 q=p+r*t; vec4 c4=uP*vec4(q,1.); vec2 u=c4.xy/c4.w*.5+.5; if(c4.w<=0.||u.x<0.||u.x>1.||u.y>1.||u.y<0.)break; float d=texture2D(tDepth,u).r,z=vpos(u,d).z; if(d<1.&&q.z<z-.02&&q.z>z-max(.6,st*2.2)){ float lo=pt,hi=t; for(int j=0;j<5;j++){ float m=(lo+hi)*.5; q=p+r*m; c4=uP*vec4(q,1.); u=c4.xy/c4.w*.5+.5; if(q.z<vpos(u,texture2D(tDepth,u).r).z)hi=m; else lo=m; } hu=u; break; } pt=t; st*=1.24; t+=st; }
-    if(hu.x>=0.){ float e=smoothstep(0.,.08,min(hu.x,1.-hu.x))*smoothstep(0.,.10,1.-hu.y),f=min(1.,F*1.25)*wa*e; vec3 c=min(texture2D(tR,hu).rgb,vec3(6.)); s=max(s-uFogC*f*.85,s*(1.-.75*f))+c*f; } } }
+    if(hu.x>=0.){ float e=smoothstep(0.,.08,min(hu.x,1.-hu.x))*smoothstep(0.,.10,1.-hu.y),f=min(.92,F*1.7+.05)*wa*e; vec3 c=min(texture2D(tR,hu).rgb,vec3(6.)); s=max(s-uFogC*f*.85,s*(1.-.75*f))+c*f; } } }
   #endif
   #ifdef LITE
   float ao=1.; vec4 v=vec4(0.);
