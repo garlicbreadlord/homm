@@ -98,8 +98,10 @@ export class Scatter{
   // ---- each frame: rewrite the instance lists when the view has moved enough. Trees at once, low plants over the next few frames.
   update(c,fx,fz,fov,force){
     const l=this.last,go=force||Math.hypot(c.x-l[0],c.z-l[1])>1.2||fx*l[2]+fz*l[3]<.9962;if(!go&&!(this.todo>0))return;let far=0;const cs=Math.cos(Math.min(3.1,fov*.5+.2)),D=this.D;
-    if(go){far=force||Math.hypot(c.x-l[0],c.z-l[1])>12||fx*l[2]+fz*l[3]<.95;l[0]=c.x;l[1]=c.z;l[2]=fx;l[3]=fz;this.near(c,fx,fz,cs);this.todo=this.sets.length;this.at=this.at||0;}
-    let k=far?this.todo:Math.ceil(this.sets.length/4);while(k-->0&&this.todo>0){this.todo--;this.plants(this.sets[this.at=(this.at+1)%this.sets.length],c,fx,fz,cs);}}
+    if(go){far=force||Math.hypot(c.x-l[0],c.z-l[1])>12||fx*l[2]+fz*l[3]<.95;this.jumped=force||Math.hypot(c.x-l[0],c.z-l[1])>12;l[0]=c.x;l[1]=c.z;l[2]=fx;l[3]=fz;this.near(c,fx,fz,cs);this.todo=this.sets.length;this.at=this.at||0;}
+    if(go&&!far)return; // the trees were enough work for this frame; the low plants follow in the next ones
+    if(!far&&this.late?.()&&(this.held=(this.held||0)+1)<4)return;this.held=0;
+    let k=far?Math.ceil(this.todo/(force?1:this.jumped?3:4)):Math.ceil(this.sets.length/6);while(k-->0&&this.todo>0){this.todo--;this.plants(this.sets[this.at=(this.at+1)%this.sets.length],c,fx,fz,cs);}}
   near(c,fx,fz,cs){const S=this.T,D=this.D;if(!S)return;const K=S.kinds,M=S.M,cy=c.y,n0=D.near[0]-1.5,n1=(D.near[1]+1.5)**2,m0=n0*n0,m1=(D.mid[1]+1.5)**2;for(const k of K)if(k)k.a=k.b=0;const F=(D.mid[1]+39)**2,ls=this.imp&&this.seen.array,F0=Math.max(0,D.mid[0]-40)**2;let sn=0;
     for(const ce of S.cells){const ex=ce.x-c.x,ez=ce.z-c.z,e2=ex*ex+ez*ez;if(ls&&e2>F0){const e=Math.sqrt(e2);if(e<90||ex*fx+ez*fz>cs*e-46){ls.set(ce.f,sn);sn+=ce.f.length;}}if(e2>F)continue;for(const i of ce.i){const o=i*16,dx=M[o+12]-c.x,dz=M[o+14]-c.z,h2=dx*dx+dz*dz,dy=M[o+13]-cy,d2=h2+dy*dy;if(d2>m1)continue;const k=K[S.K[i]],r=k.r+1,h=Math.sqrt(h2);if(h>=r*1.5&&(dx*fx+dz*fz)<cs*h-r*1.2||this.gone.has(i))continue;
       if(d2<n1&&k.a<k.near[0].cap){for(const m of k.near)put16(m.instanceMatrix.array,k.a*16,M,o);k.a++;}

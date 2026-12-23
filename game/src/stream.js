@@ -90,7 +90,7 @@ export class Stream{
   constructor(W,scene,lods,hooks){
     this.W=W;this.scene=scene;this.lods=lods;this.hooks=hooks;const low=this.low=W.q.low;
     this.R=low?{near:33,out:42,mid:150,far:900,in:15,prop:32,propM:74,tall:180}:{near:55,out:66,mid:260,far:1600,in:27,prop:52,propM:130,tall:380};
-    this.tpl=new Map();this.jobs=[];this.near=[];this.budget=low?3:2.2;this.use=0;this.maxT=low?14:60;this.stat={job:0,jobMax:0,midN:0,farN:0};
+    this.tpl=new Map();this.jobs=[];this.near=[];this.budget=low?1.6:2;this.use=0;this.maxT=low?14:60;this.stat={job:0,jobMax:0,midN:0,farN:0};
     const w=this.w=new Worker(lods.worker);w.onmessage=e=>{const t=now();this.got(e.data);const d=now()-t;if(W.rec)W.rec.msg=(W.rec.msg||0)+d;};w.onerror=e=>console.error('worker',e.message);
     this.mat=lodMat(low);this.plans={};
     this.lots=LOTS.map((l,i)=>this.lot(l,i));
@@ -130,12 +130,12 @@ export class Stream{
     for(let i=0;i<(m.doors||[]).length;i++)if(m.doors[i].ext&&!L.sv.doors[i]){this.hooks.door(B,m.doors[i],i);yield;}
     (m.extLights||[]).forEach((l,i)=>this.hooks.light(B,l,1,i));
     for(const s of m.solidRamps||[]){let n=0;if(B.dead)B.ps.forEach((p,i)=>{if(B.dead[i]&&onRamp(p,s))n++;});B.ramps.push({s,n,off:n>7,c:null});}
-    yield;this.wipe(B,bl);for(const b of B.blocks)if(b)W.prims.show(b,1);for(const D of B.doors)D.show(1);
+    yield;this.wipe(B,bl);for(const[,b]of bl){W.prims.pre(b);yield;}if(L.gone){this.fell(L);return;}for(const b of B.blocks)if(b)W.prims.show(b,1);for(const D of B.doors)D.show(1);
     if(L.gone){this.fell(L);return;}B.ready=1;W.buildings.push(B);L.up=1;}
   *rooms(L){const W=this.W,B=L.B,m=B.b;B.inner=1;const bl=yield*this.fill(B,[2],L.l.pal);if(L.B!==B||!B.ready)return;for(const[i,b]of bl){B.blocks[i]=b;}
     for(let i=0;i<(m.doors||[]).length;i++)if(!m.doors[i].ext&&!L.sv.doors[i]){this.hooks.door(B,m.doors[i],i);yield;if(L.B!==B)return;}
     for(const u of m.use||[])B.uses.push({...u,wp:B.world(u.p),B,dead:u.grp&&B.dead&&(B.grp[u.grp]||[]).some(i=>B.dead[i])?1:0});yield;if(L.B!==B)return;
-    (m.lights||[]).forEach((l,i)=>this.hooks.light(B,l,0,i));this.wipe(B,bl);for(const[,b]of bl)W.prims.show(b,1);for(const D of B.doors)D.show(1);B.gI.vis=1;B.inner=2;B.seen=null;}
+    (m.lights||[]).forEach((l,i)=>this.hooks.light(B,l,0,i));yield;this.wipe(B,bl);for(const[,b]of bl){W.prims.pre(b);yield;if(L.B!==B||!B.ready)return;}this.wipe(B,bl);for(const[,b]of bl)W.prims.show(b,1);for(const D of B.doors)D.show(1);B.gI.vis=1;B.inner=2;B.seen=null;}
   empty(L){const B=L.B,W=this.W;if(!B||B.inner!==2)return;B.P.blocks.forEach((q,i)=>{if(q.g===2&&B.blocks[i]){W.prims.show(B.blocks[i],0);B.blocks[i]=null;}});for(const D of B.doors.filter(D=>!D.d.ext))this.hooks.undoor(D);B.doors=B.doors.filter(D=>D.d.ext);for(const l of B.lights.filter(l=>!l.ext))this.hooks.unlight(l);B.lights=B.lights.filter(l=>l.ext);for(const u of B.uses){u.dead=1;}B.uses=[];B.inner=0;B.gI.vis=0;
     for(const i of B.cols)if(B.ps[i].in)this.uncol(B,i);}
   save(L){const B=L.B,S=L.sv;if(B.dead)S.dead=B.dead;if(B.hurts){S.v=(S.v||0)+1;B.hurts=0;}}
@@ -181,14 +181,14 @@ export class Stream{
 
   // ---- colliders: only around the player, cars on the move and blasts. spots [{x,y,z,r}]
   uncol(B,i){const e=B.ents[i];B.cols.delete(i);if(e)this.W.phys.dropCol(e);}
-  solid(spots,max=260){const W=this.W,t0=now();let n=0;for(const B of W.buildings){let hot=0;for(const s of spots)if(hyp(B.x-s.x,B.z-s.z)<B.r+s.r+1){hot=1;break;}
-      if(!hot){if(B.cols.size&&spots.every(s=>hyp(B.x-s.x,B.z-s.z)>B.r+s.r+6)){for(const i of B.cols)this.uncol(B,i);for(const r of B.ramps)if(r.c){W.phys.drop(r.c);r.c=null;}for(const D of B.doors)D.solid(0);}B.seen=null;continue;}
+  solid(spots,max=260){const W=this.W,t0=now();let n=0;for(const B of W.buildings){let hot=0;if(n>11&&max<1e4&&now()-t0>1.2){B.more=1;break;}for(const s of spots)if(hyp(B.x-s.x,B.z-s.z)<B.r+s.r+1){hot=1;break;}
+      if(!hot){if(B.cols.size&&(max>1e4||now()-t0<.8)&&spots.every(s=>hyp(B.x-s.x,B.z-s.z)>B.r+s.r+6)){let u=0;for(const i of B.cols){if(max<1e4&&++u>40)break;this.uncol(B,i);}if(B.cols.size)continue;for(const r of B.ramps)if(r.c){W.phys.drop(r.c);r.c=null;}for(const D of B.doors)D.solid(0);}B.seen=null;continue;}
       if(max<1e4&&!B.more&&B.seen&&B.seen.length===spots.length&&B.deadN===(B.hurts||0)&&spots.every((s,i)=>{const a=B.seen[i];return a[3]===s.r&&hyp(s.x-a[0],s.y-a[1],s.z-a[2])<.35;}))continue;B.seen=spots.map(s=>[s.x,s.y,s.z,s.r]);B.deadN=B.hurts||0;B.more=0;
       const q=spots.map(s=>[...B.local(s),s.r+.4]),b=B.G.bb;
       for(const D of B.doors)D.solid(q.some(s=>hyp(D.d.p[0]-s[0],D.d.p[2]-s[2])<s[3]+2)?1:0);
       for(const r of B.ramps)if(!r.c&&!r.off)r.c=W.phys.fixed('box',r.s.s,B.world(r.s.p).toArray(),r.s.r,{t:'ramp',m:r.s.m||'floor_wood',snd:'wood'},B.yaw,32);
       for(let i=0;i<B.n;i++){const o=i*6;let best=1e9;for(const s of q){const dx=Math.max(b[o]-s[0],0,s[0]-b[o+3]),dy=Math.max(b[o+1]-s[1],0,s[1]-b[o+4]),dz=Math.max(b[o+2]-s[2],0,s[2]-b[o+5]),d=dx*dx+dy*dy*.6+dz*dz-s[3]*s[3];if(d<best)best=d;}
-        const has=B.cols.has(i);if(best<0){if(!has&&!B.isDead(i)&&!B.ps[i].nocol){if(n>=max||n>24&&!(n&7)&&max<1e4&&now()-t0>1.6){B.more=1;break;}B.cols.add(i);W.phys.addStatic(B.ent(i));n++;}}else if(has&&best>90)this.uncol(B,i);}
+        const has=B.cols.has(i);if(best<0){if(!has&&!B.isDead(i)&&!B.ps[i].nocol){if(n>=max||n>11&&!(n&3)&&max<1e4&&now()-t0>1.2){B.more=1;break;}B.cols.add(i);W.phys.addStatic(B.ent(i));n++;}}else if(has&&best>90)this.uncol(B,i);}
       if(B.more)break;}
     return n;}
   // Pieces within r of a point, whether they have a collider or not

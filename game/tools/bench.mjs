@@ -3,6 +3,7 @@
 import{open}from'./shot.mjs';
 import fs from'node:fs';
 const only=process.argv.slice(2),g=await open({w:320,h:180,mobile:!!process.env.MOBILE});
+// On a busy machine other programs show up as slow frames: start it with  chrt -r 10  to keep them out.
 const run=kind=>g.p.evaluate(async kind=>{const drive=kind==='drive'||kind==='town',V=kind==='town'?25:33.3;
   const W=W_,rows=[],nap=ms=>new Promise(r=>setTimeout(r,ms)),R=W.town.spawn,H=GAME.SIZE/2;let car=null,tri=[],peak={slots:0,near:0,props:0,cars:0,colliders:0};
   let road=GAME.roads.filter(r=>r.pts.length>40).map(r=>r.pts).sort((a,b)=>b.length-a.length)[0];
