@@ -76,7 +76,7 @@ void main(){
   #endif
   float dz=texture2D(tDepth,vUv).r;
   { // sharpen, held between the neighbours so edges don't ring
-    vec3 n1=texture2D(tS,vUv+vec2(uPx.x,0)).rgb,n2=texture2D(tS,vUv-vec2(uPx.x,0)).rgb,n3=texture2D(tS,vUv+vec2(0,uPx.y)).rgb,n4=texture2D(tS,vUv-vec2(0,uPx.y)).rgb; vec3 mn=min(min(n1,n2),min(n3,n4)),mx=max(max(n1,n2),max(n3,n4)); s=clamp(s+(s-(n1+n2+n3+n4)*.25)*.55,min(mn,s),max(mx,s)); }
+    vec3 n1=texture2D(tS,vUv+vec2(uPx.x,0)).rgb,n2=texture2D(tS,vUv-vec2(uPx.x,0)).rgb,n3=texture2D(tS,vUv+vec2(0,uPx.y)).rgb,n4=texture2D(tS,vUv-vec2(0,uPx.y)).rgb; vec3 mn=min(min(n1,n2),min(n3,n4)),mx=max(max(n1,n2),max(n3,n4)); s=clamp(s+(s-(n1+n2+n3+n4)*.25)*.22,min(mn,s),max(mx,s)); }
   #ifndef LITE
   if(uMir>.02&&dz<1.){ float wa=(texture2D(tS,vUv).a-1.)*uMir; if(wa>.02){ // wet ground mirrors the street: a short search through the depth picture
     vec3 p=vpos(vUv,dz),V=normalize(p),w=(uCW*vec4(p,1.)).xyz; float k=min(1.,6./-p.z); vec2 a=w.xz*7.; vec3 n=normalize(vec3((h(floor(w.xz*37.))-.5)*.02*(1.-wa)+.014*sin(a.x*1.3+a.y+uTime*3.)*k*wa,1.,(h(floor(w.zx*41.))-.5)*.05*(1.-wa)+.014*sin(a.y*1.7-a.x+uTime*2.6)*k*wa)); n=transpose(mat3(uCW))*n;

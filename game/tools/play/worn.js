@@ -1,0 +1,5 @@
+// Ivy grows, falls with the wall it is on, and comes back after a repair.
+const w=W.worn,o={mats:w.count,meshes:w.mesh.length,tris:w.count*2};const by=[...w.by].map(([k,l])=>[k,l.length]).filter(a=>a[0].l).sort((a,b)=>b[1]-a[1]);o.lots=by.length;o.top=by.slice(0,12).map(([L,n])=>[L.plan,Math.round(L.x),Math.round(L.z),+L.yaw.toFixed(2),n]);
+const bs=by.filter(a=>Math.hypot(a[0].x+60,a[0].z)<220&&/row|book|bak|barb|bank|libr|groc|laun|cafe/.test(a[0].plan)).slice(0,14).map(([L,n])=>{const l=w.by.get(L);const c=l[l.length>>1];return[L.plan,n,c.p.map(v=>+v.toFixed(1)),c.N.map(v=>+v.toFixed(1))];});o.main=bs;
+const[L]=by.find(a=>a[0].l.kind==='house'||a[0].l.kind==='row');const B=await visit(L);const c=w.by.get(L).filter(c=>c.p[1]>L.y+1)[0];let hit=null,bd=9;B.ps.forEach((p,i)=>{if(p.in||p.sup!=='wall')return;const e=B.ent(i),d=e.wp.distanceTo({x:c.p[0],y:c.p[1],z:c.p[2]});if(d<bd){bd=d;hit=e;}});
+const off=()=>w.by.get(L).filter(c=>c.off).length;W.des.break(hit,hit.wp,{x:0,y:0,z:-1});step(30);o.fell=off();o.piece=hit.p.s;GAME.repair();o.back=off();return o;

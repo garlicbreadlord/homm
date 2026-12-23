@@ -7,6 +7,7 @@ import {loadArrays,loadLeaf,loadWorld} from './assets.js';
 import {Daylight} from './sky.js';
 import {Terrain} from './terrain.js';
 import {Scatter,plantCells} from './scatter.js';
+import {Worn,tufts} from './worn.js';
 import {Soundscape} from './soundscape.js';
 import {Physics,RAPIER,G} from './physics.js';
 import {Destruct} from './destruct.js';
@@ -299,7 +300,7 @@ function around(dt){const c=cam.position;if((earT-=dt)<0){earT=.5;const n=ear={}
     if(W.inB&&W.inB.L)n.shop=/house|row|barn/.test(W.inB.L.l.kind)?0:1;}
   scape.update(dt,{pos:[c.x,c.y,c.z],indoors:W.indoor,time:W.time,weather:W.weather,near:ear,ownRoom:true});}
 function setWorld(k,v){if(k==='time'){W.want=v;(v==='night'?nightReady():Promise.resolve()).then(()=>{if(W.want===v){W.time=v;relight();}});}else if(k==='weather')W.weather=v;else if(k==='fog')W.fog=v;else if(k==='slowmo')W.slow=v?.25:1;else if(k==='repair'){ui.toast('Putting the town back together');setTimeout(repair,50);}}
-function repair(){W.creative?.stash();W.store.reset();while(W.des.live.length)W.des.drop(0);for(const v of W.cars)if(v.fire>0){v.fire=0;v.fl.on=0;v.fl.gone=1;const i=W.lights.indexOf(v.fl);if(i>=0)W.lights.splice(i,1);v.floop?.stop();v.floop=null;}W.fleet.repair();W.stream.repair();W.signs.all(1);W.hot.length=0;W.creative?.restore();relight();W.sfx.play('ui_place');}
+function repair(){W.creative?.stash();W.store.reset();while(W.des.live.length)W.des.drop(0);for(const v of W.cars)if(v.fire>0){v.fire=0;v.fl.on=0;v.fl.gone=1;const i=W.lights.indexOf(v.fl);if(i>=0)W.lights.splice(i,1);v.floop?.stop();v.floop=null;}W.fleet.repair();W.stream.repair();W.signs.all(1);W.worn?.reset();W.hot.length=0;W.creative?.restore();relight();W.sfx.play('ui_place');}
 
 // ------------------------------------------------------------------ frame
 const FD=W.fdir=new V3(0,0,-1);let acc=0,last=0,scale=1;const cpu={};const tick=(n,f)=>{const t=performance.now();f();cpu[n]=lerp(cpu[n]||0,W.cpuT=performance.now()-t,.1);if(W.rec)W.rec[n]=(W.rec[n]||0)+W.cpuT;};
@@ -338,7 +339,7 @@ let f0=0;const late=()=>performance.now()-f0>(W.q.low?2.2:3.2);dl.late=late;
 function frame(dt,render=true){
   const P=W.player;f0=performance.now();if(W.play&&!W.paused){acc=Math.min(acc+dt*W.slow,.09);while(acc>=1/60){fixed(1/60);acc-=1/60;}}const a=acc*60;
   tick('view',()=>view(a,dt));tick('cars',()=>{for(const v of W.cars)drawCar(v,a,dt);W.stand?.update();});tick('crowd',()=>W.people?.draw());tick('inside',()=>{W.inB=insideOf(cam.position);});W.indoor=damp(W.indoor||0,W.inB?1:0,5,dt);U.uIndoor.value=W.indoor;U.uTime.value=W.t;
-  nearby(dt);tick('plants',()=>{W.scat.update(cam.position,W.fx_,W.fz_,W.hf);W.ter.update(cam.position,W.fx_,W.fz_,W.hf);W.kerbs?.update(cam.position,W.q.low?90:190);});tick('upload',()=>{W.prims.step=W.drive?2:.75;W.prims.flush(cam,dl.isDay?0:26);});shades();
+  nearby(dt);tick('plants',()=>{W.scat.update(cam.position,W.fx_,W.fz_,W.hf);W.ter.update(cam.position,W.fx_,W.fz_,W.hf);W.kerbs?.update(cam.position,W.q.low?90:190);W.worn?.update(cam.position);});tick('upload',()=>{W.prims.step=W.drive?2:.75;W.prims.flush(cam,dl.isDay?0:26);});shades();
   W.creative?.tick(dt);W.console?.tick(dt);const pu=W.ter.push;pu[0].set(P.p.x,P.p.z,.75,W.drive?0:1);W.cars.filter(c=>c.near).slice(0,3).forEach((c,i)=>pu[i+1].set(c.pos.x,c.pos.z,2.2,2));
   tick('lights',()=>lightsUpdate(dt));tick('fx',()=>W.fx.update(dt*(W.paused?0:W.slow),(x,z)=>W.ter.h(x,z)));tick('sun',()=>mood(dt));
   P.noise=Math.max(0,P.noise-dt*1.1);P.hurtT+=dt;if(P.hurtT>4)P.hp=Math.min(1,P.hp+dt*.2);P.black=Math.max(0,(P.black||0)-dt*.8);post.fu.uFade.value=1-(P.black||0);post.fu.uHurt.value=damp(post.fu.uHurt.value,(1-P.hp)*.55,5,dt);post.fu.uFlash.value=damp(post.fu.uFlash.value,0,5,dt);
@@ -385,7 +386,7 @@ async function boot(){
   const lap=(from,to,n)=>{let t=performance.now(),i=0;return async()=>{i++;if(performance.now()-t>24){ui.setProgress(from+(to-from)*Math.min(1,i/n));await nap();t=performance.now();}};};
   const fk=await inSteps(floraSteps(),lap(.6,.63,10));
   if(!touch)try{(W.models=await loadModels()).into(fk);}catch(e){console.warn('models',e);} // Blender models; without them the older shapes stay
-  W.town=await town.load(lap(.63,.68,130));await nap();if(W.models)W.town.under.push(...weeds(town));
+  W.town=await town.load(lap(.63,.68,130));await nap();if(W.models)W.town.under.push(...weeds(town));if(!W.q.low)W.town.under.push(...tufts(town,W.models));
   // ---- made by other files: keep these calls together
   const T=W.ter=new Terrain(scene,w,town.SIZE,town,fk,W.q,R);
   // ----
@@ -411,7 +412,7 @@ const HAND='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 function carIcon(k){const s={sedan:'M3 15v-3l3-1 3-4h6l3 4 3 1v3',wagon:'M3 15v-3l3-1 2-4h11l2 4v4',pickup:'M2 15v-4h9V7h5l3 4h3v4',van:'M2 15V6h14l4 5 2 1v3',sport:'M2 15v-2l5-2 4-3h4l3 3 4 1v3',police:'M3 15v-3l3-1 3-4h6l3 4 3 1v3M11 7V5h3v2',tractor:'M5 12h8V5h6v9M3 12v2'}[k];return`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500">${`<path d="${s}"/>`}<circle cx="7" cy="16" r="2.200"/><circle cx="17" cy="16" r="2.200"/></svg>`;}
 async function plant(fk){
   const sc=W.scat=new Scatter(scene,W.q,R);sc.late=late;const h=(x,z)=>W.ter.h(x,z);await sc.load(fk,n=>loadLeaf(n,R));ui.setProgress(.86);await nap();
-  sc.trees(W.town.trees,h);ui.setProgress(.87);await nap();sc.under(W.town.under,h);ui.setProgress(.88);await nap();sc.bake();ui.setProgress(.89);await nap();W.ter.setCanopy(sc.canopy(town.SIZE),U.uSunD.value);await nap();plantCells(sc,W.solidGrid,W.underGrid);W.town.under=null;}
+  sc.trees(W.town.trees,h);ui.setProgress(.87);await nap();sc.under(W.town.under,h);ui.setProgress(.88);await nap();sc.bake();ui.setProgress(.89);await nap();W.ter.setCanopy(sc.canopy(town.SIZE),U.uSunD.value);await nap();if(!W.q.low){W.worn=new Worn(scene,W,sc.tex.ivy);for(const _ of W.worn.grow())await nap();}plantCells(sc,W.solidGrid,W.underGrid);W.town.under=null;}
 // Every movement of the hands and tools, for the preview page of the tinker menu
 function animations(){const o={},show=(id,f)=>k=>{setView(W.items.find(i=>i.id===id));W.animK=k;W.arms.draw=0;f();},H=n=>show('hands',n);o['light punch']=H(()=>W.arms.punch(false));o['heavy punch']=H(()=>W.arms.punch(true));
   for(const[id,g]of Object.entries(GUNS)){const n=g.n.toLowerCase();if(g.melee)o[n+' swing']=show(id,()=>W.arms.swing(false));else{o[n+' shot']=show(id,()=>{W.am[id].c=Math.max(1,W.am[id].c);W.next=0;fire();});if(!g.proj)o[n+' reload']=show(id,()=>{const a=W.am[id];a.c=0;a.s=Math.max(a.s,g.mag);W.reload=0;reload();});}o[n+' take out']=k=>{setView(W.items.find(i=>i.id===id));W.animK=k;};}

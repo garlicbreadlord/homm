@@ -218,7 +218,11 @@ const FMAP=`
   diffuseColor.rgb*=mix(1.,.62+.55*st,gIn>.25?.10:fO.w<.0005?.75:.35);
   if(gIn<.5&&fO.w<.0005){float g=smoothstep(1.1,.0,vOP.y+st*.5);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.42,.38,.3),g*.8);
     if(an.y<.5){ float u_=an.x>an.z?vOP.z:vOP.x,rn=smoothstep(.52,.86,vn(vec2(u_*5.3,vOP.y*.28+fO.x*.1))*.7+vn(vec2(u_*17.,vOP.y*.9))*.3),sb=smoothstep(.50,.74,vn(vec2(u_,vOP.y)*.37+40.)*.65+vn(vec2(u_,vOP.y)*1.9)*.35); // rain runs down, sun bleaches: years of weather on brick and paint
-      diffuseColor.rgb*=1.-.26*rn; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1)))*1.12,sb*.20); } }
+      diffuseColor.rgb*=1.-.34*rn; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1)))*1.12,sb*.24);
+      vec2 w_=vec2(u_,vOP.y); float hs=fract(sin(dot(floor(fO.xz*.05+vec2(vWP.x,vWP.z)*.035),vec2(41.3,17.7)))*9137.3),n6=vn(w_*vec2(6.3,9.1)+3.)*.6+vn(w_*23.)*.4,fall=smoothstep(3.4,.2,vOP.y); bool lapw=lay==float(L_CLAP)||lay==float(L_BATTEN)||lay==float(L_PWOOD)||lay==float(L_SHW);
+      if(lapw){ float fk=smoothstep(.60,.66,vn(w_*vec2(1.1,1.7)+9.)*.42+n6*.46+.12*fall+.06*hs); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.235,.205,.170)*(.65+.6*vn(w_*vec2(3.,60.))),fk*.85); gRough=mix(gRough,.9,fk); } // paint has come off in flakes, grey wood below
+      if(lay==float(L_BRICK)){ float ef=smoothstep(.60,.82,vn(w_*vec2(.9,.6)+60.)*.7+n6*.3); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.37,.33)*(.7+.5*n6),ef*.28); diffuseColor.rgb*=1.-.30*smoothstep(.52,.76,vn(w_*vec2(.5,.8)+21.)*.75+n6*.25); }
+      float ms=smoothstep(.95,.05,vOP.y+(n6-.5)*1.1)*smoothstep(.42,.66,vn(w_*.9+77.)*.7+n6*.3); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.062,.078,.028)*(.6+.8*n6),ms*.60); } }
   
 }
 #endif
@@ -425,6 +429,10 @@ const HEAD=`
 ${NL<10?'#define LOWQ':''}
 #define L_BROKEN ${LI.broken_wood}
 #define L_BRICK ${LI.brick}
+#define L_CLAP ${LI.clapboard}
+#define L_BATTEN ${LI.board_batten}
+#define L_PWOOD ${LI.painted_wood}
+#define L_SHW ${LI.shingle_wall}
 #define L_BRUSH ${LI.metal_brushed}
 #define L_CORR ${LI.corrugated}
 #define L_RMET ${LI.roof_metal}

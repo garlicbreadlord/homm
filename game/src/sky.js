@@ -11,7 +11,7 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=(a,b,t)=>a+(b-a)*t,cl=(v,a=
 // ex: exposure of the open air at this hour, ad: how far the eye follows the picture away from it (0 not at all, 1 fully),
 // key: brightness it aims for; lo, hi: its limits outdoors. lamp: strength of lamps against the sun.
 const T={
-  day:    {el:38,az:52,cover:.40,d:.00030,turb:1,  key:.2,ex:.33,ad:.42,lo:.25,hi:.85,lamp:.10,moon:0,sat:1.0,tint:[1,1,1],vig:0,grain:.006},
+  day:    {el:29,az:58,cover:.40,d:.00075,turb:1.55,key:.2,ex:.37,ad:.42,lo:.27,hi:.95,lamp:.10,moon:0,sat:1.0,tint:[1.035,1,.955],vig:0,grain:.006},
   morning:{el:14,az:-74,cover:.34,d:.0011,turb:1.9,key:.2,ex:.52,ad:.45,lo:.34,hi:1.25,lamp:.12,moon:0,sat:1.0,tint:[1.045,1,.925],vig:0,grain:.006},
   dusk:   {el:6.5,az:78,cover:.40,d:.0015,turb:1.8,key:.17,ex:1.15,ad:.6,lo:.5,hi:2.6,lamp:.7,moon:0,sat:1.02,tint:[1.045,1,.94],vig:.15,grain:.012},
   dawn:   {el:5,az:-82,cover:.30,d:.0019,turb:2.2,key:.19,ex:1.15,ad:.6,lo:.5,hi:2.6,lamp:.6,moon:0,sat:.96,tint:[1.01,1,1],vig:.12,grain:.012},
@@ -50,10 +50,10 @@ void main(){
   float T=1.;
   if(uCb.x>0.&&y>.018){ // fair-weather clouds: real volumes baked with light from five sides (tools/bake_clouds.py), mixed here for the present sun
     vec2 q=vec2(uv.x+uCb.w,sqrt(y)); vec2 wob=texture2D(uNoiT,q*vec2(17.,5.)).rg-.5; q+=wob*vec2(.0009,.0032);
-    vec4 A=texture2D(tClA,q); float a=smoothstep(.05,.93,A.r)*uCb.x*smoothstep(.02,.085,y);
+    vec4 A=texture2D(tClA,q); float a=smoothstep(.03,.97,A.r-(texture2D(uNoiT,q*vec2(31.,9.)).g-.5)*.55*(1.-A.r)*smoothstep(0.,.25,A.r))*uCb.x*.92*smoothstep(.02,.085,y);
     if(a>.002){ vec2 B=texture2D(tClB,q).rg; vec3 l=vec3(uCb.y*uSunD.x-uCb.z*uSunD.z,uSunD.y,uCb.z*uSunD.x+uCb.y*uSunD.z); l*=l*sign(l);
-      float lit=max(l.x,0.)*A.g+max(-l.x,0.)*A.b+l.y*A.a+max(l.z,0.)*B.r+max(-l.z,0.)*B.g; lit=lit*(.75+.5*(wob.x+.5)); lit=lit*lit*1.5+lit*.28;
-      float sil=pow(max(cs,0.),12.)*(1.-a)*1.6; vec3 c=uCldS*(.62+.55*A.a)+uCldL*(lit+sil); c=mix(s,c,smoothstep(.03,.30,y)*.45+.55); T=1.-a; s=mix(c,s,T)*1.; } }
+      float lit=max(l.x,0.)*A.g+max(-l.x,0.)*A.b+l.y*A.a+max(l.z,0.)*B.r+max(-l.z,0.)*B.g; lit=lit*(.75+.5*(wob.x+.5)); lit=lit*lit*.95+lit*.42;
+      float sil=pow(max(cs,0.),12.)*(1.-a)*.5; vec3 c=uCldS*(.62+.55*A.a)+uCldL*(lit+sil); c=mix(s,c,smoothstep(.03,.30,y)*.45+.55); T=1.-a; s=mix(c,s,T)*1.; } }
   if(y>.012&&uCld.w>0.){ // closed grey cover for rain and snow
     vec2 p=(uCam.xz+rd.xz/(y+.045)*1500.)/9000.+uCld.xy; float a=dens(p);
     if(a>.002){ float t1=dens(p+vec2(.006,.006)); vec3 c=(uCldS+uCldL*.3)*(1.12-.34*a*t1); float k=1.-a*uCld.w*smoothstep(.012,.10,y); s=mix(c,s,k); T*=k; } }
@@ -86,7 +86,7 @@ export class Daylight{
   build(){
     const n=this.now,w=this.wx,ov=cl(Math.max(w.rain,w.snow*.97)),S=V(),tb=n.turb;const dirOf=(el,az)=>V(Math.cos(el*D2R)*-Math.sin(az*D2R),Math.sin(el*D2R),Math.cos(el*D2R)*Math.cos(az*D2R));
     const sun=dirOf(n.el,n.az),night=n.moon,key=night>.5?dirOf(47,-38):sun;U.uSunD.value.copy(key);
-    const sc=n.el>-2?sunColour(n.el,tb):[0,0,0],fade=cl((n.el+1.5)/2.5);const sunK=(1-ov*.94)*fade;{const L=sc[0]*.3+sc[1]*.6+sc[2]*.1,k=.44*(1-cl((n.el-4)/22));for(let q=0;q<3;q++)sc[q]=lerp(sc[q],L*[1.25,.95,.8][q],k);}const C=sc.map(v=>v*sunK);if(night>.5){const m=.24*(1-ov*.45);C[0]=.62*m;C[1]=.74*m;C[2]=1*m;}U.uSunC.value.set(...C);
+    const sc=n.el>-2?sunColour(n.el,tb):[0,0,0],fade=cl((n.el+1.5)/2.5);const sunK=(1-ov*.94)*fade;{const L=sc[0]*.3+sc[1]*.6+sc[2]*.1,k=.44*(1-cl((n.el-4)/38));for(let q=0;q<3;q++)sc[q]=lerp(sc[q],L*[1.25,.95,.8][q],k);}const C=sc.map(v=>v*sunK);if(night>.5){const m=.24*(1-ov*.45);C[0]=.62*m;C[1]=.74*m;C[2]=1*m;}U.uSunC.value.set(...C);
     // sky picture; an overcast sky turns to an even grey a little brighter overhead
     const d=V(),o=[0,0,0],gE=[0,0,0],up=[0,0,0],side=[0,0,0];let wu=0,ws=0;const HF=THREE.DataUtils.toHalfFloat,row=[];
     const nb=[.0038,.0052,.0080];const grey=Math.max(.04,Math.sin(Math.max(n.el,1)*D2R))*SUN*.105*(1-.35*w.rain)*fade+.004*night;
@@ -98,7 +98,7 @@ export class Daylight{
     // clouds add some white to the light from above
     const cv=n.cover*(1-ov);const cm=sc.map((v,q)=>(v*.09*Math.max(.12,sun.y)+up[q]/Math.PI*.55)*fade);for(let q=0;q<3;q++){up[q]=lerp(up[q],cm[q]*Math.PI,cv*.38);side[q]=lerp(side[q],cm[q]*Math.PI*.5,cv*.2);}
     // the eye, like a camera set for daylight, takes most of the blue out of the shade
-    for(const e of[up,side]){const L=e[0]*.21+e[1]*.72+e[2]*.07,k=.6*cl((n.el-2)/16);for(let q=0;q<3;q++)e[q]=lerp(e[q],L*[1.04,1,.98][q],k);}
+    for(const e of[up,side]){const L=e[0]*.21+e[1]*.72+e[2]*.07,k=.42*cl((n.el-2)/16);for(let q=0;q<3;q++)e[q]=lerp(e[q],L*[1.04,1,.98][q],k);}
     const alb=[.17,.165,.115].map((v,q)=>lerp(v,[.66,.70,.76][q],w.snow));for(let q=0;q<3;q++)gE[q]=alb[q]*(up[q]+C[q]*Math.max(0,key.y)*.72)/Math.PI;
     for(const[k,a,b,c]of row){const y=((k/NU|0)+.5)/NV*2-1,m=cv*.42*cl(y*2);const p=[a,b,c];for(let q=0;q<3;q++)this.px[k*4+q]=HF(lerp(p[q],cm[q]*1.25,m*.6*0+m*.12));this.px[k*4+3]=HF(this.cov&&night<.5?this.cov[k-NU*NV/2]*(1-ov)*.8:0);}
     for(let j=0;j<NV/2;j++)for(let i=0;i<NU;i++){const k=(j*NU+i)*4;for(let q=0;q<3;q++)this.px[k+q]=HF(gE[q]);this.px[k+3]=HF(0);}
@@ -142,6 +142,6 @@ export class Daylight{
     this.cascades(cam);this.windows(cam,near);const s=this.su;s.uCam.value.copy(cam.position);s.uPI.value.copy(cam.projectionMatrixInverse);s.uCW.value.copy(cam.matrixWorld);
     const P=this.post;if(P){const F=P.fu;F.uTint.value.set(...n.tint);F.uSat.value=n.sat*(1-this.wx.snow*.12);F.uVig.value=n.vig;F.uGrain.value=n.grain;F.uDay.value=1-n.moon;P.ex.key=n.key*(1+this.wx.snow*.7);{const i=n.moon>.5?0:U.uIndoor.value;P.ex.key*=1+1.05*i;P.ex.cap=lerp(3.2,.9,i);P.ex.at=n.ex;P.ex.ad=lerp(n.ad,.92,i);P.ex.lo=n.lo;P.ex.hi=lerp(n.hi,13,i);}P.ex.dt=dt;if(this.jump)P.ex.snap=1;const w=this.wx;P.volU.uHaze.value=n.moon>.5?(.0026+w.snow*.003+w.rain*.002)*(.3+w.fog*1.4):0;P.volU.uHazeIn.value=n.moon>.5?.0035*(.4+w.fog*1.2):0;P.day=n.moon<.5;
       // where the sun stands in the picture, for the glow and the shafts of light through haze when it is low (post.js)
-      const S=U.uSunD.value,q=this.sp||(this.sp=V());cam.getWorldDirection(q);const fr=q.dot(S),lw=cl((30-n.el)/16)*cl(fr*3)*(n.moon>.5?0:1)*(1-cl(Math.max(w.rain,w.snow)*1.2))*(1-.75*U.uIndoor.value);if(lw>0){q.copy(cam.position).addScaledVector(S,900).project(cam);P.volU.uShaft.value.set(q.x*.5+.5,q.y*.5+.5,0,lw);P.volU.uShaftC.value.copy(U.uSunC.value).multiplyScalar(.055);}else P.volU.uShaft.value.w=0;}
+      const S=U.uSunD.value,q=this.sp||(this.sp=V());cam.getWorldDirection(q);const fr=q.dot(S),lw=cl((36-n.el)/14)*cl(fr*3)*(n.moon>.5?0:1)*(1-cl(Math.max(w.rain,w.snow)*1.2))*(1-.75*U.uIndoor.value);if(lw>0){q.copy(cam.position).addScaledVector(S,900).project(cam);P.volU.uShaft.value.set(q.x*.5+.5,q.y*.5+.5,0,lw);P.volU.uShaftC.value.copy(U.uSunC.value).multiplyScalar(.055);}else P.volU.uShaft.value.w=0;}
     this.jump=0;this.frame++;}
 }
