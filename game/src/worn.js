@@ -1,5 +1,5 @@
 // Growth on what people built: ivy on walls, fences and poles, and tufts along their feet.
-//   const w=new Worn(scene,W,ivyPicture)   grows everything once, as a few merged meshes
+//   const w=new Worn(scene,W)              grows everything once, as a few merged meshes
 //   w.broke(e)                             a piece is gone: the ivy on it goes too
 //   w.reset()                              after a repair
 //   tufts(town)                            more plants for Scatter.under
@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import {patch} from './shaders.js';
 import {expand} from './lod.js';
+import {leafMips} from './scatter.js';
 
 const rng=s=>()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 const h2=(x,z)=>{const s=Math.sin(x*12.9898+z*78.233)*43758.5453;return s-Math.floor(s);},sm=t=>t*t*(3-2*t);
@@ -26,8 +27,21 @@ function face(x,k){const ax=k<2?2:0,ua=k<2?0:2,sg=k===0||k===2?1:-1,P=x.P;let u0
   const R=new Uint8Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const o=j*w+i;if(B[o]||D[o]<-90)continue;let r=1;for(;r<4;r++){let ok=1;for(let b=-r;b<=r&&ok;b++)for(let a=-r;a<=r;a++){const X=i+a,Y=j+b;if(Y<0)continue;if(X<0||X>=w||Y>=h){ok=0;break;}const q=Y*w+X;if(B[q]||Math.abs(D[q]-D[o])>.22){ok=0;break;}}if(!ok)break;}R[o]=r;}
   return{w,h,u0,D,R,ax,ua,sg};}
 
+// Two loose sprays of ivy side by side, painted leaf by leaf: old dark ones below, young bright ones on top
+function spray(){const S=512,c=document.createElement('canvas');c.width=S*2;c.height=S;const g=c.getContext('2d'),r=rng(77);
+  const leaf=(x,y,z,a,k)=>{g.save();g.translate(x,y);g.rotate(a);g.scale(z,z*(.75+.3*r()));const h=78+r()*34-k*4,l=9+k*17+r()*7,L=[[0,-1.05],[.20,-.52],[.80,-.62],[.52,-.12],[.86,.38],[.34,.36],[.10,.56],[0,.42],[-.10,.56],[-.34,.36],[-.86,.38],[-.52,-.12],[-.80,-.62],[-.20,-.52]];
+    const path=()=>{g.beginPath();L.forEach(([u,v],i)=>{const[p,q]=L[(i+1)%L.length],m=[(u+p)/2,(v+q)/2];i?g.quadraticCurveTo(u,v,m[0],m[1]):g.moveTo(m[0],m[1]);});g.quadraticCurveTo(L[0][0],L[0][1],(L[0][0]+L[1][0])/2,(L[0][1]+L[1][1])/2);g.closePath();};
+    g.save();g.translate(.05,.08);path();g.fillStyle='rgba(20,30,12,.9)';g.fill();g.restore();
+    path();const G=g.createLinearGradient(-.8,-.6,.8,.6);G.addColorStop(0,`hsl(${h},${38+r()*12}%,${l+6}%)`);G.addColorStop(1,`hsl(${h+8},${36+r()*10}%,${l-3}%)`);g.fillStyle=G;g.fill();
+    g.strokeStyle=`hsla(${h-14},34%,${l+17}%,.55)`;g.lineWidth=.055;g.beginPath();for(const[u,v]of[[0,-.9],[.62,-.48],[-.62,-.48],[.6,.26],[-.6,.26]]){g.moveTo(0,.30);g.lineTo(u,v);}g.stroke();g.restore();};
+  for(let q=0;q<2;q++){g.save();g.beginPath();g.rect(q*S,0,S,S);g.clip();const ox=q*S+S/2,oy=S/2,tips=[];g.lineCap='round';
+    for(let i=0;i<9+q*3;i++){let a=i/(9+q*3)*6.283+r()*.6,x=ox+(r()-.5)*60,y=oy+(r()-.5)*60;const n=5+r()*4;for(let j=0;j<n;j++){const X=x+Math.cos(a)*30,Y=y+Math.sin(a)*30;if(Math.abs(X-ox)>S/2-34||Math.abs(Y-oy)>S/2-34)break;g.strokeStyle='#3a2f1e';g.lineWidth=5-j*.45;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke();x=X;y=Y;a+=(r()-.5)*.9;tips.push([x,y,j/n]);}}
+    const N=[];for(let i=0;i<46-q*18;i++){const a=r()*6.283,d=Math.sqrt(r())*S*(.27-q*.06);N.push([ox+Math.cos(a)*d,oy+Math.sin(a)*d,r()*.5]);}for(const[x,y,t]of tips)for(let i=0;i<2;i++)N.push([x+(r()-.5)*38,y+(r()-.5)*38,.35+t*.5+r()*.25]);N.sort((a,b)=>a[2]-b[2]);
+    for(const[x,y,k]of N){const z=(17+r()*13)*(1.12-k*.3);if(Math.abs(x-ox)>S/2-z-3||Math.abs(y-oy)>S/2-z-3)continue;leaf(x,y,z,r()*6.283,k);}g.restore();}
+  const im=g.getImageData(0,0,S*2,S),d=new Uint8Array(im.data.length),w=S*2*4;for(let y=0;y<S;y++)d.set(im.data.subarray((S-1-y)*w,(S-y)*w),y*w);const t=new THREE.DataTexture(d,S*2,S);t.colorSpace=THREE.SRGBColorSpace;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=4;t.needsUpdate=true;return leafMips(t);}
+
 export class Worn{
-  constructor(scene,W,pic){this.W=W;this.cards=[];this.by=new Map();this.mesh=[];this.pic=pic;this.scene=scene;}
+  constructor(scene,W){this.W=W;this.cards=[];this.by=new Map();this.mesh=[];this.pic=spray();this.scene=scene;}
   *grow(){const S=this.W.stream,xs={},lots=S.lots;let k=0;
     for(const L of lots){const p=AGE[L.plan]??(L.l.kind==='house'?.22:.6),r=rng(L.i*7919+13);if(r()>p)continue;const old=p*(.6+.6*r()),x=xs[L.plan]||(xs[L.plan]={g:expand(S.lods.at(L.hd.m)),f:[]});
       for(const s of[1,2,3,0]){const chance=[.10,.75,.6,.6][s]*(.55+old*.6);if(r()>chance)continue;const f=x.f[s]||(x.f[s]=face(x.g,s)),n=s?1+(r()<.45)+(r()<.25):1;for(let i=0;i<n;i++)this.climb(L,f,r,s?old:old*.45);}
@@ -40,24 +54,24 @@ export class Worn{
     const at=(i,j,d)=>{const u=f.u0+(i+.5)*C,z=d*f.sg,x=f.ax===2?u:z,q=f.ax===2?z:u,c=L.mat[0],s=L.mat[8];return[L.x+x*c+q*s,L.y+(j+.5)*C,L.z-x*s+q*c];};{const a=at(st%f.w,1,f.D[st]+.7);if(!this.free(L,a[0],a[2]))return;}
     const H=(6+old*26*(.45+.75*r())),sd=r()*99,cost=new Float32Array(f.w*f.h).fill(1e9),q=[[0,st]];cost[st]=0;const pick=[];
     while(q.length){let b=0;for(let i=1;i<q.length;i++)if(q[i][0]<q[b][0])b=i;const[c,o]=q[b];q[b]=q[q.length-1];q.pop();if(c>cost[o]+1e-6)continue;pick.push([o,c]);const i=o%f.w,j=o/f.w|0;
-      for(const[a,b2,w]of[[0,1,.95],[1,0,1.35],[-1,0,1.35],[0,-1,1.1]]){const X=i+a,Y=j+b2;if(X<0||X>=f.w||Y<0||Y>=f.h)continue;const n=Y*f.w+X;if(!f.R[n]||Math.abs(f.D[n]-f.D[o])>.16)continue;const v=c+w*(.35+1.7*vn(X*.28+sd,Y*.16+sd));if(v<H&&v<cost[n]){cost[n]=v;q.push([v,n]);}}}
+      for(const[a,b2,w]of[[0,1,.95],[1,0,1.35],[-1,0,1.35],[0,-1,1.1]]){const X=i+a,Y=j+b2;if(X<0||X>=f.w||Y<0||Y>=f.h)continue;const n=Y*f.w+X;if(!f.R[n]||Math.abs(f.D[n]-f.D[o])>.16)continue;const m_=vn(X*.42+sd,Y*.15+sd),v=c+w*(.22+3.4*m_*m_);if(v<H&&v<cost[n]){cost[n]=v;q.push([v,n]);}}}
     // leaves: large mats where the plant is old and the wall is free, small sprays at its rim
     const used=new Uint8Array(f.w*f.h),nx=f.ax===2?0:f.sg,nz=f.ax===2?f.sg:0,cs=L.mat[0],sn=L.mat[8],N=[nx*cs+nz*sn,0,-nx*sn+nz*cs],T=[N[2],0,-N[0]];
-    for(const[o,c]of pick){const age=1-c/H,room=f.R[o],i=o%f.w,j=o/f.w|0;let z=Math.min([0,.42,.72,1.05,1.3][room],.36+age*1.2)*(.85+.3*r());const g=Math.max(1,Math.round(z/C*.36));if(used[o]||age<.22&&r()<.45)continue;for(let b=-g;b<=g;b++)for(let a=-g;a<=g;a++){const X=i+a,Y=j+b;if(X>=0&&X<f.w&&Y>=0&&Y<f.h)used[Y*f.w+X]=1;}
+    for(const[o,c]of pick){const age=1-c/H,room=f.R[o],i=o%f.w,j=o/f.w|0;let z=Math.min([0,.50,.80,1.10,1.25][room],.50+age*.9)*(.85+.3*r());const g=Math.max(1,Math.round(z/C*.27));if(used[o]||age<.22&&r()<.45)continue;for(let b=-g;b<=g;b++)for(let a=-g;a<=g;a++){const X=i+a,Y=j+b;if(X>=0&&X<f.w&&Y>=0&&Y<f.h)used[Y*f.w+X]=1;}
       const out=.03+.09*r()*Math.min(1,age+.3)+age*.04,p=at(i,j,f.D[o]+out);this.card(L,p,N,T,z,r,(r()-.5)*2.4,.10+.22*r(),out,j*C<.7);}
     // a skirt of leaves on the ground hides where it comes from
   }
   // p middle, N away from the wall, T along it, z size
   card(own,p,N,T,z,r,roll,tilt,out,low){const c=Math.cos(roll),s=Math.sin(roll),U=[0,1,0],a=[],b=[];for(let i=0;i<3;i++){a[i]=T[i]*c+U[i]*s;b[i]=-T[i]*s+U[i]*c;}const yw=(r()-.5)*.36;for(let i=0;i<3;i++){a[i]+=N[i]*yw;b[i]+=N[i]*tilt*(b[1]>0?-1:1);}
-    this.cards.push({own,p,a,b,z:z*1.12,N,t:r(),ao:low?.62:.72+.28*Math.min(1,out*8)});}
+    this.cards.push({own,p,a,b,z:z*1.12,N,t:r(),ao:low?.62:.72+.28*Math.min(1,out*8),v:low||z>.72?0:1});}
   *props(){const S=this.W.stream;let k=0;for(const q of S.props){const src=q.p.src;if(++k%900===0)yield;if(!src)continue;if(src.k==='fence'&&src.sty!=='iron'){const v=vn(q.x*.045+7,q.z*.045+3)*.65+vn(q.x*.21,q.z*.21)*.35,y=src.sty==='board'?1.6:.95;if(v<.60)continue;const r=rng(q.i*31+5),w=src.w||2.2,c=Math.cos(q.yaw),s=Math.sin(q.yaw),n=Math.round((v-.55)*46*y/1.2);
         for(let i=0;i<n;i++){const u=(r()-.5)*w,h=Math.pow(r(),1.25)*y+.02,sd=r()<.5?1:-1,o=.05+r()*.05;this.card(q,[q.x+u*c+s*o*sd,q.y+h+Math.tan(src.tilt||0)*u,q.z-u*s+c*o*sd],[s*sd,0,c*sd],[c*sd,0,-s*sd],.34+r()*.42,r,(r()-.5)*3,.25*r(),.05+r()*.08,h<.3);}}
       else if(src.k==='pole'){const r=rng(q.i*17+3);if(r()>.34)continue;const H=1.6+r()*r()*4.4;for(let y=.1;y<H;y+=.17){const a=r()*6.283,n=[Math.sin(a),0,Math.cos(a)],o=.15;this.card(q,[q.x+n[0]*o,q.y+y,q.z+n[2]*o],n,[n[2],0,-n[0]],(.62-.26*y/H)*(.8+.4*r()),r,(r()-.5)*1.6,.3*r(),.08,y<.4);}}}}
   build(){const by=new Map();for(const c of this.cards){const k=Math.floor(c.p[0]/TILE)+','+Math.floor(c.p[2]/TILE);(by.get(k)||by.set(k,[]).get(k)).push(c);}
-    const m=patch(new THREE.MeshStandardMaterial({side:THREE.DoubleSide,alphaToCoverage:true}),'leaf',{},{tLeaf:{value:this.pic},uLayer:{value:.10},uTint:{value:new THREE.Color(1.12,1.10,.80)}},{key:'worn',map:`{ vec4 c=texture2D(tLeaf,vQ); float d=distance(vWP,cameraPosition); float aa=(c.a-.42)/max(fwidth(c.a),.0001)+.5; aa*=smoothstep(${FAR}.,${FAR-35}.,d); if(aa<.03)discard; vec3 t=mix(vec3(.80,.95,.75),vec3(1.30,1.16,.72),vCol.b); diffuseColor=vec4(c.rgb*uTint*t*1.35,clamp(aa,0.,1.)); gAO=vCol.r; gRough=.7; gUv=vQ; }`});
+    const m=patch(new THREE.MeshStandardMaterial({side:THREE.DoubleSide,alphaToCoverage:true}),'leaf',{},{tLeaf:{value:this.pic},uLayer:{value:.10},uTint:{value:new THREE.Color(1.12,1.10,.80)}},{key:'worn',map:`{ vec4 c=texture2D(tLeaf,vQ); float d=distance(vWP,cameraPosition); float aa=(c.a-.42)/max(fwidth(c.a),.0001)+.5; aa*=smoothstep(${FAR}.,${FAR-35}.,d); if(aa<.03)discard; vec3 t=mix(vec3(.80,.95,.75),vec3(1.30,1.16,.72),vCol.b); diffuseColor=vec4(c.rgb*uTint*t*1.15,clamp(aa,0.,1.)); gAO=vCol.r; gRough=.7; gUv=vQ; }`});
     const lo=[-1,-1,1,-1,1,1,-1,1];
     for(const l of by.values()){const n=l.length,P=new Float32Array(n*12),N=new Float32Array(n*12),T=new Float32Array(n*8),K=new Float32Array(n*16),I=new Uint16Array(n*6);const g=new THREE.BufferGeometry(),me=new THREE.Mesh(g,m);
-      l.forEach((c,i)=>{c.m=me;c.i=i;const a=(this.by.get(c.own)||this.by.set(c.own,[]).get(c.own));a.push(c);for(let v=0;v<4;v++){const x=lo[v*2]*c.z/2,y=lo[v*2+1]*c.z/2,o=(i*4+v)*3;for(let q=0;q<3;q++){P[o+q]=c.p[q]+c.a[q]*x+c.b[q]*y;N[o+q]=c.N[q]*.8+c.a[q]*lo[v*2]*.38+c.b[q]*lo[v*2+1]*.38;}T[(i*4+v)*2]=lo[v*2]*.5+.5;T[(i*4+v)*2+1]=lo[v*2+1]*.5+.5;const e=(i*4+v)*4;K[e]=c.ao*(lo[v*2+1]>0?1:.72);K[e+1]=0;K[e+2]=c.t;K[e+3]=1;}I.set([0,1,2,0,2,3].map(q=>q+i*4),i*6);});
+      l.forEach((c,i)=>{c.m=me;c.i=i;const a=(this.by.get(c.own)||this.by.set(c.own,[]).get(c.own));a.push(c);for(let v=0;v<4;v++){const x=lo[v*2]*c.z/2,y=lo[v*2+1]*c.z/2,o=(i*4+v)*3;for(let q=0;q<3;q++){P[o+q]=c.p[q]+c.a[q]*x+c.b[q]*y;N[o+q]=c.N[q]*.8+c.a[q]*lo[v*2]*.38+c.b[q]*lo[v*2+1]*.38;}T[(i*4+v)*2]=(lo[v*2]*.5+.5+c.v)/2;T[(i*4+v)*2+1]=lo[v*2+1]*.5+.5;const e=(i*4+v)*4;K[e]=c.ao*(lo[v*2+1]>0?1:.72);K[e+1]=0;K[e+2]=c.t;K[e+3]=1;}I.set([0,1,2,0,2,3].map(q=>q+i*4),i*6);});
       const A=THREE.BufferAttribute;g.setAttribute('position',new A(P,3));g.setAttribute('normal',new A(N,3));g.setAttribute('uv',new A(T,2));g.setAttribute('color2',new A(K,4));g.setIndex(new A(I.length>65535?new Uint32Array(I):I,1));g.computeBoundingSphere();me.p0=P.slice();me.receiveShadow=true;this.scene.add(me);this.mesh.push(me);}
     this.count=this.cards.length;this.cards=null;}
   // nothing is drawn of tiles that are out of reach
