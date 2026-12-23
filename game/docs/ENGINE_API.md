@@ -13,6 +13,8 @@
   shapes into `assets/models/models.bin`, `tools/pack_model_tex.py <folder>` the pictures; the build turns the shapes into `dist/models.png`.
   `Stand` shows poles and wagons in place of the plain ones until they are hit or driven. `node tools/play.mjs models` checks this.
 - `post.js` also draws the glow and shafts of a low sun (`uShaft`, set in sky.js) and mirrors on wet ground (terrain writes 1 + wetness to alpha).
+- `storage.js`: fronts marked `st`/`sk` in furniture.js open (`FR`, `PT` helpers); insides and things are built only while open, state is kept in `lot.sv.box`. Also pockets and the flashlight battery (`W.bat`, never drains while `W.creative`).
+- `map.js`: small map and full map (M), painted from `TOWN`; people come from `W.people` ({pos|p|x,z}), the marker is `W.map.mark`. Test: `node tools/play.mjs storage`.
 - `extras.js`: sign lettering (pieces with `txt`, `tc`), power lines, pond.
 - `destruct.js`: `hit`, `break`, `loose` (whole object), `collapse` (support graph), `blast`. Fresh debris ignores cars for .8 s.
 - `src/stub/` holds old stand-ins that nothing uses now that the real modules exist.

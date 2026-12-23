@@ -236,7 +236,7 @@ class B{
   prep(q){if(q.pr)return q;q.pr=1;this.inner(q);for(const o of q.ops)if(o.door){const k=o.big?.3:.85,a=o.a-.06,b=o.b+.06;q.occ.push(o.s==='x0'?[q.i0,q.i0+k,a,b]:o.s==='x1'?[q.i1-k,q.i1,a,b]:o.s==='z0'?[a,b,q.k0,q.k0+k]:[a,b,q.k1-k,q.k1])}return q}
   winHit(q,s,a,b,lo,hi){return q.ops.some(o=>o.s===s&&!o.door&&o.v0!=null&&a<o.b+.05&&b>o.a-.05&&lo<o.v1&&hi>o.v0)}
   // put f with its back on a wall; returns true if it fitted
-  along(q,f,o={}){this.prep(q);const r=this.r,sides=o.s?[].concat(o.s):['x0','x1','z0','z1'].sort(()=>r()-.5),gap=o.gap??.025,lo=f.wall?1.05:0,hi=f.wall?2.2:f.h;
+  along(q,f,o={}){f.turn?.();this.prep(q);const r=this.r,sides=o.s?[].concat(o.s):['x0','x1','z0','z1'].sort(()=>r()-.5),gap=o.gap??.025,lo=f.wall?1.05:0,hi=f.wall?2.2:f.h;
     for(const s of sides){const al=s[0]==='z',a=al?q.i0:q.k0,b=al?q.i1:q.k1,len=b-a,w=f.w+.04;if(len<w)continue;const n=Math.max(1,Math.floor((len-w)/.12)),st=o.corner?0:o.mid?Math.floor(n/2):Math.floor(r()*n);
       for(let k=0;k<=n;k++){const j=o.mid?st+(k%2?1:-1)*Math.ceil(k/2):(st+k)%(n+1);if(j<0||j>n)continue;const p0=a+(len-w)*j/n,p1=p0+w,pm=(p0+p1)/2;
         if((hi>.95||f.wall)&&this.winHit(q,s,p0,p1,lo,hi)||this.r===q_&&this.winHit(q,s,p0-.2,p1+.2,lo,hi))continue; // finishing touches keep clear of curtains
@@ -327,7 +327,7 @@ class B{
       case'bed':{const f=F.bed(r,P,big>13?1.6:1.4),b=this.along(q,f,{mid:1,clr:.62})||this.along(q,f,{clr:.5})||this.along(q,f);if(b){const al=b.s[0]==='z';for(const s of[-1,1]){const g=s<0?F.night(r,P):F.side(r,P),o=f.w/2+.28,x=al?b.x+s*o:(b.s==='x0'?q.i0+.24:q.i1-.24),z=al?(b.s==='z0'?q.k0+.24:q.k1-.24):b.z+s*o;this.center(q,g,x,z,b.yaw,{m:0})}}
         A('wardrobe');A('dresser');this.along(q,F.mirror(r,P));if(big>14)A('armchair');A('floorlamp',{corner:1});wallbits(2);if(r()<.5)A('boxes',{corner:1});break}
       case'kid':{A('cot',{corner:1});A('toybox');A('night');A('bookshelf',{},.8,1.4);A('dresser');const c=F.rug(r,P,1.6,1.2);this.center(q,c,(q.i0+q.i1)/2,(q.k0+q.k1)/2,0,{force:1});A('desk');wallbits(2);break}
-      case'bath':{if(q.n!=='washroom')q.tub=A('bath',{corner:1});A('toilet');const v=A('vanity');if(v){const m=F.mirror(r,P,.55,.7),al=v.s[0]==='z',o=.024;if(!this.winHit(q,v.s,v.p0,v.p1,1.1,2)){place(this,m,v.s==='x0'?q.i0+o:v.s==='x1'?q.i1-o:v.x,q.y0,v.s==='z0'?q.k0+o:v.s==='z1'?q.k1-o:v.z,v.yaw,q.i);(q.wl=q.wl||[]).push([v.s,v.p0,v.p1])}}A('towel');this.seek(q,F.mat(r,P,.7,.45,'#8a9a9c'),0,{m:0});break}
+      case'bath':{if(q.n!=='washroom')q.tub=A('bath',{corner:1});A('toilet');const v=A('vanity');if(v){const m=F.medcab(r,P,.55,.7),al=v.s[0]==='z',o=.024;if(!this.winHit(q,v.s,v.p0,v.p1,1.1,2)){place(this,m,v.s==='x0'?q.i0+o:v.s==='x1'?q.i1-o:v.x,q.y0,v.s==='z0'?q.k0+o:v.s==='z1'?q.k1-o:v.z,v.yaw,q.i);(q.wl=q.wl||[]).push([v.s,v.p0,v.p1])}}A('towel');this.seek(q,F.mat(r,P,.7,.45,'#8a9a9c'),0,{m:0});break}
       case'hall':{if(Math.min(q.x1-q.x0,q.z1-q.z0)>1.7){A('coatrack',{corner:1});A('cabinet');A('shoerack');A('mat',{corner:1})}wallbits(3);A('mirror');break}
       case'study':{const d=A('desk');if(d){const o=.72,x=d.x+Math.sin(d.yaw)*o,z=d.z+Math.cos(d.yaw)*o;this.center(q,F.officechair(r,P),x,z,d.yaw+PI+.3,{m:-.05})}A('bookshelf');A('armchair');A('filecab');A('floorlamp',{corner:1});wallbits(3);A('clock');break}
       case'sun':{A('armchair',{corner:1});A('armchair');A('side');A('plant',{corner:1});A('plant');this.center(q,F.rug(r,P,1.8,1.3),(q.i0+q.i1)/2,(q.k0+q.k1)/2,0,{force:1});wallbits(2);break}
