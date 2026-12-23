@@ -41,9 +41,9 @@ export class Creative{
   get aloft(){return this.spec||this.flying;}
 
   // ---- modes
-  setMode(m){const W=this.W,P=W.player;if(W.drive&&m==='spectator')this.api.exitCar();const was=this.spec;if(!was&&m==='spectator')this.back=this.on?'creative':'survival';this.on=m==='creative';this.spec=m==='spectator';W.god=m!=='survival'||!!this.godKeep;if(!this.on)this.flying=false;if(this.spec){this.drop();this.api.setView(null);}
+  setMode(m){const W=this.W,P=W.player;if(W.drive&&m==='spectator')this.api.exitCar();const was=this.spec;if(!was&&m==='spectator')this.back=this.on?'creative':'survival';this.on=m==='creative';this.spec=m==='spectator';W.god=m!=='survival'||!!this.godKeep;if(!this.on){if(this.flying)W.soft=1;this.flying=false;}if(this.spec){this.drop();this.api.setView(null);}
     if(!W.drive)P.col.setEnabled(!this.spec);this.snap();P.v.set(0,0,0);
-    if(was&&!this.spec){const f=this.floorBelow(P.p);if(!this.on)this.jumpTo(P.p.x,f,P.p.z);else this.flying=P.p.y>f+1;const it=W.ui.slots?.[W.ui.sel];if(it)this.select(it);}
+    if(was&&!this.spec){const f=this.floorBelow(P.p);if(!this.on)this.jumpTo(P.p.x,f,P.p.z);else this.flying=P.p.y>f+1;const it=W.ui.slots?.[W.ui.sel];if(it){this.api.setView(it);this.select(it);}}
     this.toast({creative:'Creative mode. Double Space to fly, Q for the toolbox',spectator:'Spectator mode. Fly anywhere, walls let you through',survival:'Back to normal play'}[m],2600);W.ui.setMode?.(m);this.hint();}
   toggleFly(v=!this.flying){this.flying=v;this.snap();this.W.player.v.y=0;this.hint();}
   snap(){const c=this.W.phys.cc;if(this.aloft)c.disableSnapToGround();else c.enableSnapToGround(.32);}
@@ -85,7 +85,7 @@ export class Creative{
   // destruct.js tells when the site of a thing became one loose body
   loosed(d,rel){const T=d.B.thing;if(!T)return;T.d=d;T.rel=rel;T.tilt=level(T.q)?null:T.q.clone();d.thing=T;d.keep=1;d.name=T.name;for(const D of d.B.doors)this.W.stream.hooks.undoor(D);d.B.doors=[];this.trash.push(T.B);T.B=null;}
   // Physics on, or fixed in place
-  free(T,on){if(!T.ps)return;if(on){if(T.d)return;const B=T.B;if(!B)return;if(B.dead||T.ps.some(p=>STRUCT[p.sup])){this.leave(B);T.B=null;this.build(T,1);}const e=T.B.ent([...Array(T.B.n).keys()].find(i=>!T.B.isDead(i))||0);this.W.des.loose(e,e.wp,{x:0,y:0,z:0},.02);T.d?.body.setLinvel({x:0,y:0,z:0},true);T.d?.body.setAngvel({x:0,y:0,z:0},true);}
+  free(T,on){if(!T.ps)return;if(on){if(T.d)return;const B=T.B;if(!B)return;if(B.dead||T.ps.some(p=>STRUCT[p.sup])){this.leave(B);T.B=null;this.build(T,1);}const e=T.B.ent([...Array(T.B.n).keys()].find(i=>!T.B.isDead(i))||0);const S=this.W.store;if(S)S.quiet=1;/* what is in the drawers stays there */this.W.des.loose(e,e.wp,{x:0,y:0,z:0},.02);if(S)S.quiet=0;T.d?.body.setLinvel({x:0,y:0,z:0},true);T.d?.body.setAngvel({x:0,y:0,z:0},true);}
     else if(T.d){this.pose(T);const k=this.W.des.live.indexOf(T.d);if(k>=0)this.W.des.drop(k);T.d=null;this.build(T);}}
   rebuild(T){const loose=!!T.d;this.unbuild(T);T.bb=T.ps?this.size(T.ps):T.bb;this.build(T);if(loose)this.free(T,1);return T;}
   // Whole houses use the rows left free at the end of the stream's list of lots
@@ -113,7 +113,7 @@ export class Creative{
     if(k.e&&k.e.p.sup==='found'){this.toast('Foundations stay in the ground');return false;}const T=this.adopt(k);if(!T)return false;this.unbuild(T);this.undo.push(()=>{this.build(T);});W.sfx.play('ui_tick');this.mark=null;return true;}
   recol(x,z){const W=this.W;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const k=((x>>4)+a)+','+((z>>4)+b),c=W.tcols.get(k);if(c){for(const q of c)W.phys.drop(q);W.tcols.delete(k);}}W.tcell=null;}
   undoLast(){const f=this.undo.pop();if(!f){this.toast('Nothing to undo',1200);return;}f();this.W.sfx.play('ui_tick');}
-  clone(T){this.pose(T);return{...T,ps:T.ps&&copyPs(T.ps),q:T.q.clone(),B:null,d:null,v:null,L:null,o:null,S:null,solid:null,txt:null,ghost:0,gone:1};}
+  clone(T){this.pose(T);return{...T,ps:T.ps&&copyPs(T.ps),q:T.q.clone(),B:null,d:null,v:null,L:null,o:null,S:null,solid:null,txt:null,box:null,bk:null,ghost:0,gone:1};}
   duplicate(T){const C=this.clone(T),w=(T.bb[3]-T.bb[0])*T.sc+.15,y=this.W.player.yaw;C.x+=Math.cos(y)*w;C.z-=Math.sin(y)*w;this.build(C);if(T.d)this.free(C,1);this.undo.push(()=>this.unbuild(C));return C;}
   pick(){const k=this.look();if(!k)return;if(k.tree?.tree!==undefined){const w=this.W.scat.T.list[k.tree.tree],n=this.W.scat.fk.trees[w.k].name;this.hold(this.items.find(i=>i.id==='t_'+n));return;}const T=k.T||k.e||k.d||k.v?this.peek(k):null;if(!T)return;this.hold(T.it||{id:'copy',name:T.name,tab:'props'},T);this.toast('Holding a copy: '+T.name,1500);}
   // A copy of what is looked at, leaving the original alone
@@ -122,7 +122,7 @@ export class Creative{
   smash(T){const W=this.W,n=v=>v.clone().add(new V3((Math.random()-.5)*.3,-.2,(Math.random()-.5)*.3));if(T.v){W.hurtCar(T.v,120,T.v.pos,new V3(0,-1,0));return;}if(!T.ps)return;this.pose(T);if(T.d)this.free(T,0);const B=T.B;if(!B)return;let k=0;for(let i=0;i<B.n;i++){const e=B.ent(i);if(e.dead)continue;const at=n(e.wp);if(k++<26&&Math.max(...e.p.s)>.06){W.des.remove(e);if(e.p.g)W.des.shatter(e,at);else W.des.spawnDebris({...e.p,mass:0},e,[0,0,0],at,new V3(Math.random()-.5,.3,Math.random()-.5),.8);}else W.des.remove(e);}W.sfx.breakSnd(T.ps[0].snd||'wood',1.5,{p:new V3(T.x,T.y+.5,T.z)});W.fx.dust(new V3(T.x,T.y+.4,T.z),6,.8);const C=this.clone(T);this.unbuild(T);this.undo.push(()=>this.build(C));}
   clear(){let n=0;for(const T of[...this.things]){this.unbuild(T);n++;}this.undo.length=0;return n;}
   // Around a repair of the town, which clears every loose and placed thing
-  stash(){this.kept=[...this.things].filter(T=>!T.v&&!T.L);for(const T of this.kept)this.unbuild(T);}
+  stash(){this.kept=[...this.things].filter(T=>!T.v&&!T.L);for(const T of this.kept){this.unbuild(T);T.box=null;}}
   restore(){for(const T of this.kept||[])this.build(T);this.kept=null;}
 
   // ---- the ghost in front of the crosshair
@@ -151,17 +151,17 @@ export class Creative{
     for(let i=0;i<n;i++){const a=(i%per-(per-1)/2)*w,f=(i/per|0)*w;this.aim=()=>{const T=this.held.T;T.x=x+c*a-s*f;T.z=z-s*a-c*f;T.y=n>1&&!this.W.inB?this.W.ter.h(T.x,T.z)-(b[1]>0?b[1]:0)+(Math.abs(y0-this.W.ter.h(x,z))<.3?0:y0-this.W.ter.h(x,z)):y0;return T;};const T=this.place();if(T)out.push(T);}delete this.aim;if(aim!==Creative.prototype.aim)this.aim=aim;this.drop();if(was)this.hold(was.it);return out;}
 
   // ---- keys and mouse. True when the press was used up here
-  key(e){const W=this.W,c=e.code,H=this.held;if(W.drive&&c!=='KeyT')return false;if(e.repeat&&/^Key[GBTXFZ]$/.test(c))return true;
-    if(c==='KeyG'){this.setMode(this.on?'survival':'creative');return true;}if(c==='KeyB'){this.setMode(this.spec?this.back||'survival':'spectator');return true;}
+  key(e){const W=this.W,c=e.code,H=this.held;if(W.ui.over||e.ctrlKey&&/^Key[XU]$/.test(c))return false;if(W.drive&&!/^Key[GB]$/.test(c))return false;if(e.repeat&&/^Key[GBTXFZ]$/.test(c))return true;
+    if(c==='KeyG'){this.setMode(this.on?'survival':'creative');return true;}if(c==='KeyB'){this.setMode(this.spec?this.back||'survival':'spectator');return true;}if(W.drive)return false;
     if(H&&c==='KeyR'){H.rot+=e.shiftKey?PI/36:H.it.snap?PI/2:PI/4;return true;}if(H&&c==='KeyF'){if(!H.T.ps)return true;H.phys=!H.phys;this.hint();this.toast(H.phys?'It will fall and roll':'It will stay where you put it',1300);return true;}
     if(!this.on)return false;if(c==='KeyX'){H?this.empty():this.remove();return true;}if(c==='KeyU'){this.undoLast();return true;}
     if(c==='KeyF'){const k=this.look(8);if(k&&(k.T?.ps||k.d)){const T=this.adopt(k);if(!T)return false;const on=k.d?false:!T.d;this.free(T,on);this.toast(on?T.name+': physics on':T.name+': fixed in place',1300);return true;}}
     return false;}
   empty(){this.drop();const u=this.W.ui,i=u.slots?.findIndex(s=>s?.id==='hands')??-1;if(i>=0)u.selectSlot(i,true);}
-  btn(n,down){if(n==='jump'&&down&&this.on&&!this.W.drive){const t=globalThis.event?.timeStamp||performance.now();if(t-(this.jt||-1e4)<350){this.jt=0;this.toggleFly();return false;}this.jt=t;}
+  btn(n,down){if(!down)return false;/* a button let go is let go in every mode */if(n==='jump'&&down&&this.on&&!this.W.drive){const t=globalThis.event?.timeStamp||performance.now();if(t-(this.jt||-1e4)<350){this.jt=0;this.toggleFly();return false;}this.jt=t;}
     if(this.W.drive)return false;if(this.spec)return/fire|aim|use|reload|camera|light/.test(n)&&n!=='light';if(n==='camera'&&this.on){if(down)this.pick();return true;}
     if(this.held){if(n==='fire'){if(down)this.place();return true;}if(n==='aim'){if(down)this.empty();return true;}}return false;}
-  wheel(e){const H=this.held,s=-Math.sign(e.deltaY);if(this.W.drive||this.W.ui.held?.has('zoom'))return false;if(H){if(e.altKey){H.T.sc=clamp(H.T.sc*(s>0?1.1:1/1.1),H.T.plan||H.T.car?1:.15,H.T.plan||H.T.car?1:6);this.hint();}else H.up=clamp(H.up+s*(e.shiftKey?.02:.1),-4,30);return true;}if(this.aloft){this.speed=clamp(this.speed*(s>0?1.2:1/1.2),1.5,60);this.hint();return true;}return false;}
+  wheel(e){const H=this.held,s=-Math.sign(e.deltaY||e.deltaX||0);if(this.W.drive||this.W.ui.held?.has('zoom'))return false;if(H){if(e.altKey){H.T.sc=clamp(H.T.sc*(s>0?1.1:1/1.1),H.T.plan||H.T.car?1:.15,H.T.plan||H.T.car?1:6);this.hint();}else H.up=clamp(H.up+s*(e.shiftKey?.02:.1),-4,30);return true;}if(this.aloft){this.speed=clamp(this.speed*(s>0?1.2:1/1.2),1.5,60);this.hint();return true;}return false;}
   hint(){const H=this.held,a=[];if(this.spec)a.push('Spectator · '+this.speed.toFixed(0)+' m/s');else if(this.on)a.push(this.flying?'Creative · flying '+this.speed.toFixed(0)+' m/s':'Creative');
     this.W.ui.setCreative?.(a.join(''),H?[H.T.name+(H.T.sc!==1?' ×'+H.T.sc.toFixed(2):''),[['Click','place'],['R','turn'],['Wheel','height'],['Alt+wheel','size'],...(H.T.ps?[['F',H.phys?'physics on':'fixed']]:[]),['Right click','put away']]]:null);}
 
