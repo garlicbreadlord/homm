@@ -18,10 +18,13 @@ export const PROPS=ok?[...real.map(p=>at(p,{src:p})),...T.lamps.map(l=>at(l,{lam
 export const PLAN=ok?{roads:T.roads,drives:T.drives,decals:T.decals,lots:T.lots,areas:[...T.areas,...T.parking],get marks(){return world.marks();}}:undefined;
 export function propPieces(p){if(!ok)return synth.propPieces(p);const o=p.lamp?world.lampPieces(p.lamp,'o'):world.propPieces(p.src,'o'),th=p.lamp?'lamppost':p.src.k;for(const q of o.pieces)q.kind??=th;return o;}
 export const forestAt=ok?world.forestAt:()=>.5,waterD=ok?world.waterD:()=>99,waterY=ok?world.waterTop:()=>null,areaAt=ok?world.areaAt:()=>null,roadAt=ok?world.roadAt:()=>null,lotsNear=ok?world.lotsNear:()=>[];
-function whole(){
-  const trees=[],under=[],n=world.CHUNKS;for(let i=0;i<n;i++)for(let j=0;j<n;j++){trees.push(...world.chunkTrees(i,j));under.push(...world.chunkUnder(i,j),...world.chunkCorn(i,j));}
-  trees.push(...world.outerTrees());const s=T.spawn;
+function*whole(){
+  const trees=[],under=[],n=world.CHUNKS;for(let i=0;i<n;i++)for(let j=0;j<n;j++){trees.push(...world.chunkTrees(i,j));under.push(...world.chunkUnder(i,j),...world.chunkCorn(i,j));yield;}
+  trees.push(...world.outerTrees());yield;const s=T.spawn;world.wireLines();yield;if(world.kerbSteps)yield*world.kerbSteps();
   return{trees,under,wires:world.wireLines(),kerbs:world.kerbs(),water:T.water,exits:world.exits.map(e=>({w:e.w,pts:Array.from({length:43},(_,i)=>world.beyond(e,i*4.5-1))})),spawn:{x:s.p[0],y:s.p[1]+.05,z:s.p[2],yaw:s.yaw},
     lamps:T.lamps.map((l,i)=>({p:world.lampPieces(l).head,c:l.c,i:l.i*2.3,r:l.r*1.35,on:l.on,B:real.length+i})),
     vehicles:T.cars.map(c=>({kind:c.kind,color:c.color,x:c.p[0],y:c.p[1]+.12,z:c.p[2],yaw:c.yaw,wreck:c.wreck}))};}
-let all=null;export const town=()=>all||(all=ok?whole():{trees:synth.trees,under:synth.under,lamps:synth.lamps,wires:synth.wires,vehicles:synth.vehicles,spawn:synth.spawn});
+let all=null,run=null;export const town=()=>{while(!all)step1();return all;};
+function step1(){run??=ok?whole():(function*(){return{trees:synth.trees,under:synth.under,lamps:synth.lamps,wires:synth.wires,vehicles:synth.vehicles,spawn:synth.spawn};})();const r=run.next();if(r.done)all=r.value;}
+// The same, a little at a time, so that the page stays alive
+export async function load(lap){while(!all){step1();await lap();}return all;}

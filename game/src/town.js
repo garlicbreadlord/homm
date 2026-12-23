@@ -440,11 +440,12 @@ export function marks(){if(_marks)return _marks;const M=[];const Y=(x,z)=>f3(dec
   for(const a of parking)for(const b of a.bays)for(const k of a.bays.some(q=>q[1]===b[1]&&abs(q[0]-b[0]-2.75)<.01)?[-1]:[-1,1]){const x=b[0]+k*1.375,z=b[1],A=toW(a,x,z-2.4),B=toW(a,x,z+2.4);M.push({c:'white',w:.1,pts:[[f3(A[0]),Y(...A),f3(A[1])],[f3(B[0]),Y(...B),f3(B[1])]]})}
   return _marks=M}
 // stone kerbs: strips that follow the road edge round every corner. y is the road surface; drop:1 where a drive crosses
-export function kerbs(){if(_kerbs)return _kerbs;const K=[],seen=new Set(),id=(x,z)=>Math.round(x/1.1)*100000+Math.round(z/1.1),E=(x,z)=>{const o=roadAt(x,z);return o?o.e:9};
+export function kerbs(){for(const _ of kerbSteps());return _kerbs}
+export function*kerbSteps(){if(_kerbs)return;const K=[],seen=new Set(),id=(x,z)=>Math.round(x/1.1)*100000+Math.round(z/1.1),E=(x,z)=>{const o=roadAt(x,z);return o?o.e:9};
   const snap=(x,z)=>{for(let k=0;k<4;k++){const e=E(x,z),h=.15,gx=(E(x+h,z)-E(x-h,z))/(2*h),gz=(E(x,z+h)-E(x,z-h))/(2*h),g=gx*gx+gz*gz||1;x-=gx*e/g;z-=gz*e/g}return[x,z]};
   for(const r of roads)if(r.kerb)for(const side of[-1,1])for(let s=6;s<r.len-4;s+=18){const q=sideAt(r,s,side,0);let[x,z]=snap(q.x,q.z);if(seen.has(id(x,z)))continue;const own=(x,z)=>roadsAt(x,z).some(o=>o.r.kerb&&o.e<4&&!(o.r.built&&(x<o.r.built[0]||x>o.r.built[1])))&&!bridgeAt(x,z)&&max(abs(x),abs(z))<HALF-2;
-    let P=[];const end=()=>{if(P.length>2)K.push({pts:P});P=[]};for(let i=0;i<4000;i++){if(!own(x,z)||seen.has(id(x,z)))break;seen.add(id(x,z));const h=.15,gx=E(x+h,z)-E(x-h,z),gz=E(x,z+h)-E(x,z-h),g=hypot(gx,gz)||1,dv=driveAt(x+gx/g*.7,z+gz/g*.7);P.push([f3(x),f3(heightAt(x,z)),f3(z),dv&&!dv.path||ramps.some(c=>abs(c.x-x)<2&&abs(c.z-z)<2&&hypot(c.x-x,c.z-z)<1.1)?1:0]);[x,z]=snap(x-gz/g*1.25,z+gx/g*1.25)}end()}
-  return _kerbs=K}
+    let P=[];const end=()=>{if(P.length>2)K.push({pts:P});P=[]};for(let i=0;i<4000;i++){if(i%40===39)yield;if(!own(x,z)||seen.has(id(x,z)))break;seen.add(id(x,z));const h=.15,gx=E(x+h,z)-E(x-h,z),gz=E(x,z+h)-E(x,z-h),g=hypot(gx,gz)||1,dv=driveAt(x+gx/g*.7,z+gz/g*.7);P.push([f3(x),f3(heightAt(x,z)),f3(z),dv&&!dv.path||ramps.some(c=>abs(c.x-x)<2&&abs(c.z-z)<2&&hypot(c.x-x,c.z-z)<1.1)?1:0]);[x,z]=snap(x-gz/g*1.25,z+gx/g*1.25)}end()}
+  _kerbs=K}
 
 // ------------------------------------------------------------------
 // start on the pavement of Maple Avenue where the way ahead is clear and houses stand on both sides
