@@ -18,8 +18,8 @@ float gvn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gvh(
 vec3 grassCol(vec2 p,float mown,float wheat){
   float a=gvn(p*.017+3.),b=gvn(p*.09+7.),c=gvn(p*.55+13.);
   vec3 lawn=mix(vec3(.088,.150,.030),vec3(.150,.205,.050),b*.55+c*.45); lawn=mix(lawn,vec3(.215,.205,.082),smoothstep(.62,.95,a*.5+c*.5)*.55);
-  float st=sin(dot(p,vec2(.955,.296))*5.7); lawn*=1.+.055*clamp(st*3.,-1.,1.);
-  vec3 wild=mix(vec3(.080,.112,.032),vec3(.178,.165,.080),smoothstep(.3,.9,a*.45+b*.3+c*.25));
+  float st=sin(dot(p,vec2(.955,.296))*5.7); lawn*=1.+.05*clamp(st*3.,-1.,1.); float cv=gvn(p*.31+51.)*.65+gvn(p*2.3+17.)*.35; lawn=mix(lawn,vec3(.070,.140,.040),smoothstep(.55,.78,cv)*.6); lawn*=.80+.40*gvn(p*3.1+5.);
+  float d=gvn(p*1.7+29.); vec3 wild=mix(vec3(.070,.118,.026),vec3(.135,.165,.045),d*.6+b*.4); wild=mix(wild,vec3(.235,.200,.095),smoothstep(.45,.9,a*.4+b*.25+c*.35)*.6);
   return mix(mix(wild,lawn,mown),vec3(.46,.34,.135)*(.85+.3*c),wheat);
 }`;
 const HARD=`
@@ -40,7 +40,7 @@ const TMAP=`
   float mown=smoothstep(-.25,.25,(Z.r-.5)*8.+nz*.5),wheat=smoothstep(-.3,.3,(Z.g-.5)*8.+nz);
   ts_=mown>.5?.42:1.; SMP(float(L_GRASS),cc,nn) ts_=1.; vec3 gc=grassCol(p,mown,wheat); float gl=dot(cc,LW)/.062;
   C=gc*mix(.62,1.,smoothstep(8.,45.,dist))*mix(1.,clamp(.45+.55*gl,.25,2.2),.8); N_=nn; N_.xy=mix(vec2(.5),N_.xy,mown>.5?.45:.8);
-  float wf=smoothstep(.28,.72,max(A.b,Z.a)+nz*.55)*(1.-mown),wd=smoothstep(.35,.8,A.r+nz*.7);
+  float wf=smoothstep(.42,.86,max(A.b,Z.a)+nz*.6)*(1.-mown),wd=smoothstep(.35,.8,A.r+nz*.7);
   if(wf>.001){ SMP(float(L_FOREST),cc,nn) cc=mix(cc*1.7,gc*.8,smoothstep(.45,.8,vn(p*.27+50.)*.7+n2*.3)*.5); C=mix(C,cc,wf); N_=mix(N_,nn,wf); }
   if(wd>.001){ SMP(float(L_DIRT),cc,nn) C=mix(C,cc*1.5,wd); N_=mix(N_,nn,wd); }
   float aa=max(px*.7,.012);
@@ -69,7 +69,10 @@ const TMAP=`
   float hard=max(wa,ws);
   // far away the shadows of the trees are painted on, because the sun's shadow maps stop earlier
   gAO*=mix(1.,.42,smoothstep(.15,.8,texture2D(tCan,vSt+uCanO).r)*smoothstep(uCanD.x,uCanD.y,dist)); gShade=max(wf*.6,0.);
-  diffuseColor.rgb=C; gNm=N_.xy*2.-1.; gRough=N_.b; gUv=p;
+  // small round spots of sun that find their way through the leaves; the shadow map is too coarse to show them
+  float cs_=texture2D(tCan,vSt+uCanO).r; if(cs_>.1){ vec2 w=p+vec2(sin(uTime*.7+p.y*.4),cos(uTime*.6+p.x*.5))*.05; float f=vn(w*2.3+11.)*.55+vn(w*5.3)*.45; gFleck=smoothstep(.60,.76,f)*mix(.0,.62,smoothstep(.1,.5,cs_))*(1.-.35*smoothstep(.6,.9,cs_))*smoothstep(70.,25.,dist); }
+  diffuseColor.rgb=C; gNm=N_.xy*2.-1.; gRough=N_.b; gUv=p; gSpec=mix(.10,1.,hard);
+  gShade=max(gShade,smoothstep(.1,.85,texture2D(tCan,vSt).r)); // crowns overhead take away part of the sky
   float pud=smoothstep(.62,.78,vn(p*.45)*.65+vn(p*1.3)*.35)*hard*smoothstep(.25,.9,uWet);
   gRough=mix(gRough,.06,pud); gNm*=1.-pud*.92; diffuseColor.rgb*=1.-pud*.55;
   if(kn>.01){ vec2 g=vec2(dFdx(H.r),dFdy(H.r)); gNm*=1.-kn; }
@@ -80,24 +83,24 @@ const VGR=`
   vec2 tuv=gp/uSize+.5; float dens=texture2D(tSpB,tuv).b; float r1=gvh(cell+5.1),r2=gvh(cell+9.7);
   float dc=distance(gp,cameraPosition.xz); vec4 HD=hardAt(gp,tuv),ZN=texture2D(tZone,tuv);
   float mown=smoothstep(-.3,.3,(ZN.r-.5)*8.),wheat=smoothstep(-.3,.3,(ZN.g-.5)*8.);
-  float edge=-max(max(HD.r,HD.g),max(HD.b,HD.a)); dens=max(dens,max(mown,wheat))*(1.-.75*ZN.a*(1.-mown));
+  float edge=-max(max(HD.r,HD.g),max(HD.b,HD.a)); dens=max(max(dens,.62*step(.12,dens)),max(mown,wheat))*(1.-.75*ZN.a*(1.-mown));
   float fade=smoothstep(uFade.x,uFade.x*.72,dc)*(uFade.y>0.?smoothstep(uFade.y*.8,uFade.y*1.02,dc):1.);
   float cl=gvn(gp*.7+3.),cl2=gvn(gp*.13+8.);
-  float wild=mix(.20,.62,cl*cl2+.25*r2)*mix(.45,1.,smoothstep(.2,2.2,edge)); float hgt=mix(mix(wild,mix(.055,.088,cl)+.03*step(.93,r2)*r1+.05*smoothstep(.12,.0,edge),mown),.80+.12*r2,wheat);
+  float tus=smoothstep(.35,.8,gvn(gp*1.15+77.)); float wild=(.16+.30*cl*cl2+.12*r2+.34*tus*(.4+.6*cl2))*mix(.45,1.,smoothstep(.2,2.2,edge)); float hgt=mix(mix(wild,mix(.055,.088,cl)+.03*step(.93,r2)*r1+.05*smoothstep(.12,.0,edge),mown),.80+.12*r2,wheat);
   float gs=step(r1,dens*1.2*(1.-uSnow*.72))*fade*smoothstep(-.02,.10,edge);
   float a=r1*18.85; mat2 rm=mat2(cos(a),sin(a),-sin(a),cos(a)); transformed.xz=rm*transformed.xz; objectNormal.xz=rm*objectNormal.xz;
   vH=uv.y; float h2=color2.g; vec3 q0=transformed;
   // the tuft is modelled 1 m tall and spreads over one cell; blades keep their width however short they are
-  vec2 root=rm*aRoot; vec2 off=q0.xz-root; float wd=uGrid.w*mix(1.,.95,mown*(1.-wheat))*(1.+dc*uWid);
+  float wl=(1.-mown)*(1.-wheat); vec2 root=rm*aRoot; vec2 off=q0.xz-root; root*=1.-.38*wl*tus; float wd=uGrid.w*(1.+.95*wl)*(1.+dc*uWid);
   vec3 b=vec3(aBend.x,0.,aBend.y); b.xz=rm*b.xz; vec2 sd=off-b.xz;
-  transformed=vec3(root.x,0.,root.y)+vec3(sd.x*wd,q0.y*hgt,sd.y*wd)+b*hgt*mix(1.,.8,mown);
+  transformed=vec3(root.x,0.,root.y)+vec3(sd.x*wd,q0.y*hgt,sd.y*wd)+b*hgt*(mix(1.,.8,mown)+.75*wl*r2);
   vec2 wv=uWind.xy*uWind.z*(sin(uTime*1.6+gp.x*.35+gp.y*.27)*.5+.5+.35*sin(uTime*4.3+gp.x*1.9+r1*6.))*.55;
   transformed.xz+=wv*h2*hgt;
   for(int i=0;i<4;i++){vec2 dv=gp+transformed.xz-uPush[i].xy;float dl=length(dv);float k=smoothstep(uPush[i].z,0.,dl)*uPush[i].w;transformed.xz+=dv/max(dl,.05)*k*.35*vH*min(1.,hgt*3.);transformed.y*=1.-k*.65;}
   transformed.y*=(1.-uSnow*.45); transformed*=gs;
   vec2 wp=gp+transformed.xz; float gy=texture2D(tHgt,wp/uSize*(1.-1./TH)+.5).r; transformed.y+=gy-.012; transformed.xz=wp;
   vec3 gc=grassCol(gp,mown,wheat); float br=color2.r,b2=color2.b;
-  gc*=mix(.70,1.42,br); gc=mix(gc,gc*vec3(1.55,1.18,.75),step(.86,b2)*(1.-wheat)*.8); // a few dry blades
+  gc*=mix(.62,1.45,br)*mix(1.,.82+.4*gvh(cell+3.7),wl); gc=mix(gc,gc*vec3(1.55,1.18,.75),step(.86,b2)*(1.-wheat)*.8); // a few dry blades
   float shd=mix(mix(.30,.62,mown),1.18,smoothstep(0.,.85,vH)); vCol=gc*mix(shd,1.,smoothstep(uFade.x*.45,uFade.x*.95,dc));
   // clover heads, dandelions and daisies
   float fl=gvh(floor(gp*.5)+61.)*gvn(gp*.11+40.); float bloom=step(.965,fract(br*7.3+r2*3.1))*step(.30,fl)*(1.-wheat); vCol=mix(vCol,mix(vec3(.75,.74,.66),vec3(.78,.55,.03),step(.62,fract(r1*9.7))),bloom*smoothstep(.72,.8,vH)*(1.-uSnow));
@@ -132,7 +135,7 @@ export class Terrain{
     this.maps(plan);
     const none=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);none.needsUpdate=true;
     this.uni={tSpA:{value:W.tA},tSpB:{value:W.tB},uSize:{value:SIZE},tHardW:{value:this.rtW.texture},tHardN:{value:this.rtN.texture},tZone:{value:this.rtZ.texture},uNear:{value:new THREE.Vector4(0,0,NEAR,0)},tCan:{value:none},uCanO:{value:new THREE.Vector2()},uCanD:{value:new THREE.Vector2(q.low?60:120,q.low?90:170)}};
-    this.mat=patch(new THREE.MeshStandardMaterial(),'terrain',{NSCALE:'1.0'},this.uni,{key:'v2',fp:HARD+GREEN+'uniform sampler2D tCan;uniform vec2 uCanO;uniform vec2 uCanD;\n#ifndef HAS_SHADE\n#endif\n',map:TMAP.replaceAll('L_CONC',LI.concrete+'')});
+    this.mat=patch(new THREE.MeshStandardMaterial(),'terrain',{NSCALE:'1.0'},this.uni,{key:'v2',fp:HARD+GREEN+'uniform sampler2D tCan;uniform vec2 uCanO;uniform vec2 uCanD;uniform float uTime;\n#ifndef HAS_SHADE\n#endif\n',map:TMAP.replaceAll('L_CONC',LI.concrete+'')});
     this.index(plan);this.mesh(scene,W,q);this.lines(scene,plan.roads);if(flora)this.grass(scene,flora,q);
   }
   // ---- distance maps

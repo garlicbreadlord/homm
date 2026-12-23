@@ -26,7 +26,7 @@ void lodFade(){ float n=ignz(); if(uLod.y>0.&&n>smoothstep(uLod.x,uLod.y,vLod))d
 vec3 treeTint(float r,float tone){ vec3 t=mix(vec3(.80,.92,.78),vec3(1.20,1.08,.80),r); t=mix(t,vec3(1.5,1.12,.55),smoothstep(.965,1.,fract(r*7.13))*.7); return t*mix(.80,1.22,tone); }
 `;
 const LEAF=`{ vec4 c=texture2D(tLeaf,vQ); float aa=(c.a-.42)/max(fwidth(c.a),.0001)+.5; if(aa<.03)discard;
-  diffuseColor=vec4(c.rgb*uTint*treeTint(vRnd,vCol.b)*1.32,clamp(aa,0.,1.)); gAO=vCol.r; gRough=1.; gUv=vQ; }`;
+  diffuseColor=vec4(c.rgb*uTint*treeTint(vRnd,vCol.b)*1.5,clamp(aa,0.,1.)); gAO=vCol.r; gRough=1.; gUv=vQ; }`;
 const IMPV=`
 { vec3 ip=instanceMatrix[3].xyz; mat3 im=mat3(instanceMatrix); float s2=dot(im[0],im[0]); vec3 tc=cameraPosition-ip; float hd=max(length(tc.xz),.01); vec3 to=vec3(tc.x/hd,0.,tc.z/hd),rt=vec3(to.z,0.,-to.x);
   int k=int(aK+.5); vec4 b=uKind[k]; vec2 q=uv; vLod=length(tc);
@@ -97,13 +97,14 @@ export class Scatter{
   remove(i){this.gone.add(i);if(this.imp){const a=this.imp.instanceMatrix;a.array.fill(0,i*16,i*16+16);a.needsUpdate=true;}this.last[0]=1e9;}
   // ---- pictures of every tree from eight sides: colour + cover, and direction + shade
   bake(){
-    const T=this.fk.trees,N=T.length,R=this.R,s=this.q.low?128:256,mk=(k)=>{const r=new THREE.WebGLRenderTarget(s*8*k,s*N*k,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,depthBuffer:true,samples:4});r.texture.anisotropy=4;return r;},A=mk(1),B=mk(.5),sc=new THREE.Scene(),cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,100),box=[];
+    // one row of eight views is drawn smoothed, then copied into the atlas, so the big smoothed buffers do not stay in memory
+    const T=this.fk.trees,N=T.length,R=this.R,s=this.q.low?128:256,mk=(k)=>{const r=new THREE.WebGLRenderTarget(s*8*k,s*N*k,{generateMipmaps:false,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false});r.texture.anisotropy=4;return r;},row=k=>new THREE.WebGLRenderTarget(s*8*k,s*k,{depthBuffer:true,samples:4,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false}),A=mk(1),B=mk(.5),rA=row(1),rB=row(.5),sc=new THREE.Scene(),cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,100),box=[];
     const mat=(mode,leaf,layer)=>new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,side:THREE.DoubleSide,defines:{[mode]:1,...(leaf?{LEAFY:1}:{})},uniforms:{tL:{value:leaf},tC:U.tC,uL:{value:layer||0},uV:{value:new V3()}},
       vertexShader:'in vec4 color2;out vec4 c;out vec2 q;out vec3 n;void main(){c=color2;q=uv;n=normal;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
       fragmentShader:`precision highp sampler2DArray;in vec4 c;in vec2 q;in vec3 n;out vec4 o;uniform sampler2D tL;uniform sampler2DArray tC;uniform float uL;uniform vec3 uV;
       void main(){vec3 l;float ao=c.r;
       #ifdef LEAFY
-      vec4 t=texture(tL,q);if(t.a<.35)discard;l=t.rgb*1.32*mix(.80,1.22,c.b)/1.01;
+      vec4 t=texture(tL,q);if(t.a<.35)discard;l=t.rgb*1.5*mix(.80,1.22,c.b)/1.01;
       #else
       l=texture(tC,vec3(q,uL)).rgb*vec3(1.);
       #endif
@@ -123,10 +124,12 @@ export class Scatter{
     T.forEach((k,i)=>{const L=k.leaves?.attributes.position.count,tg=ren(k.trunk),lg=L&&ren(k.leaves);let w=.1,y1=0;for(const g of[tg,lg])if(g){const p=g.attributes.position.array;for(let j=0;j<p.length;j+=3){w=Math.max(w,Math.hypot(p[j],p[j+2]));y1=Math.max(y1,p[j+1]);}}w*=1.04;y1*=1.03;const y0=-.15;box.push(new THREE.Vector4(w,y0,y1,0));
       Object.assign(cam,{left:-w,right:w,bottom:y0,top:y1,far:w*2+60});cam.updateProjectionMatrix();
       const im=this.tex[k.leaf]?.image,av=[.2,.3,.1];if(L&&im?.data){let n=0;av.fill(0);for(let j=0;j<im.data.length;j+=68)if(im.data[j+3]>200){for(let q=0;q<3;q++)av[q]+=im.data[j+q]/255;n++;}for(let q=0;q<3;q++)av[q]/=n||1;}
-      for(const[rt,mode]of[[A,'COL'],[B,'NRM']]){const m=[new THREE.Mesh(tg,mat(mode,null,LI[k.layer]??0))];if(L)m.push(new THREE.Mesh(lg,mat(mode,this.tex[k.leaf])));for(const e of m){e.frustumCulled=false;sc.add(e);}const t=rt===A?s:s/2;
-        for(let a=0;a<8;a++){const g=a/8*Math.PI*2;cam.position.set(Math.sin(g)*(w+20),0,Math.cos(g)*(w+20));cam.lookAt(0,0,0);for(const e of m)e.material.uniforms.uV.value.copy(cam.position).normalize();R.setRenderTarget(rt);rt.viewport.set(a*t,i*t,t,t);rt.scissor.set(a*t,i*t,t,t);rt.scissorTest=true;R.setRenderTarget(rt);
-          rt===A?R.setClearColor(new THREE.Color().setRGB(...av,THREE.LinearSRGBColorSpace),0):R.setClearColor(new THREE.Color().setRGB(.5,.85,.5,THREE.LinearSRGBColorSpace),.8);R.clear();rt.texture.generateMipmaps=a===7&&i===N-1;R.render(sc,cam);}
+      for(const[rt,mode,to]of[[rA,'COL',A],[rB,'NRM',B]]){const m=[new THREE.Mesh(tg,mat(mode,null,LI[k.layer]??0))];if(L)m.push(new THREE.Mesh(lg,mat(mode,this.tex[k.leaf])));for(const e of m){e.frustumCulled=false;sc.add(e);}const t=rt===rA?s:s/2;
+        for(let a=0;a<8;a++){const g=a/8*Math.PI*2;cam.position.set(Math.sin(g)*(w+20),0,Math.cos(g)*(w+20));cam.lookAt(0,0,0);for(const e of m)e.material.uniforms.uV.value.copy(cam.position).normalize();R.setRenderTarget(rt);rt.viewport.set(a*t,0,t,t);rt.scissor.set(a*t,0,t,t);rt.scissorTest=true;R.setRenderTarget(rt);
+          rt===rA?R.setClearColor(new THREE.Color().setRGB(...av,THREE.LinearSRGBColorSpace),0):R.setClearColor(new THREE.Color().setRGB(.5,.85,.5,THREE.LinearSRGBColorSpace),.8);R.clear();R.render(sc,cam);}
+        if(i===0)R.initRenderTarget(to);R.copyTextureToTexture(rt.texture,to.texture,null,new THREE.Vector2(0,i*t));
         for(const e of m){sc.remove(e);e.material.dispose();}}tg.dispose();lg&&lg.dispose();});
+    for(const r of[A,B]){r.texture.generateMipmaps=true;R.setRenderTarget(r);R.render(sc,cam);}rA.dispose();rB.dispose(); // an empty draw makes the smaller copies
     R.setRenderTarget(old);R.setClearColor(oc,oa);R.autoClear=ac;R.toneMapping=tm;for(const r of[A,B]){r.scissorTest=false;r.viewport.set(0,0,r.width,r.height);}this.atlas=[A,B];
     // all far trees in one draw
     const S=this.T;if(!S?.list.length)return;const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,0,0,1,0,0,1,1,0,0,1,0]),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array([0,1,0,0,1,0,0,1,0,0,1,0]),3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array([0,0,1,0,1,1,0,1]),2));g.setAttribute('color2',new THREE.BufferAttribute(new Float32Array(16).map((_,i)=>i%4===1?0:1),4));g.setIndex([0,1,2,0,2,3]);g.setAttribute('aK',new THREE.InstancedBufferAttribute(new Float32Array(S.K),1));

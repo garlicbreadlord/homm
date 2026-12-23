@@ -20,7 +20,7 @@ export const U={
   uIndoor:{value:0},
   // daylight, filled in by sky.js. Sky terms are irradiance / pi for surfaces facing up, sideways and down.
   uSunD:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Vector3()},uSkyU:{value:new THREE.Vector3()},uSkyS:{value:new THREE.Vector3()},uGnd:{value:new THREE.Vector3()},uFogS:{value:new THREE.Vector3()},
-  uSkyT:{value:null},uNoiT:{value:null},uCsm:{value:[0,1,2].map(()=>new THREE.Matrix4())},uCsmR:{value:new THREE.Vector3(1,1,1)},
+  uCldR:{value:new THREE.Vector3()},uSkyT:{value:null},uNoiT:{value:null},uCsm:{value:[0,1,2].map(()=>new THREE.Matrix4())},uCsmR:{value:new THREE.Vector3(1,1,1)},
   uCld:{value:new THREE.Vector4(.13,.42,.4,1)}, // clouds: drift x, z, amount, opacity
   uCsh:{value:0},uLampK:{value:1},uDay:{value:0},uWinC:{value:new THREE.Vector3()},
   uW0:{value:v4(NW)}, // window centre, area
@@ -98,7 +98,7 @@ centroid varying vec3 vWP;
 uniform highp sampler2DArray tC; uniform highp sampler2DArray tN;
 uniform vec4 uL0[NL]; uniform vec4 uL1[NL]; uniform vec4 uL2[NL]; uniform vec4 uL3[NL]; uniform vec4 uL4[NL];
 uniform vec3 uFogC; uniform float uFogD; uniform float uSnow; uniform float uWet; uniform vec3 uAmb; uniform vec3 uAmbIn; uniform float uIndoor;
-uniform vec3 uSunD; uniform vec3 uSunC; uniform vec3 uSkyU; uniform vec3 uSkyS; uniform vec3 uGnd; uniform vec3 uFogS; uniform sampler2D uSkyT; uniform sampler2D uNoiT; uniform mat4 uCsm[3]; uniform vec3 uCsmR; uniform vec4 uCld; uniform float uCsh; uniform float uLampK; uniform float uDay; uniform vec3 uWinC;
+uniform vec3 uSunD; uniform vec3 uSunC; uniform vec3 uSkyU; uniform vec3 uSkyS; uniform vec3 uGnd; uniform vec3 uFogS; uniform vec3 uCldR; uniform sampler2D uSkyT; uniform sampler2D uNoiT; uniform mat4 uCsm[3]; uniform vec3 uCsmR; uniform vec4 uCld; uniform float uCsh; uniform float uLampK; uniform float uDay; uniform vec3 uWinC;
 uniform vec4 uW0[NW]; uniform vec4 uW1[NW]; uniform vec4 uW2[NW]; uniform vec4 uW3[NW]; uniform vec4 uTorP; uniform vec4 uTorD;
 #ifdef M_PRIM
 centroid varying vec3 vOP; varying vec3 vON; varying vec3 vOS; varying vec2 vQ;
@@ -116,7 +116,7 @@ varying vec3 vCol; varying float vH;
 #ifdef M_TERRAIN
 varying vec2 vSt; uniform sampler2D tSpA; uniform sampler2D tSpB;
 #endif
-float gIn=0.; float gRough=.8; float gMetal=0.; vec2 gNm=vec2(0.); vec2 gUv=vec2(0.); float gEm=0.; float gAO=1.; float gShade=0.;
+float gIn=0.; float gRough=.8; float gMetal=0.; vec2 gNm=vec2(0.); vec2 gUv=vec2(0.); float gEm=0.; float gAO=1.; float gShade=0.; float gSpec=1.; float gFleck=0.;
 float mTile(float l){return TILES;}
 mat3 tbnOf(vec3 p,vec3 N,vec2 uv){vec3 q0=dFdx(p),q1=dFdy(p);vec2 s0=dFdx(uv),s1=dFdy(uv);vec3 a=cross(q1,N),b=cross(N,q0);vec3 T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y;float d=max(dot(T,T),dot(B,B));float s=d==0.?0.:inversesqrt(d);return mat3(T*s,B*s,N);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1,0),vec2(127.1,311.7)),dot(i+vec2(0,1),vec2(127.1,311.7)),dot(i+vec2(1,1),vec2(127.1,311.7))))*43758.5453);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
@@ -255,13 +255,13 @@ const FLIGHTS=`
     #if defined(M_GRASS)||defined(M_LEAF)
     sunV=sunSh(wp,uSunD)*cloudSh(wp);
     #else
-    if(max(nl,ng)>0.) sunV=sunSh(wp,gN)*cloudSh(wp)*smoothstep(-.02,.06,ng);
+    if(max(nl,ng)>0.) sunV=max(sunSh(wp,gN),gFleck)*cloudSh(wp)*smoothstep(-.02,.06,ng);
     #endif
     if(sunV>.001){
       #if defined(M_GRASS)||defined(M_LEAF)
       // thin leaves: part of the sun comes out on the far side, yellower and more saturated
       float th=mix(1.,gAO,.6); vec3 thin=diffuseColor.rgb*vec3(1.15,1.2,.55);
-      float tl=saturate(-nl*.8+.28)*(.55+.9*pow(saturate(dot(-geometryViewDir,vm*uSunD)),4.));
+      float tl=saturate(-nl*.8+.30)*(.75+1.1*pow(saturate(dot(-geometryViewDir,vm*uSunD)),4.));
       reflectedLight.directDiffuse+=thin*sunIn*sunV*tl*th*.3183*.85;
       #endif
       directLight.color=sunIn*sunV; directLight.direction=vm*uSunD; directLight.visible=true;
@@ -289,13 +289,13 @@ const FLIGHTS=`
     #endif
     irradiance+=am*3.14159;
     #if defined(M_GRASS)||defined(M_LEAF)
-    irradiance+=mix(uSkyU,uSkyS,.4)*vec3(.9,1.,.5)*.8;
+    irradiance+=mix(uSkyU,uSkyS,.4)*vec3(.9,1.,.5)*.5;
     #endif
     #ifndef M_GRASS
     vec3 r_=reflect(-V_,wN); float rr=gRough*gRough; vec3 F=mix(vec3(.04),diffuseColor.rgb,gMetal); F+=(max(vec3(1.-gRough),F)-F)*fr;
     // things round about hide the sky near the horizon
     vec3 sr=skyR(normalize(r_+vec3(0.,gRough*.15,0.)),sqrt(gRough))*mix(.42,1.,smoothstep(.02,.32+rr*.3,r_.y)); 
-    reflectedLight.indirectSpecular+=sr*F*(1.-.75*rr);
+    reflectedLight.indirectSpecular+=sr*F*(1.-.75*rr)*gSpec;
     #endif
   }
 }
@@ -331,7 +331,7 @@ float sunSh(vec3 p,vec3 n){ float sl=1.-abs(dot(n,uSunD))*.75; float bz=.0002;
 float sunSh(vec3 p,vec3 n){return 1.;}
 #endif
 float cloudSh(vec3 p){ if(uCsh<=0.)return 1.; vec2 q=(p.xz+uSunD.xz/max(uSunD.y,.12)*1500.)/9000.+uCld.xy; float a=textureLod(uNoiT,q,1.).r-(textureLod(uNoiT,q*3.7+.31,1.).g-.5)*.2; return 1.-uCsh*smoothstep(1.-uCld.z,1.-uCld.z+.2,a); }
-vec3 skyR(vec3 d,float r){ return textureLod(uSkyT,vec2(atan(d.z,d.x)*.15915494+.5,.5+.5*sign(d.y)*sqrt(abs(d.y))),r*4.5).rgb; }
+vec3 skyR(vec3 d,float r){ vec4 s=textureLod(uSkyT,vec2(atan(d.z,d.x)*.15915494+.5,.5+.5*sign(d.y)*sqrt(abs(d.y))),r*4.5); return mix(s.rgb,uCldR,s.a); }
 `;
 const TILES=()=>{ // metres per tile, as a constant array lookup
   return 'TILE_M[int(l)]';
@@ -397,7 +397,7 @@ export function patch(mat,mode,defs={},uni={},ext={}){
       #ifdef IS_GLASS
       { float a=clamp(.07+.93*pow(1.-abs(dot(normal,normalize(vViewPosition))),5.),0.,1.)*1.6; vec3 sp=reflectedLight.indirectSpecular*1.9+reflectedLight.directSpecular; a=min(1.,max(a,.10)); gl_FragColor=vec4(sp/a+reflectedLight.indirectDiffuse*.02,a); }
       #endif
-      vec3 fv=vWP-cameraPosition;float fd=length(fv);float ff=exp(-uFogD*fd);float fs=pow(max(dot(fv/fd,uSunD),0.),6.);gl_FragColor.rgb=mix(uFogC+uFogS*fs,gl_FragColor.rgb,ff);}`);
+      vec3 fv=vWP-cameraPosition;float fd=length(fv);float ff=exp(-uFogD*fd*fd/(fd+40.));float fs=pow(max(dot(fv/fd,uSunD),0.),6.);gl_FragColor.rgb=mix(uFogC+uFogS*fs,gl_FragColor.rgb,ff);}`);
   };
   return mat;
 }
