@@ -247,7 +247,7 @@ class B{
         place(this,f,x,q.y0,z,yaw,q.i);if(f.wall)(q.wl=q.wl||[]).push([s,p0,p1]);else{(q.items=q.items||[]).push(box);q.occ.push([...box,0]);if(o.clr)q.occ.push([...q.nz,5]);if(f.h>1.2)(q.tall=q.tall||[]).push([s,p0,p1])}
         return{s,x,z,yaw,p0,p1}}}
     return null}
-  center(q,f,x,z,yaw=0,o={}){this.prep(q);const sw=Math.abs(Math.sin(yaw))>.7,w=(sw?f.d:f.w)/2,d=(sw?f.w:f.d)/2,m=o.m??.02;if(f.flat){if(2*w>q.i1-q.i0-.1||2*d>q.k1-q.k0-.1)return null;x=Math.min(Math.max(x,q.i0+w+.04),q.i1-w-.04);z=Math.min(Math.max(z,q.k0+d+.04),q.k1-d-.04)}if(!o.force&&!this.free(q,x-w-m,x+w+m,z-d-m,z+d+m))return null;place(this,f,x,q.y0,z,yaw,q.i);if(!f.flat){const box=[x-w,x+w,z-d,z+d];(q.items=q.items||[]).push(box);q.occ.push([...box,0])}return{x,z}}
+  center(q,f,x,z,yaw=0,o={}){this.prep(q);const sw=Math.abs(Math.sin(yaw))>.7,w=(sw?f.d:f.w)/2,d=(sw?f.w:f.d)/2,m=o.m??.02;if(f.flat){if(2*w>q.i1-q.i0-.1||2*d>q.k1-q.k0-.1)return null;x=Math.min(Math.max(x,q.i0+w+.04),q.i1-w-.04);z=Math.min(Math.max(z,q.k0+d+.04),q.k1-d-.04)}if(!o.force&&!this.free(q,x-w-m,x+w+m,z-d-m,z+d+m))return null;place(this,f,x,q.y0,z,f.flat&&f.w<2.5&&f.d<2?yaw+(q_()-.5)*.09:yaw,q.i);if(!f.flat){const box=[x-w,x+w,z-d,z+d];(q.items=q.items||[]).push(box);q.occ.push([...box,0])}return{x,z}}
   seek(q,f,yaw=0,o={}){this.prep(q);const cx=(q.i0+q.i1)/2,cz=(q.k0+q.k1)/2;let best=null,bd=1e9;const sw=Math.abs(Math.sin(yaw))>.7,w=(sw?f.d:f.w)/2+(o.m??.35),d=(sw?f.w:f.d)/2+(o.m??.35);for(let x=q.i0+w;x<=q.i1-w+.001;x+=.15)for(let z=q.k0+d;z<=q.k1-d+.001;z+=.15){const e=Math.hypot(x-cx,z-cz);if(e<bd&&this.free(q,x-w,x+w,z-d,z+d)){bd=e;best=[x,z]}}return best?this.center(q,f,best[0],best[1],yaw,{force:1}):null}
   lightOf(q,tube){const r=this.r,H=q.y1-q.y0,W=q.x1-q.x0,D=q.z1-q.z0;this.inner(q);const f=(tube?F.tube:F.ceil)(r,this.P,H);let n=1,m=1;if(tube){n=Math.max(1,Math.round(W/4.5));m=Math.max(1,Math.round(D/4.5))}
     const d=q.ops.find(o=>o.door&&!o.big)||{s:'z1',a:q.x0,b:q.x0+1};const al=d.s[0]==='z',e=d.b+.28<(al?q.i1:q.k1)-.1?d.b+.28:d.a-.28,sx=al?e:(d.s==='x0'?q.i0+.008:q.i1-.008),sz=al?(d.s==='z0'?q.k0+.008:q.k1-.008):e,sw=[sx,q.y0+1.2,sz];
@@ -272,20 +272,20 @@ class B{
     const pics=n=>{for(let i=0;i<n;i++){const v=q_();v<.35?W('picture',0,.95,.65):v<.7?W('picture',0,.5,.64):W('picture',0,.38,.38)}};
     if(!/barn|nave/.test(q.k)){for(let i=0;i<(big>12?2:1);i++){const s=['x0','x1','z0','z1'][q_()*4|0],al=s[0]==='z',a=al?q.i0:q.k0,b=al?q.i1:q.k1,u=a+.35+(b-a-.7)*q_();if(b-a<1||q.ops.some(o=>o.s===s&&o.door&&u>o.a-.2&&u<o.b+.2))continue;place(this,F.outlet(q_,P),s==='x0'?q.i0+.01:s==='x1'?q.i1-.01:u,q.y0,s==='z0'?q.k0+.01:s==='z1'?q.k1-.01:u,s==='x0'?H2:s==='x1'?-H2:s==='z0'?0:PI,q.i)}}
     switch(q.k){
-      case'living':if(big>16)W('bookledge',0,1);pics(big>20?4:2);break;
+      case'living':if(big>16)W('bookledge',0,1);pics(big>20?4:2);if(q_()<.6)W('pile');if(q_()<.5)W('basket',{corner:1});if(q_()<.5)W('slippers');break;
       case'dining':pics(2);W('cupshelf',0,1);break;
-      case'bed':pics(2);W('bookledge',0,.8);if(q_()<.4)W('hooks',0,3);break;
-      case'kid':W('poster');W('poster',0,.42,.56);W('bookledge',0,.8);pics(1);W('poster',0,.6,.42);break;
-      case'hall':if(big>5){W('hooks');pics(2)}else pics(1);break;
-      case'study':W('bookledge',0,1.1);pics(2);W('board');break;
+      case'bed':pics(2);W('bookledge',0,.8);if(q_()<.4)W('hooks',0,3);W('slippers');W(q_()<.5?'basket':'pile',{corner:1});if(q_()<.5)W('shoes');break;
+      case'kid':W('toys');W('pile',0,3);W('poster');W('poster',0,.42,.56);W('bookledge',0,.8);pics(1);W('poster',0,.6,.42);break;
+      case'hall':W('shoes');if(q_()<.6)W('shoes');if(big>5){W('hooks');pics(2)}else pics(1);break;
+      case'study':W('pile');W('pile',0,3);W('bookledge',0,1.1);pics(2);W('board');break;
       case'sun':case'dress':pics(2);W('hooks',0,3);break;
-      case'bath':if(q.tub&&(q.items||[]).some(i=>q.tub.x>i[0]&&q.tub.x<i[1]&&q.tub.z>i[2]&&q.tub.z<i[3])){const t=q.tub,o=.36;place(this,F.showercurtain(q_,P),t.x+Math.sin(t.yaw)*o,q.y0,t.z+Math.cos(t.yaw)*o,t.yaw,q.i)}W('paperroll');W('towel');pics(1);W('cupshelf',0,.5);break;
-      case'laundry':W('cupshelf',0,.9);W('hooks',0,3);break;
+      case'bath':if(q.tub&&(q.items||[]).some(i=>q.tub.x>i[0]&&q.tub.x<i[1]&&q.tub.z>i[2]&&q.tub.z<i[3])){const t=q.tub,o=.36;place(this,F.showercurtain(q_,P),t.x+Math.sin(t.yaw)*o,q.y0,t.z+Math.cos(t.yaw)*o,t.yaw,q.i)}W('paperroll');W('towel');W('basket',{corner:1});W('slippers');pics(1);W('cupshelf',0,.5);break;
+      case'laundry':W('basket');W('basket');W('cupshelf',0,.9);W('hooks',0,3);break;
       case'office':pics(2);W('poster',0,.42,.6,1);W('bookledge',0,.9);break;
       case'exam':W('poster',0,.5,.75);W('poster',0,.5,.7,1);break;
       case'lobby':pics(3);W('poster',0,.5,.7,1);break;
       case'sales':{const H=q.y1-q.y0,nm=this.name,up=(f,x,z,yaw=0)=>place(this,f,x,q.y0,z,yaw,q.i),cx=(q.i0+q.i1)/2,Wd=q.i1-q.i0,signs=(L,z,c)=>L.forEach((t,i)=>up(F.hangsign(q_,P,H,t,c,Math.min(1.7,Wd/L.length-.4)),q.i0+Wd*(i+.5)/L.length,z)),lamps=(n,z,c,d=.8)=>{for(let i=0;i<n;i++)up(F.pendant(q_,P,H,d,c),q.i0+Wd*(i+.5)/n,z)},menu=(w,h=.75)=>W('menuboard',{s:'z0',mid:1},w,h),ads=(n,k)=>{for(let i=0;i<n;i++)W('poster',0,.5+q_()*.25,.7+q_()*.2,i%3===2?1:k||0)};
-        if(/Grocery/.test(nm)){signs(['PRODUCE','CANNED GOODS','BREAD','DAIRY'],q.k1-3.1,'#2f5a46');signs(['CEREAL','DRINKS','SNACKS'],q.k0+3.4,'#2f5a46');ads(8)}
+        if(/Grocery/.test(nm)){signs(['PRODUCE','CANNED GOODS','BREAD','DAIRY'],q.k1-3.1,'#2f5a46');signs(['CEREAL','DRINKS','SNACKS'],q.k0+3.4,'#2f5a46');ads(8);W('baskets')}
         else if(/Diner/.test(nm)){menu(2.4);lamps(6,q.k1-.8,'#a8302a',.7);lamps(4,q.k0+2,'#c8ccca',.7);W('cupshelf',{s:'z0'},1.2);W('cupshelf',{s:'z0'},1.2);ads(3);pics(4)}
         else if(/Caf|Bakery/.test(nm)){menu(1.8,.85);W('menuboard',{s:'z0'},1.1,.85);lamps(3,q.k0+2.2,'#3a4a44',.8);lamps(2,q.k1-1.6,'#3a4a44',.8);W('cupshelf',{s:'z0'},1.2);pics(4);ads(2)}
         else if(/Hardware/.test(nm)){signs(['TOOLS','PAINT','GARDEN'],q.k1-3.2,'#8a3a2a');W('rail',0,1.8);W('rail',0,1.8);W('rail',0,1.4);ads(6)}
@@ -351,7 +351,7 @@ class B{
     // a third of the rooms are lit
     const by={};for(const l of this.lights)(by[l.room]=by[l.room]||[]).push(l);let any=0;for(const k in by){const ce=by[k].filter(l=>l.i>=16),la=by[k].filter(l=>l.i<16);const q=this.r();if(ce.length&&(this.openLate||q<.2)){ce.forEach(l=>l.on=1);any=1}else if(la.length&&q<.5){la[0].on=1;any=1}for(const l of la)if(l.fire||l.keep)l.on=q<.6||l.keep?1:0
       // by day shops, offices and schools have their lights on, a home here and there a lamp
-      const rk=this.R[k]?.k,pub=!/house|row|barn/.test(this.kind);if(rk&&pub&&!/back|bath|cell|bed|barn/.test(rk)){for(const l of ce)l.day=1;for(const l of la)if(!l.fire)l.day=1;if(!ce.length&&la.length)la[0].day=1}else if(/garage/.test(rk)){for(const l of ce)l.day=1}else if(rk&&!pub&&/living|study|hall|kitchen/.test(rk)&&q_()<.3){const l=la.find(l=>!l.fire)||ce[0];if(l)l.day=1}}
+      const rk=this.R[k]?.k,pub=!/house|row|barn/.test(this.kind);if(rk&&pub&&!/back|bath|cell|bed|barn/.test(rk)){for(const l of ce)l.day=1;for(const l of la)if(!l.fire)l.day=1;if(!ce.length&&la.length)la[0].day=1}else if(/garage/.test(rk)){for(const l of ce)l.day=1}else if(rk&&!pub&&/living|study|hall|kitchen/.test(rk)&&q_()<.5){const l=la.find(l=>!l.fire)||ce[0];if(l)l.day=1}}
     for(const l of this.lights){for(const k in l)if(l[k]===undefined)delete l[k];l.sw=l.sw||l.p}
     const{r,P,R,st,_g,block,fp,...out}=this;delete out.pr;delete out.over;delete out.pal;delete out.mir;delete out.fw;return out}
 }
@@ -688,7 +688,7 @@ const S={
    const L=6.6,cz=q.k0+2.0,cx=-1.6;const k=kit(L,.62,1.06);k.b('metal_painted','#b03028',L,.95,.4,0,0,-.05);k.b('metal_brushed','#c8c8c6',L+.02,.12,.42,0,.35,-.05,{nocol:1});k.b('stone','#d8d4c8',L+.1,.05,.62,0,.95,0);for(let i=0;i<4;i++){k.y('plastic',i%2?'#b8322a':'#e0b43a',.055,.17,-2.4+i*1.6,1,.1,{nocol:1});k.y('metal_brushed','#ccc',.07,.09,-2.25+i*1.6,1,.12,{nocol:1})}b.center(q,k,cx,cz,0);for(let i=0;i<7;i++)b.center(q,F.stool(r,P,.72,'#a02a24'),cx-L/2+.5+i*.94,cz+.62,0,{m:-.08});
    b.center(q,F.till(r,P,1.1,'#8a3a30'),cx+L/2+.75,cz,0,{m:-.05});for(const[n,x]of[['fridge',-6.2],['stove',-5.2],['counter',-4.5],['sink',-3.7],['counter',-2.9],['counter',-2.2]]){const f=F[n](r,{...P,cab:'#b8bcb8',top:'#8a8c8a'});b.center(q,f,x,q.k0+f.d/2+.012,0,{m:-.02})}
    for(let i=0;i<4;i++){const x=q.i0+1.0+i*3.55;if(Math.abs(x)<1.2)continue;for(const e of[0,1]){}}
-   for(const x of[-5.9,-2.85,2.85,5.9]){const z=q.k1-.75;b.center(q,F.table(r,{...P,wood:'#c8c0b0'},.72,1.15,'plastic'),x,z,0);b.center(q,F.booth(r,P),x-.78,z,H2,{m:-.03});b.center(q,F.booth(r,P),x+.78,z,-H2,{m:-.03})}
+   for(const x of[-5.9,-2.85,2.85,5.9]){const z=q.k1-.75;b.center(q,F.table(r,{...P,wood:'#c8c0b0'},.72,1.15,'plastic'),x,z,0);place(b,F.condiments(q_,P),x,q.y0+.76,z+.42,0,q.i);if(q_()<.6)place(b,F.meal(q_,P),x-.17,q.y0+.76,z-.05+(q_()-.5)*.2,-H2+(q_()-.5)*.3,q.i);if(q_()<.4)place(b,F.meal(q_,P),x+.17,q.y0+.76,z-.05,H2+(q_()-.5)*.3,q.i);b.center(q,F.booth(r,P),x-.78,z,H2,{m:-.03});b.center(q,F.booth(r,P),x+.78,z,-H2,{m:-.03})}
    {const w=7.5,d=4.75,tr={sup:'trim',hp:25,nocol:1,snd:'metal'},ring=(y,h,p,m,c,e)=>{b.bb(m,c,-w-p,w+p,y,y+h,d,d+p,{...tr,...e});for(const s of[-1,1])b.bb(m,c,s>0?w:-w-p,s>0?w+p:-w,y,y+h,-d,d,{...tr,...e})};
      for(const[y,h]of[[3.0,.1],[3.31,.1],[4.18,.1]])ring(y,h,.05,'metal_painted','#b03028');ring(3.42,.14,.13,'stainless','#d4d8d8');ring(4.36,.1,.13,'stainless','#d4d8d8');ring(2.93,.035,.07,'plastic','#ff8a78',{e:.8,snd:'glass'});b.bb('stainless','#d4d8d8',-w,w,.16,.61,d,d+.042,tr);for(const x of[-w+.12,w-.12])b.add('cyl','stainless','#d4d8d8',.34,3.3,.34,x,1.8,d-.02,tr);b.canopy(0,2.55,d,2.3,1.15,'#b03028')}
    b.along(q,F.jukebox(r,P),{s:['x1','x0']});b.along(q,F.clock(r,P),{s:'z0'});b.along(q,F.frame(r,P));b.along(q,F.frame(r,P));return b.fin()},
