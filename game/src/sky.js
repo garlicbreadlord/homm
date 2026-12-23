@@ -4,7 +4,7 @@
 // lat-long picture (uSkyT) that serves the sky, reflections (its mips) and the bounce light.
 import * as THREE from 'three';
 import {U,NW,OUTDIM} from './shaders.js';
-import {pixels} from './assets.js';
+import {pixels,small} from './assets.js';
 
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=(a,b,t)=>a+(b-a)*t,cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),D2R=Math.PI/180;
 // el: sun height, az: direction it stands in (0 = south, 90 = west). cover: cloud amount. d: haze per metre.
@@ -76,7 +76,7 @@ export class Daylight{
     this.wins=new WeakMap();this.clouds(low);
   }
   // Unpacks the baked clouds into two small textures and keeps a coarse cover map for reflections.
-  async clouds(low){let im;try{im=low?await pixels('tex/sky_clouds.webp',1280,448*3):await pixels('tex/sky_clouds.webp');}catch{return;}const w=im.width,h=im.height/6,d=im.data,A=new Uint8Array(w*h*4),B=new Uint8Array(w*h*4),pl=[[A,0],[A,1],[A,2],[A,3],[B,0],[B,1]];
+  async clouds(low){let im;try{im=low?await pixels(small('tex/lo_clouds.webp')?'tex/lo_clouds.webp':'tex/sky_clouds.webp',1280,448*3):await pixels('tex/sky_clouds.webp');}catch{return;}const w=im.width,h=im.height/6,d=im.data,A=new Uint8Array(w*h*4),B=new Uint8Array(w*h*4),pl=[[A,0],[A,1],[A,2],[A,3],[B,0],[B,1]];
     pl.forEach(([o,c],k)=>{for(let y=0;y<h;y++){let i=((k*h+h-1-y)*w)*4,j=(y*w)*4+c;for(let x=0;x<w;x++,i+=4,j+=4)o[j]=d[i];}});const C=this.cov=new Float32Array(NU*NV/2),bx=w/NU|0,by=h/(NV/2)|0;for(let j=0;j<NV/2;j++)for(let i=0;i<NU;i++){let v=0;const x0=i*w/NU|0,y0=j*by;for(let y=0;y<by;y+=2)for(let x=0;x<bx;x+=2)v+=A[((y0+y)*w+x0+x)*4];C[j*NU+i]=v/255/Math.ceil(by/2)/Math.ceil(bx/2);}
     const mk=a=>{const t=new THREE.DataTexture(a,w,h);t.wrapS=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;};this.su.tClA.value=mk(A);this.su.tClB.value=mk(B);this.dirty=1;}
   get isDay(){return this.now?this.now.moon<.5:true;}
@@ -130,8 +130,8 @@ export class Daylight{
   // cast(i,cascade) is told before a cascade is drawn, so that every module can list what belongs in it.
   cascades(cam){
     const S=U.uSunD.value,f=V();cam.getWorldDirection(f);f.y*=.3;f.normalize();const turned=!this.sd||this.sd.distanceToSquared(S)>1e-7;if(turned){this.sd=(this.sd||V()).copy(S);const rt=V(0,1,0).cross(S).normalize(),up=S.clone().cross(rt);for(const k of this.cas){k.rt.copy(rt);k.up.copy(up);k.turn=1;if(k.x<1e8){k.x=k.o.dot(rt);k.y=k.o.dot(up);}}}
-    let busy=0;this.cas.forEach((k,i)=>{k.age++;const ce=cam.position.clone().addScaledVector(f,k.r*(i?.55:.62)),x=ce.dot(k.rt),y=ce.dot(k.up),off=Math.max(Math.abs(x-k.x),Math.abs(y-k.y)),lim=k.r*(i?.045:.05);
-      let due=this.jump||k.turn&&k.age>=k.every&&!busy||off>lim*3||!i&&off>lim||i&&off>lim&&k.age>=k.every&&!busy;if(!due&&this.moving>i&&k.age>=k.every&&!(i&&busy))due=1;if(!due&&k.stale&&k.age>[3,14,45][i]&&!busy)due=1;if(!due)return;if(i)busy=1;k.age=0;k.x=x;k.y=y;k.stale=k.turn=0;
+    let near0=0,wide=0;this.cas.forEach((k,i)=>{k.age++;const busy=wide||(near0||this.late?.())&&k.age<k.every+4;const ce=cam.position.clone().addScaledVector(f,k.r*(i?.55:.62)),x=ce.dot(k.rt),y=ce.dot(k.up),off=Math.max(Math.abs(x-k.x),Math.abs(y-k.y)),lim=k.r*(i?.045:.05);
+      let due=this.jump||k.turn&&k.age>=k.every&&!busy||off>lim*3||!i&&off>lim||i&&off>lim&&k.age>=k.every&&!busy;if(!due&&this.moving>i&&k.age>=k.every&&!(i&&busy))due=1;if(!due&&k.stale&&k.age>[3,14,45][i]&&!busy)due=1;if(!due)return;if(i)wide=1;else near0=1;k.age=0;k.x=x;k.y=y;k.stale=k.turn=0;
       const a=Math.round(x/k.tx)*k.tx,b=Math.round(y/k.tx)*k.tx,z=Math.round(ce.dot(S)/4)*4,o=k.o.set(0,0,0).addScaledVector(k.rt,a).addScaledVector(k.up,b).addScaledVector(S,z);k.l.target.position.copy(o);k.l.position.copy(o).addScaledVector(S,230);k.l.updateMatrixWorld();k.l.target.updateMatrixWorld();k.eye=cam.position;this.cast?.(i,k);k.l.shadow.needsUpdate=true;});}
   // wx: {snow, rain, fog} 0..1; near: buildings whose windows matter
   update(dt,cam,indoors,near,wx){

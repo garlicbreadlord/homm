@@ -6,6 +6,9 @@ import {LI} from './texlist.js';
 export const NL=navigator.maxTouchPoints>1&&Math.min(screen.width,screen.height)<900?6:10;
 export const NW=NL<10?4:8;
 export const OUTDIM='.5';
+// Set by main.js: phones whose driver cannot take flat values from the first corner get smooth ones, which are the same here
+// (every corner holds the same value) and much faster on Apple's chips.
+export const GLX={smooth:0};
 const v4=n=>Array.from({length:n},()=>new THREE.Vector4());
 // One set of uniform objects, shared by reference between all programs.
 export const U={
@@ -289,7 +292,7 @@ vec3 wN=normalize((vec4(normal,0.)*viewMatrix).xyz);
   sn*=.35+.5*smoothstep(.35,.6,vn(vQ*9.+vWP.xz*6.));
   #endif
   #ifdef M_TERRAIN
-  { vec4 B=texture2D(tSpB,vSt); sn*=1.-.75*smoothstep(.4,.7,B.r)*smoothstep(.3,.7,vn(vWP.xz*.9)); }
+  { sn*=1.-.75*smoothstep(.4,.7,(gSpec-.1)/.9)*smoothstep(.3,.7,vn(vWP.xz*.9)); }
   #endif
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.86),sn); gRough=mix(gRough,.72,sn); gMetal*=1.-sn;
 }
@@ -480,6 +483,7 @@ export function patch(mat,mode,defs={},uni={},ext={}){
       if(gIn<.25)gl_FragColor.rgb*=1.-OUTDIM*uIndoor*uDay; // from inside, the eye takes the street a little darker than it is
       #endif
       }`);
+    if(GLX.smooth){s.vertexShader=s.vertexShader.replaceAll('flat varying','varying');s.fragmentShader=s.fragmentShader.replaceAll('flat varying','varying');}
   };
   return mat;
 }

@@ -64,7 +64,9 @@ export class Prims{
   // ---- blocks
   // A block of packed instances (F floats each, world space). Not drawn until shown. g: 0 outside, 1 small outside parts, 2 inside; site: who owns it.
   block(k,d,show,g=0,site=null){const b={k,d,n:d.length/F,o:-1,g,site,q:null,near:NONE,far:NONE,x:0,y:0,z:0,r:0,id:0};if(show)this.show(b,1);return b;}
-  show(b,v){if(!b.n||(b.o>=0)===!!v)return;if(v){b.o=this.take(b.n);this.a.set(b.d,b.o*F);this.dirty.push([b.o,b.n]);this.live+=b.n;this.shown.add(b);b.q=null;this.fresh=1;}else{this.free(b.o,b.n);b.o=-1;this.live-=b.n;this.shown.delete(b);this.fresh=1;}}
+  show(b,v){if(!b.n||(b.o>=0)===!!v)return;if(v){b.o=this.take(b.n);this.a.set(b.d,b.o*F);this.dirty.push([b.o,b.n]);this.live+=b.n;this.shown.add(b);if(!b.pre)b.q=null;b.pre=0;b.cx=1e9;this.fresh=1;}else{this.free(b.o,b.n);b.o=-1;this.live-=b.n;this.shown.delete(b);this.fresh=1;}}
+  // Worked out ahead of show(), so that a large block does not hold up the frame it appears in
+  pre(b){this.measure(b);b.pre=1;}
   // One piece on its own: debris, thrown things. m: world matrix without scale (else p's own place is used).
   one(p){const d=new Float32Array(F);packOne(p,d);return{b:this.block(shapeOf(p),d,1),i:0};}
   copy(h){return{b:this.block(h.b.k,h.b.d.slice(h.i*F,h.i*F+F),1),i:0};}
@@ -88,7 +90,7 @@ export class Prims{
     const D=this.dirty;if(D.length){D.sort((a,b)=>a[0]-b[0]);const t=this.tex;let[o,n]=D[0],up=0;const put=()=>{n=Math.min(n,this.cap-o);up+=n;while(n>0){const c=Math.min(n,ROW-(o&127));t.addUpdateRange(o*F,c*F);o+=c;n-=c;}};for(let i=1;i<D.length;i++){const[a,c]=D[i];if(a<=o+n+4)n=Math.max(n,a+c-o);else{put();o=a;n=c;}}put();t.needsUpdate=true;this.up=up;D.length=0;}else this.up=0;
     if(!cam)return;const p=cam.position,S=this.sets,step=this.step||.75;let left=5000;
     FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));for(const k in S)if(!S[k].m.layers.test(L123))S[k].begin();
-    for(const b of this.shown){if(!b.q){this.measure(b);if(b.r>=0)this.split(b,p.x,p.y,p.z);}else if(left>0&&b.r>=0){const x=p.x-b.cx,y=p.y-b.cy,z=p.z-b.cz,m=x*x+y*y+z*z;if(m>step*step){const dx=b.x-p.x,dy=b.y-p.y,dz=b.z-p.z,dd=Math.sqrt(dx*dx+dy*dy+dz*dz)-b.r,t=dd<b.nd?step:Math.max(3,dd*.15);if(m>t*t){left-=b.n;this.split(b,p.x,p.y,p.z);}}}
+    for(const b of this.shown){if(!b.q||b.cx===1e9){if(!b.q)this.measure(b);if(b.r>=0)this.split(b,p.x,p.y,p.z);}else if(left>0&&b.r>=0){const x=p.x-b.cx,y=p.y-b.cy,z=p.z-b.cz,m=x*x+y*y+z*z;if(m>step*step){const dx=b.x-p.x,dy=b.y-p.y,dz=b.z-p.z,dd=Math.sqrt(dx*dx+dy*dy+dz*dz)-b.r,t=dd<b.nd?step:Math.max(3,dd*.15);if(m>t*t){left-=b.n;this.split(b,p.x,p.y,p.z);}}}
       if(b.r<0)continue;SP.center.set(b.x,b.y,b.z);SP.radius=b.r;if(!FR.intersectsSphere(SP)&&!(near&&Math.hypot(b.x-p.x,b.z-p.z)<near+b.r))continue;
       const k=this.low&&b.k==='box'?'panel':b.k;S[k].add(b.near,b.id);if(b.far.length)S[k==='box'?'panel':k+' far'].add(b.far,b.id);}
     for(const k in S)if(!S[k].m.layers.test(L123))S[k].end();}

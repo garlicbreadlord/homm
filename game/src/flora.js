@@ -472,11 +472,13 @@ export function grassBlades({ blades = 5, segs = 3, h = .5, w = .018, spread = .
   const g = M.geo(); g.setAttribute('aRoot', new THREE.Float32BufferAttribute(Ro, 2)); g.setAttribute('aBend', new THREE.Float32BufferAttribute(Be, 2)); return g;
 }
 
-export function floraKit() {
-  const trees = TREES.map(s => {
+export function floraKit() { const s = floraSteps(); let r; do r = s.next(); while (!r.done); return r.value; }
+// The same, one plant at a time, so that the page stays alive
+export function* floraSteps() {
+  const trees = []; for (const s of TREES) {
     const T = describeTree(s), [trunk, leaves] = writeTree(s, T, 0), [trunkLod, leavesLod] = writeTree(s, T, 1), leavesMid = writeTree(s, T, 2)[1];
-    return { name: s.name, spread: s.spread, crown: s.crown, trunk, leaves, trunkLod, leavesLod, leavesMid, layer: s.layer, leaf: s.leaf, h: s.h, r: s.r, snd: 'wood' };
-  });
+    yield; trees.push({ name: s.name, spread: s.spread, crown: s.crown, trunk, leaves, trunkLod, leavesLod, leavesMid, layer: s.layer, leaf: s.leaf, h: s.h, r: s.r, snd: 'wood' });
+  }
   return {
     trees, grassBlades,
     fern: makeFern(3), fern2: makeFern(17),

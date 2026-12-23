@@ -26,7 +26,7 @@ const ICON = {
   close: ic('<path d="M5 5l14 14M19 5 5 19"/>'),
   search: ic('<circle cx="10.500" cy="10.500" r="6"/><path d="m15 15 5 5"/>'),
 };
-const TABS = [['weapons', 'Tools'], ['vehicles', 'Vehicles'], ['props', 'Furniture'], ['world', 'Weather and time'], ['settings', 'Settings']];
+const TABS = [['weapons', 'Tools'], ['vehicles', 'Vehicles'], ['props', 'Furniture'], ['world', 'Weather<span class="wide"> and time</span>'], ['settings', 'Settings']];
 const QUALITY = [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']];
 const KEYS = [['W A S D', 'Move, drive'], ['Mouse', 'Look'], ['Left click', 'Use tool, knock, place'], ['Right click', 'Aim'], ['E', 'Use, open, get in or out'],
   ['Shift', 'Run'], ['Space', 'Jump, swim up, handbrake'], ['C', 'Crouch'], ['R', 'Reload'], ['F', 'Flashlight, headlights'], ['H, V', 'Horn, change car view'], ['1 to 9', 'Pick a slot'], ['Q or Tab', 'Item menu']];

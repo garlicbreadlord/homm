@@ -17,3 +17,11 @@
 Open `index.html#test`: nothing is drawn until asked. `GAME.step(1/60,n)`, `GAME.render()`, `GAME.teleport(x,z,yaw)`,
 `GAME.look(yaw,pitch)`, `GAME.select(id)`, `GAME.fire()`, `GAME.spawn(id)`, `GAME.setTime/setWeather/torch`, `GAME.repair()`,
 `GAME.stats()`. `W_.log` records sounds and actions. `node tools/shot.mjs out [names]` renders `tools/views.json`.
+
+## Phones
+- Building shapes and ground maps travel as plain grey pictures (`lod.png`, `world_h.png`, `world_g.png`); `src/blob.js` reads their bytes without a canvas.
+- Phones load `tex/lo_*.webp`, 16 small textures to a sheet. `tools/build.mjs` makes them again (python3, Pillow) when a texture changes.
+- `src/adapt.js` picks resolution and effects from frame times; `node tools/adapt_check.mjs` plays it against made-up phones.
+- Frame work is shared out: `late()` in main.js says when a frame has done enough; `chrt -r 10 node tools/bench.mjs town visit drive` with `NODE=1` (and `MOBILE=1`) measures it.
+- `node tools/touch.mjs out` plays with simulated fingers and checks sizes and overlaps on five screens; `node tools/fail.mjs out` checks the failure messages and that sound starts with the tap on Play.
+- `MOBILE=1 node tools/profile.mjs out` counts calls, triangles and graphics memory (`TOP=1` lists the largest); `INIT=file` runs a script before the page.
