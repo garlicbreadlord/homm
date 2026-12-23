@@ -9,6 +9,10 @@
 - `main.js` runs a fixed 60 Hz step with interpolated drawing. `W` holds all state (`W_` on the page).
 - `shaders.js` `patch(material, mode, defines, uniforms)`: every material goes through it. `post.js`: haze, AO, bloom, grade.
 - `prims.js`: all pieces in seven instanced meshes. Groups per building: outside, small outside parts, inside.
+- `models.js`: models made in Blender (maple, power pole, parked wagon, wild shrub, tall grass). `tools/pack_models.mjs <folder>` packs the
+  shapes into `assets/models/models.bin`, `tools/pack_model_tex.py <folder>` the pictures; the build turns the shapes into `dist/models.png`.
+  `Stand` shows poles and wagons in place of the plain ones until they are hit or driven. `node tools/play.mjs models` checks this.
+- `post.js` also draws the glow and shafts of a low sun (`uShaft`, set in sky.js) and mirrors on wet ground (terrain writes 1 + wetness to alpha).
 - `extras.js`: sign lettering (pieces with `txt`, `tc`), power lines, pond.
 - `destruct.js`: `hit`, `break`, `loose` (whole object), `collapse` (support graph), `blast`. Fresh debris ignores cars for .8 s.
 - `src/stub/` holds old stand-ins that nothing uses now that the real modules exist.
