@@ -388,7 +388,13 @@ const FLIGHTS=`
     #ifndef M_GRASS
     vec3 r_=reflect(-V_,wN); float rr=gRough*gRough; vec3 F=mix(vec3(.04),diffuseColor.rgb,gMetal); F+=(max(vec3(1.-gRough),F)-F)*fr;
     // things round about hide the sky near the horizon
-    vec3 sr=skyR(normalize(r_+vec3(0.,gRough*.15,0.)),sqrt(gRough))*mix(.42,1.,smoothstep(.02,.32+rr*.3,r_.y)); 
+    vec3 sr=skyR(normalize(r_+vec3(0.,gRough*.15,0.)),sqrt(gRough))*mix(
+    #ifdef M_TERRAIN
+    mix(.42,.92,uWet)
+    #else
+    .42
+    #endif
+    ,1.,smoothstep(.02,.32+rr*.3,r_.y)); 
     reflectedLight.indirectSpecular+=sr*F*(1.-.75*rr)*gSpec;
     #endif
   }
@@ -500,10 +506,10 @@ export function patch(mat,mode,defs={},uni={},ext={}){
       #ifdef IS_GLASS
       { float a=clamp(.07+.93*pow(1.-abs(dot(normal,normalize(vViewPosition))),5.),0.,1.)*1.6; vec3 sp=reflectedLight.indirectSpecular*1.9;
         if(gIn<.25&&uDay>.5){ // the other side of the street in the pane: roof lines, dark windows, trees; the sky only above them. Old panes are a little wavy and dusty
-          vec3 gv=normalize(vWP-cameraPosition),gr=reflect(gv,wN*(dot(wN,gv)>0.?-1.:1.)); gr.xy+=(vec2(vn(vWP.xy*2.1+vWP.z),vn(vWP.zy*1.7))-.5)*.045; float ga=atan(gr.z,gr.x)*9.+dot(vWP.xz,vec2(.23,.19)),gi=floor(ga),gh_=fract(sin(gi*12.9898)*43758.5),el=gr.y/max(length(gr.xz),.05);
+          vec3 gv=normalize(vWP-cameraPosition),gn=normalize((vec4(nonPerturbedNormal,0.)*viewMatrix).xyz),gr=reflect(gv,gn); gr.xy+=(vec2(vn(vWP.xy*1.3+vWP.z),vn(vWP.zy*1.1))-.5)*.035; float ga=atan(gr.z,gr.x)*9.+dot(vWP.xz,vec2(.23,.19)),gi=floor(ga),gh_=fract(sin(gi*12.9898)*43758.5),el=gr.y/max(length(gr.xz),.05);
           float top=.13+.17*gh_; top=mix(top,.12+.34*vn(vec2(ga*3.1,1.)),step(.62,fract(gh_*7.3))); float m=smoothstep(top+.03,top-.03,el),wnd=step(.35,fract(ga*3.))*step(.4,fract(el*9.+.2));
           vec3 fc=mix(vec3(.30,.20,.15),vec3(.42,.40,.35),fract(gh_*3.7)); if(fract(gh_*7.3)>.62)fc=vec3(.09,.14,.05)*(.6+.9*vn(vec2(ga*9.,el*30.))); else fc*=1.-.65*wnd; fc=mix(fc,vec3(.16,.155,.15),smoothstep(.02,-.06,el)); float fr_=a/1.6;
-          sp=mix(sp,fc*(uSkyS*.9+uSunC*.045)*fr_*1.9,m); float du=smoothstep(.45,.8,vn(vWP.xy*vec2(1.3,1.7)+vWP.z*1.3)*.7+vn(vWP.xy*9.+vWP.z*9.)*.3); sp+=(uSkyS*.5+uSunC*.02)*du*.030; }
+          sp=mix(sp,fc*(uSkyS*.8+uSunC*.028)*fr_*1.9,m*.92); float du=smoothstep(.45,.8,vn(vWP.xy*vec2(1.3,1.7)+vWP.z*1.3)*.7+vn(vWP.xy*9.+vWP.z*9.)*.3); sp+=(uSkyS*.5+uSunC*.012)*du*.016; }
         sp+=reflectedLight.directSpecular; a=min(1.,max(a,.10)); gl_FragColor=vec4(sp/a+reflectedLight.indirectDiffuse*.02,a); }
       #endif
       vec3 fv=vWP-cameraPosition;float fd=length(fv);float ff=exp(-uFogD*fd*fd/(fd+40.));float fs=pow(max(dot(fv/fd,uSunD),0.),6.);gl_FragColor.rgb=mix(uFogC+uFogS*fs,min(gl_FragColor.rgb,vec3(48.)),ff);
