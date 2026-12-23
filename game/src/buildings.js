@@ -279,7 +279,7 @@ class B{
       case'hall':W('shoes');if(q_()<.6)W('shoes');if(big>5){W('hooks');pics(2)}else pics(1);break;
       case'study':W('pile');W('pile',0,3);W('bookledge',0,1.1);pics(2);W('board');break;
       case'sun':case'dress':pics(2);W('hooks',0,3);break;
-      case'bath':if(q.tub&&(q.items||[]).some(i=>q.tub.x>i[0]&&q.tub.x<i[1]&&q.tub.z>i[2]&&q.tub.z<i[3])){const t=q.tub,o=.36;place(this,F.showercurtain(q_,P),t.x+Math.sin(t.yaw)*o,q.y0,t.z+Math.cos(t.yaw)*o,t.yaw,q.i)}W('paperroll');W('towel');W('basket',{corner:1});W('slippers');pics(1);W('cupshelf',0,.5);break;
+      case'bath':if(q.tub&&(q.items||[]).some(i=>q.tub.x>i[0]&&q.tub.x<i[1]&&q.tub.z>i[2]&&q.tub.z<i[3])){const t=q.tub,o=.42;place(this,F.showercurtain(q_,P),t.x+Math.sin(t.yaw)*o,q.y0,t.z+Math.cos(t.yaw)*o,t.yaw,q.i)}W('paperroll');W('towel');W('basket',{corner:1});W('slippers');pics(1);W('cupshelf',0,.5);break;
       case'laundry':W('basket');W('basket');W('cupshelf',0,.9);W('hooks',0,3);break;
       case'office':pics(2);W('poster',0,.42,.6,1);W('bookledge',0,.9);break;
       case'exam':W('poster',0,.5,.75);W('poster',0,.5,.7,1);break;

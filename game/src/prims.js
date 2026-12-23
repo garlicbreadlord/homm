@@ -24,7 +24,7 @@ const wedge=()=>{const s=new THREE.Shape();s.moveTo(-.5,-.5);s.lineTo(.5,-.5);s.
 function softBox(){const N1=[[-1,-45],[-1,-22.5],[-1,0],[0,0],[1,0],[1,22.5],[1,45]].map(([f,a])=>[f,Math.tan(a*Math.PI/180)]),P=[],N=[],B=[],I=[],U=[];
   for(let a=0;a<3;a++)for(const s of[-1,1]){const u=(a+1)%3,v=(a+2)%3,o=P.length/3;
     for(const[fu,tu]of N1)for(const[fv,tv]of N1){const d=[0,0,0],p=[0,0,0],b=[0,0,0];d[a]=s;d[u]=tu;d[v]=tv;const l=Math.hypot(...d);for(let k=0;k<3;k++)d[k]/=l;
-      p[a]=s/2;p[u]=fu/2;p[v]=fv/2;b[a]=1-Math.abs(d[a]);b[u]=fu?1-Math.abs(d[u]):0;b[v]=fv?1-Math.abs(d[v]):0;const w=(1-fu*fu)*(1-fv*fv);b[a]-=.42*w+(fu&&fv?0:.16);
+      p[a]=s/2;p[u]=fu/2;p[v]=fv/2;b[a]=1-Math.abs(d[a]);b[u]=fu?1-Math.abs(d[u]):0;b[v]=fv?1-Math.abs(d[v]):0;const w=(1-fu*fu)*(1-fv*fv);b[a]-=tu||tv?0:.42*w+(fu&&fv?0:.16);
       const n=[...d];if(!tu)n[u]+=fu*.16;if(!tv)n[v]+=fv*.16;const m=Math.hypot(...n);P.push(...p);N.push(...n.map(x=>x/m));B.push(...b);U.push(2,0);}
     for(let i=0;i<6;i++)for(let j=0;j<6;j++){const q=o+i*7+j;s>0?I.push(q,q+7,q+8,q,q+8,q+1):I.push(q,q+8,q+7,q,q+1,q+8);}}
   return mk(P,N,B,I,U);}

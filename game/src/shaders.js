@@ -182,7 +182,7 @@ void deco(int lb,vec3 an){
       gCol=o; gRough=.5; } }
   else if(k==10){ if(!top){ float x=(side?lp.z:lp.x)/.036+40.,i=floor(x),f=fract(x),w=d3.x/.036,h=.80+.2*h1(i*3.3+s); vec3 o=hueOf(h1(i*7.1+s))*(.45+.7*h1(i+s))+.02; o=mix(o,vec3(.74,.66,.42),.8*(bnd(q.y,.14,.17,fw.y)+bnd(q.y,.72,.75,fw.y))); o=mix(o,vec3(.78,.72,.56),step(.35,h1(i*5.+s))*bnd(q.y,.28,.62,fw.y)*bnd(f,.36,.62,.05+w)*step(.3,fract(q.y*17.+i*.3))); o*=.45+.55*bnd(f,.08,.92,.08+w); o*=step(q.y,h); gCol=mix(o,vec3(.12,.09,.07),smoothstep(.5,1.4,w)*.6); } }
   else if(k==13){ if(top){ vec2 p=lp.xz,e2=vOS.xz*.5-abs(p); float e=min(e2.x,e2.y); vec3 a=hueOf(h1(n+3.)),b=vec3(.62,.54,.40),o=c; o=mix(o,b,bnd(e,.07,.10,.006)); o=mix(o,a*.7,bnd(e,.12,.24,.006)); o=mix(o,b,bnd(e,.13,.23,.006)*(1.-smoothstep(.30,.36,abs(fract((e2.x<e2.y?p.y:p.x)/.14)-.5)+abs(e-.18)*4.))); o=mix(o,b*.9,bnd(e,.26,.28,.005));
-      if(e>.3){ vec2 g=abs(fract(p/vec2(.34,.34)+.5)-.5); float z=g.x+g.y; o=mix(o,a*.8,1.-smoothstep(.20,.22,z)); o=mix(o,b,1.-smoothstep(.08,.10,z)); float M=length(p/vOS.xz); o=mix(o,a*.6,1.-smoothstep(.20,.21,M)); o=mix(o,b,bnd(M,.18,.2,.004)); } o=mix(vec3(dot(o,vec3(.3,.55,.15))),o,.62)*(.86+.3*vn(p*2.3+s))+.022; gCol=o*(.8+.35*vn(p*90.)*(1.-smoothstep(.004,.012,d3.x))); } }
+      if(e>.3){ vec2 g=abs(fract(p/vec2(.34,.34)+.5)-.5); float z=g.x+g.y; o=mix(o,a*.8,1.-smoothstep(.20,.22,z)); o=mix(o,b,1.-smoothstep(.08,.10,z)); float M=length(p/vOS.xz); o=mix(o,a*.6,1.-smoothstep(.20,.21,M)); o=mix(o,b,bnd(M,.18,.2,.004)); } o=mix(vec3(dot(o,vec3(.3,.55,.15))),o,.46)*(.86+.3*vn(p*2.3+s))+.022; gCol=o*(.8+.35*vn(p*90.)*(1.-smoothstep(.004,.012,d3.x))); } }
   else if(k==15){ if(an.z>.6){ vec3 r=reflect(normalize(vWP-cameraPosition),normalize((vec4(fZ,0.)*viewMatrix).xyz)); float w=smoothstep(.10,.0,abs(fract(atan(r.z,r.x)*.8)-.5)-.16)*bnd(r.y,-.05,.34,.05); gCol=mix(mix(vec3(.13,.10,.07),vec3(.36,.35,.33),smoothstep(-.42,-.30,r.y)),vec3(.95,1.,1.),w*uDay*.8); gMetal=0.; gRough=.12; gNm=vec2(0.); } } // a mirror: a plain room with a window, seen the way it would turn
   else if(k==14){ if(an.z>.6){ float x=lp.x/.19+s,f=fract(x); gCol=mix(c,vec3(.84,.82,.74),bnd(f,.12,.52,.02+d3.x/.19)); gCol=mix(gCol,vec3(.5,.05,.04),bnd(f,.2,.42,.02)*bnd(q.y,.3,.7,.1)); } }
 }
@@ -214,7 +214,7 @@ const FMAP=`
   if(lay==float(L_BRICK))tnt.rgb=mix(vec3(.88)*(.35+.65*dot(tnt.rgb,vec3(.3,.59,.11))),tnt.rgb,smoothstep(.015,.07,c.r-c.b)); // paint the bricks, not the mortar
   diffuseColor.rgb=c.rgb*tnt.rgb*(lay==float(L_BROKEN)?1.:1.18); gNm=n.xy*2.-1.; gRough=n.b;
   if(hall_){ if(wood_){ float l_=dot(c.rgb,vec3(.3,.6,.1)); diffuseColor.rgb=mix(diffuseColor.rgb,tnt.rgb*mix(vec3(l_),textureLod(tC,vec3(gUv,lay),9.).rgb,.8)*1.18,.45); gNm*=.55; gRough=mix(gRough,.42,.6); } else if(lay==float(L_PLASTIC))gNm*=.35;
-    if((lay==float(L_FABRIC)||lay==float(L_LEATHER)||lay==float(L_LINEN))&&fO.w>.018){ vec2 w_=q+fO.zx*3.1,e_=vec2(.012,0.); float a_=vn(w_*7.)*.7+vn(w_*vec2(15.,11.))*.3; vec2 g_=vec2(vn((w_+e_)*7.)*.7+vn((w_+e_)*vec2(15.,11.))*.3,vn((w_+e_.yx)*7.)*.7+vn((w_+e_.yx)*vec2(15.,11.))*.3)-a_; gNm-=clamp(g_*2.4,-.4,.4); diffuseColor.rgb*=.90+.2*a_; } } // cloth is never flat
+    if((lay==float(L_FABRIC)||lay==float(L_LEATHER)||lay==float(L_LINEN))&&fO.w>.018){ vec2 w_=q+fO.zx*3.1,e_=vec2(.012,0.); float a_=vn(w_*5.)*.7+vn(w_*vec2(11.,8.))*.3; vec2 g_=vec2(vn((w_+e_)*5.)*.7+vn((w_+e_)*vec2(11.,8.))*.3,vn((w_+e_.yx)*5.)*.7+vn((w_+e_.yx)*vec2(11.,8.))*.3)-a_; gNm-=clamp(g_*2.2,-.26,.26); diffuseColor.rgb*=.90+.2*a_; } } // cloth is never flat
   if(lay==float(L_TILE)&&gIn>.5)diffuseColor.rgb=mix(diffuseColor.rgb,tnt.rgb*.80,.35);
   if(lay==float(L_WPAPER))diffuseColor.rgb=mix(diffuseColor.rgb,tnt.rgb*textureLod(tC,vec3(gUv,lay),9.).rgb*1.18,.42);
   if(lay==float(L_BRUSH))gMetal=.75; if(lay==float(L_CORR)||lay==float(L_RMET))gMetal=.35; if(lay==float(L_PAINT))gMetal=.12;
@@ -279,7 +279,11 @@ const FNORM=`
 if(gLip!=0.)normal=nonPerturbedNormal=normalize(fZ)*gLip;
 #endif
 #if defined(M_PRIM)||defined(M_LAYER)||defined(M_TERRAIN)
-{ vec3 mn=vec3(gNm*NSCALE,sqrt(max(0.,1.-dot(gNm,gNm)))); mat3 tb=tbnOf(-vViewPosition,normal,gUv); normal=normalize(tb*mn); }
+{ vec3 mn=vec3(gNm*NSCALE,sqrt(max(0.,1.-dot(gNm,gNm)))); mat3 tb=tbnOf(-vViewPosition,normal,gUv); normal=normalize(tb*mn);
+  #ifdef M_PRIM
+  if(gIn>.25)gRough=mix(gRough,1.,smoothstep(.12,.55,length(fwidth(nonPerturbedNormal)))); // an edge thinner than a pixel does not glint
+  #endif
+}
 #endif
 #if defined(M_GRASS)||defined(M_LEAF)
 { vec3 up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); 
@@ -318,7 +322,7 @@ float under(vec3 p,vec3 n){ float r=1.;
   bool up=n.y>.6; if(!up&&abs(n.y)>.4)return 1.;
   for(int i=0;i<16;i++){ vec4 a=uF0[i],b=uF1[i]; if(a.w<=0.)break; float h=p.y-a.y; if(h<-.08||h>(up?.10:b.w+.3))continue; vec2 v=p.xz-a.xz; float R=b.x+b.y+.5; if(dot(v,v)>R*R)continue;
     float c=cos(b.z),s=sin(b.z); v=vec2(c*v.x-s*v.y,s*v.x+c*v.y); vec2 e=abs(v)-b.xy; float d=length(max(e,0.))+min(max(e.x,e.y),0.);
-    if(up)r*=1.-a.w*(1.-smoothstep(-.16,.30,d)); else if(d>.008)r*=1.-.5*a.w*(1.-smoothstep(.0,.26,d))*(1.-smoothstep(b.w-.12,b.w+.14,h)); }
+    if(up)r*=1.-a.w*(1.-smoothstep(-.16,.30,d)); else if(d>.008)r*=1.-.5*a.w*(1.-smoothstep(.0,.26,d))*(1.-smoothstep(b.w-.30,b.w+.22,h)); }
   #endif
   return r; }
 `;
@@ -332,8 +336,9 @@ const FLIGHTS=`
     float kind=uL1[i].w; if(kind<-.5||kind>2.5)continue;
     vec3 lv=uL0[i].xyz-wp; float d2=dot(lv,lv),rg=uL0[i].w; if(d2>rg*rg)continue;
     float d=sqrt(d2); vec3 l=lv/d; float at=1./max(d2,.04); float wn=1.-d2*d2/(rg*rg*rg*rg); at*=wn*wn*uLampK;
-    if(kind>.5&&kind<1.5){ if(gIn<.25)continue; vec2 cs=uL2[i].xy; vec3 q=of-lv; q=vec3(cs.x*q.x-cs.y*q.z,q.y,cs.y*q.x+cs.x*q.z);
-      vec3 e=min(q-uL3[i].xyz,uL4[i].xyz-q); float in1=wn*smoothstep(-.16,-.06,min(e.x,min(e.y,e.z))); at*=in1/max(wn,1e-4);
+    if(kind>.5&&kind<1.5){ if(gIn<.25)continue; at*=d2/(d2+.30)*1.06; // a shade or a tube is no point: no glare on the ceiling next to it
+      vec2 cs=uL2[i].xy; vec3 q=of-lv; q=vec3(cs.x*q.x-cs.y*q.z,q.y,cs.y*q.x+cs.x*q.z);
+      vec3 e=min(q-uL3[i].xyz,uL4[i].xyz-q); float in1=wn*smoothstep(-.10,-.03,min(e.x,min(e.y,e.z))); at*=in1/max(wn,1e-4);
       if(in1>0.){ vec3 b_=uL4[i].xyz-uL3[i].xyz; irradiance+=uL1[i].rgb*uLampK*in1*vec3(1.,.95,.88)*(mix(2.2,8.,uDay)/(b_.x*b_.y+b_.y*b_.z+b_.z*b_.x+12.)); } /* what walls and ceiling send on */ }
     else { at*=(1.-smoothstep(.2,.9,gIn));
       if(kind>1.5)at*=smoothstep(uL2[i].w,uL3[i].w,dot(-l,uL2[i].xyz)); }
@@ -380,7 +385,7 @@ const FLIGHTS=`
     am=uAmbIn*(1.-.18*wN.y);
     // Daylight through the windows, each treated as a soft panel that lights its own room.
     for(int i=0;i<NW;i++){ float wt=uW1[i].w; if(wt<=0.)continue; vec3 lv=uW0[i].xyz-wp; vec2 cs=vec2(uW2[i].w,uW3[i].w); vec3 q=of-lv; q=vec3(cs.x*q.x-cs.y*q.z,q.y,cs.y*q.x+cs.x*q.z);
-      vec3 e=min(q-uW2[i].xyz,uW3[i].xyz-q); float in_=smoothstep(-.2,-.08,min(e.x,min(e.y,e.z))); if(in_<=0.)continue;
+      vec3 e=min(q-uW2[i].xyz,uW3[i].xyz-q); float in_=smoothstep(-.14,-.05,min(e.x,min(e.y,e.z))); if(in_<=0.)continue;
       if(in_>cb){cb=in_;vec3 rn=vec3(cs.x*gN.x-cs.y*gN.z,gN.y,cs.y*gN.x+cs.x*gN.z);ct=mix(1.,cnr(q,uW2[i].xyz,uW3[i].xyz,rn),in_);}
       float A=uW0[i].w,d2=dot(lv,lv); vec3 l=lv*inversesqrt(d2+1e-4); float cw=saturate(dot(-l,uW1[i].xyz)*.92+.08),ct=saturate(dot(wN,l)*.78+.22);
       vec3 E=uWinC*(A*cw*ct/(3.1416*d2+A)*in_*wt); am+=E;
