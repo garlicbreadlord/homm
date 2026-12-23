@@ -1,2 +1,0 @@
-const L=lots().filter(l=>l.plan===ARG.plan)[ARG.k||0],B=await visit(L,0,((L.l.e||{}).z1||8)+3);const w=B.world(ARG.at);GAME.teleport(w.x,w.z,L.yaw,w.y);solidAll(B);solidAll(B);P.p.set(w.x,w.y,w.z);DOORS=0;const f=flood(B);let mn=[9,9,9],mx=[-9,-9,-9];for(const n of f){const l=B.local(n);for(let i=0;i<3;i++){mn[i]=Math.min(mn[i],l[i]);mx[i]=Math.max(mx[i],l[i]);}}
-return{box:B.box,ext:L.l.e,n:f.length,mn,mx,at:B.local(P.p),bl:touching(P.p)};
