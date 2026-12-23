@@ -1,6 +1,8 @@
 // Lettering on signs, power lines and the pond.
 import * as THREE from 'three';
 import {patch} from './shaders.js';
+import {LI} from './texlist.js';
+import {LIFTW} from './terrain.js';
 const V=new THREE.Vector3();
 export class Signs{ // one texture, one draw call for every sign in town
   constructor(scene){this.scene=scene;this.l=[];}
@@ -21,25 +23,41 @@ export class Signs{ // one texture, one draw call for every sign in town
 }
 export function wires(scene,list){if(!list?.length)return;const P=[],N=[],I=[];for(const[a,b]of list){const n=9;for(let i=0;i<=n;i++){const t=i/n,sag=Math.sin(t*Math.PI)*.75,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t-sag,z=a[2]+(b[2]-a[2])*t,k=P.length/3;P.push(x,y-.011,z,x,y+.011,z);N.push(0,0,1,0,0,1);if(i<n)I.push(k,k+1,k+2,k+1,k+3,k+2);}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Array(P.length/3*2).fill(0),2));g.setIndex(I);const m=new THREE.Mesh(g,patch(new THREE.MeshStandardMaterial({color:0x111111,roughness:.6,side:THREE.DoubleSide}),'plain'));scene.add(m);return m;}
-function waterMat(){const m=patch(new THREE.MeshStandardMaterial({color:0x1b2b24,roughness:.06,metalness:0,transparent:true,opacity:.86,depthWrite:false}),'plain',{WATER:1}),o=m.onBeforeCompile;
-  m.onBeforeCompile=q=>{o(q);q.fragmentShader=q.fragmentShader.replace('uniform float uIndoor;','uniform float uIndoor;uniform float uTime;').replace('vec3 wN=normalize(','{vec2 w=vWP.xz;float t=uTime*.35;vec2 e=vec2(.07,0.);\n#define WH(p) (vn((p)*1.7+t)*.6+vn((p)*4.3-t*1.4)*.25)\nfloat h0=WH(w);vec3 nw=normalize(vec3((h0-WH(w+e.xy))*.4,1.,(h0-WH(w+e.yx))*.4));normal=normalize((viewMatrix*vec4(nw,0.)).xyz);}\nvec3 wN=normalize(');};return m;}
+// Water. Shallow water shows its bed and gets darker and greener with depth. The surface mirrors the sky and, on the lake,
+// the trees of the far shore: the mirrored ray is followed to the shore line, and below the tree tops it finds leaves.
+function waterMat(W,ter){const L=W.lake,m=patch(new THREE.MeshStandardMaterial({color:0x1b2b24,roughness:.08,metalness:0,transparent:true,depthWrite:false}),'plain',{WATER:1},{tHgt:{value:ter.W.tH},uLk:{value:new THREE.Vector4(L.x,L.z,L.rx,L.rz)},uTn:{value:new THREE.Vector2(ter.SIZE,1-1/ter.W.n)}}),o=m.onBeforeCompile;
+  m.onBeforeCompile=q=>{o(q);q.fragmentShader=q.fragmentShader.replace('uniform float uIndoor;','uniform float uIndoor;uniform float uTime;uniform sampler2D tHgt;uniform vec4 uLk;uniform vec2 uTn;')
+    .replace('vec3 wN=normalize(',`{vec2 w=vWP.xz;float t=uTime*.35,fd=length(vWP-cameraPosition),k1=1.-smoothstep(12.,60.,fd),k2=1.-.8*smoothstep(40.,220.,fd);vec2 e=vec2(.07,0.);
+#define WH(p) (vn((p)*1.1+t)*.5*k2+vn((p)*3.3-t*1.4)*.2*k2+vn((p)*9.+t*2.3)*.05*k1)
+float h0=WH(w),calm=.35+.9*smoothstep(.3,.75,vn(w*.035+t*.02));vec3 nw=normalize(vec3((h0-WH(w+e.xy))*.75*calm,1.,(h0-WH(w+e.yx))*.75*calm));normal=normalize((viewMatrix*vec4(nw,0.)).xyz);}
+vec3 wN=normalize(`)
+    .replace('vec3 fv=vWP-cameraPosition;float fd=length(fv);float ff=',`{ vec3 V=normalize(cameraPosition-vWP),r=reflect(-V,wN); r.y=abs(r.y)+.01; r=normalize(r); float bed=texture2D(tHgt,vWP.xz/uTn.x*uTn.y+.5).r,dp=max(0.,vWP.y-bed),F=.02+.98*pow(1.-clamp(dot(V,wN),0.,1.),5.);
+  float path=dp*(1.+1./max(V.y,.25)); vec3 day=reflectedLight.indirectDiffuse/max(diffuseColor.rgb,vec3(.001))+reflectedLight.directDiffuse/max(diffuseColor.rgb,vec3(.001));
+  float turb=1.-exp(-path*.85); vec3 body=mix(vec3(.105,.085,.045),vec3(.016,.030,.022),smoothstep(.1,2.2,dp))*day;
+  vec3 sky=skyR(r,.05); vec2 u=(vWP.xz-uLk.xy)/uLk.zw,dv=r.xz/uLk.zw; float A=dot(dv,dv),B=dot(u,dv),C=dot(u,u)-1.25,T=C<0.?(-B+sqrt(max(0.,B*B-A*C)))/max(A,1e-5):9.;
+  vec2 hp=vWP.xz+r.xz*T; float an=atan(hp.y-uLk.y,hp.x-uLk.x),top=13.+9.*vn(vec2(an*13.,3.))+5.*vn(vec2(an*47.,8.)),y=r.y/max(length(r.xz),.05)*T; float tr=1.-smoothstep(top-2.5,top+1.5,y); vec3 leaf=mix(vec3(.030,.044,.016),vec3(.075,.098,.036),vn(vec2(an*60.,y*.35)))*day*.55;
+  sky=mix(sky,leaf,tr*(C<0.?.93:.6)); float fo=smoothstep(.05,.0,dp)*.0; float a=1.-(1.-turb)*(1.-F); a=mix(a,min(1.,a+.12),smoothstep(.0,.03,dp)); vec3 col=body*turb*(1.-F)+sky*F+reflectedLight.directSpecular*.8; a*=smoothstep(.0,.05,dp); gl_FragColor=vec4(col/max(a,.02)*smoothstep(.0,.05,dp),a); }
+      vec3 fv=vWP-cameraPosition;float fd=length(fv);float ff=`);};return m;}
 const plainMesh=(scene,P,I,m)=>{const g=new THREE.BufferGeometry(),n=P.length/3,N=new Float32Array(P.length);for(let i=0;i<n;i++)N[i*3+1]=1;g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));g.setIndex(I);const o=new THREE.Mesh(g,m);o.receiveShadow=true;scene.add(o);return o;};
 // The lake is a grid cut to its shore, the creeks are ribbons. Both run a little under the bank, which hides their edge.
-export function water(scene,W){
-  const m=waterMat(),out=[],L=W.lake,S=6,P=[],I=[],id=new Map(),v=(i,j)=>{const k=i*4096+j;let n=id.get(k);if(n===undefined){id.set(k,n=P.length/3);P.push(L.x+(i-64)*S,L.y,L.z+(j-64)*S);}return n;};
-  for(let i=0;i<128;i++)for(let j=0;j<128;j++)if(L.d(L.x+(i-63.5)*S,L.z+(j-63.5)*S)<5){const a=v(i,j),b=v(i+1,j),c=v(i,j+1),d=v(i+1,j+1);I.push(a,c,b,b,c,d);}
+export function water(scene,W,ter){
+  const m=waterMat(W,ter),out=[],L=W.lake,S=6,P=[],I=[],id=new Map(),v=(i,j)=>{const k=i*4096+j;let n=id.get(k);if(n===undefined){id.set(k,n=P.length/3);P.push(L.x+(i-64)*S,L.y,L.z+(j-64)*S);}return n;};
+  for(let i=0;i<128;i++)for(let j=0;j<128;j++)if(L.d(L.x+(i-63.5)*S,L.z+(j-63.5)*S)<8){const a=v(i,j),b=v(i+1,j),c=v(i,j+1),d=v(i+1,j+1);I.push(a,c,b,b,c,d);}
   out.push(plainMesh(scene,P,I,m));
-  for(const c of W.creeks){const P=[],I=[],n=c.pts.length;for(let i=0;i<n;i++){const a=c.pts[Math.max(0,i-1)],b=c.pts[Math.min(n-1,i+1)],p=c.pts[i],l=Math.hypot(b[0]-a[0],b[2]-a[2])||1,w=c.w[i]/2+.8,nx=-(b[2]-a[2])/l*w,nz=(b[0]-a[0])/l*w;P.push(p[0]-nx,p[1],p[2]-nz,p[0]+nx,p[1],p[2]+nz);if(i<n-1){const k=i*2;I.push(k,k+1,k+2,k+1,k+3,k+2);}}
+  for(const c of W.creeks){const P=[],I=[],n=c.pts.length;for(let i=0;i<n;i++){const a=c.pts[Math.max(0,i-1)],b=c.pts[Math.min(n-1,i+1)],p=c.pts[i],l=Math.hypot(b[0]-a[0],b[2]-a[2])||1,w=c.w[i]/2+1.6,nx=-(b[2]-a[2])/l*w,nz=(b[0]-a[0])/l*w;P.push(p[0]-nx,p[1],p[2]-nz,p[0]+nx,p[1],p[2]+nz);if(i<n-1){const k=i*2;I.push(k,k+1,k+2,k+1,k+3,k+2);}}
     out.push(plainMesh(scene,P,I,m));}
-  m.side=THREE.DoubleSide;return out;}
-// Stone kerbs along the streets, in 120 m tiles so only nearby ones are drawn. Dropped where a drive crosses.
-export function kerbs(scene,list,layer){
-  const H=.085,W=.15,T=120,tiles=new Map();
-  for(const{pts}of list){const n=pts.length,loop=Math.hypot(pts[0][0]-pts[n-1][0],pts[0][2]-pts[n-1][2])<1.6,cr=pts.map((p,i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(n-1,i+1)],l=Math.hypot(b[0]-a[0],b[2]-a[2])||1,nx=(b[2]-a[2])/l,nz=-(b[0]-a[0])/l,h=p[3]?.018:H;return{p,nx,nz,h};});
-    for(let i=0;i<n-1+(loop?1:0);i++){const a=cr[i],b=cr[(i+1)%n],k=Math.floor(a.p[0]/T)+','+Math.floor(a.p[2]/T);let t=tiles.get(k);if(!t)tiles.set(k,t={P:[],N:[],U:[],I:[]});
-      // road side, chamfer, top, back
-      const S=[[0,-.12,-1,0],[0,.75,-1,0],[.02,1,-.7,.7],[W-.01,1,0,1],[W,-.12,1,0]];
-      for(let q=0;q<4;q++){const o=t.P.length/3;for(const[c,e]of[[a,0],[b,1]])for(const r of[S[q],S[q+1]]){const y=r[1]<0?-.12:c.h*r[1],d=q===3?1:q===0?-1:0,u=q===2?1:q===1?.6:0;t.P.push(c.p[0]+c.nx*r[0],c.p[1]+y,c.p[2]+c.nz*r[0]);const l=Math.hypot(d,u)||1,dx=q===1?-.8:d;t.N.push(c.nx*dx/l,u/l,c.nz*dx/l);t.U.push((i+e)*1.25,r[0]+r[1]*.1);}t.I.push(o,o+1,o+2,o+1,o+3,o+2);}}}
-  const m=patch(new THREE.MeshStandardMaterial({color:0x9d9a93,roughness:.9,side:THREE.DoubleSide}),'plain'),out=[];
-  for(const t of tiles.values()){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(t.P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(t.N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(t.U,2));g.setIndex(t.I);g.computeBoundingSphere();const o=new THREE.Mesh(g,m);o.receiveShadow=true;scene.add(o);out.push(o);}
-  return{tiles:out,update(c,far=170){for(const o of out){const s=o.geometry.boundingSphere;o.visible=Math.hypot(s.center.x-c.x,s.center.z-c.z)<far+s.radius;}}};}
+  m.side=THREE.DoubleSide;for(const o of out)o.renderOrder=1;return out;}
+// Concrete kerbs along the streets, in 120 m tiles so only nearby ones are drawn, let down where a drive or a crossing meets
+// them. The ground right behind is flat in the height map, so a strip of the same ground is laid from the kerb's top down to it.
+export function kerbs(scene,list,ter){
+  const W=.15,T=120,tiles=new Map(),get=(p,k)=>{const q=Math.floor(p[0]/T)+','+Math.floor(p[2]/T)+k;let t=tiles.get(q);if(!t)tiles.set(q,t={k,P:[],N:[],U:[],C:[],I:[]});return t;};ter.setKerbs(list);
+  for(const{pts}of list){const n=pts.length,loop=Math.hypot(pts[0][0]-pts[n-1][0],pts[0][2]-pts[n-1][2])<1.7,at=i=>loop?pts[(i+n)%n]:pts[Math.max(0,Math.min(n-1,i))];let run=0;
+    const cr=pts.map((p,i)=>{const a=at(i-1),b=at(i+1),l=Math.hypot(b[0]-a[0],b[2]-a[2])||1;return{p,nx:(b[2]-a[2])/l,nz:-(b[0]-a[0])/l,h:p[4]}});
+    for(let i=0;i<n-1+(loop?1:0);i++){const a=cr[i],b=cr[(i+1)%n],L=Math.hypot(b.p[0]-a.p[0],b.p[2]-a.p[2]);if(L>3)continue;
+      // face, rounded edge, top; then the ground behind. [across, height as a share, normal across, normal up, light]
+      const put=(t,S,E)=>{for(let q=0;q<S.length-1;q++){const o=t.P.length/3;for(const[c,e]of[[a,0],[b,1]])for(const r of[S[q],S[q+1]]){const x=c.p[0]+c.nx*r[0],z=c.p[2]+c.nz*r[0];t.P.push(x,(E?ter.h(x,z):ter.h(c.p[0],c.p[2]))+c.h*Math.max(0,r[1])+(r[1]<0?-.1:E&&r[1]===0?-.006:.002),z);const l=Math.hypot(r[2],r[3])||1;t.N.push(c.nx*r[2]/l,r[3]/l,c.nz*r[2]/l);t.U.push(run+e*L,r[0]+Math.max(0,r[1])*.1);t.C.push(r[4],0,0,1);}t.I.push(o,o+2,o+1,o+1,o+2,o+3);}};
+      put(get(a.p,''),[[-.012,-1,-1,.1,.45],[-.004,.0,-1,.1,.5],[.004,.72,-1,.15,.95],[.022,.95,-.7,.7,1],[.045,1,0,1,1],[W,1,0,1,1]],0);put(get(a.p,'g'),[[W-.004,1,0,1,1],[W+.2,.78,0,1,1],[LIFTW*.62,.48,0,1,1],[LIFTW,0,0,1,1]],1);run+=L;}}
+  const m=patch(new THREE.MeshStandardMaterial(),'layer',{},{uLayer:{value:LI.concrete},uTint:{value:new THREE.Color(1,1,1)}},{key:'kerb',map:`{ gUv=vQ; vec4 c=texture(tC,vec3(gUv,uLayer)),n=texture(tN,vec3(gUv,uLayer)); float l=dot(c.rgb,vec3(.2126,.7152,.0722))/.48,px=fwidth(vQ.x),j=abs(fract(vQ.x/3.)*3.-1.5); j=1.5-j;
+    diffuseColor.rgb=vec3(.300,.288,.262)*mix(.75,l,.8)*(.84+.32*vn(vWP.xz*1.7)); diffuseColor.rgb*=1.-.6*clamp((.007-j)/px+.5,0.,1.)*min(1.,.014/px); diffuseColor.rgb*=mix(.62,1.,smoothstep(.45,.95,vCol.r)); gAO=mix(.7,1.,vCol.r); gNm=(n.xy*2.-1.)*.8; gRough=n.b; }`}),out=[];
+  for(const t of tiles.values()){const g=new THREE.BufferGeometry(),A=(k,a,n)=>g.setAttribute(k,new THREE.Float32BufferAttribute(a,n));A('position',t.P,3);A('normal',t.N,3);if(!t.k){A('uv',t.U,2);A('color2',t.C,4);}g.setIndex(t.I);g.computeBoundingSphere();const o=new THREE.Mesh(g,t.k?ter.mat:m);o.receiveShadow=true;scene.add(o);out.push(o);}
+  return{tiles:out,update(c,far=170){for(const o of out){const s=o.geometry.boundingSphere;o.visible=Math.hypot(s.center.x-c.x,s.center.z-c.z)<far+s.radius;}for(const o of ter.sl||[]){const s=o.geometry.boundingSphere;o.visible=Math.hypot(s.center.x-c.x,s.center.z-c.z)<80+s.radius;}}};}

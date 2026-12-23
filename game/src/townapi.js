@@ -12,10 +12,10 @@ const src=ok?world:synth;
 export const SIZE=src.SIZE,heightAt=src.heightAt,groundAt=src.groundAt,ROADS=src.ROADS;
 export const LOTS=ok?T.lots:synth.lots;
 // Fence panels come in steps of size and slope, so that thousands of them share a few hundred shapes.
-const step=p=>p.k==='fence'?{...p,w:Math.ceil((p.w||2.2)*10-.3)/10,tilt:Math.round((p.tilt||0)/.03)*.03}:p;
+const step=p=>p.k==='fence'?{...p,tilt:Math.round((p.tilt||0)/.025)*.025}:p;
 const real=ok?T.props.filter(p=>world.PROP_KINDS.includes(p.k)).map(step):[],at=(p,o)=>({x:p.p[0],y:p.p[1],z:p.p[2],yaw:p.yaw||0,...o});
 export const PROPS=ok?[...real.map(p=>at(p,{src:p})),...T.lamps.map(l=>at(l,{lamp:l}))]:synth.props;
-export const PLAN=ok?{roads:T.roads,drives:T.drives,lots:T.lots,areas:[...T.areas,...T.parking],get marks(){return world.marks();}}:undefined;
+export const PLAN=ok?{roads:T.roads,drives:T.drives,decals:T.decals,lots:T.lots,areas:[...T.areas,...T.parking],get marks(){return world.marks();}}:undefined;
 export function propPieces(p){if(!ok)return synth.propPieces(p);const o=p.lamp?world.lampPieces(p.lamp,'o'):world.propPieces(p.src,'o'),th=p.lamp?'lamppost':p.src.k;for(const q of o.pieces)q.kind??=th;return o;}
 export const forestAt=ok?world.forestAt:()=>.5,waterD=ok?world.waterD:()=>99,areaAt=ok?world.areaAt:()=>null,roadAt=ok?world.roadAt:()=>null,lotsNear=ok?world.lotsNear:()=>[];
 function whole(){
