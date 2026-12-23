@@ -13,7 +13,7 @@ float hs(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))
 float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 a=vec4(0,57,113,170)+dot(i,vec3(1,57,113));vec4 s=fract(sin(a)*43758.5453),t=fract(sin(a+1.)*43758.5453);vec4 m=mix(s,t,f.x);vec2 n=mix(m.xz,m.yw,f.y);return mix(n.x,n.y,f.z);}
 #define ST 5
 void main(){
-  float dz=texture2D(tDepth,vUv).r; vec3 vp=vpos(vUv,dz); float tm=min(length(vp),140.); vec3 rd=normalize((uCW*vec4(normalize(vp),0.)).xyz);
+  vec2 sz=vec2(textureSize(tDepth,0)),uv0=(floor(vUv*sz)+.5)/sz; float dz=texture2D(tDepth,uv0).r; vec3 vp=vpos(uv0,dz); float tm=min(length(vp),140.); vec3 rd=normalize((uCW*vec4(normalize(vp),0.)).xyz);
   vec3 sum=vec3(0.); float dj=hs(gl_FragCoord.xy);
   #ifndef DAY
   for(int i=0;i<NL;i++){
@@ -35,11 +35,11 @@ void main(){
   float ao=1.;
   #ifdef AO
   { float z=-vp.z; if(dz<1.){ vec3 dx=dFdx(vp),dy=dFdy(vp);
-    vec2 px=1./uRes; vec3 r=vpos(vUv+vec2(px.x,0),texture2D(tDepth,vUv+vec2(px.x,0)).r)-vp,l=vp-vpos(vUv-vec2(px.x,0),texture2D(tDepth,vUv-vec2(px.x,0)).r),u=vpos(vUv+vec2(0,px.y),texture2D(tDepth,vUv+vec2(0,px.y)).r)-vp,d=vp-vpos(vUv-vec2(0,px.y),texture2D(tDepth,vUv-vec2(0,px.y)).r);
+    vec2 px=1./uRes; vec3 r=vpos(uv0+vec2(px.x,0),texture2D(tDepth,uv0+vec2(px.x,0)).r)-vp,l=vp-vpos(uv0-vec2(px.x,0),texture2D(tDepth,uv0-vec2(px.x,0)).r),u=vpos(uv0+vec2(0,px.y),texture2D(tDepth,uv0+vec2(0,px.y)).r)-vp,d=vp-vpos(uv0-vec2(0,px.y),texture2D(tDepth,uv0-vec2(0,px.y)).r);
     vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(u.z)<abs(d.z)?u:d)); float a0=dj*6.2832; ao=1.;
     // two reaches: small for contact under furniture and trim, wide for eaves, porches and cars
     for(int k=0;k<2;k++){ float rad=k==0?.42:1.9,occ=0.; int N=k==0?8:9; float pr=min(rad/z*uP[1][1]*.5,.22); if(pr*uRes.y<1.5)continue;
-      for(int i=0;i<N;i++){ float fi=(float(i)+.5)/float(N),a=a0+float(i)*2.39996+float(k)*1.3,rr=pr*sqrt(fi); vec2 uv=vUv+vec2(cos(a)*uRes.y/uRes.x,sin(a))*rr; float sd=texture2D(tDepth,uv).r; vec3 v=vpos(uv,sd)-vp; float vv=dot(v,v); if(uv.y>0.&&uv.y<1.&&uv.x>0.&&uv.x<1.)occ+=max(0.,dot(v,n)*inversesqrt(vv+1e-4)-.09-z*.0008)*smoothstep(rad*rad*1.7,rad*rad*.2,vv); }
+      for(int i=0;i<N;i++){ float fi=(float(i)+.5)/float(N),a=a0+float(i)*2.39996+float(k)*1.3,rr=pr*sqrt(fi); vec2 uv=(floor((uv0+vec2(cos(a)*uRes.y/uRes.x,sin(a))*rr)*sz)+.5)/sz; float sd=texture2D(tDepth,uv).r; vec3 v=vpos(uv,sd)-vp; float vv=dot(v,v); if(uv.y>0.&&uv.y<1.&&uv.x>0.&&uv.x<1.)occ+=max(0.,dot(v,n)*inversesqrt(vv+1e-4)-.09-z*.0008)*smoothstep(rad*rad*1.7,rad*rad*.2,vv); }
       ao*=1.-min(.8,occ/float(N)*(k==0?1.5:1.25)); } } }
   #endif
   gl_FragColor=vec4(sum,ao);

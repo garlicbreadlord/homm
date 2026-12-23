@@ -283,6 +283,22 @@ class B{
       case'office':pics(2);W('poster',0,.42,.6,1);W('bookledge',0,.9);break;
       case'exam':W('poster',0,.5,.75);W('poster',0,.5,.7,1);break;
       case'lobby':pics(3);W('poster',0,.5,.7,1);break;
+      case'sales':{const H=q.y1-q.y0,nm=this.name,up=(f,x,z,yaw=0)=>place(this,f,x,q.y0,z,yaw,q.i),cx=(q.i0+q.i1)/2,Wd=q.i1-q.i0,signs=(L,z,c)=>L.forEach((t,i)=>up(F.hangsign(q_,P,H,t,c,Math.min(1.7,Wd/L.length-.4)),q.i0+Wd*(i+.5)/L.length,z)),lamps=(n,z,c,d=.8)=>{for(let i=0;i<n;i++)up(F.pendant(q_,P,H,d,c),q.i0+Wd*(i+.5)/n,z)},menu=(w,h=.75)=>W('menuboard',{s:'z0',mid:1},w,h),ads=(n,k)=>{for(let i=0;i<n;i++)W('poster',0,.5+q_()*.25,.7+q_()*.2,i%3===2?1:k||0)};
+        if(/Grocery/.test(nm)){signs(['PRODUCE','CANNED GOODS','BREAD','DAIRY'],q.k1-3.1,'#2f5a46');signs(['CEREAL','DRINKS','SNACKS'],q.k0+3.4,'#2f5a46');ads(8)}
+        else if(/Diner/.test(nm)){menu(2.4);lamps(6,q.k1-.8,'#a8302a',.7);lamps(4,q.k0+2,'#c8ccca',.7);W('cupshelf',{s:'z0'},1.2);W('cupshelf',{s:'z0'},1.2);ads(3);pics(4)}
+        else if(/Caf|Bakery/.test(nm)){menu(1.8,.85);W('menuboard',{s:'z0'},1.1,.85);lamps(3,q.k0+2.2,'#3a4a44',.8);lamps(2,q.k1-1.6,'#3a4a44',.8);W('cupshelf',{s:'z0'},1.2);pics(4);ads(2)}
+        else if(/Hardware/.test(nm)){signs(['TOOLS','PAINT','GARDEN'],q.k1-3.2,'#8a3a2a');W('rail',0,1.8);W('rail',0,1.8);W('rail',0,1.4);ads(6)}
+        else if(/Pharm/.test(nm)){up(F.hangsign(q_,P,H,'PRESCRIPTIONS','#1f6a4c',2.6),cx,q.k0+.5);signs(['COLD & FLU','VITAMINS'],q.k1-2.8,'#1f6a4c');ads(5)}
+        else if(/Book/.test(nm)){signs(['FICTION','HISTORY'],q.k1-3.3,'#26443e');lamps(3,q.k1-1.6,'#26443e',.7);ads(5)}
+        else if(/Laundr/.test(nm)){W('menuboard',0,1.2,.8);ads(5,1);W('hooks')}
+        else if(/Bar$/.test(nm)){lamps(4,q.k1-1.8,'#5a2a20',.9);pics(6);ads(4)}
+        else if(/Barber/.test(nm)){W('menuboard',0,.9,.8);pics(3);ads(3)}
+        else if(/Gas/.test(nm)){signs(['COLD DRINKS'],q.k1-2,'#a8281e');ads(7)}
+        else if(/Thrift/.test(nm)){signs(['CLOTHING','HOME'],q.k1-3,'#5a3868');pics(6);ads(3)}
+        else if(/Flower/.test(nm)){lamps(3,cx?q.k1-2:q.k1-2,'#dfe6dc',.8);ads(4);pics(2)}
+        else if(/Bank/.test(nm)){lamps(3,q.k0+2,'#b8a060',1.6);pics(5);ads(2,1)}
+        else if(/Post/.test(nm)){signs(['STAMPS & PARCELS'],q.k0+1.9,'#23406a');ads(6,1)}
+        else{pics(3);ads(3,1)}break}
       case'back':W('poster',0,.4,.55,1);W('hooks',0,3);break;
       case'garage':case'shop':W('rail',0,1.4);W('poster',0,.5,.7);W('rail',0,.9);break;
       case'kitchen':W('cupshelf',0,1);W('poster',0,.34,.48,1);W('rail',0,.7);pics(2);break}
@@ -662,10 +678,10 @@ function shell(spec,kind,name,o){const st={b:.16,t:'#e8e2d4',d:'#2a3432',rk:'roo
   if(o.awn){const a=o.awn;b.awning(-w+.3,w-.3,st.b+2.42,d+.02,spec.pal?['@accent',a[0]!==a[1]?'#f2ece0':'@accent']:a)}
   if(!o.noShop&&!o.plainF){const x=dx>0?-w+.95:w-.95;b.add('box','plastic','#20262a',.62,.24,.02,x,st.b+1.95,d-.16,{in:1,nocol:1,hp:5,sup:'trim',txt:'OPEN',tc:'#ff6a50',e:.6,b:.003});b.swan(-w*.62,w*.62,st.b+F0+.02,d+.05,W>9?3:2)}
   b.sign(o.sign,o.sx||0,o.sy||st.b+F0-.32,d+(o.sz||.13),o.sw||Math.min(W-1.2,o.sign.length*.42+.8),o.sh||.56,{e:.35,...(o.sg||{}),...(spec.pal?{c:'@accent',tc:'#fdf6e4'}:{})});for(const x of[-w+.5,w-.5])b.porchLight(x,st.b+2.4,d);
-  const back=b.R.find(q=>q.k==='back');for(const q of b.R)b.prep(q);b.S=b.R[0];b.fin=()=>{for(const q of b.R)if(q!==b.S)b.furnish(q);if(!o.noTube)b.lightOf(b.S,1);delete b.S;delete b.fin;b.front=dx;return b.done()};return b}
+  const back=b.R.find(q=>q.k==='back');for(const q of b.R)b.prep(q);b.S=b.R[0];b.fin=()=>{for(const q of b.R)if(q!==b.S)b.furnish(q);if(!o.noTube)b.lightOf(b.S,1);b.dress(b.S);delete b.S;delete b.fin;b.front=dx;return b.done()};return b}
 const gridShelves=(b,q,kind,o={})=>{const r=b.r,W=q.i1-q.i0,L=o.L||2.4,ro=Math.floor((q.k1-q.k0-(o.front||3)-(o.back||1.3)+1.2)/2.1),co=Math.max(1,Math.floor((W-2.2)/(L+.0)));for(let i=0;i<ro;i++)for(let j=0;j<co;j++){const x=q.i0+W/2+(j-(co-1)/2)*(L+.07),z=q.k0+(o.back||1.3)+.45+i*2.1;b.center(q,F.gondola(r,b.P,L,o.h||1.5,[].concat(kind)[i%[].concat(kind).length]),x,z,0)}};
 const S={
- grocery(s){const b=shell(s,'store','Grocery',{duct:1,crates:1,w:15,d:14,m:'brick',c:'#a86a54',sign:s.txt||'HOLLOW MARKET',awn:['#2f6f4a','#e8e2d0'],dbl:1,late:1,sg:{c:'#1c4630'}}),q=b.S,r=b.r,P=b.P;for(let i=0;i<2;i++)b.along(q,F.till(r,P,1.9),{s:i?'x1':'x1'});b.along(q,F.cooler(r,P,2.4),{s:'x0'});b.along(q,F.cooler(r,P,2.4),{s:'x0'});gridShelves(b,q,['food','drink','food'],{front:3.4});for(let i=0;i<2;i++)b.along(q,F.wallshelf(r,P,2.4),{s:['z0','x0']});b.along(q,F.crate(r,P),{s:'z1'});b.along(q,F.crate(r,P),{s:'z1'});b.along(q,F.clock(r,P));return b.fin()},
+ grocery(s){const b=shell(s,'store','Grocery',{duct:1,crates:1,w:15,d:14,m:'brick',c:'#a86a54',sign:s.txt||'HOLLOW MARKET',awn:['#2f6f4a','#e8e2d0'],dbl:1,late:1,sg:{c:'#1c4630'}}),q=b.S,r=b.r,P=b.P;for(let i=0;i<2;i++)b.along(q,F.till(r,P,1.9),{s:i?'x1':'x1'});b.along(q,F.cooler(r,P,2.4),{s:'x0'});b.along(q,F.cooler(r,P,2.4),{s:'x0'});gridShelves(b,q,['food','drink','food'],{front:3.4});for(let i=0;i<2;i++)b.along(q,F.wallshelf(r,P,2.4),{s:['z0','x0']});b.along(q,F.crate(r,P,4),{s:'z1'});b.along(q,F.crate(r,P,1),{s:'z1'});b.along(q,F.clock(r,P));return b.fin()},
  diner(s){const b=shell(s,'store','Diner',{w:15,d:9.5,m:'metal_painted',t:'#b03028',sign:s.txt||"RUBY'S DINER",late:1,F:3.4,dx:0,back:2.9,own:1,noCorner:1,plainF:1,duct:1,crates:1,c:'#dfe3e2',sy:3.95,sh:.72,fm:['tile_checker','#ffffff'],wm:['plaster','#d8c8a8'],bdx:5.4,sg:{c:'#7a1c1a',lc:'#ff9a80'}}),q=b.S,r=b.r,P=b.P,y=q.y0;
    // counter with stools
    const L=6.6,cz=q.k0+2.0,cx=-1.6;const k=kit(L,.62,1.06);k.b('metal_painted','#b03028',L,.95,.4,0,0,-.05);k.b('metal_brushed','#c8c8c6',L+.02,.12,.42,0,.35,-.05,{nocol:1});k.b('stone','#d8d4c8',L+.1,.05,.62,0,.95,0);for(let i=0;i<4;i++){k.y('plastic',i%2?'#b8322a':'#e0b43a',.055,.17,-2.4+i*1.6,1,.1,{nocol:1});k.y('metal_brushed','#ccc',.07,.09,-2.25+i*1.6,1,.12,{nocol:1})}b.center(q,k,cx,cz,0);for(let i=0;i<7;i++)b.center(q,F.stool(r,P,.72,'#a02a24'),cx-L/2+.5+i*.94,cz+.62,0,{m:-.08});
