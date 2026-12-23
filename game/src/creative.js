@@ -161,7 +161,7 @@ export class Creative{
   btn(n,down){if(n==='jump'&&down&&this.on&&!this.W.drive){const t=globalThis.event?.timeStamp||performance.now();if(t-(this.jt||-1e4)<350){this.jt=0;this.toggleFly();return false;}this.jt=t;}
     if(this.W.drive)return false;if(this.spec)return/fire|aim|use|reload|camera|light/.test(n)&&n!=='light';if(n==='camera'&&this.on){if(down)this.pick();return true;}
     if(this.held){if(n==='fire'){if(down)this.place();return true;}if(n==='aim'){if(down)this.empty();return true;}}return false;}
-  wheel(e){const H=this.held,s=-Math.sign(e.deltaY);if(this.W.drive)return false;if(H){if(e.altKey){H.T.sc=clamp(H.T.sc*(s>0?1.1:1/1.1),H.T.plan||H.T.car?1:.15,H.T.plan||H.T.car?1:6);this.hint();}else H.up=clamp(H.up+s*(e.shiftKey?.02:.1),-4,30);return true;}if(this.aloft){this.speed=clamp(this.speed*(s>0?1.2:1/1.2),1.5,60);this.hint();return true;}return false;}
+  wheel(e){const H=this.held,s=-Math.sign(e.deltaY);if(this.W.drive||this.W.ui.held?.has('zoom'))return false;if(H){if(e.altKey){H.T.sc=clamp(H.T.sc*(s>0?1.1:1/1.1),H.T.plan||H.T.car?1:.15,H.T.plan||H.T.car?1:6);this.hint();}else H.up=clamp(H.up+s*(e.shiftKey?.02:.1),-4,30);return true;}if(this.aloft){this.speed=clamp(this.speed*(s>0?1.2:1/1.2),1.5,60);this.hint();return true;}return false;}
   hint(){const H=this.held,a=[];if(this.spec)a.push('Spectator · '+this.speed.toFixed(0)+' m/s');else if(this.on)a.push(this.flying?'Creative · flying '+this.speed.toFixed(0)+' m/s':'Creative');
     this.W.ui.setCreative?.(a.join(''),H?[H.T.name+(H.T.sc!==1?' ×'+H.T.sc.toFixed(2):''),[['Click','place'],['R','turn'],['Wheel','height'],['Alt+wheel','size'],...(H.T.ps?[['F',H.phys?'physics on':'fixed']]:[]),['Right click','put away']]]:null);}
 
