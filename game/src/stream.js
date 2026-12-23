@@ -59,6 +59,9 @@ if(vFade<.999&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,
   const k=m.customProgramCacheKey();m.customProgramCacheKey=()=>k+(lots?'lots':'')+(low?'low':'');return m;}
 // Shadows of the merged meshes: buildings by the table of lots (g: does it shade cascade 1, b: cascade 2), street furniture unless it was knocked over
 function tileDepth(tex){const m=new THREE.MeshDepthMaterial();m.onBeforeCompile=s=>{if(tex)s.uniforms.uLots=tex;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aC;'+(tex?'uniform sampler2D uLots;':'')).replace('#include <project_vertex>',(tex?'{vec4 k=texelFetch(uLots,ivec2(int(aC.x+.5),0),0);if((projectionMatrix[0][0]>.012?k.g:k.b)<.5)transformed=vec3(0.,-9e3,0.);}':'if(aC.z<.5)transformed=vec3(0.,-9e3,0.);')+'\n#include <project_vertex>');};m.customProgramCacheKey=()=>'tiledepth'+!!tex;return m;}
+// Smallest squared distance, less the squared reach, from box o of b to the places in SQ
+const SQ=new Float64Array(96);
+function apart(b,o,n){let m=1e9;const x0=b[o],y0=b[o+1],z0=b[o+2],x1=b[o+3],y1=b[o+4],z1=b[o+5];for(let j=0;j<n;j++){const k=j*4,x=SQ[k],y=SQ[k+1],z=SQ[k+2],r=SQ[k+3],dx=x<x0?x0-x:x>x1?x-x1:0,dy=y<y0?y0-y:y>y1?y-y1:0,dz=z<z0?z0-z:z>z1?z-z1:0,d=dx*dx+dy*dy*.6+dz*dz-r*r;if(d<m)m=d;}return m;}
 const NOIN=new Float32Array([0,0,0,-1]);
 function geo(u8){const x=expand(u8),g=new THREE.InstancedBufferGeometry(),B=THREE.BufferAttribute;g.setAttribute('position',new B(x.P,3));g.setAttribute('normal',new B(x.N,4,true));g.setAttribute('aO',new B(x.O,4));g.setAttribute('aT',new B(x.T,4));g.setAttribute('aL',new B(x.L,4));g.setIndex(new B(x.I,1));
   const z=(n,v)=>{const a=new THREE.InstancedBufferAttribute(v,n);a.meshPerAttribute=1e6;g.setAttribute(n===4?'aI':'x',a);};z(4,NOIN);return handOver(g,'aI');}
@@ -153,13 +156,16 @@ export class Stream{
   *tile(t){const parts=[];for(const p of t.l)if(p.sh.m[1])parts.push({x:p.x,y:p.y,z:p.z,yaw:p.yaw,m:p.sh.x||(p.sh.x=expand(this.lods.at(p.sh.m))),c:[p.x,p.z,p.hurt?0:1],i:p.i,p});yield;
     if(!parts.length){t.st=2;return;}const g=yield*fuse(parts,'aC'),m=tileMesh(g,this.propMat[t.q]);for(const o of parts)if(o.p.hurt)for(let i=g.at.get(o.i)[0],k=i+o.m.n;i<k;i++)g.attributes.aC.array[i*3+2]=0;m.at=g.at;if(t.q){m.castShadow=true;m.customDepthMaterial=this.propDepth;m.layers.mask=13;}this.scene.add(m);t.m=[m];t.st=2;}
 
+  // Work for later, nearest first (made here, because a function made inside update()'s loops costs memory at every turn of them)
+  later(L,g,p){L.q=1;this.jobs.push({L,p,g,end:()=>{L.q=0;}});}
+  setOut(p,k){p.q=1;const S=this;this.jobs.push({p:k,g:(function*(){yield;if(!p.B)S.prop(p,propPieces(p.p));})(),end:()=>{p.q=0;}});}
   // ---- each frame
   update(cam,P,fx,fz,hf,dt,ahead){const W=this.W,R=this.R,cx=cam.position.x,cz=cam.position.z;this.cone=Math.cos(Math.min(3.1,hf*.5+.16));this.fx=fx;this.fz=fz;
     const near=W.near=[];let midN=0,farN=0;for(const k in this.plans)this.plans[k].ml.length=0;const tb=this.table.image.data;let ch=0;
     let px=P.x,pz=P.z;const fast=ahead.length?ahead[ahead.length-1]:null,high=Math.max(0,cam.position.y-P.y>6?0:P.y-W.ter.h(P.x,P.z)-22);
     for(const L of this.lots){const dx=L.x-cx,dz=L.z-cz,d=hyp(dx,dz),e=d-L.r;let en=hyp(L.x-px,L.z-pz)-L.r;if(fast)en=Math.min(en,hyp(L.x-fast.x,L.z-fast.z)-L.r+8);en+=high;
-      if(!L.B){if(en<R.near&&!L.gone&&!L.ghost){const t=this.want(L.plan);L.en=en;if(t&&!L.q){L.q=1;this.jobs.push({p:()=>L.en,g:this.raise(L,t),end:()=>{L.q=0;}});}}}
-      else if(L.B.ready){L.en=en;if(en>R.out){L.up&&this.fell(L);}else{const B=L.B,want=R.in*(B.dead?1.7:1);if(en<want&&!B.inner&&!L.q){L.q=1;this.jobs.push({p:()=>L.en+6,g:this.rooms(L),end:()=>{L.q=0;}});}else if(en>want+9&&B.inner===2)this.empty(L);if(hyp(L.x-P.x,L.z-P.z)-L.r<7)near.push(B);}}
+      if(!L.B){if(en<R.near&&!L.gone&&!L.ghost){const t=this.want(L.plan);L.en=en;if(t&&!L.q)this.later(L,this.raise(L,t),0);}}
+      else if(L.B.ready){L.en=en;if(en>R.out){L.up&&this.fell(L);}else{const B=L.B,want=R.in*(B.dead?1.7:1);if(en<want&&!B.inner&&!L.q)this.later(L,this.rooms(L),6);else if(en>want+9&&B.inner===2)this.empty(L);if(hyp(L.x-P.x,L.z-P.z)-L.r<7)near.push(B);}}
       // which distant copy
       const ds=dt*2.6;if(L.up){L.mf=Math.max(0,L.mf-ds);L.ff=Math.max(0,L.ff-ds);}else if(e<R.mid+(L.mf>=1?8:0)){L.mf=1;L.ff=Math.max(0,L.ff-ds);}else if(e<R.far){L.ff=1;L.mf=Math.max(0,L.mf-ds);}else L.mf=L.ff=0;
       if(this.low){if(L.mf<1)L.mf=0;if(L.ff<1)L.ff=0;}
@@ -167,14 +173,14 @@ export class Stream{
       if(L.own){if(L.mf)L.own.ml.push(L);if(L.ff)L.own.fl.push(L);continue;}
       if(!L.mf||e>45&&(dx*fx+dz*fz)/d<this.cone-L.r/d)continue;this.plan(L.plan).ml.push(L);midN++;}
     if(ch)this.table.needsUpdate=true;let up=0;for(const k in this.plans){const p=this.plans[k];up+=p.mid.set(p.ml,'mf');}
-    for(const L of this.lots)if(L.own){const vis=l=>l.length?[L]:[];up+=L.own.mid.set(vis(L.own.ml),'mf')+L.own.far.set(vis(L.own.fl),'ff');L.own.ml.length=L.own.fl.length=0;}
+    for(const L of this.lots)if(L.own){up+=L.own.mid.set(L.own.ml.length?[L]:NOP,'mf')+L.own.far.set(L.own.fl.length?[L]:NOP,'ff');L.own.ml.length=L.own.fl.length=0;}
     // street furniture near the player, and ahead of a fast car
-    const c=[P,...ahead];this.pn=(this.pn||0)+1;let made=0;const rr=R.prop;for(let j=0;j<c.length;j++){const r=j?16:rr,o=c[j];for(let a=(o.x-r)>>4;a<=(o.x+r)>>4;a++)for(let b=(o.z-r)>>4;b<=(o.z+r)>>4;b++)for(const p of this.pg.get(a*4096+b)||NOP){if(p.B)continue;const d=hyp(p.x-o.x,p.z-o.z);if(d<r){const pr=d+(p.sh?.tall?0:4);if(!p.q){p.q=1;const S=this;this.jobs.push({p:()=>pr,g:(function*(){yield;if(!p.B)S.prop(p,propPieces(p.p));})(),end:()=>{p.q=0;}});}}}}
-    if(this.pn%4===0){let k=0;for(const B of W.buildings){const p=B.rec;if(!p||!p.B||!p.p||k>5)continue;if(c.every((o,j)=>hyp(p.x-o.x,p.z-o.z)>(j?26:rr+8))){this.goneProps.push(p);k++;}}for(const p of this.goneProps)this.unprop(p);this.goneProps.length=0;}
+    const c=[P,...ahead];this.pn=(this.pn||0)+1;let made=0;const rr=R.prop;for(let j=0;j<c.length;j++){const r=j?16:rr,o=c[j];for(let a=(o.x-r)>>4;a<=(o.x+r)>>4;a++)for(let b=(o.z-r)>>4;b<=(o.z+r)>>4;b++)for(const p of this.pg.get(a*4096+b)||NOP){if(p.B||p.q)continue;const d=hyp(p.x-o.x,p.z-o.z);if(d<r)this.setOut(p,d+(p.sh?.tall?0:4));}}
+    if(this.pn%4===0){let k=0;for(const B of W.buildings){const p=B.rec;if(!p||!p.B||!p.p||k>5)continue;let far=1;for(let j=0;j<c.length&&far;j++)if(hyp(p.x-c[j].x,p.z-c[j].z)<=(j?26:rr+8))far=0;if(far){this.goneProps.push(p);k++;}}for(const p of this.goneProps)this.unprop(p);this.goneProps.length=0;}
     for(const B of W.buildings)if(B.isProp&&hyp(B.x-P.x,B.z-P.z)-B.r<7)near.push(B);
-    for(const t of this.ptile.values()){const d=hyp(t.x-cx,t.z-cz),lim=t.q?R.tall+185:R.propM+(this.low?52:72);if(d<lim+40&&!t.st){t.st=1;this.jobs.push({p:()=>t.q?20:40,g:this.tile(t)});}const m=t.m[0];if(m)m.visible=d<lim;if(m&&d>lim+(this.low?90:300)){this.scene.remove(m);m.geometry.dispose();m.dispose();t.m=[];t.st=0;}}
+    for(const t of this.ptile.values()){const d=hyp(t.x-cx,t.z-cz),lim=t.q?R.tall+185:R.propM+(this.low?52:72);if(d<lim+40&&!t.st){t.st=1;const k=t.q?20:40;this.jobs.push({p:k,g:this.tile(t)});}const m=t.m[0];if(m)m.visible=d<lim;if(m&&d>lim+(this.low?90:300)){this.scene.remove(m);m.geometry.dispose();m.dispose();t.m=[];t.st=0;}}
     this.stat.midN=midN;this.stat.farN=farN;this.work(this.budget);}
-  work(ms){const J=this.jobs,t0=now();if(!J.length){this.stat.job=0;return;}for(const j of J)j.k=j.p();J.sort((a,b)=>a.k-b.k);while(J.length){const j=J[0];if(j.g.next().done){J.shift();j.end?.();}if(now()-t0>ms)break;}const d=now()-t0;this.stat.job=d;this.stat.jobMax=Math.max(this.stat.jobMax,d);}
+  work(ms){const J=this.jobs,t0=now();if(!J.length){this.stat.job=0;return;}for(const j of J)j.k=j.L?j.L.en+j.p:j.p;J.sort((a,b)=>a.k-b.k);while(J.length){const j=J[0];if(j.g.next().done){J.shift();j.end?.();}if(now()-t0>ms)break;}const d=now()-t0;this.stat.job=d;this.stat.jobMax=Math.max(this.stat.jobMax,d);}
   busy(){for(const L of this.lots)if(!L.B&&!L.ghost&&L.en<this.R.near&&hyp(L.x-this.W.player.p.x,L.z-this.W.player.p.z)-L.r<this.R.near)return true;return this.jobs.length>0;}
   // Test and teleport helper: wait for everything around the player
   async settle(cam,P,ms=20000){const t=now();do{this.update(cam,P,this.W.fx_,this.W.fz_,this.W.hf,.5,[]);this.work(50);await new Promise(r=>setTimeout(r,2));}while(this.busy()&&now()-t<ms);this.solid([{x:P.x,y:P.y,z:P.z,r:12}],1e5);return now()-t;}
@@ -184,10 +190,10 @@ export class Stream{
   solid(spots,max=260){const W=this.W,t0=now();let n=0;for(const B of W.buildings){let hot=0;if(n>11&&max<1e4&&now()-t0>1.2){B.more=1;break;}for(const s of spots)if(hyp(B.x-s.x,B.z-s.z)<B.r+s.r+1){hot=1;break;}
       if(!hot){if(B.cols.size&&(max>1e4||now()-t0<.8)&&spots.every(s=>hyp(B.x-s.x,B.z-s.z)>B.r+s.r+6)){let u=0;for(const i of B.cols){if(max<1e4&&++u>40)break;this.uncol(B,i);}if(B.cols.size)continue;for(const r of B.ramps)if(r.c){W.phys.drop(r.c);r.c=null;}for(const D of B.doors)D.solid(0);}B.seen=null;continue;}
       if(max<1e4&&!B.more&&B.seen&&B.seen.length===spots.length&&B.deadN===(B.hurts||0)&&spots.every((s,i)=>{const a=B.seen[i];return a[3]===s.r&&hyp(s.x-a[0],s.y-a[1],s.z-a[2])<.35;}))continue;B.seen=spots.map(s=>[s.x,s.y,s.z,s.r]);B.deadN=B.hurts||0;B.more=0;
-      const q=spots.map(s=>[...B.local(s),s.r+.4]),b=B.G.bb;
+      const q=spots.map(s=>[...B.local(s),s.r+.4]),b=B.G.bb,qn=Math.min(24,q.length);for(let j=0;j<qn;j++)for(let k=0;k<4;k++)SQ[j*4+k]=q[j][k];
       for(const D of B.doors)D.solid(q.some(s=>hyp(D.d.p[0]-s[0],D.d.p[2]-s[2])<s[3]+2)?1:0);
       for(const r of B.ramps)if(!r.c&&!r.off)r.c=W.phys.fixed('box',r.s.s,B.world(r.s.p).toArray(),r.s.r,{t:'ramp',m:r.s.m||'floor_wood',snd:'wood'},B.yaw,32);
-      for(let i=0;i<B.n;i++){const o=i*6;let best=1e9;for(const s of q){const dx=Math.max(b[o]-s[0],0,s[0]-b[o+3]),dy=Math.max(b[o+1]-s[1],0,s[1]-b[o+4]),dz=Math.max(b[o+2]-s[2],0,s[2]-b[o+5]),d=dx*dx+dy*dy*.6+dz*dz-s[3]*s[3];if(d<best)best=d;}
+      for(let i=0;i<B.n;i++){const best=apart(b,i*6,qn);if(best>=0&&(best<=90||!B.cols.size))continue;
         const has=B.cols.has(i);if(best<0){if(!has&&!B.isDead(i)&&!B.ps[i].nocol){if(n>=max||n>11&&!(n&3)&&max<1e4&&now()-t0>1.2){B.more=1;break;}B.cols.add(i);W.phys.addStatic(B.ent(i));n++;}}else if(has&&best>90)this.uncol(B,i);}
       if(B.more)break;}
     return n;}

@@ -140,7 +140,7 @@ export class People{
   seat(p,r,now){if(p.L.bits&16)return false; /* skirts do not fold well on a bench */let b=null,bd=r;for(const s of this.seats){const d=hypot(s.x-p.x,s.z-p.z);if(s.by||d>bd)continue;const x=s.x-sin(s.yaw+PI)*.62,z=s.z-cos(s.yaw+PI)*.62;if(roadE(x,z)<.02||lotAt(x,z,.2))continue;bd=d;b=s;}if(!b)return false;p.seat=b;b.by=p;p.sx=b.x-sin(b.yaw+PI)*.62;p.sz=b.z-cos(b.yaw+PI)*.62;p.sy=b.yaw+PI;p.state=now?'sit':'toSeat';p.till=W_t(this)+R(25,80);if(now){p.x=p.sx;p.z=p.sz;p.yaw=p.sy;p.y=this.floor(p.x,p.z);p.pose.sit=1;p.anim.sit=1;}return true;}
   // ---- one person
   step(q,dt,P,cars,i){const W=this.W,T=W.t;q.age+=dt;if(q.late){for(let k=q.late.length-1;k>=0;k--)if((q.late[k][0]-=dt)<0){const[,p]=q.late.splice(k,1)[0];q.scare(p);}if(!q.late.length)q.late=null;}
-    if(q.rag){const d=this.dist(q);if(q.rag.b)q.stepRag(dt);else{q.rag.t+=dt;if(q.rag.t>40){q.fade=(q.fade||0)+dt*.5;}if(q.fade>=1||q.rag.t>12&&d>35&&!this.seen(q.x,q.z,W.cam.position)){q.gone=1;return;}}if(q.rag.b||!q.rag.wrote||q.fade){q.rag.wrote=!q.rag.b;q.pose.write(this.crowd.d,q.slot,q.s);if(q.fade)this.sink(q);}return;}
+    if(q.rag){const d=this.dist(q);if(q.rag.b)q.stepRag(dt);else{q.rag.t+=dt;if(q.rag.t>40){q.fade=(q.fade||0)+dt*.5;}if(q.fade>=1||q.rag.t>12&&d>35&&!this.seen(q.x,q.z,W.cam.position)){q.gone=1;return;}}if(!q.rag)return; /* just got up */if(q.rag.b||!q.rag.wrote||q.fade){q.rag.wrote=!q.rag.b;q.pose.write(this.crowd.d,q.slot,q.s);if(q.fade)this.sink(q);}return;}
     const dx=q.x-P.x,dz=q.z-P.z,dp=hypot(dx,dz),far=dp>55;
     // thinking happens five times a second, each at their own moment
     if((q.think-=dt)<0){q.think+=.2;this.mind(q,P,dp,cars);}

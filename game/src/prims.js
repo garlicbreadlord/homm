@@ -46,7 +46,7 @@ const same=(a,b,n)=>{for(let i=0;i<n;i++)if(a[i]!==b[i])return false;return true
 const NONE=new Float32Array(0),FR=new THREE.Frustum(),PM=new THREE.Matrix4(),SP=new THREE.Sphere();
 export class Prims{
   constructor(scene,low=false){this.low=low;this.scene=scene;
-    this.cap=(low?192:384)*ROW;this.tex=null;this.uni={value:null};this.grow(this.cap);this.n=0;this.live=0;this.holes=[];this.dirty=[];this.shown=new Set();this.ids=0;this.up=0;
+    this.cap=(low?192:384)*ROW;this.tex=null;this.uni={value:null};this.grow(this.cap);this.n=0;this.live=0;this.holes=[];this.dirty=[];this.shown=[];this.ids=0;this.up=0;
     const FAR={box:SHAPES.panel,cyl:()=>from(new THREE.CylinderGeometry(.5,.5,1,10,1)),cone:()=>from(new THREE.CylinderGeometry(.3,.5,1,10,1)),sph:()=>from(new THREE.SphereGeometry(.5,9,6))};this.sets={};this.views=[];
     const mat={},depth=this.depth=pull(new THREE.MeshDepthMaterial(),this.uni,true);
     for(const k in SHAPES){const glass=k==='glass',round=/cyl|cone|sph/.test(k),key=glass?'glass':round?'round':'flat';
@@ -64,7 +64,7 @@ export class Prims{
   // ---- blocks
   // A block of packed instances (F floats each, world space). Not drawn until shown. g: 0 outside, 1 small outside parts, 2 inside; site: who owns it.
   block(k,d,show,g=0,site=null){const b={k,d,n:d.length/F,o:-1,g,site,q:null,near:NONE,far:NONE,x:0,y:0,z:0,r:0,id:0};if(show)this.show(b,1);return b;}
-  show(b,v){if(!b.n||(b.o>=0)===!!v)return;if(v){b.o=this.take(b.n);this.a.set(b.d,b.o*F);this.dirty.push([b.o,b.n]);this.live+=b.n;this.shown.add(b);if(!b.pre)b.q=null;b.pre=0;b.cx=1e9;this.fresh=1;}else{this.free(b.o,b.n);b.o=-1;this.live-=b.n;this.shown.delete(b);this.fresh=1;}}
+  show(b,v){if(!b.n||(b.o>=0)===!!v)return;if(v){b.o=this.take(b.n);this.a.set(b.d,b.o*F);this.dirty.push([b.o,b.n]);this.live+=b.n;b.at=this.shown.length;this.shown.push(b);if(!b.pre)b.q=null;b.pre=0;b.cx=1e9;this.fresh=1;}else{this.free(b.o,b.n);b.o=-1;this.live-=b.n;{const l=this.shown.pop();if(l!==b){this.shown[b.at]=l;l.at=b.at;}}this.fresh=1;}}
   // Worked out ahead of show(), so that a large block does not hold up the frame it appears in
   pre(b){this.measure(b);b.pre=1;}
   // One piece on its own: debris, thrown things. m: world matrix without scale (else p's own place is used).

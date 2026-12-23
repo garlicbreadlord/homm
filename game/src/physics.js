@@ -9,7 +9,7 @@ const grp=(m,f)=>(m<<16)|f;
 export class Physics{
   static async init(){await RAPIER.init();}
   constructor(terrain,low){
-    this.w=new RAPIER.World({x:0,y:-9.81,z:0});this.w.timestep=1/60;this.low=low;this.map=new Map();this.queue=[];this.ev=new RAPIER.EventQueue(true);
+    this.w=new RAPIER.World({x:0,y:-9.81,z:0});this.w.timestep=1/60;if(this.w.mapNewSoftBodies)this.w.mapNewSoftBodies=()=>{}; /* after every step rapier asks each body and collider whether it still exists, for the sake of soft bodies that tear: there are none here */this.low=low;this.map=new Map();this.queue=[];this.ev=new RAPIER.EventQueue(true);
     this.ter=terrain;this.tiles=new Map();
     this.cc=this.w.createCharacterController(.02);this.cc.enableAutostep(.34,.16,true);this.cc.enableSnapToGround(.32);this.cc.setNormalNudgeFactor(.01);this.cc.setMaxSlopeClimbAngle(.95);this.cc.setApplyImpulsesToDynamicBodies(true);this.cc.setCharacterMass(70);
   }

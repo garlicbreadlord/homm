@@ -34,7 +34,7 @@ export class Cars{
       if(v.burnt){r.v0=null;v.group.traverse(o=>{if(o.isMesh)o.geometry.dispose();});}else{v.fix();v.hp=300;v.wreck=0;v.flood=0;v.fuse=v.fire=0;if(v!==W.drive){v.on=false;r.v0=null;this.pool[v.kind].push(v);}}
       r.hp=300;if(up<.8&&v!==W.drive){const f=new THREE.Vector3(0,0,-1).applyQuaternion(v.q);r.yaw=Math.atan2(-f.x,-f.z);r.q=null;r.y=W.ter.h(r.x,r.z)+.15;}}}
   update(cam,fx,fz,cone,ahead){const P=this.W.drive?this.W.drive.pos:this.W.player.p;let best=null,bd=1e9,ch=0;for(const k in this.kinds)for(const l of this.kinds[k].l)l.length=0;
-    for(const r of this.recs){if(r.v){const p=r.v.pos;if(r.v!==this.W.drive&&hyp(p.x-P.x,p.z-P.z)>this.R+14&&ahead.every(a=>hyp(p.x-a.x,p.z-a.z)>40))this.leave(r.v);continue;}
+    for(const r of this.recs){if(r.v){const p=r.v.pos;if(r.v!==this.W.drive&&hyp(p.x-P.x,p.z-P.z)>this.R+14&&clear(p,ahead))this.leave(r.v);continue;}
       let d=hyp(r.x-P.x,r.z-P.z);for(const a of ahead)d=Math.min(d,hyp(r.x-a.x,r.z-a.z)+14);if(d<this.R&&d<bd){bd=d;best=r;}
       const dx=r.x-cam.x,dz=r.z-cam.z,e=hyp(dx,dz);if(e<this.far&&(e<25||(dx*fx+dz*fz)/e>cone-3/e))this.kinds[r.kind]?.l[e<this.mid?0:1].push(r);}
     if(best){this.add(best);this.W.prims.fresh=1;}
@@ -45,4 +45,4 @@ export class Cars{
   cascade(i,c){if(!i)return;for(const k in this.kinds)this.kinds[k].n=0;for(const r of this.recs){const K=this.kinds[r.kind];if(!K)continue;const p=r.v?r.v.pos:r;if(hyp(p.x-c.eye.x,p.z-c.eye.z)<this.far&&c.hit(p.x,p.y+.7,p.z,3)&&K.n<K.sh[i-1].instanceMatrix.count)K.sh[i-1].setMatrixAt(K.n++,this.mtx(r));}
     for(const k in this.kinds){const K=this.kinds[k];this.up(K.sh[i-1],K.n);}}
 }
-const hyp=(a,b)=>Math.sqrt(a*a+b*b);let ID=0;const T0=new THREE.Matrix4(),Q0=new THREE.Quaternion(),V0=new THREE.Vector3(),C0=new THREE.Color(),ONE=new THREE.Vector3(1,1,1),S0=new THREE.Vector3(.95,.96,.95),UP=new THREE.Vector3(0,1,0);
+const hyp=(a,b)=>Math.sqrt(a*a+b*b),clear=(p,l)=>{for(const a of l)if(hyp(p.x-a.x,p.z-a.z)<=40)return false;return true;};let ID=0;const T0=new THREE.Matrix4(),Q0=new THREE.Quaternion(),V0=new THREE.Vector3(),C0=new THREE.Color(),ONE=new THREE.Vector3(1,1,1),S0=new THREE.Vector3(.95,.96,.95),UP=new THREE.Vector3(0,1,0);
