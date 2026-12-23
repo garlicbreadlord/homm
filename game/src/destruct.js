@@ -12,7 +12,7 @@ const now=()=>performance.now(),clamp=(v,a,b)=>v<a?a:v>b?b:v,GR=((4<<16)|(1|32))
 const FLOAT=/wood|plastic|paper|foliage|fabric|rubber/;
 const STRUCT={found:1,wall:1,floor:1,roof:1};
 export class Destruct{
-  constructor(w){this.w=w;this.live=[];this.max=w.q.low?50:110;this.bits=[];this.maxB=w.q.low?80:260;this.todo=[];this.plume=[];this.ms=w.q.low?1.5:2;this.k=0;this.fxn=0;this.ray=new RAPIER.Ray({x:0,y:0,z:0},{x:0,y:-1,z:0});this.pend=new Set();this.wave=[];this.breaks=0;this.snd=0;this.t=0;}
+  constructor(w){this.w=w;this.live=[];this.max=w.q.low?50:110;this.bits=[];this.maxB=w.q.low?80:260;this.todo=[];this.plume=[];this.ms=1.4;this.k=0;this.fxn=0;this.ray=new RAPIER.Ray({x:0,y:0,z:0},{x:0,y:-1,z:0});this.pend=new Set();this.wave=[];this.breaks=0;this.snd=0;this.t=0;}
   massOf(p){return p.mass||Math.min(p.sup?42:160,Math.max(.03,p.s[0]*p.s[1]*p.s[2]*(DENS[p.snd]||400)));}
   // Hit a piece. Returns true when it broke.
   hit(e,dmg,point,dir,power=1){
@@ -131,7 +131,7 @@ export class Destruct{
   surge(dt,ms){const t0=now();for(const a of this.wave)a.t+=dt;while(this.wave.length){const a=this.wave[0];if(!a.l){this.reach(a);return;}const f=(1+a.t*60)**2;while(a.i<a.l.length){if(a.l[a.i][0]>f)return;this.struck(a.l[a.i++][1],a);if(now()-t0>ms)return;}this.wave.shift();this.scorch(a);return;}}
   // Soot on what is still standing round the place
   scorch({p,r}){const w=this.w,g=w.ter.h(p.x,p.z),up=new THREE.Vector3(0,1,0);if(p.y-g<r*.7){const n=new THREE.Vector3(w.ter.h(p.x-.6,p.z)-w.ter.h(p.x+.6,p.z),1.2,w.ter.h(p.x,p.z-.6)-w.ter.h(p.x,p.z+.6)).normalize();w.fx.decal(new THREE.Vector3(p.x,g+.012,p.z),n,r*1.15,1);}
-    for(const d of[[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]]){const m=r*.6,h=w.phys.ray(p,{x:d[0],y:d[1],z:d[2]},m,null);if(!h||h.e?.t!=='piece'||h.e.p.g||h.e.dead)continue;const s=[...h.e.p.s].sort((a,b)=>b-a);w.fx.decal(h.p,h.n,Math.min(s[1]*1.05,r*(1.05-h.t/m*.6)),1,h.e);}}
+    for(const d of[[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]])this.job(()=>{const m=r*.6,h=w.phys.ray(p,{x:d[0],y:d[1],z:d[2]},m,null);if(!h||h.e?.t!=='piece'||h.e.p.g||h.e.dead)return;const s=[...h.e.p.s].sort((a,b)=>b-a);w.fx.decal(h.p,h.n,Math.min(s[1]*1.05,r*(1.05-h.t/m*.6)),1,h.e);});}
   struck(e,a){const{p,r,power}=a,w=this.w;
       if(e.t==="car"){if(!e.v.body3)return;w.wakeCar(e.v);const b=e.v.body3,t=b.translation(),d=V.set(t.x-p.x,t.y-p.y+.8,t.z-p.z),l=d.length();b.applyImpulse(d.multiplyScalar(e.v.mass*7*power/(l*l*.4+1)),true);w.hurtCar(e.v,220/(l+1),p);return;}
       if(e.t==='debris'){if(!e.body||e.age<a.t+.02)return;const t=e.body.translation(),d=V.set(t.x-p.x,t.y-p.y+.5,t.z-p.z),l=d.length();e.sl=0;e.body.applyImpulse(d.multiplyScalar(e.mass*9*power/(l*l*.5+1)),true);return;}

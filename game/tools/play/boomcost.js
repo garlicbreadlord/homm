@@ -1,0 +1,10 @@
+// What the parts of breaking cost: worst and 95th percentile per step in ms, over four blasts and one crash per house. ARG='{"n":3}' houses.
+if(globalThis.process?.versions){const fs=await import('node:fs'),o=performance.now.bind(performance);let f;try{f=fs.openSync('/proc/thread-self/schedstat');}catch{/* not Linux */}const b=new Uint8Array(80);if(f!==undefined)performance.now=()=>{const n=fs.readSync(f,b,0,80,0);let i=0,v=0;while(b[i]!==32)i++;for(i++;i<n&&b[i]>47;i++)v=v*10+b[i]-48;return o()-v/1e6;};}
+{const D=W.des,T=['reach','struck','collapse','hanging','stepBits','scorch','under','rest','sync','unrest','loose','bit','spawnDebris','gone'],now=()=>performance.now();let cur={},depth=0;const rows=[];
+for(const k of T){const f=D[k].bind(D);D[k]=(...a)=>{const t=now(),r=f(...a);cur[k]=(cur[k]||0)+now()-t;cur[k+'#']=(cur[k+'#']||0)+1;return r;};}
+const fr=()=>{cur={};W.rec={};const t=now();step(1);cur.all=now()-t;for(const k in W.rec)cur['~'+k]=W.rec[k];W.rec=null;cur.live=D.live.length;cur.bits=D.bits.length;cur.awake=D.live.filter(d=>d.body&&!d.body.isSleeping()).length;cur.cols=W.phys.w.colliders.len();rows.push(cur);};
+const homes=lots().filter(L=>L.l.kind==='house');
+for(let h=0;h<(ARG.n||3);h++){const L=homes[h*5+2];await GAME.go(L.x+Math.sin(L.yaw)*(L.l.e.z1+9),L.z+Math.cos(L.yaw)*(L.l.e.z1+9),L.yaw);step(40);P.hp=1;W.god=1;
+ for(let j=0;j<4;j++){D.blast(new P.p.constructor(L.x+Math.sin(L.yaw)*(L.l.e.z1-j)+j-2,L.y+1.4,L.z+Math.cos(L.yaw)*(L.l.e.z1-j)),5.4);for(let i=0;i<80;i++){fr();await sleep(1);}}}
+const ks=[...new Set(rows.flatMap(r=>Object.keys(r)))].filter(k=>!k.endsWith('#'));for(const k of ks){const v=rows.map(r=>r[k]||0).sort((a,b)=>a-b);if(v.at(-1)>.5)say(k.padEnd(13)+' p50 '+v[v.length>>1].toFixed(2)+' p95 '+v[v.length*.95|0].toFixed(2)+' p99 '+v[v.length*.99|0].toFixed(2)+' worst '+v.at(-1).toFixed(2));}
+rows.sort((a,b)=>b.all-a.all);for(const r of rows.slice(0,8))say(Object.entries(r).filter(([k,v])=>k.endsWith('#')?0:v>.4).map(([k,v])=>k+' '+(+v.toFixed(1))+(r[k+'#']?'/'+r[k+'#']:'')).join(', '));}
