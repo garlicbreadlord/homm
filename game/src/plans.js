@@ -1,22 +1,25 @@
 // The town's building plans. A plan is one fixed layout; lots reuse it with their own colours.
 import {makeBuilding} from './buildings.js';
-const pal=(...a)=>a.map(s=>{const[wall,trim,door,roof,accent]=s.split(' ').map(c=>'#'+c);return{wall,trim,door,roof,accent}});
+// colours are written as paint-chart values; the textures darken a tint by about a third, so the big surfaces are lifted a little
+const lift=(c,k,g)=>{const v=[0,2,4].map(i=>parseInt(c.substr(i,2),16)/255),l=v[0]*.3+v[1]*.59+v[2]*.11;return'#'+v.map(x=>Math.round(Math.min(1,(x+(l-x)*g)*k)*255).toString(16).padStart(2,'0')).join('')};
+const pal=(...a)=>a.map(s=>{const[wall,trim,door,roof,accent]=s.split(' ');return{wall:lift(wall,1.12,.14),trim:'#'+trim,door:lift(door,1.15,.05),roof:lift(roof,1.12,.1),accent:lift(accent,1.12,.08)}});
 // wall trim door roof accent (shutters, awnings, timber)
 const C={
  clap:pal('f0ede4 fbfaf6 23405e 56585c 23405e','c9d3d6 fbfaf6 8c2f28 4e5054 3a4a56','e8d9a4 fbfaf6 2c4a3a 5e5a54 2c4a3a','8fa39a f4f1e6 7a3a2a 52544f 3c4c44','b9c4a8 f8f6ee 5a3a28 5c5a52 4c5a40','d9cfbf f9f7f0 2a2c30 4c4a4a 2a2c30','7f95a8 f6f5f0 d8a838 494c52 2c3a48','f3f1ea f3f1ea b03a2e 6a5a4c 2a2c30'),
  farm:pal('f4f2ec fbfaf6 23262a 4a4d50 23262a','f1eee4 fbfaf6 8c2f28 7a7e80 5a3a28','d8d4c4 f8f6ee 2c4a3a 4f5356 2c4a3a','9a4a3a f4efe2 2a2c30 6a6e70 f4efe2','c4cbc4 fafaf4 6a4a30 55585a 3a4438','e9dcb4 fbfaf6 2a4a5e 5c5f62 2a4a5e'),
  vict:pal('7d9c94 f6efdc 8a3a2c 54565a c98a54','c98f7a f8f0e2 3a4a3c 4e4c50 7a3a3a','d8c58c f7f3e6 7a2e24 5c5650 5a7058','8a92b0 f6f4ee d8b060 50525a 4a4a70','e6dccb f9f7f0 3a5a62 56544f 7f9a94','9aae86 f7f3e4 6a2f3a 55574f 8a4a4a'),
  craft:pal('7c8668 efe4cb 7a4426 57534c 8a5a34','8a7454 f1e8d4 2e4a40 4c4a46 5a3c26','5f7480 f0eadb a8562e 4e5052 7a4e30','a98f6a f3ecdc 5a2e22 5a554c 5c3e28','6e4f3c ece0c8 9a6a30 4b4844 4a3222','b7ab8c f4eee0 34483c 5e5a50 6a4a30'),
- brick:pal('b0705c f6f3ea 24382c 5c5c5e 24382c','a05c4a f3efe4 1e2e44 4e4f52 1e2e44','c08a6c f7f4ec 2a2a2c 64605a 3a3432','8f5245 efe9dc b8903a 4a4a4e e4dcc8','c9b096 f7f4ec 5a2e24 5e5a56 5a4a3c','d8d2c6 fbfaf6 7a2e28 5a5c60 4a565e'),
- ranch:pal('b77d64 f6f3ea 2c4a3a 5e5e5c 2c4a3a','c7b69a f8f5ec 8a3a28 5a5650 5a4634','9fae9c f6f4ec 6a3a26 55574f 3c4c40','d8c9a8 faf8f0 2a4a5a 625c52 2a4a5a','a89a8c f6f3ec c07a2c 4e4e50 3a3634','8d9ba6 f8f6f0 e0a83a 53565a 34424e'),
+ brick:pal('b08474 f6f3ea 24382c 5c5c5e 24382c','a87a6c f3efe4 1e2e44 4e4f52 1e2e44','c09c88 f7f4ec 2a2a2c 64605a 3a3432','947066 efe9dc b8903a 4a4a4e e4dcc8','c9b096 f7f4ec 5a2e24 5e5a56 5a4a3c','d8d2c6 fbfaf6 7a2e28 5a5c60 4a565e'),
+ ranch:pal('b89080 f6f3ea 2c4a3a 5e5e5c 2c4a3a','c7b69a f8f5ec 8a3a28 5a5650 5a4634','9fae9c f6f4ec 6a3a26 55574f 3c4c40','d8c9a8 faf8f0 2a4a5a 625c52 2a4a5a','a89a8c f6f3ec c07a2c 4e4e50 3a3634','8d9ba6 f8f6f0 e0a83a 53565a 34424e'),
  stucco:pal('efe4cf 6a4830 5a3520 b5694a 6a4830','e8d2a8 f8f4e8 3a5a52 b26444 3a5a52','f3ede0 5a3c28 2a4a5e a85c40 2a4a5e','dcb896 f9f2e4 6a2e22 b06a4c 7a4a30','e3dccd 4a3a2e 7a3a24 a4624a 4a3a2e','f0dcc4 f9f4ea 4a5a3a b87050 5a6a48'),
  tudor:pal('efe7d6 5a3e2a 5a3520 58544e 4a3222','e6d8ba 4a3424 7a2e22 4e4a46 3e2a1c','f3eee2 3c3028 2e4a40 5a5a5c 2e261f','e2d6c0 5c4030 34424e 625850 4c3424'),
  mod:pal('f2f0ea 2a2c2e c8782c 6a6c6e a8784c','b9b4a8 2c2c2c 8a3a28 5c5e60 8a5e3c','8d8f8c f0eee6 d8a030 56585a 6a4a34','e4dcc8 3a3430 2e5a62 66625c 9a6a44','6f7a78 f0ece2 d06a34 4c5052 a87c50'),
  log:pal('b08050 5a3a24 3a5a40 5c6a54 5a3a24','96683e 4a3020 8a2e24 5a5c5e 4a3020','c29a68 6a4a30 2e4a5a 6a4a3c 6a4a30','8a6444 e8dcc4 6a2a20 4c5a50 4a3424'),
  cott:pal('f0e8d4 fbf8f0 5a7a6a 6a5a4c 5a7a6a','e8c8b0 fbf8f0 3a5a72 5c5450 3a5a72','c8d6d0 fbf9f2 c05a3c 60605e 6a8078','f2ecc8 fdfbf4 9a3a34 6a6058 9a3a34','d4c4d4 fbf9f4 5a4a6a 5a585c 6a5a7a','f6f3ea fbfaf6 d09a34 726a60 7a94a0'),
- shop:pal('a86a54 e8e0d0 2a3432 5c5c5e 2f6f4a','8f5545 efe8da 2c3a4a 525254 8a2f2a','c4b8a4 f4efe4 3a2c24 5e5c58 2c5a72','7a4a3e e4dac4 20302a 4c4a4a c88a34','d6cdbc f8f5ec 5a2a24 605e5a 5a3a5c','b9826a f2ecdf 26343c 56585a 3a5a3a'),
+ shop:pal('aa8070 e8e0d0 2a3432 5c5c5e 2f6f4a','98766a efe8da 2c3a4a 525254 8a2f2a','c4b8a4 f4efe4 3a2c24 5e5c58 2c5a72','866a62 e4dac4 20302a 4c4a4a c88a34','d6cdbc f8f5ec 5a2a24 605e5a 5a3a5c','b89a8a f2ecdf 26343c 56585a 3a5a3a'),
  shopw:pal('e8e2d0 fbf8f0 2a4a5e 5c5c5e 2f6a72','7f9a94 f4efe0 7a3426 55575a b8503a','c9b48c f8f3e4 2c4236 5a564e 3a6a4a','4f6a72 efe8d6 c8923a 4c4e52 d8b86a','c98a74 fbf5ea 3a3a44 56524e 7a2e34'),
- civic:pal('a55f4c f4f0e6 2a3a4a 5a5a5c 2a3a4a','d8d0c0 fbf9f2 6a2a24 585a5e 4a5a4a','b88a6c f7f3e8 24382c 545456 24382c','efece2 fbfaf6 7a2e28 5c5e62 3a4a5a')
+ bank:pal('ddd6c6 f6f3ea 2a3a34 6a6a68 2a4a3e','cfc6b4 f4efe2 5a2e24 5e5c58 5a2e2c','e4dccb faf7ee 1e2e44 646464 2a3e5a','c9c6be f3f1ea 3a2a20 5a5a5c 4a3a2c'),
+ civic:pal('aa7e70 f4f0e6 2a3a4a 5a5a5c 2a3a4a','d8d0c0 fbf9f2 6a2a24 585a5e 4a5a4a','b89c88 f7f3e8 24382c 545456 24382c','efece2 fbfaf6 7a2e28 5c5e62 3a4a5a')
 };
 const garage=(s,at,w,d,o={})=>({s,at,w,d,k:'garage',...o});
 const H={
@@ -24,11 +27,11 @@ const H={
  vic_gable:{t:'victorian',p:'vict',w:9,h:{n:'Queen Anne',plan:'side',W:7.6,D:11.4,F:2.95,st:{m:'clapboard',win:'one',gm:'shingle_wall',rk:'roof_asphalt',b:.6},roof:{type:'gable',ax:'z',p:1.05,e:.4,ro:.4,vent:'win'},porch:{x0:-3.6,x1:3.6,dp:2.1,style:'turned',p:.3,srail:1},bays:[{s:'x0',at:1.2,w:2.7,d:.85,fl:2,canted:1,p:.8}],back:'deck'}},
  vic_tower:{t:'victorian',p:'vict',w:6,h:{n:'Turret Victorian',plan:'two',W:10,D:9.6,F:3,st:{m:'clapboard',m2:'shingle_wall',win:'one',b:.65},roof:{type:'hip',p:.85,e:.45},bays:[{s:'z1',at:-3.3,w:2.9,d:1.1,fl:2,canted:1,p:1.9}],wings:[{s:'x1',at:-1.6,w:4.4,d:2.2,k:'sun',fl:2,k2:'study',roof:{p:1,vent:'win'}}],porch:{x0:-1.5,x1:4.9,dp:2.2,style:'turned',p:.28,srail:1},chim:{x:-2,z:-1.5}}},
  vic_ell:{t:'victorian',p:'vict',w:8,h:{n:'Gable-front Victorian',plan:'two',W:9.4,D:8.6,F:2.9,st:{m:'clapboard',win:'one',gm:'shingle_wall',b:.6},roof:{type:'gable',ax:'x',p:.9,e:.4,ro:.4,vent:'round'},wings:[{s:'z1',at:-3,w:3.4,d:2.4,k:'study',fl:2,k2:'dress',roof:{p:1.1,vent:'win'}}],porch:{x0:-1.2,x1:4.6,dp:2,style:'turned',p:.28,srail:1},chim:{x:2.2,z:-.8}}},
- folk:{t:'victorian',p:'vict',w:9,h:{n:'Folk Victorian',plan:'one',W:8.4,D:9,st:{m:'clapboard',win:'one',gm:'shingle_wall',b:.5},roof:{type:'gable',ax:'z',p:1,e:.4,ro:.4,vent:'round'},porch:{x0:-4.1,x1:4.1,dp:2,style:'turned',p:.3},wings:[{s:'z0',at:1.4,w:3.6,d:3.4,k:'suite'}]}},
+ folk:{t:'victorian',p:'vict',w:9,h:{n:'Folk Victorian',plan:'tiny',W:8.2,D:8.8,st:{m:'clapboard',win:'one',gm:'shingle_wall',b:.5},roof:{type:'gable',ax:'z',p:1,e:.4,ro:.4,vent:'round'},porch:{x0:-4.1,x1:4.1,dp:2,style:'turned',p:.3},wings:[{s:'x0',at:-2.4,w:3.7,d:3.8,k:'suite',roof:{p:.8,vent:'louver'}}]}},
  // ---- Craftsman
  craft_bung:{t:'craftsman',p:'craft',w:14,h:{n:'Craftsman bungalow',plan:'bung',W:9,D:12.4,st:{m:'shingle_wall',win:'craft',fwin:'pair',b:.6},roof:{type:'gable',ax:'z',p:.5,e:.6,ro:.7,brk:1,vent:'louver'},porch:{x0:-4.3,x1:2.2,dp:2.5,style:'taper',yb:3.15,gable:{p:.5,brk:1,vent:'louver'}},chim:{s:'x0',at:3.4}}},
  craft_side:{t:'craftsman',p:'craft',w:12,h:{n:'Airplane bungalow',plan:'one',W:11,D:9.6,st:{m:'shingle_wall',win:'craft',fwin:'pair',b:.6},roof:{type:'gable',ax:'x',p:.55,e:.65,ro:.7,brk:1,vent:'louver'},porch:{x0:-5,x1:5,dp:2.4,style:'taper'},dorm:[{at:0,w:3.4,ww:2.4,n:3,sb:1.1,shed:1,h:1.15,p:.2}],chim:{s:'x0',at:2.2}}},
- craft_clip:{t:'craftsman',p:'craft',w:9,h:{n:'Prairie bungalow',plan:'one2',W:10,D:9.4,st:{m:'clapboard',gm:'shingle_wall',win:'craft',fwin:'pair',b:.6},roof:{type:'hip',p:.5,e:.7},porch:{x0:-4.6,x1:1.6,dp:2.3,style:'taper',pm:['brick','#9a5f4c']},dorm:[{at:.2,w:2.2,ww:1.5,n:2,sb:1,h:1.05,p:.5}],chim:{x:2.6,z:-1}}},
+ craft_clip:{t:'craftsman',p:'craft',w:9,h:{n:'Prairie bungalow',plan:'one2',W:10,D:9.4,st:{m:'clapboard',gm:'shingle_wall',win:'craft',fwin:'pair',b:.6},roof:{type:'hip',p:.5,e:.7},porch:{x0:-4.6,x1:1.6,dp:2.3,style:'taper',pm:['brick','#ac8576']},dorm:[{at:.2,w:2.2,ww:1.5,n:2,sb:1,h:1.05,p:.5}],chim:{x:2.6,z:-1}}},
  foursq:{t:'craftsman',p:'clap',w:12,h:{n:'American Foursquare',plan:'two',W:9.4,D:9.4,F:2.85,st:{m:'clapboard',m2:'shingle_wall',win:'one',b:.6},roof:{type:'hip',p:.62,e:.7},porch:{x0:-4.6,x1:4.6,dp:2.4,style:'square',p:.24},dorm:[{at:0,w:2.4,ww:1.6,n:2,sb:1.3,h:1.1,p:.6}],chim:{x:-3,z:-2}}},
  craft_two:{t:'craftsman',p:'craft',w:9,h:{n:'Craftsman two-storey',plan:'side',W:8.2,D:10.8,st:{m:'clapboard',m2:'shingle_wall',win:'craft',b:.55},roof:{type:'gable',ax:'z',p:.55,e:.6,ro:.7,brk:1,vent:'louver'},porch:{x0:-4,x1:4,dp:2.3,style:'taper',pm:['stone','#a8a094']},wings:[garage('x0',-2.2,6.2,4,{roof:{p:.5,ax:'x'}})]}},
  // ---- Ranch and midcentury
@@ -62,7 +65,7 @@ const H={
  // ---- Stucco and Tudor
  spanish:{t:'cottage',p:'stucco',w:7,h:{n:'Spanish bungalow',plan:'open',W:11,D:8.8,st:{m:'stucco',win:'case',b:.35,rk:'roof_tile'},roof:{type:'gable',ax:'x',p:.36,e:.45,ro:.3},wings:[{s:'z1',at:3.4,w:3.8,d:2.6,k:'study',roof:{p:.4}}],porch:{x0:-5.3,x1:1.2,dp:2.2,style:'timber',rail:0},chim:{s:'x0',at:-1.5,m:['stucco','#efe4cf']}}},
  medit:{t:'colonial',p:'stucco',w:6,h:{n:'Mediterranean',plan:'two',W:10.6,D:9,F:2.95,st:{m:'stucco',win:'case',shut:1,b:.4,rk:'roof_tile'},roof:{type:'hip',p:.4,e:.6},entry:{style:'portico',w:2.4,dp:1.6},wings:[garage('x1',-.8,6.2,5.6,{roof:{type:'hip',p:.4,ax:'x'}})]}},
- tudor:{t:'colonial',p:'tudor',w:8,h:{n:'Tudor',plan:'two',W:10.4,D:8.8,F:2.8,st:{m:'brick',c:'#9a6250',m2:'stucco',c2:'@wall',gm:'stucco',win:'case',b:.45,rk:'roof_shake'},roof:{type:'gable',ax:'x',p:1.05,e:.35,ro:.3,timber:1},wings:[{s:'z1',at:-3.1,w:3.9,d:1.9,k:'study',fl:2,k2:'dress',roof:{p:1.25,timber:1}}],entry:{style:'hood'},chim:{s:'x0',at:-2.4}}},
+ tudor:{t:'colonial',p:'tudor',w:8,h:{n:'Tudor',plan:'two',W:10.4,D:8.8,F:2.8,st:{m:'brick',c:'#a88074',m2:'stucco',c2:'@wall',gm:'stucco',win:'case',b:.45,rk:'roof_shake'},roof:{type:'gable',ax:'x',p:1.05,e:.35,ro:.3,timber:1},wings:[{s:'z1',at:-3.1,w:3.9,d:1.9,k:'study',fl:2,k2:'dress',roof:{p:1.25,timber:1}}],entry:{style:'hood'},chim:{s:'x0',at:-2.4}}},
  // ---- Split and family homes
  split:{t:'ranch',p:'ranch',w:11,h:{n:'Family two-storey',plan:'two',W:9.8,D:8.4,st:{m:'clapboard',win:'one',fwin:'pair',b:.35},roof:{type:'gable',ax:'x',p:.48,e:.5,ro:.35,vent:'louver'},wings:[garage('z1',3,3.8,3.8,{roof:{p:.5}})],entry:{style:'plain'}}},
  fam_gables:{t:'colonial',p:'brick',w:11,h:{n:'Neo-traditional',plan:'two',W:11,D:9,F:2.9,st:{m:'brick',m2:'clapboard',win:'grid',shut:1,b:.4},roof:{type:'hip',p:.75,e:.45},wings:[{s:'z1',at:-3.4,w:4,d:1.9,k:'study',fl:2,k2:'dress',roof:{p:.95,vent:'louver'}},garage('x1',.4,6.6,6,{roof:{ax:'x',p:.7}})],entry:{style:'portico',w:2.2,dp:1.5}}},
@@ -71,10 +74,82 @@ const H={
 const W=(type,style,o={})=>({type,style,...o});
 const O={
  row_brown:[['row'],'brick',5,W('row','brown')],row_greek:[['row'],'brick',5,W('row','greek')],row_federal:[['row'],'brick',5,W('row','federal')],row_ital:[['row'],'brick',5,W('row','italianate')],
- ...Object.fromEntries('grocery diner gas hardware bar books laundry thrift pharmacy police workshop church barn townhall school firestation library cafe bakery bank postoffice motel clinic cinema barber florist bandstand shed'.split(' ').map(k=>[k,[[k],/church|barn/.test(k)?'farm':/cafe|bakery|florist|barber|books|thrift|hardware|motel|laundry|diner|gas/.test(k)?'shopw':/townhall|school|firestation|library|bank|postoffice|police|clinic/.test(k)?'civic':/shed|bandstand/.test(k)?'farm':'shop',1,W(k)]]))
+ ...Object.fromEntries('grocery diner gas hardware bar books laundry thrift pharmacy police workshop church barn townhall school firestation library cafe bakery bank postoffice motel clinic cinema barber florist bandstand shed'.split(' ').map(k=>[k,[[k],/church|barn/.test(k)?'farm':/cafe|bakery|florist|barber|books|thrift|hardware|motel|laundry|diner|gas/.test(k)?'shopw':k==='bank'?'bank':/townhall|school|firestation|library|bank|postoffice|police|clinic/.test(k)?'civic':/shed|bandstand/.test(k)?'farm':'shop',1,W(k)]]))
 };
 // footprints with porches, steps and decks; written by tools/plan_ext.mjs
-const E={};
+const E={
+ vic_gable:{e:{x0:-4.65,x1:3.8,z0:-9.34,z1:8.73},front:2.2},
+ vic_tower:{e:{x0:-5,x1:7.2,z0:-8.72,z1:8.23},front:0.05},
+ vic_ell:{e:{x0:-4.7,x1:4.7,z0:-7.94,z1:7.23},front:0.05},
+ folk:{e:{x0:-7.9,x1:4.1,z0:-8.04,z1:7.33},front:-0.25},
+ craft_bung:{e:{x0:-5.13,x1:4.5,z0:-9.84,z1:9.63},front:-0.75},
+ craft_side:{e:{x0:-6.13,x1:5.5,z0:-8.44,z1:8.13},front:-0.7},
+ craft_clip:{e:{x0:-5,x1:5,z0:-8.34,z1:7.93},front:-1.6},
+ foursq:{e:{x0:-4.7,x1:4.7,z0:-8.34,z1:8.03},front:0.05},
+ craft_two:{e:{x0:-8.1,x1:4.1,z0:-9.04,z1:8.63},front:2.5,gar:{x:-6.1,z:0.9,w:2.6,side:"z1"}},
+ ranch_long:{e:{x0:-13,x1:7,z0:-7.56,z1:6},front:-0.8,gar:{x:-10,z:2.6,w:4.88,side:"z1"}},
+ ranch_hip:{e:{x0:-6.7,x1:6.7,z0:-7.66,z1:6.7},front:-0.71},
+ ranch_ell:{e:{x0:-7,x1:7,z0:-7.56,z1:9.8},front:-0.8,gar:{x:-4.3,z:9.8,w:4.88,side:"z1"}},
+ ranch_small:{e:{x0:-9,x1:5.2,z0:-7.56,z1:6},front:-0.7,gar:{x:-7.1,z:2.2,w:2.6,side:"z1"}},
+ mid_low:{e:{x0:-11.9,x1:6.93,z0:-7.6,z1:5.9},front:0.05,gar:{x:-9.1,z:2,w:4.88,side:"z1"}},
+ mid_butterfly:{e:{x0:-6,x1:9.6,z0:-7.7,z1:6},front:0.05},
+ modern_box:{e:{x0:-5,x1:10.4,z0:-7.6,z1:5.9},front:0.05,gar:{x:7.7,z:3.7,w:4.88,side:"z1"}},
+ modern_shed:{e:{x0:-5.83,x1:10.8,z0:-7.7,z1:6},front:0.05,gar:{x:8,z:3.4,w:4.88,side:"z1"}},
+ col_center:{e:{x0:-6.13,x1:5.5,z0:-7.94,z1:6.4},front:0.05},
+ col_garage:{e:{x0:-5.2,x1:11.2,z0:-7.84,z1:6.3},front:0.05,gar:{x:8.2,z:2.6,w:4.88,side:"z1"}},
+ col_brick:{e:{x0:-9.1,x1:6.33,z0:-8.14,z1:7},front:0.05},
+ col_porch:{e:{x0:-5.5,x1:6.13,z0:-7.94,z1:7.53},front:0.05},
+ col_side:{e:{x0:-4.73,x1:4.1,z0:-8.74,z1:7.2},front:2.5},
+ dutch:{e:{x0:-8.4,x1:5.83,z0:-7.94,z1:6.4},front:0.05},
+ cape:{e:{x0:-5.3,x1:5.3,z0:-7.76,z1:6.2},front:-0.7},
+ cape_garage:{e:{x0:-9.2,x1:5.2,z0:-7.86,z1:6.3},front:-1.6,gar:{x:-7.2,z:1.8,w:2.6,side:"z1"}},
+ cot_story:{e:{x0:-5.43,x1:4.8,z0:-7.56,z1:6.6},front:-0.7},
+ cot_tiny:{e:{x0:-3.7,x1:3.7,z0:-7.36,z1:6.43},front:-0.25},
+ cot_hip:{e:{x0:-4,x1:4,z0:-7.94,z1:6.83},front:-0.25},
+ cot_ell:{e:{x0:-4.7,x1:4.7,z0:-7.56,z1:6.83},front:-1.6},
+ farm_classic:{e:{x0:-5.3,x1:5.93,z0:-8.3,z1:7.73},front:0.05},
+ farm_gable:{e:{x0:-5,x1:11,z0:-7.94,z1:7.13},front:0.05,gar:{x:8,z:3.5,w:4.88,side:"z1"}},
+ farm_long:{e:{x0:-6.5,x1:6.5,z0:-7.94,z1:7.63},front:-0.65},
+ log_cabin:{e:{x0:-5.63,x1:5,z0:-7.94,z1:7.53},front:-0.7},
+ spanish:{e:{x0:-6.13,x1:5.5,z0:-7.76,z1:7.23},front:0.05},
+ medit:{e:{x0:-5.3,x1:10.9,z0:-7.86,z1:6.7},front:0.05,gar:{x:8.1,z:2.3,w:4.88,side:"z1"}},
+ tudor:{e:{x0:-5.83,x1:5.2,z0:-8.04,z1:6.3},front:0.05},
+ split:{e:{x0:-4.9,x1:4.9,z0:-7.56,z1:8},front:0.05,gar:{x:3,z:8,w:2.6,side:"z1"}},
+ fam_gables:{e:{x0:-5.5,x1:11.5,z0:-7.86,z1:6.6},front:0.05,gar:{x:8.5,z:3.7,w:4.88,side:"z1"}},
+ fam_side:{e:{x0:-8,x1:4,z0:-9.14,z1:8.03},front:2.4,gar:{x:-6,z:0.6,w:2.6,side:"z1"}},
+ row_brown:{e:{x0:-3.1,x1:3.1,z0:-8.1,z1:8.8},front:1.75},
+ row_greek:{e:{x0:-3.1,x1:3.1,z0:-8.1,z1:8.2},front:1.75},
+ row_federal:{e:{x0:-3.1,x1:3.1,z0:-8.1,z1:8.2},front:1.75},
+ row_ital:{e:{x0:-3.1,x1:3.1,z0:-8.1,z1:8.8},front:1.75},
+ grocery:{e:{x0:-7.5,x1:7.5,z0:-8.2,z1:7.3},front:0},
+ diner:{e:{x0:-7.5,x1:7.5,z0:-5.95,z1:5.05},front:0},
+ gas:{e:{x0:-5.1,x1:5.1,z0:-5.2,z1:14.3},front:0},
+ hardware:{e:{x0:-6,x1:6,z0:-7.2,z1:6.3},front:0},
+ bar:{e:{x0:-5.5,x1:5.5,z0:-7.2,z1:6.3},front:0},
+ books:{e:{x0:-4.5,x1:4.5,z0:-6.7,z1:5.8},front:0},
+ laundry:{e:{x0:-4.75,x1:4.75,z0:-6.7,z1:5.8},front:0},
+ thrift:{e:{x0:-5,x1:5,z0:-7.2,z1:6.3},front:0},
+ pharmacy:{e:{x0:-5.25,x1:5.25,z0:-6.95,z1:6.05},front:0},
+ police:{e:{x0:-7,x1:7,z0:-6.7,z1:5.8},front:-3},
+ workshop:{e:{x0:-6,x1:6,z0:-5.5,z1:5.8},front:-1.9},
+ church:{e:{x0:-5,x1:5,z0:-10.7,z1:9.9},front:0},
+ barn:{e:{x0:-6,x1:6,z0:-8,z1:8},front:0},
+ townhall:{e:{x0:-10.1,x1:8.5,z0:-8.9,z1:10.7},front:0},
+ school:{e:{x0:-14.2,x1:14.2,z0:-6.5,z1:9.9},front:-2.5},
+ firestation:{e:{x0:-8,x1:10.5,z0:-7,z1:7.8},front:-0.6,gar:{x:-2.9,z:7,w:8.5,side:"z1"}},
+ library:{e:{x0:-8,x1:8,z0:-9.12,z1:11.2},front:0},
+ cafe:{e:{x0:-4.5,x1:4.5,z0:-6.7,z1:5.8},front:-2.6},
+ bakery:{e:{x0:-4,x1:4,z0:-6.7,z1:5.8},front:0},
+ bank:{e:{x0:-6,x1:6,z0:-7.7,z1:6.8},front:0},
+ postoffice:{e:{x0:-6,x1:9,z0:-6.45,z1:6.4},front:0},
+ motel:{e:{x0:-16.4,x1:13.5,z0:-3.6,z1:5.2},front:-12.4},
+ clinic:{e:{x0:-7.5,x1:7.5,z0:-6.7,z1:5.8},front:-3.4},
+ cinema:{e:{x0:-7.6,x1:7.6,z0:-12.2,z1:13.5},front:0},
+ barber:{e:{x0:-3.3,x1:3.3,z0:-5.95,z1:5.05},front:1.9},
+ florist:{e:{x0:-3.8,x1:3.8,z0:-5.95,z1:6.2},front:0},
+ bandstand:{e:{x0:-3.7,x1:3.7,z0:-3.7,z1:4.6},front:0},
+ shed:{e:{x0:-1.7,x1:1.7,z0:-1.4,z1:1.7},front:0}
+};
 const EX=k=>E[k]||{e:{x0:-6,x1:6,z0:-6,z1:7},front:0};
 export const PLANS={};
 for(const k in H){const q=H[k],x=EX(k);PLANS[k]={spec:{type:'house',h:q.h},e:x.e,front:x.front,gar:x.gar||null,area:[q.t],w:q.w,pals:C[q.p]}}
