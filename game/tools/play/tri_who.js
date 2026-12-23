@@ -1,0 +1,6 @@
+// Which instanced meshes hold the most triangles in view: [label, instances, triangles in thousands]
+const S=W.town.spawn,o={};const lab=m=>{const k=W.scat.T.kinds;for(let i=0;i<k.length;i++)if(k[i])for(const[n,a]of[['near',k[i].near],['mid',k[i].mid],['far',k[i].far||[]],['sh0',k[i].sh[0]],['sh1',k[i].sh[1]],['sh2',k[i].sh[2]||[]]])if(a.includes(m))return W.scat.fk.trees[i].name+' '+n;for(const s of W.scat.sets)if(s.near?.includes(m)||s.mid?.includes(m))return'under '+(s.name||s.list[0]?.k)+(s.mid?.includes(m)?' far':'');
+  for(const k in W.fleet.kinds){const K=W.fleet.kinds[k];if(K.m.includes(m)||K.sh.includes(m))return'car '+k;}for(const k of['pole','body','glass','low'])if(W.stand[k]===m)return'stand '+k;return m.name||m.material?.type||'?';};
+for(const[n,x,z,y]of[['spawn',S.x,S.z,S.yaw+4.71],['main',-60,2,3.14]]){await GAME.go(x,z,y);step(3);GAME.render();const A={};W.scene.traverse(m=>{if(!m.isMesh||!m.visible)return;const g=m.geometry,c=m.isInstancedMesh?m.count:1,t=(g.index?g.index.count:g.attributes.position.count)/3*(g.isInstancedBufferGeometry&&!m.isInstancedMesh?g.instanceCount:c);const k=lab(m)+' L'+m.layers.mask+(m.castShadow?'c':'');const e=A[k]||(A[k]=[0,0]);e[0]+=c;e[1]+=t;});
+  o[n]=[GAME.stats().tris,...Object.entries(A).sort((a,b)=>b[1][1]-a[1][1]).slice(0,34).map(([k,v])=>k+' x'+v[0]+' '+(v[1]/1e3|0)+'k')];}
+return o;

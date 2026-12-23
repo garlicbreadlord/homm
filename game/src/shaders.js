@@ -336,14 +336,20 @@ const FLIGHTS=`
     #else
     if(max(nl,ng)>0.) sunV=max(sunSh(wp,gN),gFleck)*cloudSh(wp)*smoothstep(-.02,.06,ng);
     #endif
-    if(sunV>.001){
+    float lit=1.,thr=.85,sunT=sunV;
+    #if defined(CARD)&&!defined(LOWQ)
+    { // each leaf by the way it is turned: bright where its lit side shows, glowing where the sun comes through from behind, and a little sun trickles through the whole crown
+      vec3 cn=normalize(cross(dFdx(vWP),dFdy(vWP))); cn*=dot(cn,cameraPosition-vWP)<0.?-1.:1.; float cl=dot(cn,uSunD),k=.85-.5*smoothstep(15.,60.,vLod);
+      lit=mix(1.,cl>0.?.5+1.4*cl:.42,k); thr=.95*mix(1.,cl<0.?.55-2.1*cl:.35,k); sunT=max(sunV,.3*gAO*cloudSh(wp)); }
+    #endif
+    if(sunT>.001){
       #if defined(M_GRASS)||defined(M_LEAF)
       // thin leaves: part of the sun comes out on the far side, yellower and more saturated
       float th=mix(1.,gAO,.6); vec3 thin=diffuseColor.rgb*vec3(1.15,1.2,.55);
       float tl=saturate(-nl*.8+.30)*(.75+1.1*pow(saturate(dot(-geometryViewDir,vm*uSunD)),4.));
-      reflectedLight.directDiffuse+=thin*sunIn*sunV*tl*th*.3183*.85;
+      reflectedLight.directDiffuse+=thin*sunIn*sunT*tl*th*.3183*thr;
       #endif
-      directLight.color=sunIn*sunV; directLight.direction=vm*uSunD; directLight.visible=true;
+      directLight.color=sunIn*sunV*lit; directLight.direction=vm*uSunD; directLight.visible=true;
       RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); } }
   #endif
   vec3 am,V_=(vec4(geometryViewDir,0.)*viewMatrix).xyz; float fr=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),5.);
