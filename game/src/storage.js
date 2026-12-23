@@ -180,6 +180,8 @@ export class Storage{
     if(/fridge|freezer/.test(a.kd))play(on?'fridge_open':'fridge_close');else if(a.kd==='filecab')play(on?'file_cabinet':'drawer_close');else if(a.kd==='till')play(on?'register':'drawer_close');else if(a.kd==='wardrobe')play(on?'wardrobe_open':'door_latch');else if(a.mv==='drawer'){play(on?'drawer_open':'drawer_close',{rate:metal?1.25:1});if(metal)S.touch('metal',{p,v:.7});}
     else if(a.kd==='stove'||a.kd==='lockers')play(on?'door_metal_close':'door_metal_close',{v:.35,rate:1.5});else{if(on)play('door_latch',{v:.5,rate:1.4});else S.touch('wood',{p,v:1.1});}
     if(on&&!u.m.x)for(const[n,v]of ALSO[a.kd]||[])W.delay.push([.28,()=>play(n,{v:v*.8})]);}
+  // The register itself works its cash drawer
+  till(u){if(u.t!=='register'||!u.grp||!u.B)return false;const a=this.fronts(u.B).find(a=>a.grp===u.grp&&a.kd==='till');if(!a||this.dead(u.B,a))return false;this.toggle(u.B,a);return true;}
   toggle(B,a){const u=B.sto?.get(a.k);if(u&&u.to){u.to=0;u.m.o=0;if(u.a.mv==='drawer')this.W.sfxRaw.play('drawer_open',{p:v0.setFromMatrixPosition(u.M0).toArray(),v:.5,rate:1.15});return;}this.sound(this.open(B,a),1);}
 
   // ---- what the player looks at: a thing in an open drawer, or a front. h: what the look ray hits anyway

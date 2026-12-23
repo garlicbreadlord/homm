@@ -237,7 +237,7 @@ function findUse(){
   const c=(p,label,act,rad=.35,bias=0)=>{const x=p.x-o.x,y=p.y-o.y,z=p.z-o.z,t=x*d.x+y*d.y+z*d.z;if(t<0||t>lim+rad*.5||t>2.8)return;const off=Math.sqrt(Math.max(0,x*x+y*y+z*z-t*t));if(off>rad+.12)return;const s=off/rad+t*.25+bias;if(s<bs){bs=s;b={label,act};}};
   if(h?.e?.t==='door'&&h.t<2.3){const D=h.e;b={label:D.to?'Close door':'Open door',act:()=>setDoor(D,!D.to)};bs=.35;}
   if(h?.e?.t==='car'&&h.t<2.6&&!h.e.v.wreck){const v=h.e.v;b={label:`Drive ${CARS[v.kind].toLowerCase()}`,act:()=>enterCar(v)};bs=.1;}
-  for(const B of W.near){for(const u of B.uses)if(!u.dead&&!(u.grp&&(u.t==='drawer'||u.t==='fridge')&&W.store.has(B,u.grp)))c(u.wp,u.label&&u.t!=='tv'?u.label+(u.on?' (stop)':''):(u.on?'Turn off ':'')+(LAB[u.t]||'Use'),()=>useIt(u),u.r?Math.min(.55,u.r):.4);
+  for(const B of W.near){for(const u of B.uses)if(!u.dead&&!(u.grp&&(u.t==='drawer'||u.t==='fridge')&&W.store.has(B,u.grp)))c(u.wp,u.label&&u.t!=='tv'?u.label+(u.on?' (stop)':''):(u.on?'Turn off ':'')+(LAB[u.t]||'Use'),()=>W.store.till(u)||useIt(u),u.r?Math.min(.55,u.r):.4);
     for(const l of B.lights)if(!l.dead&&l.sw)c(l.sw,l.on?'Light off':'Light on',()=>toggleLight(l),.22,-.1);
     for(const D of B.doors)if(!D.dead&&D.to){const w=D.wc();c(w,'Close door',()=>setDoor(D,0),.5,.4);}}
   if(h?.e?.t!=='door'&&h?.e?.t!=='car'){const s=W.store.find(o,d,h);if(s)b=s;}if(h?.e?.item&&h.t<2.6)b=W.store.loose(h.e);else if(!b)for(const e of W.des.live)if(e.item&&e.body){const t=e.body.translation();c(t,'Take',W.store.loose(e).act,.13,.3);if(b?.label==='Take')b=W.store.loose(e);}

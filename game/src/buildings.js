@@ -236,7 +236,7 @@ class B{
   prep(q){if(q.pr)return q;q.pr=1;this.inner(q);for(const o of q.ops)if(o.door){const k=o.big?.3:.85,a=o.a-.06,b=o.b+.06;q.occ.push(o.s==='x0'?[q.i0,q.i0+k,a,b]:o.s==='x1'?[q.i1-k,q.i1,a,b]:o.s==='z0'?[a,b,q.k0,q.k0+k]:[a,b,q.k1-k,q.k1])}return q}
   winHit(q,s,a,b,lo,hi){return q.ops.some(o=>o.s===s&&!o.door&&o.v0!=null&&a<o.b+.05&&b>o.a-.05&&lo<o.v1&&hi>o.v0)}
   // put f with its back on a wall; returns true if it fitted
-  along(q,f,o={}){this.prep(q);const r=this.r,sides=o.s?[].concat(o.s):['x0','x1','z0','z1'].sort(()=>r()-.5),gap=o.gap??.025,lo=f.wall?1.05:0,hi=f.wall?2.2:f.h;
+  along(q,f,o={}){f.turn?.();this.prep(q);const r=this.r,sides=o.s?[].concat(o.s):['x0','x1','z0','z1'].sort(()=>r()-.5),gap=o.gap??.025,lo=f.wall?1.05:0,hi=f.wall?2.2:f.h;
     for(const s of sides){const al=s[0]==='z',a=al?q.i0:q.k0,b=al?q.i1:q.k1,len=b-a,w=f.w+.04;if(len<w)continue;const n=Math.max(1,Math.floor((len-w)/.12)),st=o.corner?0:o.mid?Math.floor(n/2):Math.floor(r()*n);
       for(let k=0;k<=n;k++){const j=o.mid?st+(k%2?1:-1)*Math.ceil(k/2):(st+k)%(n+1);if(j<0||j>n)continue;const p0=a+(len-w)*j/n,p1=p0+w,pm=(p0+p1)/2;
         if((hi>.95||f.wall)&&this.winHit(q,s,p0,p1,lo,hi)||this.r===q_&&this.winHit(q,s,p0-.2,p1+.2,lo,hi))continue; // finishing touches keep clear of curtains

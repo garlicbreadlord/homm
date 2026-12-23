@@ -9,6 +9,8 @@
 - `main.js` runs a fixed 60 Hz step with interpolated drawing. `W` holds all state (`W_` on the page).
 - `shaders.js` `patch(material, mode, defines, uniforms)`: every material goes through it. `post.js`: haze, AO, bloom, grade.
 - `prims.js`: all pieces in seven instanced meshes. Groups per building: outside, small outside parts, inside.
+- `storage.js`: fronts marked `st`/`sk` in furniture.js open (`FR`, `PT` helpers); insides and things are built only while open, state is kept in `lot.sv.box`. Also pockets and the flashlight battery (`W.bat`, never drains while `W.creative`).
+- `map.js`: small map and full map (M), painted from `TOWN`; people come from `W.people` ({pos|p|x,z}), the marker is `W.map.mark`. Test: `node tools/play.mjs storage`.
 - `extras.js`: sign lettering (pieces with `txt`, `tc`), power lines, pond.
 - `destruct.js`: `hit`, `break`, `loose` (whole object), `collapse` (support graph), `blast`. Fresh debris ignores cars for .8 s.
 - `src/stub/` holds old stand-ins that nothing uses now that the real modules exist.
