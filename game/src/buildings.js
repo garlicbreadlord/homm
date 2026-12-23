@@ -278,7 +278,7 @@ class B{
       case'hall':if(big>5){W('hooks');pics(2)}else pics(1);break;
       case'study':W('bookledge',0,1.1);pics(2);W('board');break;
       case'sun':case'dress':pics(2);W('hooks',0,3);break;
-      case'bath':W('paperroll');W('towel');pics(1);W('cupshelf',0,.5);break;
+      case'bath':if(q.tub&&(q.items||[]).some(i=>q.tub.x>i[0]&&q.tub.x<i[1]&&q.tub.z>i[2]&&q.tub.z<i[3])){const t=q.tub,o=.36;place(this,F.showercurtain(q_,P),t.x+Math.sin(t.yaw)*o,q.y0,t.z+Math.cos(t.yaw)*o,t.yaw,q.i)}W('paperroll');W('towel');pics(1);W('cupshelf',0,.5);break;
       case'laundry':W('cupshelf',0,.9);W('hooks',0,3);break;
       case'office':pics(2);W('poster',0,.42,.6,1);W('bookledge',0,.9);break;
       case'exam':W('poster',0,.5,.75);W('poster',0,.5,.7,1);break;
@@ -326,7 +326,7 @@ class B{
       case'bed':{const f=F.bed(r,P,big>13?1.6:1.4),b=this.along(q,f,{mid:1,clr:.62})||this.along(q,f,{clr:.5})||this.along(q,f);if(b){const al=b.s[0]==='z';for(const s of[-1,1]){const g=s<0?F.night(r,P):F.side(r,P),o=f.w/2+.28,x=al?b.x+s*o:(b.s==='x0'?q.i0+.24:q.i1-.24),z=al?(b.s==='z0'?q.k0+.24:q.k1-.24):b.z+s*o;this.center(q,g,x,z,b.yaw,{m:0})}}
         A('wardrobe');A('dresser');this.along(q,F.mirror(r,P));if(big>14)A('armchair');A('floorlamp',{corner:1});wallbits(2);if(r()<.5)A('boxes',{corner:1});break}
       case'kid':{A('cot',{corner:1});A('toybox');A('night');A('bookshelf',{},.8,1.4);A('dresser');const c=F.rug(r,P,1.6,1.2);this.center(q,c,(q.i0+q.i1)/2,(q.k0+q.k1)/2,0,{force:1});A('desk');wallbits(2);break}
-      case'bath':{if(q.n!=='washroom')A('bath',{corner:1});A('toilet');const v=A('vanity');if(v){const m=F.mirror(r,P,.55,.7),al=v.s[0]==='z',o=.024;if(!this.winHit(q,v.s,v.p0,v.p1,1.1,2)){place(this,m,v.s==='x0'?q.i0+o:v.s==='x1'?q.i1-o:v.x,q.y0,v.s==='z0'?q.k0+o:v.s==='z1'?q.k1-o:v.z,v.yaw,q.i);(q.wl=q.wl||[]).push([v.s,v.p0,v.p1])}}A('towel');this.seek(q,F.mat(r,P,.7,.45,'#8a9a9c'),0,{m:0});break}
+      case'bath':{if(q.n!=='washroom')q.tub=A('bath',{corner:1});A('toilet');const v=A('vanity');if(v){const m=F.mirror(r,P,.55,.7),al=v.s[0]==='z',o=.024;if(!this.winHit(q,v.s,v.p0,v.p1,1.1,2)){place(this,m,v.s==='x0'?q.i0+o:v.s==='x1'?q.i1-o:v.x,q.y0,v.s==='z0'?q.k0+o:v.s==='z1'?q.k1-o:v.z,v.yaw,q.i);(q.wl=q.wl||[]).push([v.s,v.p0,v.p1])}}A('towel');this.seek(q,F.mat(r,P,.7,.45,'#8a9a9c'),0,{m:0});break}
       case'hall':{if(Math.min(q.x1-q.x0,q.z1-q.z0)>1.7){A('coatrack',{corner:1});A('cabinet');A('shoerack');A('mat',{corner:1})}wallbits(3);A('mirror');break}
       case'study':{const d=A('desk');if(d){const o=.72,x=d.x+Math.sin(d.yaw)*o,z=d.z+Math.cos(d.yaw)*o;this.center(q,F.officechair(r,P),x,z,d.yaw+PI+.3,{m:-.05})}A('bookshelf');A('armchair');A('filecab');A('floorlamp',{corner:1});wallbits(3);A('clock');break}
       case'sun':{A('armchair',{corner:1});A('armchair');A('side');A('plant',{corner:1});A('plant');this.center(q,F.rug(r,P,1.8,1.3),(q.i0+q.i1)/2,(q.k0+q.k1)/2,0,{force:1});wallbits(2);break}
@@ -350,7 +350,7 @@ class B{
     // a third of the rooms are lit
     const by={};for(const l of this.lights)(by[l.room]=by[l.room]||[]).push(l);let any=0;for(const k in by){const ce=by[k].filter(l=>l.i>=16),la=by[k].filter(l=>l.i<16);const q=this.r();if(ce.length&&(this.openLate||q<.2)){ce.forEach(l=>l.on=1);any=1}else if(la.length&&q<.5){la[0].on=1;any=1}for(const l of la)if(l.fire||l.keep)l.on=q<.6||l.keep?1:0
       // by day shops, offices and schools have their lights on, a home here and there a lamp
-      const rk=this.R[k]?.k,pub=!/house|row|barn/.test(this.kind);if(rk&&pub&&!/back|bath|cell|bed|barn/.test(rk)){for(const l of ce)l.day=1;for(const l of la)if(!l.fire)l.day=1;if(!ce.length&&la.length)la[0].day=1}else if(rk&&!pub&&/living|study|hall|kitchen/.test(rk)&&q_()<.3){const l=la.find(l=>!l.fire)||ce[0];if(l)l.day=1}}
+      const rk=this.R[k]?.k,pub=!/house|row|barn/.test(this.kind);if(rk&&pub&&!/back|bath|cell|bed|barn/.test(rk)){for(const l of ce)l.day=1;for(const l of la)if(!l.fire)l.day=1;if(!ce.length&&la.length)la[0].day=1}else if(/garage/.test(rk)){for(const l of ce)l.day=1}else if(rk&&!pub&&/living|study|hall|kitchen/.test(rk)&&q_()<.3){const l=la.find(l=>!l.fire)||ce[0];if(l)l.day=1}}
     for(const l of this.lights){for(const k in l)if(l[k]===undefined)delete l[k];l.sw=l.sw||l.p}
     const{r,P,R,st,_g,block,fp,...out}=this;delete out.pr;delete out.over;delete out.pal;delete out.mir;delete out.fw;return out}
 }

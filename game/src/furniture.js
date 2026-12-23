@@ -10,7 +10,7 @@ export const hpOf=s=>HP[s]||25;
 
 export function kit(w,d,h){
   const ps=[],use=[],lights=[];
-  const add=(k,m,c,sx,sy,sz,x,y,z,o={})=>{const snd=o.snd||sndOf(m);const p={k,p:[x,y,z],s:[sx,sy,sz],m,c,in:1,snd,hp:hpOf(snd),...o};ps.push(p);return p};
+  const add=(k,m,c,sx,sy,sz,x,y,z,o={})=>{if(m==='tile_white'&&!o.lb){m='plastic';o={snd:'ceramic',...o}}/* glazed china has no joints */const snd=o.snd||sndOf(m);const p={k,p:[x,y,z],s:[sx,sy,sz],m,c,in:1,snd,hp:hpOf(snd),...o};ps.push(p);return p};
   return {ps,use,lights,w,d,h,add,
     // y is the underside of the piece
     b:(m,c,sx,sy,sz,x,y,z,o)=>add('box',m,c,sx,sy,sz,x,y+sy/2,z,o),
@@ -25,7 +25,7 @@ const pick=(r,a)=>a[Math.floor(r()*a.length)%a.length];
 // Looks have dice of their own, so that adding detail never moves the furniture. lb: print and folds drawn by the shader (deco in shaders.js).
 let ds=1;export const seedLooks=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);ds=h>>>0||1};
 export const q_=()=>((ds=Math.imul(ds^ds>>>15,1|ds)+0x6D2B79F5|0),((ds^ds>>>14)>>>0)/4294967296);
-export const LB={packet:1,tin:2,jar:18,row:n=>3+16*n,curtain:4,blind:5,door:6,subway:7,tile:23,pic:n=>8+16*n,poster:9,board:n=>9+16*n,spines:10,rug:n=>13+16*n,tags:14};
+export const LB={packet:1,tin:2,jar:18,row:n=>3+16*n,curtain:4,blind:5,door:6,subway:7,tile:23,pic:n=>8+16*n,poster:9,board:n=>9+16*n,spines:10,rug:n=>13+16*n,tags:14,mirror:15};
 const N1={nocol:1};
 const PI=Math.PI,H2=PI/2;
 export const BOOKC=['#7a2e24','#24463c','#2b3a5c','#8a6a34','#4a2c3a','#c9bfa4','#3c3c3a','#5d7386','#9c5a2a','#2a4a2c'];
@@ -126,7 +126,7 @@ export const F={
  toilet(r,P){const f=kit(.42,.7,.8),c='#e6e4de';f.b('tile_white',c,.24,.36,.4,0,0,0,{b:.05});f.y('tile_white',c,.38,.08,0,.34,.1,{});f.y('plastic','#efede6',.39,.03,0,.42,.1);f.b('tile_white',c,.4,.38,.18,0,.4,-.25,{b:.025});f.b('tile_white',c,.42,.035,.2,0,.78,-.25,{b:.012});f.b('metal_brushed','#ccc',.06,.015,.02,-.13,.72,-.155,{nocol:1});f.use.push({p:[0,.7,-.1],r:.8,t:'toilet',label:'Flush'});return f},
  vanity(r,P){const f=kit(.75,.5,.9);f.b('painted_wood',P.cab,.72,.8,.46,0,0,-.01);f.b('tile_white','#e6e4de',.75,.05,.5,0,.8,0);f.y('tile_white','#d0ceca',.36,.012,0,.85,.02,{nocol:1});f.y('metal_brushed','#ccc',.028,.14,0,.85,-.17);f.b('metal_brushed','#ccc',.022,.02,.12,0,.98,-.12,{nocol:1});for(const s of[-1,1]){f.b('painted_wood',P.cab,.33,.66,.016,s*.17,.07,.229,{nocol:1,lb:LB.door});knob(f,s*.04,.4,.246,'#bbb')}f.y('plastic','#4a90b0',.06,.13,.28,.85,-.1,{lb:LB.jar});f.y('tile_white','#d8d2c4',.065,.09,.2,.85,-.17,N1);for(const k of[-1,1])f.b('plastic',k>0?'#c84a40':'#4a78b8',.008,.13,.01,.2+k*.012,.87,-.17,{nocol:1,r:[0,0,-k*.22]});f.b('fabric','#e8e8e0',.09,.05,.06,-.27,.85,-.05,{b:.02});f.use.push({p:[0,1,-.1],r:.8,t:'tap',label:'Tap'});return f},
  bath(r,P){const f=kit(1.6,.75,.6),c='#e4e2dc';f.b('tile_white',c,1.5,.1,.65,0,.08,0);for(const s of[-1,1]){f.b('tile_white',c,1.6,.5,.06,0,.08,s*.345,{b:.02});f.b('tile_white',c,.06,.496,.63,s*.77,.08,0,{b:.02})}for(const x of[-.65,.65])for(const z of[-.25,.25])f.s('metal_brushed','#a89a70',.07,.09,.07,x,0,z,{nocol:1});f.y('metal_brushed','#ccc',.03,.16,-.68,.58,-.1);f.b('metal_brushed','#ccc',.14,.024,.024,-.62,.73,-.1,{nocol:1});f.use.push({p:[-.6,.7,0],r:.9,t:'tap',label:'Bath tap'});return f},
- mirror(r,P,w=.6,h=.75){const f=kit(w,.04,h);f.b('wood_grain',P.wood,w,h,.022,0,1.15,-.005);f.b('metal_brushed','#dfe6e8',w-.08,h-.08,.006,0,1.19,.01,{snd:'glass',hp:5,b:.002,mir:1});f.wall=1;return f},
+ mirror(r,P,w=.6,h=.75){const f=kit(w,.04,h);f.b('wood_grain',P.wood,w,h,.022,0,1.15,-.005);f.b('metal_brushed','#dfe6e8',w-.08,h-.08,.006,0,1.19,.01,{snd:'glass',hp:5,b:.002,mir:1,lb:LB.mirror});f.wall=1;return f},
  towel(r,P){const f=kit(.6,.08,.6);f.y('metal_brushed','#bbb',.02,.6,0,1.05,.03,{r:[0,0,1.571],nocol:1});f.b('fabric',pick(r,GOODC),.38,.5,.035,0,.87,.03,{b:.015,nocol:1});f.wall=1;return f},
  // ---- decor
  rug(r,P,w=2.2,d=1.5){const f=kit(w,d,.02);f.b('carpet',pick(q_,['#8a4a3c','#46586c','#6c7458','#9a8262','#6a3a40','#5c6a70']),w,.012,d,0,.001,0,{nocol:1,b:.004,flat:1,lb:LB.rug(q_()*7|0),fk:'rug'});f.flat=1;return f},
@@ -184,6 +184,7 @@ Object.assign(F,{
  paperroll(r,P){const f=kit(.16,.12,.14);f.y('paper','#f4f2ec',.11,.12,0,.68,0,{nocol:1,r:[0,0,H2]});f.b('metal_brushed','#c8c8c6',.16,.012,.1,0,.8,-.02,N1);f.wall=1;return f},
  kitchentowel(r,P){const f=kit(.12,.12,.26);f.y('paper','#f4f2ec',.11,.23,0,0,0,N1);f.y('wood_grain','#a07848',.02,.28,0,0,0,N1);f.y('wood_grain','#a07848',.13,.012,0,0,0,N1);return f},
  fruit(r,P){const f=kit(.28,.28,.14);bowl(f,0,0,0,pick(q_,['#c4ccd0','#e8e0cc','#7a9aa8']));f.s('plastic','#d8882c',.075,.075,.075,0,.1,0,N1);return f},
+ showercurtain(r,P,w=1.6){const f=kit(w,.08,2.1);f.y('metal_brushed','#c8c8c6',.02,w,0,1.98-w/2,0,{r:[0,0,H2],nocol:1});f.b('linen',pick(q_,['#e8e4da','#a8c4c8','#d8c0b0','#b8c8a8']),w*.4,1.62,.05,-w*.29,.34,0,{nocol:1,b:.018,snd:'fabric',hp:8,lb:LB.curtain});return f},
  kettle(r,P){const f=kit(.2,.2,.22);const c=pick(q_,['#b8bcbe','#b83a30','#3c5a6a']);f.n('metal_brushed',c,.18,.14,0,0,0,{nocol:1,b:.02});f.s('metal_brushed',c,.13,.06,.13,0,.12,0,N1);f.y('plastic','#1c1c1c',.02,.03,0,.17,0,N1);f.b('plastic','#1c1c1c',.13,.016,.018,0,.215,0,N1);f.b('metal_brushed',c,.03,.05,.03,.1,.08,0,{nocol:1,r:[0,0,-.7]});return f},
  pendant(r,P,H,drop=.9,c='#3a4a44'){const f=kit(.4,.4,.2);f.y('metal_painted','#2a2a2a',.012,drop,0,H-drop,0,N1);f.n('metal_painted',c,.38,.2,0,H-drop-.18,0,N1);f.s('plastic','#fff2d8',.11,.11,.11,0,H-drop-.2,0,{e:5,nocol:1,snd:'glass',hp:5});f.ceil=1;return f},
  hangsign(r,P,H,txt,c='#2f5a46',w=1.5){const f=kit(w,.05,.32);f.b('metal_painted',c,w,.3,.03,0,H-.95,0,{nocol:1,b:.004,txt,tc:'#fbf4e2',snd:'plastic'});for(const s of[-1,1])f.b('metal_brushed','#9a9a98',.008,.65,.008,s*(w/2-.1),H-.65,0,N1);f.ceil=1;return f},

@@ -170,11 +170,16 @@ void deco(int lb,vec3 an){
       gCol=mix(vec3(.80,.78,.72),o,inn); gRough=.32; gNm*=.3; } }
   else if(k==9){ if(an.z>.6){ float R=max(5.,floor(m.y/.075)); vec3 w=dot(c,vec3(.3,.6,.1))>.28?c*.12:vec3(.84,.81,.72),b=hueOf(h1(s+1.)); float cl=n>1.?n:1.,x=q.x*cl,f=fract(x); vec3 o=c; // printed board or poster, n columns
       o=mix(o,b,bnd(q.y,.80,.96,fw.y)*bnd(q.x,.03,.97,fw.x)); o=mix(o,vec3(.86,.83,.75),bnd(q.y,.83,.93,fw.y)*words(vec2(q.x*5.,.5),fw*5.,s)*bnd(q.x,.12,.88,fw.x)); vec2 z=vec2(f*m.x/cl/.045,q.y*R); vec2 fz=vec2(fw.x*m.x/.045,fw.y*R);
-      if(n<.5){ o=mix(o,hueOf(h1(s+5.)),1.-smoothstep(.95,1.05,length((q-vec2(.5,.48))/vec2(.33,.22)))); o=mix(o,w,bnd(q.y,.06,.2,.01)*words(z,fz,s)*bnd(q.x,.1,.9,.01)); } else o=mix(o,w,words(z,fz,s)*bnd(q.y,.05,.76,.01)*(bnd(f,.07,.66,.01)+bnd(f,.80,.93,.01)));
+      if(n<.5){ vec2 z2=(q-vec2(.5,.49))*vec2(m.x/m.y,1.); float in5=bnd(q.x,.08,.92,.004)*bnd(q.y,.24,.76,.004),t=h1(s+9.); vec3 h=hueOf(h1(s+5.)); // a sun with rays, a hill at dusk, a bottle, or a jar and fruit
+        if(t<.25){ float an_=atan(z2.y+.14,z2.x); o=mix(o,mix(h,vec3(.85,.72,.40),step(.5,fract(an_*2.86))),in5); o=mix(o,vec3(.86,.80,.62),1.-smoothstep(.13,.135,length(z2+vec2(0.,.05)))); }
+        else if(t<.5){ o=mix(o,mix(vec3(.85,.45,.18),vec3(.30,.42,.55),(q.y-.24)/.52),in5); o=mix(o,vec3(.90,.80,.50),in5*(1.-smoothstep(.07,.075,length(z2-vec2(.08,.05))))); o=mix(o,h*.5,in5*step(q.y,.40+.10*sin(q.x*5.+s))); o=mix(o,h*.22,in5*step(q.y,.32+.05*sin(q.x*11.+s))); }
+        else if(t<.75){ o=mix(o,h,in5); float bw=mix(.075,.028,smoothstep(.06,.12,z2.y)); o=mix(o,vec3(.10,.16,.09),step(abs(z2.x),bw)*bnd(z2.y,-.21,.20,.004)); o=mix(o,vec3(.84,.80,.68),step(abs(z2.x),.075)*bnd(z2.y,-.13,.0,.004)); }
+        else { o=mix(o,vec3(.80,.74,.58),in5); for(int i=0;i<3;i++){vec2 c2=z2-vec2(float(i-1)*.13,-.09+.05*float(i&1));o=mix(o,hueOf(h1(float(i)+s))*(1.1-length(c2)*3.),1.-smoothstep(.078,.082,length(c2)));} o=mix(o,h,in5*step(q.y,.31)); } o=mix(o,w,bnd(q.y,.06,.2,.01)*words(z,fz,s)*bnd(q.x,.1,.9,.01)); } else o=mix(o,w,words(z,fz,s)*bnd(q.y,.05,.76,.01)*(bnd(f,.07,.66,.01)+bnd(f,.80,.93,.01)));
       gCol=o; gRough=.5; } }
   else if(k==10){ if(!top){ float x=(side?lp.z:lp.x)/.036+40.,i=floor(x),f=fract(x),w=d3.x/.036,h=.80+.2*h1(i*3.3+s); vec3 o=hueOf(h1(i*7.1+s))*(.45+.7*h1(i+s))+.02; o=mix(o,vec3(.74,.66,.42),.8*(bnd(q.y,.14,.17,fw.y)+bnd(q.y,.72,.75,fw.y))); o=mix(o,vec3(.78,.72,.56),step(.35,h1(i*5.+s))*bnd(q.y,.28,.62,fw.y)*bnd(f,.36,.62,.05+w)*step(.3,fract(q.y*17.+i*.3))); o*=.45+.55*bnd(f,.08,.92,.08+w); o*=step(q.y,h); gCol=mix(o,vec3(.12,.09,.07),smoothstep(.5,1.4,w)*.6); } }
   else if(k==13){ if(top){ vec2 p=lp.xz,e2=vOS.xz*.5-abs(p); float e=min(e2.x,e2.y); vec3 a=hueOf(h1(n+3.)),b=vec3(.62,.54,.40),o=c; o=mix(o,b,bnd(e,.07,.10,.006)); o=mix(o,a*.7,bnd(e,.12,.24,.006)); o=mix(o,b,bnd(e,.13,.23,.006)*(1.-smoothstep(.30,.36,abs(fract((e2.x<e2.y?p.y:p.x)/.14)-.5)+abs(e-.18)*4.))); o=mix(o,b*.9,bnd(e,.26,.28,.005));
       if(e>.3){ vec2 g=abs(fract(p/vec2(.34,.34)+.5)-.5); float z=g.x+g.y; o=mix(o,a*.8,1.-smoothstep(.20,.22,z)); o=mix(o,b,1.-smoothstep(.08,.10,z)); float M=length(p/vOS.xz); o=mix(o,a*.6,1.-smoothstep(.20,.21,M)); o=mix(o,b,bnd(M,.18,.2,.004)); } gCol=o*(.8+.35*vn(p*90.)*(1.-smoothstep(.004,.012,d3.x))); } }
+  else if(k==15){ if(an.z>.6){ vec3 r=reflect(normalize(vWP-cameraPosition),normalize((vec4(fZ,0.)*viewMatrix).xyz)); float w=smoothstep(.10,.0,abs(fract(atan(r.z,r.x)*.8)-.5)-.16)*bnd(r.y,-.05,.34,.05); gCol=mix(mix(vec3(.13,.10,.07),vec3(.36,.35,.33),smoothstep(-.42,-.30,r.y)),vec3(.95,1.,1.),w*uDay*.8); gMetal=0.; gRough=.12; gNm=vec2(0.); } } // a mirror: a plain room with a window, seen the way it would turn
   else if(k==14){ if(an.z>.6){ float x=lp.x/.19+s,f=fract(x); gCol=mix(c,vec3(.84,.82,.74),bnd(f,.12,.52,.02+d3.x/.19)); gCol=mix(gCol,vec3(.5,.05,.04),bnd(f,.2,.42,.02)*bnd(q.y,.3,.7,.1)); } }
 }
 #endif
@@ -185,7 +190,7 @@ const FMAP=`
 {
   vec3 on=vON,an=abs(on); vec4 tnt=vec4(fT.rgb,fL.x); gIn=fL.y; gEm=fT.w;
   // Where two panels meet, a sample or two lands on the end of one of them, right at its front edge, and drew a dotted line along every joint: take the front's look there
-  float dz_=vOP.z-fO.z; if(fO.w<.0005&&an.z<.5&&vOS.z*.5-abs(dz_)<.002+1.5*fwidth(vOP.z)){gLip=sign(dz_);on=an=vec3(0.,0.,1.);on.z*=gLip;}
+  float dz_=vOP.z-fO.z; if(fO.w<.0005&&an.z<.5&&vOS.z*.5-abs(dz_)<.002+2.5*fwidth(vOP.z)){gLip=dot(vViewPosition,fZ)<0.?-1.:1.;on=an=vec3(0.,0.,1.);on.z*=gLip;}
   bool back=on.z<-.5&&fI.w>=0.;
   if(back){tnt=vec4(fI.rgb,fI.w);gIn=1.;}
   else if(fI.w>=0.&&an.z<.5&&vOP.z-fO.z<0.){gIn=1.;if(fO.w>.0005)tnt=vec4(fI.rgb,fI.w);} // the room half of a wall's end faces belongs to the room
@@ -294,12 +299,12 @@ const FLIGHTS=`
 { vec3 dd=reflectedLight.directDiffuse*.03,ds=reflectedLight.directSpecular*.004; reflectedLight.directDiffuse=dd/(1.+5.*max(dd.r,max(dd.g,dd.b))); reflectedLight.directSpecular=ds/(1.+2.5*max(ds.r,max(ds.g,ds.b))); }
 #endif
 {
-  vec3 wp=vWP; mat3 vm=mat3(viewMatrix);
+  vec3 wp=vWP; mat3 vm=mat3(viewMatrix); vec3 gN=normalize((vec4(nonPerturbedNormal,0.)*viewMatrix).xyz),of=gN*.1; // rooms are told apart a little in front of a surface, so light stays on its own side of a wall
   for(int i=0;i<NL;i++){
     float kind=uL1[i].w; if(kind<-.5||kind>2.5)continue;
     vec3 lv=uL0[i].xyz-wp; float d2=dot(lv,lv),rg=uL0[i].w; if(d2>rg*rg)continue;
     float d=sqrt(d2); vec3 l=lv/d; float at=1./max(d2,.04); float wn=1.-d2*d2/(rg*rg*rg*rg); at*=wn*wn*uLampK;
-    if(kind>.5&&kind<1.5){ if(gIn<.25)continue; vec2 cs=uL2[i].xy; vec3 q=-lv; q=vec3(cs.x*q.x-cs.y*q.z,q.y,cs.y*q.x+cs.x*q.z);
+    if(kind>.5&&kind<1.5){ if(gIn<.25)continue; vec2 cs=uL2[i].xy; vec3 q=of-lv; q=vec3(cs.x*q.x-cs.y*q.z,q.y,cs.y*q.x+cs.x*q.z);
       vec3 e=min(q-uL3[i].xyz,uL4[i].xyz-q); float in1=wn*smoothstep(-.16,-.06,min(e.x,min(e.y,e.z))); at*=in1/max(wn,1e-4);
       if(in1>0.){ vec3 b_=uL4[i].xyz-uL3[i].xyz; irradiance+=uL1[i].rgb*uLampK*in1*vec3(1.,.95,.88)*(mix(2.2,8.,uDay)/(b_.x*b_.y+b_.y*b_.z+b_.z*b_.x+12.)); } /* what walls and ceiling send on */ }
     else { at*=(1.-smoothstep(.2,.9,gIn));
@@ -311,7 +316,7 @@ const FLIGHTS=`
     #endif
     RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
   }
-  bool ins=gIn>.25; vec3 gN=normalize((vec4(nonPerturbedNormal,0.)*viewMatrix).xyz);
+  bool ins=gIn>.25;
   // Flashlight by day (no shadow map of its own)
   if(uTorP.w>0.){ vec3 lv=uTorP.xyz-wp; float d2=dot(lv,lv); vec3 l=lv/sqrt(d2); float c=smoothstep(uTorD.w,mix(uTorD.w,1.,.8),dot(-l,uTorD.xyz)); if(c>0.){directLight.color=vec3(.97,.98,1.)*uTorP.w*c/max(d2,.3);directLight.direction=vm*l;directLight.visible=true;RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);} }
   // Sun
@@ -340,7 +345,7 @@ const FLIGHTS=`
   if(ins){
     am=uAmbIn*(1.-.18*wN.y);
     // Daylight through the windows, each treated as a soft panel that lights its own room.
-    for(int i=0;i<NW;i++){ float wt=uW1[i].w; if(wt<=0.)continue; vec3 lv=uW0[i].xyz-wp; vec2 cs=vec2(uW2[i].w,uW3[i].w); vec3 q=-lv; q=vec3(cs.x*q.x-cs.y*q.z,q.y,cs.y*q.x+cs.x*q.z);
+    for(int i=0;i<NW;i++){ float wt=uW1[i].w; if(wt<=0.)continue; vec3 lv=uW0[i].xyz-wp; vec2 cs=vec2(uW2[i].w,uW3[i].w); vec3 q=of-lv; q=vec3(cs.x*q.x-cs.y*q.z,q.y,cs.y*q.x+cs.x*q.z);
       vec3 e=min(q-uW2[i].xyz,uW3[i].xyz-q); float in_=smoothstep(-.2,-.08,min(e.x,min(e.y,e.z))); if(in_<=0.)continue;
       float A=uW0[i].w,d2=dot(lv,lv); vec3 l=lv*inversesqrt(d2+1e-4); float cw=saturate(dot(-l,uW1[i].xyz)*.92+.08),ct=saturate(dot(wN,l)*.78+.22);
       vec3 E=uWinC*(A*cw*ct/(3.1416*d2+A)*in_*wt); am+=E;
