@@ -20,7 +20,7 @@ const POSES = {
   fist: { curl: [[84, 104, 76], [86, 106, 76], [88, 106, 74], [88, 104, 74]], thumb: [[-.021, -.01, -.02], [-.045, -.026, -.05], [-.036, -.048, -.078], [-.008, -.054, -.09]] },
   grip: { bar: .0165, turn: 200, thumb: [[-.021, -.01, -.02], [-.043, -.024, -.046], [-.041, -.052, -.06], [-.03, -.064, -.088]] },
   trigger: { bar: .0165, turn: 195, point: 1, thumb: [[-.021, -.01, -.02], [-.043, -.022, -.046], [-.043, -.05, -.066], [-.038, -.056, -.094]] },
-  support: { bar: .022, turn: 135, thumb: [[-.021, -.01, -.02], [-.044, -.022, -.044], [-.046, -.052, -.05], [-.044, -.072, -.062]] },
+  support: { bar: .022, turn: 135, thumb: [[-.021, -.01, -.022], [-.044, -.022, -.049], [-.047, -.05, -.063], [-.045, -.069, -.081]] },
 };
 const BAR = { y: -.0345, z: -.079 };                                  // middle of the held rod in wrist space, under the palm
 // Smooth tube through pts with its own radius at each point and rounded ends
@@ -138,7 +138,7 @@ const B = (p, y, z, pose, r) => ({ p: V(...p), q: frameYZ(V(...y), V(...z)), pos
 const oldB = (h, pose, r) => ({ p: V(...h[0]), q: euler(...h[1]), pose, r });
 const FOREND = [[-.5, .1, -.85], [-.75, -.5, .45]];
 const HOLD = {};
-for (const k of ['pistol', 'revolver', 'rifle', 'shotgun', 'smg', 'launcher']) { const h = HAND_POSES[k]; HOLD[k] = { R: oldB(h.R, 'trigger', .016), L: k === 'rifle' ? B([0, 0, -.27], ...FOREND, 'support', .021) : k === 'shotgun' ? B([0, .004, -.38], ...FOREND, 'support', .022) : oldB(h.L, /pistol|revolver/.test(k) ? 'support' : 'grip', /pistol|revolver/.test(k) ? .03 : .015) }; }
+for (const k of ['pistol', 'revolver', 'rifle', 'shotgun', 'smg', 'launcher']) { const h = HAND_POSES[k]; HOLD[k] = { R: oldB(h.R, 'trigger', .016), L: k === 'rifle' ? B([0, 0, -.27], ...FOREND, 'support', .0185) : k === 'shotgun' ? B([0, .004, -.38], ...FOREND, 'support', .0195) : oldB(h.L, /pistol|revolver/.test(k) ? 'support' : 'grip', /pistol|revolver/.test(k) ? .03 : .015) }; }
 const LONG = id => id === 'rifle' || id === 'shotgun' ? .1 : id === 'smg' ? .07 : .03;
 const BELT = [-.2, -.62, -.12], F = {
   mag: y => B([0, y, 0], [-.2, .95, -.2], [-.75, -.6, .3], 'grip', .014), slide: B([0, .052, .0], [.9, 0, .35], [-.3, .25, .9], 'grip', .012), smgBolt: B([.0, .072, -.1], [.9, 0, .35], [-.4, .3, .85], 'grip', .008),

@@ -1,0 +1,7 @@
+// Blows land on the frame of contact: a person (anything with hurt()), a door and a piece; and the chase camera stays outside walls and ground.
+const o={},V3=W.cam.position.constructor;await GAME.go(W.town.spawn.x,W.town.spawn.z,W.town.spawn.yaw);step(20);
+const ray=W.phys.ray.bind(W.phys),got=[];let on=0;W.phys.ray=(p,d,m,x)=>on&&m<4?{e:{t:'npc',hurt:(dmg,at,dir)=>got.push([W.arms.id,W.arms.act?.heavy?'heavy':'',dmg,+(W.t-on).toFixed(2)])},p:p.clone().addScaledVector(d,1),n:d.clone().negate(),t:1}:ray(p,d,m,x);
+for(const id of['hands','hands2','axe','hammer','crowbar','flashlight']){GAME.select(id==='hands2'?'hands':id);step(30);on=W.t;W.held=id==='hands2';W.trig=1;step(30);W.held=0;step(110);}on=0;W.phys.ray=ray;o.got=got;
+// two quick clicks must give two swings
+GAME.select('hands');SND.length=0;for(let k=0;k<4;k++){W.trig=1;W.held=0;step(k%2?26:24);}step(60);o.clicks=SND.filter(s=>/swing/.test(s.n)).length;
+const L=W.stream.lots.find(l=>l.l.kind==='house'),B=await visit(L,0,(L.l.e.z1||8)+4);solidAll(B);const w=B.world([0,0,L.l.e.z1+4]),v=GAME.addCar('sedan',null,w.x,w.z,L.yaw+Math.PI);step(40);GAME.enterCar(v);let in_=0,low=9,n=0;for(let m=0;m<6;m++){for(let i=0;i<120;i++){W.in.lx=.06;W.in.ly=Math.sin(i*.1)*.05;step(1);if(i<5)continue;n++;const c=W.cam.position,l=B.local(c);if(B.b.rooms.some(r=>l[0]>r.min[0]&&l[0]<r.max[0]&&l[1]>r.min[1]&&l[1]<r.max[1]&&l[2]>r.min[2]&&l[2]<r.max[2]))in_++;low=Math.min(low,c.y-W.ter.h(c.x,c.z));}W.views.next();}o.cam={frames:n,insideHouse:in_,lowest:+low.toFixed(2)};return o;
