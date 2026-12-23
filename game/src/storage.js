@@ -180,7 +180,7 @@ export class Storage{
   dead(B,a){return B.isDead(a.f)||B.isDead(a.body);}
   sound(u,on){const W=this.W,a=u.a,c=v0.setFromMatrixPosition(u.M0),p=[c.x,c.y,c.z],S=W.sfxRaw,play=(n,o)=>S.play(n,{p,...o}),metal=/metal/.test(u.B.ps[a.f].m);W.log.push(['storage',on?'open':'close',a.kd]);
     if(/fridge|freezer/.test(a.kd))play(on?'fridge_open':'fridge_close');else if(a.kd==='filecab')play(on?'file_cabinet':'drawer_close');else if(a.kd==='till')play(on?'register':'drawer_close');else if(a.kd==='wardrobe')play(on?'wardrobe_open':'door_latch');else if(a.mv==='drawer'){play(on?'drawer_open':'drawer_close',{rate:metal?1.25:1});if(metal)S.touch('metal',{p,v:.7});}
-    else if(a.kd==='stove'||a.kd==='lockers')play(on?'door_metal_close':'door_metal_close',{v:.35,rate:1.5});else{if(on)play('door_latch',{v:.5,rate:1.4});else S.touch('wood',{p,v:1.1});}
+    else if(a.kd==='stove'||a.kd==='lockers')play(on?'door_metal_close':'door_metal_close',{v:.35,rate:1.5});else{if(on)play('door_latch',{v:.5,rate:1.4});else S.touch(u.B.ps[a.f].snd||'wood',{p,v:1.1});}
     if(on&&!u.m.x)for(const[n,v]of ALSO[a.kd]||[])W.delay.push([.28,()=>play(n,{v:v*.8})]);}
   // The register itself works its cash drawer
   till(u){if(u.t!=='register'||!u.grp||!u.B)return false;const a=this.fronts(u.B).find(a=>a.grp===u.grp&&a.kd==='till');if(!a||this.dead(u.B,a))return false;this.toggle(u.B,a);return true;}
@@ -200,7 +200,7 @@ export class Storage{
   still(h){const T=h.e.thing,W=this.W;if(!T?.ps||h.t>2.3)return null;const p=T.ps.find(p=>p.sk);if(!p)return null;const v=h.e.body?.linvel();if(!v||Math.abs(v.x)+Math.abs(v.y)+Math.abs(v.z)>.4)return null;return{label:'Open '+(WHAT[p.fk]||'drawer'),act:()=>{const o=W.cam.getWorldPosition(new V3()),d=W.cam.getWorldDirection(new V3());W.creative.free(T,0);if(!T.B)return;if(!W.near.includes(T.B))W.near.push(T.B);const F_=this.fronts(T.B),r=this.find(o,d,W.phys.ray(o,d,2.6,null));if(r?.B===T.B)r.act();else if(F_[0])this.toggle(T.B,F_[0]);}};}
   loose(e){return{label:'Take '+NAME(e.item).toLowerCase(),act:()=>{const D=this.W.des,i=D.live.indexOf(e);if(i>=0)D.drop(i);this.give(e.item,e.p0);}};}
   take(u,it){const i=u.items.indexOf(it);if(i<0)return;u.items.splice(i,1);u.m.t[it.i]=1;const c=v0.setFromMatrixPosition(it.parts[0].h?m1.multiplyMatrices(it.rides?u.M:u.M0,it.at):u.M).toArray();for(const q of it.parts){this.W.prims.remove(q.h);this.n--;u.list.splice(u.list.indexOf(q),1);}this.W.prims.fresh=1;this.give(it.id,c);}
-  give(id,p){const W=this.W,S=W.sfxRaw,x=I[id];W.log.push(['take',id]);S.play('cloth',{p,v:2.2});S.play('pickup',{p});if(x.snd==='metal'||x.snd==='glass'||x.snd==='paper'||x.snd==='ceramic')S.touch(x.snd,{p,v:.6});
+  give(id,p){const W=this.W,S=W.sfxRaw,x=I[id];W.log.push(['take',id]);S.play('cloth',{p,v:2.2});S.play('pickup',{p});S.touch(x.snd||'plastic',{p,v:1,size:Math.max(...x.s)});
     const g=GIVE[id];let say='';if(g){this.o.addAmmo(g[0],g[1]);say=`${x.n} +${g[1]}`;}
     else if(id==='battery'){this.add(id);say='Batteries';if(W.bat<.6)this.reload(1),say='Fresh batteries in the flashlight';}
     else if(id==='bandage'){if(W.player.hp<.98){W.player.hp=1;say='Bandaged up';}else{this.add(id);say='Bandage, used when you are hurt';}}
@@ -215,10 +215,12 @@ export class Storage{
   spill(rest,at,k,a){const W=this.W,D=W.des;if(W.t-(this.st||0)>1){this.st=W.t;this.sn=0;}for(const o of rest){if((this.sn=(this.sn||0)+1)>14||D.live.length>D.max*.8)return;const s=I[o.id].s,L=new M4().makeRotationY(o.yaw).setPosition(o.x*.8,o.y+s[1]/2,.05+(o.z-a.zf)*.3+Math.random()*.1),w=at.clone().multiply(L),pos=new V3(),q=new THREE.Quaternion();w.decompose(pos,q,v2);
       const parts=this.shapeOf(o).map(([kk,m,c,sx,sy,sz,x,y,z,e])=>{const O=new M4();if(e?.r)O.makeRotationFromEuler(e0.set(...e.r,'YXZ'));O.setPosition(x,y+sy/2-s[1]/2,z);const p={k:kk,m:m==='glass'?'metal_brushed':m,c,s:[sx,sy,sz],p:[x,y,z],in:1,b:Math.min(.004,sx*.2,sy*.3,sz*.2),...e};return{h:W.prims.one(p),s:p.s,o:O};});
       const mass=Math.max(.08,s[0]*s[1]*s[2]*500),d={t:'debris',p:{snd:I[o.id].snd||'plastic',s,k:'box'},parts,mass,snd:I[o.id].snd||'plastic',age:0,quiet:0,size:Math.max(...s),item:o.id};const f=v0.set(0,0,1).transformDirection(at);d.body=W.phys.dynamic(pos,q,[{k:'box',s:s.map(v=>Math.max(.02,v))}],mass,d,{vel:{x:f.x*(.6+Math.random()),y:.6+Math.random(),z:f.z*(.6+Math.random())},ang:{x:Math.random()*4-2,y:Math.random()*4-2,z:Math.random()*4-2}});D.live.push(d);D.sync(d);}}
+  ids(){return Object.keys(I);}
+  kind(id){return I[id];}
   reset(){while(this.live.length)this.shut(this.live[0]);for(const L of this.W.stream.lots)L.sv.box=null;for(const B of this.W.buildings){B.look=0;if(B.rec)B.rec.box=null;}}
 
   // ---- flashlight battery: twelve minutes, dim for the last one and a half
-  reload(q){const W=this.W;if(!this.pocket.get('battery'))return false;this.add('battery',-1);W.bat=1;if(!q)this.o.say('New batteries in the flashlight');W.sfxRaw.play('drawer_close',{v:.25,rate:2});W.log.push(['battery']);return true;}
+  reload(q){const W=this.W;if(!this.pocket.get('battery'))return false;this.add('battery',-1);W.bat=1;if(!q)this.o.say('New batteries in the flashlight');W.sfxRaw.play('battery_in');W.log.push(['battery']);return true;}
   torch(){const W=this.W;if(!W.torch&&!this.free&&(W.bat??1)<=0&&!this.reload()){W.sfxRaw.play('light_switch');this.o.say('The batteries are empty. Look for more in drawers.');return false;}return true;}
   get free(){const C=this.W.creative;return!!(C===1||C?.on||C?.spec);} // batteries last for ever in creative mode
   light(){const b=this.free?1:this.W.bat??1;if(b>.125)return 1;const k=.22+.78*(b/.125);return b<.04&&Math.sin(this.W.t*23)*Math.sin(this.W.t*7.1)>.55?k*.35:k;}
