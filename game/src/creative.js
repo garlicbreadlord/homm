@@ -35,8 +35,8 @@ export class Creative{
   constructor(W,api){Object.assign(this,{W,api,on:false,spec:false,flying:false,noclip:false,speed:9,things:[],undo:[],n:0,held:null,plants:new Plants(W),trash:[]});this.vel=new V3();
     this.items=toolboxItems(W);const g=new THREE.BufferGeometry().setFromPoints([[0,0],[1,0],[1,1],[0,1]].flatMap(([a,b],i,l)=>{const[c,d]=l[(i+1)%4];return[[a,0,b],[c,0,d],[a,1,b],[c,1,d],[a,0,b],[a,1,b]].map(p=>new V3(p[0]-.5,p[1]-.5,p[2]-.5));}));
     const line=this.line=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:new THREE.Color(1.2,1.25,1.3),transparent:true,opacity:.75,depthWrite:false}));line.visible=false;line.frustumCulled=false;line.renderOrder=9;line.matrixAutoUpdate=false;W.scene.add(line);}
-  // The people of the town, once whoever makes them has said so: W.people.kinds [{id,name,icon}] and W.people.spawn({x,y,z,yaw,kind})
-  addPeople(){this.ppl=1;const ic='<svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><path d="M12 9.500v6M7 12.500h10M9 21l3-5.500 3 5.500"/></svg>';for(const k of this.W.people?.kinds||[{id:'person',name:'Person'}]){const o=typeof k==='string'?{id:k,name:k.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase())}:k;if(!this.items.some(i=>i.id==='p_'+o.id))this.items.push({id:'p_'+o.id,person:o.id,name:o.name,tab:'people',still:1,icon:o.icon||ic});}}
+  // The people of the town, once whoever makes them has said so: W.people.spawn(x,z,{y,yaw,sex,still}) and remove(person); W.people.kinds [{id,name,icon,opt}] if it wants a list of its own
+  addPeople(){this.ppl=1;const ic='<svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><path d="M12 9.500v6M7 12.500h10M9 21l3-5.500 3 5.500"/></svg>';for(const k of this.W.people?.kinds||[{id:'walk',name:'Person out walking'},{id:'woman',name:'Woman',opt:{sex:'woman'}},{id:'man',name:'Man',opt:{sex:'man'}},{id:'still',name:'Person standing still',opt:{still:1}}]){const o=typeof k==='string'?{id:k,name:k.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase())}:k;if(!this.items.some(i=>i.id==='p_'+o.id))this.items.push({id:'p_'+o.id,person:o.id,opt:o.opt,name:o.name,tab:'people',still:1,icon:o.icon||ic});}}
   toast(s,ms){this.W.ui.toast(s,ms);}
   get aloft(){return this.spec||this.flying;}
 
@@ -66,7 +66,7 @@ export class Creative{
     return T.ps.map((p,i)=>{const o={...p,p:p.p.map(v=>v*k),s:p.s.map(v=>v*k),grp:st&&!STRUCT[p.sup]?id+'.'+i:id};if(whole)delete o.sup;if(T.mass)o.mass=ms[i]/tot*T.mass;if(k!==1&&p.b!==0)o.b=(p.b??.008)*k;if(tilt){v1.set(...o.p).applyQuaternion(T.q);o.p=[v1.x,v1.y,v1.z];const r=p.r||[0,0,0];e1.set(r[0],r[1],r[2],'YXZ');e1.setFromQuaternion(q1.setFromEuler(e1).premultiply(T.q),'YXZ');o.r=[e1.x,e1.y,e1.z];}return o;});}
   build(T,whole){const W=this.W;T.gone=0;if(!this.things.includes(T))this.things.push(T);
     if(T.car){const v=this.api.addCar(T.car,T.color||null,T.x,T.z,yawOf(T.q),T.y+.3);v.thing=T;T.v=v;return T;}
-    if(T.person){T.o=(W.people?.spawn||W.makePerson)?.call(W.people||W,{x:T.x,y:T.y,z:T.z,yaw:yawOf(T.q),kind:T.person});return T;}
+    if(T.person){T.o=W.people?.spawn(T.x,T.z,{...T.it?.opt,y:T.y,yaw:yawOf(T.q)+PI});if(!T.o){T.gone=1;this.things.splice(this.things.indexOf(T),1);}return T;}
     if(T.plant){this.plants.add(T);return T;}
     if(T.plan){this.lot(T);return T;}
     const id='made'+(++this.n),yaw=level(T.q)?yawOf(T.q):0,S=W.stream,B=S.prop({x:T.x,y:T.y,z:T.z,yaw,i:id},{pieces:this.bake(T,id,whole),lights:T.lights.map(l=>({...l,p:l.p.map(v=>v*T.sc),i:l.i||5,r:l.r||7,grp:id})),use:T.use.map(u=>({...u,p:u.p.map(v=>v*T.sc),grp:id}))},1);B.thing=T;T.B=B;T.d=null;
@@ -79,7 +79,7 @@ export class Creative{
   // Takes a thing out of the world but keeps what is needed to build it again
   unbuild(T){const W=this.W;this.pose(T);this.unletter(T);T.gone=1;const i=this.things.indexOf(T);if(i>=0)this.things.splice(i,1);
     if(T.B){this.leave(T.B);T.B=null;}if(T.d){const k=W.des.live.indexOf(T.d);if(k>=0)W.des.drop(k);T.d=null;}
-    if(T.v){if(T.v===W.drive)this.api.exitCar();if(W.fleet.recs.includes(T.v.rec))W.fleet.remove(T.v);T.v=null;}if(T.o){W.people?.remove?.(T.o);T.o.remove?.();T.o=null;}if(T.plant)this.plants.drop(T);if(T.L)this.unlot(T);}
+    if(T.v){if(T.v===W.drive)this.api.exitCar();if(W.fleet.recs.includes(T.v.rec))W.fleet.remove(T.v);T.v=null;}if(T.o){if(!T.o.gone)W.people.remove(T.o);T.o=null;}if(T.plant)this.plants.drop(T);if(T.L)this.unlot(T);}
   leave(B){const W=this.W,i=W.buildings.indexOf(B);if(i>=0)W.buildings.splice(i,1);W.stream.clear(B);B.lights.length=0;B.thing=null;W.near=(W.near||[]).filter(b=>b!==B);}
   pose(T){if(T.d?.body){const t=T.d.body.translation(),r=T.d.body.rotation();m1.compose(v1.set(t.x,t.y,t.z),q1.set(r.x,r.y,r.z,r.w),ONE).multiply(T.rel);m1.decompose(v1,q1,v2);T.x=v1.x;T.y=v1.y;T.z=v1.z;T.q.copy(T.tilt?q1.multiply(T.tilt):q1);}else if(T.v){const p=T.v.pos;T.x=p.x;T.y=p.y;T.z=p.z;T.q.copy(yq(yawOf(T.v.q)));}return T;}
   // destruct.js tells when the site of a thing became one loose body
@@ -97,7 +97,7 @@ export class Creative{
     let b=h?h.t:max,P=null;for(const T of this.things)if(T.plant&&!T.ghost){const S=T.S,s=T.sc,tree=T.plant.tree!=null,r=(tree?S.r*.6:Math.max(.25,S.r*.8))*s,y=T.y+(tree?S.h*.65:S.h*.5)*s;v1.set(T.x-o.x,y-o.y,T.z-o.z);const t=v1.dot(d);if(t<.2||t>b)continue;const off=v1.addScaledVector(d,-t).length();if(off<Math.max(r,tree?S.h*.22*s:0)){b=t;P=T;}}
     return{o,d,h,plant:P};}
   // What the crosshair is on: {T} a thing, or something of the town that can become one
-  look(max=60){const{h,plant}=this.ray(max);if(plant)return{T:plant,h};const e=h?.e;if(!e)return null;if(e.t==='piece')return e.B.thing?{T:e.B.thing,h,i:e.i}:e.B.L?.thing?{T:e.B.L.thing,h,e}:{e,h};if(e.t==='debris')return e.thing?{T:e.thing,h}:{d:e,h};if(e.t==='car')return e.v.thing&&!e.v.thing.gone?{T:e.v.thing,h}:{v:e.v,h};if(e.t==='door')return e.B.thing?{T:e.B.thing,h}:{D:e,h};if(e.t==='tree')return e.src?.thing?{T:e.src.thing,h}:{tree:e.src,h};if(e.t==='person'||e.person)return{person:e,h};return null;}
+  look(max=60){const{h,plant}=this.ray(max);if(plant)return{T:plant,h};const e=h?.e;if(!e)return null;if(e.t==='piece')return e.B.thing?{T:e.B.thing,h,i:e.i}:e.B.L?.thing?{T:e.B.L.thing,h,e}:{e,h};if(e.t==='debris')return e.thing?{T:e.thing,h}:{d:e,h};if(e.t==='car')return e.v.thing&&!e.v.thing.gone?{T:e.v.thing,h}:{v:e.v,h};if(e.t==='door')return e.B.thing?{T:e.B.thing,h}:{D:e,h};if(e.t==='tree')return e.src?.thing?{T:e.src.thing,h}:{tree:e.src,h};if(e.t==='person')return{person:e.person||e,h};return null;}
   // Turns something of the town into a thing that can be changed, copied and moved
   adopt(k){if(!k)return null;if(k.T)return k.T;const W=this.W;if(k.v){const v=k.v,T={it:this.items.find(i=>i.id===v.kind)||{id:v.kind,tab:'vehicles'},name:this.api.carName(v.kind),car:v.kind,color:v.rec.hex,v,sc:1,q:v.q.clone(),bb:[-v.size[0]/2,0,-v.size[2]/2,v.size[0]/2,v.size[1],v.size[2]/2]};v.thing=T;this.things.push(T);return this.pose(T);}
     if(k.e){const e=k.e,B=e.B,ms=(e.p.grp&&!STRUCT[e.p.sup]?B.grpEnts(e.p.grp):[e]).filter(x=>!x.dead),ps0=ms.map(m=>m.p),b=this.size(ps0),o=[(b[0]+b[3])/2,b[1],(b[2]+b[5])/2],pal=B.pal,w=B.world(o),g=e.p.grp,sub=p=>p.map((v,i)=>v-o[i]);
@@ -109,7 +109,7 @@ export class Creative{
     return null;}
   remove(k=this.look()){if(!k){this.toast('Look at something to delete it',1400);return false;}const W=this.W;if(k.tree){const t=k.tree;for(const a of W.solidGrid.values()){const i=a.indexOf(t);if(i>=0)a.splice(i,1);}if(t.tree===undefined){this.toast('This rock is part of the ground');return false;}W.scat.remove(t.tree);const w=W.scat.T.list[t.tree];this.recol(t.x,t.z);const T={it:null,name:'Tree',plant:{tree:w.k},sc:w.s,x:w.x,y:w.y,z:w.z,q:yq(w.yaw||0),bb:[-1,0,-1,1,6,1]};this.undo.push(()=>this.build(T));W.sfx.play('branch_snap',{p:k.h.p,v:.8});return true;}
     if(k.D){const D=k.D;W.stream.hooks.undoor(D);D.B.doors=D.B.doors.filter(d=>d!==D);if(D.B.L)D.B.L.sv.doors[D.di]=1;W.sfx.play('ui_tick');return true;}
-    if(k.person){(W.people?.remove||(()=>{})).call(W.people,k.person);return true;}
+    if(k.person){const T=this.things.find(t=>t.o===k.person);if(T)this.unbuild(T);else W.people?.remove?.(k.person);W.sfx.play('ui_tick');return true;}
     if(k.e&&k.e.p.sup==='found'){this.toast('Foundations stay in the ground');return false;}const T=this.adopt(k);if(!T)return false;this.unbuild(T);this.undo.push(()=>{this.build(T);});W.sfx.play('ui_tick');this.mark=null;return true;}
   recol(x,z){const W=this.W;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const k=((x>>4)+a)+','+((z>>4)+b),c=W.tcols.get(k);if(c){for(const q of c)W.phys.drop(q);W.tcols.delete(k);}}W.tcell=null;}
   undoLast(){const f=this.undo.pop();if(!f){this.toast('Nothing to undo',1200);return;}f();this.W.sfx.play('ui_tick');}
@@ -144,7 +144,7 @@ export class Creative{
     if(T.L){const L=T.L,y=yawOf(T.q),c=Math.cos(y),s=Math.sin(y);Object.assign(L,{x:T.x,y:T.y,z:T.z,yaw:y,mat:[c,0,-s,0,0,1,0,0,s,0,c,0,T.x,T.y,T.z,1]});Object.assign(L.l,{x:T.x,y:T.y,z:T.z,yaw:y});W.stream.plan(L.plan).mid.key=0;}
     this.outline(T);}
   outline(T){const l=this.line,b=T.bb,k=T.sc;l.visible=true;m1.compose(v1.set(T.x,T.y,T.z),T.q,v2.set(k,k,k));m2.makeScale(b[3]-b[0]+.02,b[4]-b[1]+.02,b[5]-b[2]+.02).setPosition((b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2);l.matrix.multiplyMatrices(m1,m2);l.matrixWorldNeedsUpdate=true;}
-  place(){const H=this.held;if(!H)return null;this.aim();const T=this.clone(H.T);T.it=H.it.id==='copy'?null:H.it;if(H.it.tab==='people'&&!this.W.people?.spawn&&!this.W.makePerson){this.toast('People are not ready yet');return null;}this.build(T);if(T.gone)return null;if(H.phys&&T.ps){this.free(T,1);T.d?.body.setLinvel({x:0,y:-.2,z:0},true);}
+  place(){const H=this.held;if(!H)return null;this.aim();const T=this.clone(H.T);T.it=H.it.id==='copy'?null:H.it;if(H.it.tab==='people'&&!this.W.people?.spawn){this.toast('People are not ready yet');return null;}this.build(T);if(T.gone)return null;if(H.phys&&T.ps){this.free(T,1);T.d?.body.setLinvel({x:0,y:-.2,z:0},true);}
     this.undo.push(()=>{if(!T.gone)this.unbuild(T);});this.W.sfx.play('ui_place');const s=T.ps?.[0]?.snd||(T.car?'metal':'wood');this.W.sfx.impact(s,.5,{p:new V3(T.x,T.y+.2,T.z)});return T;}
   // Put n of something in front of the player without holding it
   spawn(it,n=1){const out=[],was=this.held;if(it.tab==='weapons')return out;this.drop();this.hold(it);if(!this.held)return out;const b=this.held.T.bb,w=Math.max(b[3]-b[0],.4)+(it.plan?4:.25),P=this.W.player,c=Math.cos(P.yaw),s=Math.sin(P.yaw);this.ghost();const x=this.held.T.x,z=this.held.T.z,y0=this.held.T.y,aim=this.aim,per=Math.ceil(Math.sqrt(n));
@@ -166,7 +166,7 @@ export class Creative{
     this.W.ui.setCreative?.(a.join(''),H?[H.T.name+(H.T.sc!==1?' ×'+H.T.sc.toFixed(2):''),[['Click','place'],['R','turn'],['Wheel','height'],['Alt+wheel','size'],...(H.T.ps?[['F',H.phys?'physics on':'fixed']]:[]),['Right click','put away']]]:null);}
 
   // ---- each frame
-  tick(dt){const W=this.W;for(const B of this.trash)this.leave(B);this.trash.length=0;if(this.held){if(W.drive)this.drop();else this.ghost();}else if(this.mark&&!this.mark.gone){this.pose(this.mark);this.outline(this.mark);}else this.line.visible=false;this.plants.update(dt);if(!this.ppl&&(W.people?.spawn||W.makePerson))this.addPeople();
+  tick(dt){const W=this.W;for(const B of this.trash)this.leave(B);this.trash.length=0;if(this.held){if(W.drive)this.drop();else this.ghost();}else if(this.mark&&!this.mark.gone){this.pose(this.mark);this.outline(this.mark);}else this.line.visible=false;this.plants.update(dt);if(!this.ppl&&W.people?.spawn)this.addPeople();
     if(this.things.length){const P=W.player.p;for(const T of this.things){if(T.txt&&T.d){this.pose(T);const Bm=m1.compose(v1.set(T.x,T.y,T.z),T.tilt?q1.copy(T.q).multiply(T.tilt.clone().invert()):T.q,ONE).clone();for(const m of T.txt){const p=T.ps[m.userData.i];e1.set(...(p.r||[0,0,0]),'YXZ');m2.makeRotationFromEuler(e1).setPosition(...p.p.map(v=>v*T.sc)).premultiply(Bm);m.matrix.multiplyMatrices(m2,m.userData.o);m.matrixWorldNeedsUpdate=true;}}
         // loose things far away wait asleep, because the ground under them is not there
         const d=T.d;if(d?.body){const t=d.body.translation(),far=Math.hypot(t.x-P.x,t.z-P.z);if(far>70&&!d.wait){d.wait=1;d.body.setBodyType(RAPIER.RigidBodyType.Fixed,false);}else if(far<60&&d.wait){d.wait=0;d.body.setBodyType(RAPIER.RigidBodyType.Dynamic,true);}}
