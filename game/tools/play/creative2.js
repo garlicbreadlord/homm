@@ -11,4 +11,6 @@ GAME.teleport(60,250,0);step(10);{const[T]=C.spawn(K.find('wooden crate'));step(
 C.spawn(K.find('bookshelf'),60);C.hold(K.find('shop shelf'));step(10);let t=performance.now();step(120);o.ms60=+((performance.now()-t)/120).toFixed(2);C.drop();t=performance.now();step(120);o.msNoGhost=+((performance.now()-t)/120).toFixed(2);C.clear();step(5);t=performance.now();step(120);o.msEmpty=+((performance.now()-t)/120).toFixed(2);
 // adopted loose piece keeps its look; driving with the menu keys is untouched
 {const[T]=C.spawn(K.find('oil barrel'));C.free(T,1);step(30);const d=T.d;d.thing=null;C.things.splice(C.things.indexOf(T),1);const N=T_('loose',()=>C.adopt({d}));o.loose=N&&[N.name,N.ps.length,N.ps[0].m,N.ps[0].c,!!N.d];}
+// two presses of Space within 350 ms start flying, slow ones do not, two more stop it
+{const E=globalThis.event,at=(...ts)=>{for(const t of ts){globalThis.event={timeStamp:t};C.btn('jump',true);C.btn('jump',false);}return C.flying;};C.setMode('creative');if(C.flying)C.toggleFly();C.jt=0;o.fly=[at(5000,5600),at(7000,7200),at(9000,9200)];C.setMode('survival');o.flySurvival=at(11000,11200);globalThis.event=E;}
 return o;
