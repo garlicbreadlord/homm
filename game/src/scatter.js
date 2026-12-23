@@ -1,4 +1,5 @@
 // Trees and low plants. Three levels for a tree: full (near), simple (middle), and a picture taken from eight sides (far).
+// Trees made in Blender (those with `leafMid`) have one more: full to 26 m, middle to 60 m, simple to 120 m.
 // Levels hand over to each other through a fine dither, and every level uses the same tint, so a switch does not show.
 //
 //   const sc=new Scatter(scene,q,R); await sc.load(fk,name=>loadLeaf(name,R)); sc.trees(list,h); sc.under(list,h); sc.bake();
@@ -56,7 +57,7 @@ function leafMips(t){const im=t.image;if(!im?.data||t.mipmaps.length)return t;le
 
 // Cards of the simpler trees are two to three times larger. Their picture holds eight small sprays instead of one big one,
 // so leaves keep their size and the outline stays loose.
-const FARLEAF=new Set(['pine','oak','maple','elm','birch','plum','blossom','box']);
+const FARLEAF=new Set(['pine','elm','birch','plum','blossom','box']);
 function bunch(t,S){const im=t.image,w=im.width,h=im.height,d=im.data,o=new Uint8Array(S*S*4),A=[[.5,.30,0,.50],[.27,.40,.75,.50],[.73,.40,-.75,.50],[.36,.62,.35,.50],[.66,.62,-.4,.50],[.5,.74,.05,.5],[.24,.66,1.1,.44],[.77,.66,-1.1,.44],[.5,.5,-.1,.48]];
   for(const[cx,cy,a,k]of A){const c=Math.cos(a),s=Math.sin(a);for(let y=0;y<S;y++)for(let x=0;x<S;x++){const p=(x+.5)/S-cx,q=(y+.5)/S-cy,u=(c*p+s*q)/k+.5,v=(-s*p+c*q)/k+.5;if(u<0||v<0||u>=1||v>=1)continue;const i=((v*h|0)*w+(u*w|0))*4;if(d[i+3]<108)continue;const j=(y*S+x)*4;o[j]=d[i];o[j+1]=d[i+1];o[j+2]=d[i+2];o[j+3]=d[i+3];}}
   const n=new THREE.DataTexture(o,S,S);n.colorSpace=t.colorSpace;n.minFilter=t.minFilter;n.magFilter=t.magFilter;n.anisotropy=t.anisotropy;n.needsUpdate=true;return n;}
@@ -71,7 +72,7 @@ const FROW=256,ftake=m=>{const o=m.onBeforeCompile;m.onBeforeCompile=s=>{o(s);s.
 export class Scatter{
   constructor(scene,q,R){this.scene=scene;this.q=q;this.R=R;this.kinds=[];this.sets=[];this.last=[1e9,0,0,0];this.gone=new Set();
     // where each level starts to fade and where it is gone, in metres
-    const n=q.low?[17,21]:[40,47],m=q.low?[52,60]:[112,126];this.D={near:n,mid:m,end:q.low?[36,44]:[64,76],small:q.low?[9,11]:[15,18],tiny:q.low?[20,25]:[36,44],cast:q.low?80:215};this.mats=new Map();}
+    const n=q.low?[17,21]:[40,47],m=q.low?[52,60]:[112,126];this.D={near:n,mid:m,b0:[23,29],b1:[54,66],end:q.low?[36,44]:[64,76],small:q.low?[9,11]:[15,18],tiny:q.low?[20,25]:[36,44],cast:q.low?80:215};this.mats=new Map();}
   lod(a,b){return{value:new THREE.Vector4(a?.[0]||0,a?.[1]||0,b[0],b[1])};}
   bark(layer,tint,mossy,lod,key){const k='b'+layer+(tint||'')+mossy+key;let m=this.mats.get(k);if(!m){m=patch(new THREE.MeshStandardMaterial(),'layer',mossy?{MOSSY:mossy.toFixed(2)}:{},{uLayer:{value:LI[layer]??0},uTint:{value:new THREE.Color(tint||'#ffffff')},uLod:lod},{key:'lod',vp:VP,vert:VERT,fp:FP,nrm:'lodFade();\n'});this.mats.set(k,m);}return m;}
   leaf(name,tint,lod,key,inn=.08){const k='l'+name+(tint||'')+key;let m=this.mats.get(k);if(!m){m=patch(new THREE.MeshStandardMaterial({side:THREE.DoubleSide,alphaToCoverage:true}),'leaf',{},{tLeaf:{value:this.tex[name]||this.tex.bush},uLayer:{value:inn},uTint:{value:new THREE.Color(tint||'#ffffff')},uLod:lod},{key:'lod',vp:VP,vert:VERT,fp:FP,map:'lodFade();\n'+LEAF});this.mats.set(k,m);}return m;}
@@ -83,13 +84,20 @@ export class Scatter{
   grid(list,set){const g=new Map();list.forEach((t,i)=>{const k=Math.floor(t.x/SQ)*4096+Math.floor(t.z/SQ);let c=g.get(k);if(!c)g.set(k,c={x:(Math.floor(t.x/SQ)+.5)*SQ,z:(Math.floor(t.z/SQ)+.5)*SQ,i:[]});c.i.push(i);});set.cells=[...g.values()];}
   matrices(list){const M=new Float32Array(list.length*16),m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),p=new V3(),s=new V3();list.forEach((t,i)=>{e.set(t.tx||0,t.yaw||0,t.tz||0,'YXZ');m.compose(p.set(t.x,t.y,t.z),q.setFromEuler(e),s.set(t.s,t.s*(t.sy||1),t.s));m.toArray(M,i*16);});return M;}
   kindOf(t){const T=this.fk.trees;if(typeof t.k==='number'){const r=hash(t.x,t.z);if(t.yard&&r<.34)return 8+Math.floor(r*8.7);if(t.k===3&&r>.7)return 7;return t.k%T.length;}const n=KIND[t.k]||[t.k],w=n[(t.v??Math.floor(hash(t.x,t.z)*97))%n.length],i=T.findIndex(k=>k.name===w);return i<0?4:i;}
-  trees(src,h){const T=this.fk.trees,list=src.map(t=>({...t,y:(h?h(t.x,t.z):t.y)-.05,k:this.kindOf(t),s:t.s||1})),low=this.q.low,D=this.D,S=this.T={list,M:this.matrices(list),K:new Uint8Array(list.map(t=>t.k))};this.grid(list,S);
-    const nl=this.lod(null,D.near),ml=this.lod(D.near,D.mid),wide=this.lod(null,[1e6,1e6+1]);S.kinds=T.map((k,i)=>{const n=list.reduce((a,t)=>a+(t.k===i),0),fl=this.tex[k.leaf+'_far']?k.leaf+'_far':k.leaf;if(!n)return null;const cn=Math.min(n,low?60:160),cm=Math.min(n,low?260:900),L=k.leaves?.attributes.position.count,tg=ren(k.trunk),tl=ren(k.trunkLod),lg=L&&ren(k.leaves),ll=L&&ren(k.leavesLod),lm=L&&ren(k.leavesMid||k.leavesLod);
+  trees(src,h){const T=this.fk.trees,list=src.map(t=>({...t,y:(h?h(t.x,t.z):t.y)-.05,k:this.kindOf(t),s:t.s||1})).map(t=>{if(T[t.k].leafMid){const a=hash(t.x+3.1,t.z),b=hash(t.x,t.z+7.7);t.s*=.86+.28*a;t.sy=t.sy||.93+.16*b;t.tx=(a-.5)*.07;t.tz=(b-.5)*.07;}return t;}),low=this.q.low,D=this.D,S=this.T={list,M:this.matrices(list),K:new Uint8Array(list.map(t=>t.k))};this.grid(list,S);
+    const nl=this.lod(null,D.near),ml=this.lod(D.near,D.mid),b0=this.lod(null,D.b0),b1=this.lod(D.b0,D.b1),b2=this.lod(D.b1,D.mid),wide=this.lod(null,[1e6,1e6+1]);S.kinds=T.map((k,i)=>{const n=list.reduce((a,t)=>a+(t.k===i),0),fl=this.farLeaf(k);if(!n)return null;
+      if(k.leafMid&&this.tex[k.leafMid])return this.levels(k,n,[b0,b1,b2],nl,ml,wide);const cn=Math.min(n,low?60:160),cm=Math.min(n,low?260:900),L=k.leaves?.attributes.position.count,tg=ren(k.trunk),tl=ren(k.trunkLod),lg=L&&ren(k.leaves),ll=L&&ren(k.leavesLod),lm=L&&ren(k.leavesMid||k.leavesLod);
       const o={near:[this.mesh(low?tl:tg,this.bark(k.layer,null,.8,nl,'n'),cn)],mid:[this.mesh(tl,this.bark(k.layer,null,.8,ml,'m'),cm)],sh:[]};
       if(L){o.near.push(this.mesh(low?lm:lg,this.leaf(low?fl:k.leaf,null,nl,'n',.5),cn));o.mid.push(this.mesh(low?ll:lm,this.leaf(fl,null,ml,'m',.5),cm));}
       // shadows: a list of its own for each sun cascade, simpler leaves for the widest
       for(let c=0;c<(low?2:3);c++){const p={cast:true,layers:2<<c},cs=Math.min(n,c?low?220:c<2?300:1100:60),a=[L?this.mesh(onto(tl,low||c>1?ll:lm,this.tex[fl]),this.leaf(fl,null,wide,'s'),cs,{...p,leaf:fl}):this.mesh(tl,this.bark(k.layer,null,.8,wide,'s'),cs,p)];o.sh.push(a);}o.r=k.spread||3;o.h=k.h||9;return o;});
     return list;}
+  farLeaf(k){return this.tex[k.leafMid]?k.leafMid:this.tex[k.leaf+'_far']?k.leaf+'_far':k.leaf;}
+  // A tree made in Blender. Shadows come from the middle level close by, from the simple one further off.
+  levels(k,n,B,nl,ml,wide){const low=this.q.low,g=[[k.trunk,k.leaves],[k.trunkMid,k.leavesMid],[k.trunkLod,k.leavesLod]].map(p=>p.map(ren)),set=(l,ld,key,cap,near)=>[this.mesh(g[l][0],this.bark(k.layer,null,.8,ld,key),Math.min(n,cap)),this.mesh(g[l][1],this.leaf(near?k.leaf:k.leafMid,null,ld,key,.5),Math.min(n,cap))];
+    const o=low?{near:set(1,nl,'n',60),mid:set(2,ml,'m',260)}:{near:set(0,B[0],'b0',40,1),mid:set(1,B[1],'b1',160),far:set(2,B[2],'b2',700)};o.sh=[];
+    for(let c=0;c<(low?2:3);c++){const l=c||low?2:1;o.sh.push([this.mesh(onto(...g[l],this.tex[k.leafMid]),this.leaf(k.leafMid,null,wide,'s'),Math.min(n,c?low?220:c<2?300:1100:60),{cast:true,layers:2<<c,leaf:k.leafMid})]);}
+    o.r=k.spread||3;o.h=k.h||9;return o;}
   under(src,h){const by=new Map(),fk=this.fk,low=this.q.low,D=this.D;for(const u of src){const a=UNDER[u.k==='reed'?'reeds':u.k];if(!a)continue;let name=a[0],i=0;if(typeof a[1]==='number')i=(u.v||0)%a[1];else name=a[(u.v||0)%a.length];const d=Array.isArray(fk[name])?fk[name][i]:fk[name];if(!d)continue;const k=name+i;let g=by.get(k);if(!g)by.set(k,g={d,k,name,l:[]});u.y=(h?h(u.x,u.z):u.y)-(name==='rocks'?.12*u.s:.02);u.s=u.s||1;g.l.push(u);} // the town's own list is used up: a quarter of a million copies would fill a phone
    
     for(const{d,name,l}of by.values()){const S={list:l,M:this.matrices(l)};this.grid(l,S);const solid=/rocks|logs|stumps/.test(name),big=/hedge|boxwood|yew|shrub|burgundy|hydrangea|bush|reeds|rocks/.test(name),end=big?D.end:D.tiny,has=!!d.lod,near=has?this.lod(null,D.small):this.lod(null,end),far=this.lod(D.small,end),cap=Math.min(l.length,name==='corn'?(low?900:3200):(low?400:1500));
@@ -103,12 +111,14 @@ export class Scatter{
     if(go&&!far)return; // the trees were enough work for this frame; the low plants follow in the next ones
     if(!far&&this.late?.()&&(this.held=(this.held||0)+1)<4)return;this.held=0;
     let k=far?Math.ceil(this.todo/(force?1:this.jumped?3:4)):Math.ceil(this.sets.length/6);while(k-->0&&this.todo>0){this.todo--;this.plants(this.sets[this.at=(this.at+1)%this.sets.length],c,fx,fz,cs);}}
-  near(c,fx,fz,cs){const S=this.T,D=this.D;if(!S)return;const K=S.kinds,M=S.M,cy=c.y,n0=D.near[0]-1.5,n1=(D.near[1]+1.5)**2,m0=n0*n0,m1=(D.mid[1]+1.5)**2;for(const k of K)if(k)k.a=k.b=0;const F=(D.mid[1]+39)**2,ls=this.imp&&this.seen.array,F0=Math.max(0,D.mid[0]-40)**2;let sn=0;
+  near(c,fx,fz,cs){const S=this.T,D=this.D;if(!S)return;const K=S.kinds,M=S.M,cy=c.y,n0=D.near[0]-1.5,n1=(D.near[1]+1.5)**2,m0=n0*n0,m1=(D.mid[1]+1.5)**2;const b0=(D.b0[0]-1.5)**2,b1=(D.b0[1]+1.5)**2,b2=(D.b1[0]-1.5)**2,b3=(D.b1[1]+1.5)**2;for(const k of K)if(k)k.a=k.b=k.c=0;const F=(D.mid[1]+39)**2,ls=this.imp&&this.seen.array,F0=Math.max(0,D.mid[0]-40)**2;let sn=0;
     for(const ce of S.cells){const ex=ce.x-c.x,ez=ce.z-c.z,e2=ex*ex+ez*ez;if(ls&&e2>F0){const e=Math.sqrt(e2);if(e<90||ex*fx+ez*fz>cs*e-46){ls.set(ce.f,sn);sn+=ce.f.length;}}if(e2>F)continue;for(const i of ce.i){const o=i*16,dx=M[o+12]-c.x,dz=M[o+14]-c.z,h2=dx*dx+dz*dz,dy=M[o+13]-cy,d2=h2+dy*dy;if(d2>m1)continue;const k=K[S.K[i]],r=k.r+1,h=Math.sqrt(h2);if(h>=r*1.5&&(dx*fx+dz*fz)<cs*h-r*1.2||this.gone.has(i))continue;
+      if(k.far){if(d2<b1&&k.a<k.near[0].cap){for(const m of k.near)put16(m.instanceMatrix.array,k.a*16,M,o);k.a++;}if(d2>b0&&d2<b3&&k.b<k.mid[0].cap){for(const m of k.mid)put16(m.instanceMatrix.array,k.b*16,M,o);k.b++;}
+        if(d2>b2&&k.c<k.far[0].cap){for(const m of k.far)put16(m.instanceMatrix.array,k.c*16,M,o);k.c++;}continue;}
       if(d2<n1&&k.a<k.near[0].cap){for(const m of k.near)put16(m.instanceMatrix.array,k.a*16,M,o);k.a++;}
       if(d2>m0&&k.b<k.mid[0].cap){for(const m of k.mid)put16(m.instanceMatrix.array,k.b*16,M,o);k.b++;}}}
     if(ls){this.imp.count=sn;this.seen.clearUpdateRanges();this.seen.addUpdateRange(0,sn);this.seen.needsUpdate=true;}
-    for(const k of K)if(k){this.flush(k.near,k.a);this.flush(k.mid,k.b);}}
+    for(const k of K)if(k){this.flush(k.near,k.a);this.flush(k.mid,k.b);if(k.far)this.flush(k.far,k.c);}}
   plants(S,c,fx,fz,cs){let a=0,b=0;const M=S.M,F=S.fd+2,F2=F*F,C2=(F+36)**2,N2=(S.nd+1.5)**2,m0=Math.max(0,S.md-1.5)**2,cn=S.near?.[0].cap||0,cm=S.mid?.[0].cap||0;for(const ce of S.cells){const ex=ce.x-c.x,ez=ce.z-c.z;if(ex*ex+ez*ez>C2)continue;for(const i of ce.i){const o=i*16,dx=M[o+12]-c.x,dz=M[o+14]-c.z,dy=M[o+13]-c.y,h2=dx*dx+dz*dz,d2=h2+dy*dy;if(d2>F2)continue;const h=Math.sqrt(h2)+.01;if(h>=6&&dx*fx+dz*fz<=cs*h-4.8)continue;
         if(a<cn&&d2<N2){for(const m of S.near)put16(m.instanceMatrix.array,a*16,M,o);a++;}if(b<cm&&d2>=m0){for(const m of S.mid)put16(m.instanceMatrix.array,b*16,M,o);b++;}}}
     if(S.near)this.flush(S.near,a);if(S.mid)this.flush(S.mid,b);}

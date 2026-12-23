@@ -16,9 +16,9 @@ class Plants{
   constructor(W){this.W=W;this.sets=new Map();this.t=0;}
   set(k){const key=k.under?k.under+k.i:'t'+k.tree;let S=this.sets.get(key);if(S)return S;const sc=this.W.scat,fk=sc.fk,D=sc.D,C=48;S={l:[],near:[],far:[]};
     if(k.under){const d=[].concat(fk[k.under])[k.i],ld=sc.lod(null,[150,180]),solid=/rocks|logs|stumps/.test(k.under);S.h=d.h||.8;S.r=d.r||.5;S.snd=d.snd;S.len=d.len;S.end=182;S.near=d.parts.map(p=>sc.mesh(ren(p.geo),p.leaf?sc.leaf(p.leaf,p.tint,ld,'made'):sc.bark(p.layer,p.tint,solid?1:0,ld,'made'),C,{cast:true,leaf:p.leaf,layers:15}));}
-    else{const t=fk.trees[k.tree],nl=sc.lod(null,D.near),ml=sc.lod(D.near,[1e6,1e6+1]),L=t.leaves?.attributes.position.count;S.h=t.h;S.r=t.spread||2;S.tr=(t.r||.2)*1.7;S.end=D.near[1]+1.5;S.start=D.near[0]-1.5;
-      S.near=[sc.mesh(ren(t.trunk),sc.bark(t.layer,null,.8,nl,'n'),C,{cast:true,layers:15})];S.far=[sc.mesh(ren(t.trunkLod),sc.bark(t.layer,null,.8,ml,'made'),C)];
-      if(L){S.near.push(sc.mesh(ren(t.leaves),sc.leaf(t.leaf,null,nl,'n',.5),C,{cast:true,leaf:t.leaf,layers:15}));const fl=sc.tex[t.leaf+'_far']?t.leaf+'_far':t.leaf;S.far.push(sc.mesh(ren(t.leavesMid||t.leavesLod),sc.leaf(fl,null,ml,'made',.5),C));}}
+    else{const t=fk.trees[k.tree],B=t.leafMid?D.b0:D.near,q=t.leafMid?'b':'',nl=sc.lod(null,B),ml=sc.lod(B,[1e6,1e6+1]),L=t.leaves?.attributes.position.count;S.h=t.h;S.r=t.spread||2;S.tr=(t.r||.2)*1.7;S.end=B[1]+1.5;S.start=B[0]-1.5;
+      S.near=[sc.mesh(ren(t.trunk),sc.bark(t.layer,null,.8,nl,q+'made0'),C,{cast:true,layers:15})];S.far=[sc.mesh(ren(t.trunkMid||t.trunkLod),sc.bark(t.layer,null,.8,ml,q+'made'),C)];
+      if(L){S.near.push(sc.mesh(ren(t.leaves),sc.leaf(t.leaf,null,nl,q+'made0',.5),C,{cast:true,leaf:t.leaf,layers:15}));const fl=sc.farLeaf(t);S.far.push(sc.mesh(ren(t.leavesMid||t.leavesLod),sc.leaf(fl,null,ml,q+'made',.5),C));}}
     this.sets.set(key,S);return S;}
   add(T){const S=T.S=this.set(T.plant);S.l.push(T);this.t=0;if(!T.ghost)this.solid(T,1);}
   drop(T){const l=T.S.l,i=l.indexOf(T);if(i>=0)l.splice(i,1);this.t=0;if(!T.ghost)this.solid(T,0);}
