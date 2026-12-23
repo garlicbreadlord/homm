@@ -33,11 +33,11 @@ export class Physics{
   addStatic(e){if(e.col||e.dead||e.body||e.p.nocol)return;const d=this.desc(e.p.k,e.p.s);e.quat(Q);d.setTranslation(e.wp.x,e.wp.y,e.wp.z).setRotation(Q).setFriction(.8).setCollisionGroups(grp(e.low?G.LOW:G.STATIC,G.ALL));e.col=this.w.createCollider(d);this.map.set(e.col.handle,e);}
   dropCol(e){if(e.col){this.map.delete(e.col.handle);this.w.removeCollider(e.col,false);e.col=null;}}
   fixed(k,s,p,r,ent,yaw=0,g=G.STATIC){E.set(...(r||[0,0,0]),'YXZ');Q.setFromEuler(E);if(yaw)Q.premultiply(Q2.setFromAxisAngle(V.set(0,1,0),yaw));const c=this.w.createCollider(this.desc(k,s).setTranslation(p[0],p[1],p[2]).setRotation(Q).setCollisionGroups(grp(g,G.ALL)));this.map.set(c.handle,ent);return c;}
-  dynamic(pos,quat,shapes,mass,ent,{vel,ang,debris=true,ccd=false,damp=.12,bounce=.15}={}){
+  dynamic(pos,quat,shapes,mass,ent,{vel,ang,debris=true,ccd=false,damp=.12,bounce=.15,small=false}={}){
     const b=this.w.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(pos.x,pos.y,pos.z).setRotation(quat).setLinearDamping(damp).setAngularDamping(.35).setCcdEnabled(ccd));
-    if(vel)b.setLinvel(vel,true);if(ang)b.setAngvel(ang,true);let vol=0;for(const s of shapes)vol+=Math.max(1e-5,s.s[0]*s.s[1]*s.s[2]);
-    ent.cols=shapes.map(s=>{const d=this.desc(s.k,s.s).setDensity(mass/vol).setFriction(.75).setRestitution(bounce).setCollisionGroups(debris?grp(G.DEBRIS,G.ALL&~G.CAR):grp(G.STATIC,G.ALL));if(s.p)d.setTranslation(...s.p);if(s.q)d.setRotation(s.q);const c=this.w.createCollider(d,b);this.map.set(c.handle,ent);return c;});return b;}
-  carHits(ent){for(const c of ent.cols||[])c.setCollisionGroups(grp(G.DEBRIS,G.ALL));}
+    if(vel)b.setLinvel(vel,true);if(ang)b.setAngvel(ang,true);ent.small=small;let vol=0;for(const s of shapes)vol+=Math.max(1e-5,s.s[0]*s.s[1]*s.s[2]);
+    ent.cols=shapes.map(s=>{const d=this.desc(s.k,s.s).setDensity(mass/vol).setFriction(.75).setRestitution(bounce).setCollisionGroups(debris?grp(G.DEBRIS,G.ALL&~G.CAR&~(small?G.DEBRIS:0)):grp(G.STATIC,G.ALL));if(s.p)d.setTranslation(...s.p);if(s.q)d.setRotation(s.q);const c=this.w.createCollider(d,b);this.map.set(c.handle,ent);return c;});return b;}
+  carHits(ent){for(const c of ent.cols||[])c.setCollisionGroups(grp(G.DEBRIS,G.ALL&~(ent.small?G.DEBRIS:0)));}
   kill(ent){if(!ent.body)return;for(const c of ent.cols||[])this.map.delete(c.handle);this.w.removeRigidBody(ent.body);ent.body=null;ent.cols=null;}
   // Colliders exist only near the player; past them the pieces themselves are tested (stream.js)
   ray(o,d,max,skip){const h=this.w.castRayAndGetNormal(new RAPIER.Ray(o,d),max,true,undefined,undefined,undefined,undefined,c=>{const e=this.map.get(c.handle);return !(e&&(e.t==='player'||e===skip));});const far=this.stream?.ray(o,d,h?h.timeOfImpact:max);if(far&&far.e!==skip)return far;if(!h)return null;const t=h.timeOfImpact;return{t,p:new THREE.Vector3(o.x+d.x*t,o.y+d.y*t,o.z+d.z*t),n:new THREE.Vector3(h.normal.x,h.normal.y,h.normal.z),e:this.map.get(h.collider.handle),c:h.collider};}
