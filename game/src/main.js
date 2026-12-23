@@ -22,6 +22,7 @@ import {floraSteps} from './flora.js';
 import {loadModels,weeds,Stand} from './models.js';
 import {makeWeapon} from './weapons.js';
 import {ViewModel} from './viewmodel.js';
+import {loadHands} from './handmodel.js';
 import {Views} from './views.js';
 import {Sfx} from './audio.js';
 import {UI} from './ui.js';
@@ -391,6 +392,7 @@ async function boot(){
   const lap=(from,to,n)=>{let t=performance.now(),i=0;return async()=>{i++;if(performance.now()-t>24){ui.setProgress(from+(to-from)*Math.min(1,i/n));await nap();t=performance.now();}};};
   const fk=await inSteps(floraSteps(),lap(.6,.63,10));
   if(!touch)try{(W.models=await loadModels()).into(fk);}catch(e){console.warn('models',e);} // Blender models; without them the older shapes stay
+  try{W.handModel=await loadHands();}catch(e){console.warn('hands',e);}
   W.town=await town.load(lap(.63,.68,130));await nap();if(W.models)W.town.under.push(...weeds(town));
   // ---- made by other files: keep these calls together
   const T=W.ter=new Terrain(scene,w,town.SIZE,town,fk,W.q,R);
@@ -405,7 +407,7 @@ async function boot(){
   W.fleet=new Cars(W,scene,W.town.vehicles.map(v=>({...v,y:v.y??T.h(v.x,v.z)+.12})),adopt,bodyOf,dropCar);if(W.models)(W.stand=new Stand(W,scene,W.models)).cars(W.fleet);{let k=0;for(const _ of W.fleet.warm())if(++k%2===0){ui.setProgress(Math.min(.82,.7+k*.004));await nap();}W.fleet.dent=wreckCar;W.fleet.bend();}
   W.store=new Storage(W,{say:t=>ui.toast(t),addAmmo(id,n){const g=GUNS[id],a=W.am[id]||(W.am[id]={c:g.mag,s:g.spare});a.s+=n;if(W.item?.id===id)ui.setAmmo(a.c,a.s);}});W.map=new TownMap(W,{teleport,TOWN:town.MAP,forestAt:town.forestAt});await W.map.build(nap);
   await nap();W.signs.build();wires(scene,W.town.wires);await nap();if(W.town.water)W.water=water(scene,W.town.water,W.ter);await nap();if(W.town.kerbs)W.kerbs=kerbs(scene,W.town.kerbs,W.ter);await nap();W.ter.slabs(scene);await nap();if(W.town.exits){beyond(scene,W.town,W.ter);W.phys.walls(town.SIZE/2+34);}ui.setProgress(.84,'Planting trees');await nap();await plant(fk);W.people=new People(W,scene);await nap();
-  const P=W.player={p:arr(0,0,0),pp:arr(0,0,0),v:arr(0,0,0),yaw:0,pitch:0,eye:1.66,gr:true,air:0,dist:0,bob:0,noise:0,hp:1,hurtT:9,dip:0,sp:0};const pb=W.phys.makePlayer(P.p);P.body=pb.b;P.col=pb.c;W.views=new Views(W,cam);W.arms=new ViewModel(W,{cam,scene,adopt:g=>adopt(g,true),impact:contact,near:nearest,sound:n=>sfx.play(n)});W.arms.select('hands');W.fx_=0;W.fz_=-1;W.hf=1.5;
+  const P=W.player={p:arr(0,0,0),pp:arr(0,0,0),v:arr(0,0,0),yaw:0,pitch:0,eye:1.66,gr:true,air:0,dist:0,bob:0,noise:0,hp:1,hurtT:9,dip:0,sp:0};const pb=W.phys.makePlayer(P.p);P.body=pb.b;P.col=pb.c;W.views=new Views(W,cam);W.arms=new ViewModel(W,{hands:W.handModel,cam,scene,adopt:g=>adopt(g,true),impact:contact,near:nearest,sound:n=>sfx.play(n)});W.arms.select('hands');W.fx_=0;W.fz_=-1;W.hf=1.5;
   const s=W.town.spawn;teleport(s.x,s.z,s.yaw,s.y);view(0,.016);{let k=0;for(const _ of S2.warm())if(++k%8===0){ui.setProgress(.9+Math.min(.03,k*.0004));await nap();}}await S2.settle(cam,P.p,9000);W.phys.w.step();
   const items=[{id:'hands',name:'Empty hands',tab:'weapons',icon:HAND},...Object.entries(GUNS).map(([id,g])=>({id,name:g.n,tab:'weapons',icon:makeWeapon(id)?.icon?.()||''})),...Object.entries(CARS).map(([id,name])=>({id,name,tab:'vehicles',icon:carIcon(id)})),...(W.creative=new Creative(W,{addCar,exitCar,setView,carName:k=>CARS[k]||'Car'})).items];W.creative.items=items;for(const it of items)if(it.tab==='vehicles'&&W.fleet.kinds[it.id]){const g=W.fleet.kinds[it.id].m[1].geometry;let c;Object.defineProperty(it,'icon',{get:()=>c||(c=carPic(g))});}ui.setItems(items,['hands','hammer','axe','flashlight','pistol','shotgun','sport','crate']);W.items=items;W.anims=animations();W.console=new Console(W,{addCar,enterCar,exitCar,teleport,setView,repair,relight,reload,GUNS,sfx,strike:()=>{W.next=0;fire();}});
   W.perf=new Perf(W,{addCar,enterCar,exitCar,teleport,setView,size:()=>touch?[post.w,post.h]:winSize,mood(t,w,f){W.want=null;W.time=t;W.weather=w;W.fog=f;mood(0,true);relight();}});W.perf.show(ui.settings.fps);W.torch=false;W.time=TEST?'day':ui.world.time;W.weather=ui.world.weather;W.fog=ui.world.fog;W.fov=ui.settings.fov;quality(ui.settings.quality);mood(0,true);relight();addEventListener('resize',resize);

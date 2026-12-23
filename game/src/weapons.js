@@ -59,8 +59,8 @@ export function loft(k, b, st, n = 16, o = {}) {
   S.push(st[st.length - 1]);
   for (const [z, y, w, h, p = 2, x = 0] of S) for (let i = 0; i < n; i++) { const a = i / n * 2 * PI, c = Math.cos(a), s = Math.sin(a), r = Math.pow(Math.abs(c) ** p + Math.abs(s) ** p, -1 / p); P.push(x + c * r * w, y + s * r * h, z); }
   for (let i = 0; i < S.length - 1; i++) for (let j = 0; j < n; j++) { const a = i * n + j, d = i * n + (j + 1) % n; I.push(a, a + n, d, d, a + n, d + n); }
-  for (const e of [0, S.length - 1]) { const c = P.length / 3; P.push(S[e][5] || 0, S[e][1], S[e][0]); const o2 = P.length / 3; for (let j = 0; j < n; j++) P.push(P[(e * n + j) * 3], P[(e * n + j) * 3 + 1], P[(e * n + j) * 3 + 2]); for (let j = 0; j < n; j++) { const a = o2 + j, d = o2 + (j + 1) % n; e ? I.push(c, a, d) : I.push(c, d, a); } }
-  for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t; }
+  for (const e of [0, S.length - 1]) { const c = P.length / 3; P.push(S[e][5] || 0, S[e][1], S[e][0]); const o2 = P.length / 3; for (let j = 0; j < n; j++) P.push(P[(e * n + j) * 3], P[(e * n + j) * 3 + 1], P[(e * n + j) * 3 + 2]); for (let j = 0; j < n; j++) { const a = o2 + j, d = o2 + (j + 1) % n; e ? I.push(c, d, a) : I.push(c, a, d); } }
+  if (st[st.length - 1][0] > st[0][0]) for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t; } // faces look outward whichever way the stations run
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); if (o.warp) { o.warp(g); g.computeVertexNormals(); } return k.add(b, g, o);
 }
 const side = { r: [0, PI / 2, 0] };               // extrusions drawn in (−z, y), extruded across x
@@ -121,7 +121,7 @@ const BUILD = {
     k.add('brass', new THREE.SphereGeometry(.0028, 10, 8), { p: [0, .047, -.72] }); k.box('blued', [.006, .003, .5], [0, .0465, -.46]); for (let i = 0; i < 12; i++) k.box('blued', [.005, .004, .005], [0, .0445, -.24 - i * .04], { sharp: 1 });
     guard(k, 'blued', -.017, -.075, .0, .031, .012); G.part('trigger', [0, -.015, -.028], q => trigger(q, 0, 0)); k.cyl('steel', .0035, .0035, .042, [0, -.012, .004], { r: [0, 0, PI / 2], n: 10 }); k.both(s => { screw(k, s * .0172, -.004, -.05); screw(k, s * .0172, -.004, -.16); }); k.box('black', [.02, .003, .075], [0, -.0185, -.14]);
     G.part('pump', [0, .006, -.38], q => { loft(q, 'wood', [[.085, 0, .018, .018, 2.4], [.075, 0, .021, .022, 2.6], [-.075, 0, .021, .022, 2.6], [-.085, 0, .018, .018, 2.4]], 18, { sub: 1 }); for (let i = 0; i < 9; i++) loft(q, 'wood', [[-.062 + i * .0155, -.001, .0222, .0232, 2.6], [-.056 + i * .0155, -.001, .0222, .0232, 2.6]], 18, { sub: 1, color: '#8a8a8a' }); q.both(s => q.box('steel', [.0025, .008, .13], [s * .0145, .002, .13])); });
-    k.both(s => { for (let i = 0; i < 3; i++) { k.rod('red', .0088, .0088, .045, [0, 0, 0], { n: 12, m: new THREE.Matrix4().makeTranslation(s * .027, -.02, .14 + i * .022).multiply(new THREE.Matrix4().makeRotationX(0)) }); if (s < 0) k.cyl('brass', .0092, .0092, .012, [s * .027, -.046, .14 + i * .022], { n: 12 }); } });
+    [-1].forEach(s => { for (let i = 0; i < 3; i++) { k.rod('red', .0088, .0088, .045, [0, 0, 0], { n: 12, m: new THREE.Matrix4().makeTranslation(s * .027, -.02, .14 + i * .022).multiply(new THREE.Matrix4().makeRotationX(0)) }); if (s < 0) k.cyl('brass', .0092, .0092, .012, [s * .027, -.046, .14 + i * .022], { n: 12 }); } });
     return G.done('shotgun', [0, .034, -.735], true, { eject: [.022, .03, -.115], support: [0, -.012, -.38], aim: [0, .056, .1] });
   },
   smg(G) {
@@ -160,18 +160,18 @@ const BUILD = {
   },
   hammer(G) {
     const { k } = G; // sledge: handle runs up +y from the grip, head on top
-    loft(k, 'ash', [[-.62, 0, .0145, .019, 2.4], [-.45, 0, .0145, .0185, 2.4], [-.1, 0, .0155, .02, 2.3], [.12, 0, .0165, .021, 2.2], [.25, 0, .0175, .0225, 2.2], [.265, 0, .015, .019, 2.2]], 14, { sub: 2, r: [PI / 2, 0, 0] });
-    for (let i = 0; i < 11; i++) k.add('black', new THREE.TorusGeometry(.0185, .0032, 6, 16), { p: [0, -.21 + i * .0058, 0], r: [PI / 2, 0, 0], s: [1, 1.2, 1] });
+    loft(k, 'ash', [[-.62, 0, .0145, .019, 2.4], [-.45, 0, .014, .0172, 2.3], [-.1, 0, .0145, .0168, 2.2], [.12, 0, .015, .0168, 2.1], [.25, 0, .0155, .017, 2.1], [.258, 0, .018, .0205, 2.1], [.27, 0, .0155, .018, 2.1]], 14, { sub: 2, r: [PI / 2, 0, 0] });
+    for (let i = 0; i < 11; i++) k.add('black', new THREE.TorusGeometry(.0146, .0029, 6, 16), { p: [0, -.237 + i * .0056, 0], r: [PI / 2, 0, 0], s: [1, 1.1, 1] });
     loft(k, 'worn', [[-.098, 0, .031, .031, 5], [-.09, 0, .035, .035, 5], [-.05, 0, .034, .034, 6], [-.034, 0, .028, .032, 5], [.034, 0, .028, .032, 5], [.05, 0, .034, .034, 6], [.09, 0, .035, .035, 5], [.098, 0, .031, .031, 5]], 24, { sub: 1, linear: 1, p: [0, .6, 0] }); k.both(s => k.lathe('steel', [[0, .0995], [.024, .099], [.029, .096]].reverse(), { r: [s * PI / 2, 0, 0], p: [0, .6, 0], n: 20 })); k.box('steel', [.003, .004, .026], [0, .622, 0]); k.box('ash', [.026, .012, .034], [0, .628, 0], { rad: .004 });
     return G.done('hammer', [0, .6, -.1], true, { melee: 1, head: [0, .6, 0], support: [0, .26, 0] });
   },
   axe(G) {
     const { k } = G;
-    loft(k, 'ash', [[-.52, 0, .0115, .02, 2.4], [-.38, .002, .0115, .018, 2.4], [-.15, .008, .0125, .019, 2.3], [.05, .004, .0135, .0205, 2.2], [.17, -.006, .014, .022, 2.2], [.21, -.016, .015, .029, 2.2], [.225, -.018, .012, .024, 2.2]], 14, { sub: 3, r: [PI / 2, 0, 0] });
+    loft(k, 'ash', [[-.52, 0, .0115, .02, 2.4], [-.38, .001, .0118, .0172, 2.3], [-.15, .003, .013, .0168, 2.2], [.05, .001, .0138, .0168, 2.1], [.17, 0, .0142, .017, 2.1], [.195, -.004, .0152, .0215, 2.2], [.215, -.009, .0155, .025, 2.2], [.226, -.01, .012, .021, 2.2]], 14, { sub: 3, r: [PI / 2, 0, 0] });
     const o = (z, y) => [z, y]; plate(k, 'red', [o(-.045, .455), o(.03, .46), o(.075, .435), o(.105, .418), o(.112, .535), o(.075, .527), o(.03, .512), o(-.045, .512)], .024, 0, { bev: .003 });
     const g = new THREE.BufferGeometry(), P = [], I = [], n = 10; for (let i = 0; i <= n; i++) { const t = i / n, y = lerp(.412, .541, t), z = -.108 - .0, e = -.142 - .014 * Math.sin(PI * t); P.push(-.0125, lerp(.419, .534, t), z + .004, 0, y - .004 * (1 - 2 * t), e, .0125, lerp(.419, .534, t), z + .004); } for (let i = 0; i < n; i++) { const a = i * 3; I.push(a, a + 1, a + 3, a + 1, a + 4, a + 3, a + 1, a + 2, a + 4, a + 2, a + 5, a + 4); } I.push(0, 2, 1, n * 3, n * 3 + 1, n * 3 + 2); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); const f = g.toNonIndexed(); f.computeVertexNormals(); k.add('steel', f);
     k.box('steel', [.0232, .112, .022], [0, .4765, -.103], { rad: .002 }); k.box('worn', [.027, .058, .012], [0, .484, .046], { rad: .003 }); k.box('steel', [.004, .006, .03], [0, .521, -.002]); k.box('ash', [.02, .01, .036], [0, .518, -.002], { rad: .003 });
-    k.tube('black', [[.012, -.15, .012], [.02, -.19, .03], [0, -.22, .034], [-.02, -.19, .03], [-.012, -.15, .012]], .0022, { n: 14, rs: 5 });
+    k.tube('black', [[.013, -.205, .008], [.021, -.235, .02], [0, -.265, .026], [-.021, -.235, .02], [-.013, -.205, .008]], .0022, { n: 14, rs: 5 });
     return G.done('axe', [0, .48, -.14], true, { melee: 1, head: [0, .48, -.08], support: [0, .22, 0] });
   },
   crowbar(G) {
