@@ -163,7 +163,7 @@
 }
 @media (max-width:365px) and (orientation:portrait){
   .is-touch .slots:not(.big) .slot:nth-child(n+7):not(.on){display:none}.ui .slots.big{grid-template-columns:repeat(5,minmax(0,1fr))}.slots.big .slot .ico{aspect-ratio:auto;height:44px}
-  .ui .card nav button{padding:0 4px;font-size:13px}.card nav [aria-selected=true]::after{left:4px;right:4px}
+  .ui .card nav button{padding:0 2px;font-size:12px;min-width:44px}.card nav [aria-selected=true]::after{left:2px;right:2px}.ui .x{width:44px}
   .title{gap:14px}.tin{gap:12px}.how{gap:4px}.title p{font-size:15px}
   .car .gas{width:70px!important;right:calc(10px + var(--sr))}.car .brake{width:58px!important;right:calc(88px + var(--sr))}.car .hand{right:calc(92px + var(--sr))}.car .exit{right:calc(18px + var(--sr))}.car .left{left:calc(8px + var(--sl))}.car .right{left:calc(84px + var(--sl))}
 }
