@@ -11,7 +11,7 @@ export const JOINT=[[0,.93,0],[0,1.05,0],[0,1.46,.005],[-.182,1.372,.008],[.182,
 export const PARENT=[-1,0,1,1,1,3,4,5,6,0,0,9,10,11,12];
 // what a person can wear. A corner with one of these bits is drawn only when the person has it (tee, shorts and beard change the look only)
 export const BIT={tee:1,shorts:8,skirt:16,headA:32,headB:64,headC:128,beard:256,shirt:512,sunhat:1024,glasses:2048};
-// zones for the shader; .2 more on an arm, .3 on a leg
+// zones for the shader; .16 and .22 more on upper and lower arm, .3, .38 and .45 on thigh, shin and foot
 const Z={body:0,head:1,hand:2,skirt:3,straw:4,frame:5};
 let DATA=null,TEX=null;
 export async function loadFigure(){if(DATA)return;const b=await loadBytes('people.png'),n=new DataView(b.buffer,b.byteOffset).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n))),d=b.subarray(4+n),P={};
@@ -39,9 +39,10 @@ function loose(d){const n=d.P.length/3,U=Array.from({length:n},(_,i)=>i),f=i=>{w
 export function buildFigure(q){
   const P=[],N=[],T=[],S=[],V=[],F=[],H=[],I=[],f=[0,0,0],h=[0,0,0],W=[];
   const add=(x,y,z,n,u,v,b,zone,bit,B=bones(b,x,y))=>{P.push(x,y,z);N.push(...n);T.push(u,v);S.push(B[0],B[1],B[2],zone);V.push(bit);shapes(b,x,y,z,f,h);F.push(...f);H.push(...h);W.push(b);};
-  for(const k in DATA){const[lv,nm]=k.split('.');if(lv!==(q?'near':'far'))continue;const d=DATA[k],hd=nm.startsWith('head_'),b=hd?HEAD:PART.indexOf(nm.replace('forearm','foreArm')),J=JOINT[b],o=P.length/3,zone=hd?Z.head:b===HAL||b===HAR?Z.hand:Z.body+(b>=THL?.3:b>=UAL?.2:0),bit=hd?BIT['head'+nm[5].toUpperCase()]:0,own=b===CHEST?loose(d):null;
+  for(const k in DATA){const[lv,nm]=k.split('.');if(lv!==(q?'near':'far'))continue;const d=DATA[k],hd=nm.startsWith('head_'),b=hd?HEAD:PART.indexOf(nm.replace('forearm','foreArm')),J=JOINT[b],o=P.length/3,zone=hd?Z.head:b===HAL||b===HAR?Z.hand:Z.body+(b>=FTL?.45:b>=SHL?.38:b>=THL?.3:b>=FAL?.22:b>=UAL?.16:0),bit=hd?BIT['head'+nm[5].toUpperCase()]:0,own=b===CHEST?loose(d):null;
     for(let i=0;i<d.P.length/3;i++){let x=d.P[i*3]+J[0],y=d.P[i*3+1]+J[1],z=d.P[i*3+2]+J[2],N=d.N.subarray(i*3,i*3+3),w=bit;
       if(own){const k=own[i];if(k)w=BIT.shirt;if(k===2){const a=abs(x);x*=.8;y-=(a-.012)*.55-.004;z+=.004;}} // collar points hang down
+      if(b===HIPS&&y<.9){const k=1-.16*ss(.9,.82,y);x*=k;z*=k;y=.9+(y-.9)*.8;}
       if((b===UAL||b===UAR)&&y>1.33){const s=sign(J[0]),t=ss(1.33,1.40,y);x-=s*.013*t;if(y>1.36)y=1.36+(y-1.36)*.62;const q=.55*t,a=[mixf(N[0],s*.5,q),mixf(N[1],.86,q),mixf(N[2],N[2]*.5,q)],l=Math.hypot(...a)||1;N=a.map(v=>v/l);} // a sloping shoulder, not a puffed sleeve
       add(x,y,z,N,(d.T[i*2]+(zone>.5?1:0))/2,d.T[i*2+1],b,zone,w);}
     for(const i of d.I)I.push(o+i);}
@@ -70,26 +71,28 @@ vec3 bone(float b,vec3 p,float w){int i=int(b+.5)*3;vec4 q=vec4(p,w);return vec3
 `;
 export const VP=VDEF+'flat varying float vI;varying vec3 vR;flat varying float vZ;varying vec2 vT;\n';
 export const POSE=(a,n)=>`{vec4 h_=pt(${ROW+3}),e_=pt(${ROW+4}),m_=pt(${ROW+5}),f_=pt(${ROW+6});int need=int(aV+.5),has=int(m_.w+.5);
-vec3 q_=position+aF*h_.w+aH*e_.w;float sx_=position.x<0.?-1.:1.,y_=position.y;
+vec3 no_=normal,q_=position+aF*h_.w+aH*e_.w;float sx_=position.x<0.?-1.:1.,y_=position.y;
 if(aS.w<.5){bool arm_=aS.w>.1&&aS.w<.25,leg_=aS.w>.25; // bare arms and legs: the same shape, as thin as the limb inside the cloth
- if((has&1)!=0&&arm_&&y_<1.185){vec2 c_=vec2(sx_*.182+(aF.x>0.?.013:-.013)*h_.w,.006);q_.xz=c_+(q_.xz-c_)*mix(.70,.80,smoothstep(.85,1.0,y_));}
- if((has&24)!=0&&leg_&&y_>.094&&aS.y<13.5){float h=(has&16)!=0?.9:.575;if(y_<h){vec2 c_=vec2(sx_*.092,.004+.008*smoothstep(.12,.3,y_)*smoothstep(.45,.35,y_));q_.xz=c_+(q_.xz-c_)*(y_<.33?mix(.62,.86,smoothstep(.12,.33,y_))*mix(.93,1.,smoothstep(.09,.13,y_)):mix(.86,.76,smoothstep(.33,.47,y_)));}}
+ if((has&1)!=0&&arm_&&y_<1.185){vec2 c_=vec2(sx_*.182+(aF.x>0.?.013:-.013)*h_.w,.004),o_=q_.xz-c_;float l_=length(o_),R=mix(.0212,.038,smoothstep(.87,1.03,y_));if(y_>1.0)R*=(aS.w>.19?smoothstep(1.13,1.105,y_):smoothstep(1.07,1.095,y_))*.14+.86;
+  q_.xz=c_+(l_>.03&&y_>.845?o_/l_*vec2(1.,1.18)*R*(1.+.12*e_.w-.1*h_.w):o_*(y_<.845?.8:y_<1.0?.62:.72));if(y_<1.13)no_=normalize(vec3(normal.x,normal.y*.12,normal.z)+vec3(o_.x,0.,o_.y)*.01);} // smooth skin: no cuff, no cap at the elbow
+ if((has&24)!=0&&leg_&&aS.w<.42){float h=(has&16)!=0?.9:.575;if(y_<h){vec2 c_=vec2(sx_*.092,.003+.011*smoothstep(.14,.32,y_)*smoothstep(.47,.38,y_)),o_=q_.xz-c_;float l_=length(o_),R=mix(mix(.030,.053,smoothstep(.13,.33,y_)),.048,smoothstep(.36,.47,y_));R=mix(R,.058,smoothstep(.49,.58,y_));R=mix(R,.074,smoothstep(.58,.9,y_));if(y_>.42&&y_<.56)R*=(aS.w>.34?smoothstep(.508,.484,y_):smoothstep(.458,.488,y_))*.28+.72;
+  q_.xz=c_+(l_>.037?o_/l_*R*(1.+.1*e_.w-.06*h_.w):o_*.68);no_=normalize(vec3(normal.x,normal.y*.12,normal.z)+vec3(o_.x,0.,o_.y)*.01);}}
  if((has&16)!=0&&y_<1.055&&aS.y<1.5)q_.xz*=mix(.80,1.,smoothstep(1.005,1.055,y_)); // the shirt is tucked into the skirt
 }else if(aS.w<1.5||aS.w>3.5){ // every face a little different: jaw, nose, length
  float hy=y_-1.46;q_.x*=1.+f_.x*smoothstep(.15,.05,hy)*step(-.02,hy);q_.z-=f_.y*exp(-pow(q_.x/.016,2.)-pow((hy-.135)/.022,2.))*step(q_.z,-.07)*step(aS.w,1.5);q_.y+=f_.z*(hy-.177)*smoothstep(-.02,.06,hy);}
 ${a}=bone(aS.x,q_,1.)*(1.-aS.z)+bone(aS.y,q_,1.)*aS.z;${n}
 if(need!=0&&(has&need)==0)${a}=vec3(0.,-500.,0.);}`;
-export const VERT=POSE('transformed',`vec3 n_=bone(aS.x,normal,0.)*(1.-aS.z)+bone(aS.y,normal,0.)*aS.z;vNormal=normalize(normalMatrix*n_);vR=position;vZ=aS.w;vI=aId;vT=uv;`)+'\n';
+export const VERT=POSE('transformed',`vec3 n_=bone(aS.x,no_,0.)*(1.-aS.z)+bone(aS.y,no_,0.)*aS.z;vNormal=normalize(normalMatrix*n_);vR=position;vZ=aS.w;vI=aId;vT=uv;`)+'\n';
 export const FP=PT+`uniform sampler2D pC;uniform sampler2D pN;uniform sampler2D pM;flat varying float vI;varying vec3 vR;flat varying float vZ;varying vec2 vT;
 vec4 pt(int x){return texelFetch(tP,ivec2(x,int(vI+.5)),0);}
 vec3 upk(float f){vec3 c=vec3(mod(f,16.),mod(floor(f/16.),16.),floor(f/256.))/15.;return c*c;}
 `;
 export const NRM=`{ float zn=floor(vZ+.5),r1=.85,ns=1.,dist=length(vViewPosition),fine=smoothstep(7.,2.,dist),bump=0.;vec3 p=vR;float side=abs(p.x);
- vec4 pSkin=pt(${ROW}),pTop=pt(${ROW+1}),pBot=pt(${ROW+2}),pHair=pt(${ROW+3}),pHat=pt(${ROW+5});int has=int(pHat.w+.5);
+ vec4 pSkin=pt(${ROW})*vec4(.86,.80,.78,1.),pTop=pt(${ROW+1}),pBot=pt(${ROW+2}),pHair=pt(${ROW+3}),pHat=pt(${ROW+5});int has=int(pHat.w+.5);
  vec3 c=texture2D(pC,vT).rgb*2.,k=texture2D(pM,vT).rgb;vec2 nm=texture2D(pN,vT).xy*2.-1.;
  if(zn<.5||zn>2.5&&zn<3.5){
   float shoe=clamp(min(k.r,k.g)*2.-1.,0.,1.),sh=max(0.,k.r-shoe),tr=max(0.,k.g-shoe),sk=k.b;float lm=vZ-zn;bool arm=lm>.1&&lm<.25&&p.y<1.185,leg=lm>.25;
-  if(zn>1.){c=vec3(.9+.2*vn(p.xy*40.));sh=shoe=sk=0.;tr=1.;nm=vec2(0.);}
+  if(zn>1.){c=vec3(.95+.1*vn(p.xy*23.));sh=shoe=sk=0.;tr=1.;nm=vec2(0.);}
   if((has&1)!=0&&arm){if(p.y>1.176)c*=.72;else{sk=1.;sh=tr=shoe=0.;c=vec3(.95+.1*vn(p.xy*60.));ns=.12;c*=1.-.22*smoothstep(1.15,1.176,p.y);}}
   if((has&24)!=0&&leg&&p.y<((has&16)!=0?.9:.566)&&tr>.2){sk=1.;sh=tr=shoe=0.;c=vec3(.95+.1*vn(p.xy*60.));ns=.12;}
   // patterns
@@ -102,6 +105,7 @@ export const NRM=`{ float zn=floor(vZ+.5),r1=.85,ns=1.,dist=length(vViewPosition
   if(mod(floor(kd/4.),2.)>.5)bot=mix(bot,dots,dt);
   if(mod(kd,2.)>.5&&zn<1.){c*=.86+.26*vn(u*vec2(700.,160.));bot=mix(bot,vec3(.42,.5,.6),.26*exp(-pow((p.y-.64)/.14,2.))*smoothstep(.0,-.05,p.z));} // denim, worn at the thigh
   float w=sin((u.x+u.y*.5)*3300.)*sin((u.y-u.x*.4)*3300.);c*=1.+.05*w*fine*(sh+tr);
+  c=mix(c,vec3(dot(c,vec3(.33))*.35+.62),shoe*.8); // leather, evenly dyed
   c*=max(0.,1.-sh-tr-sk-shoe)+top*sh+bot*tr+pSkin.rgb*sk+pt(${ROW+4}).rgb*shoe;r1=mix(mix(.88,.52,sk),.42,shoe);
   if(zn<1.&&(has&16)!=0)gAO*=mix(.55,1.,smoothstep(.62,.4,p.y));
  }else if(zn<2.5){ // head and hands
@@ -109,9 +113,9 @@ export const NRM=`{ float zn=floor(vZ+.5),r1=.85,ns=1.,dist=length(vViewPosition
   if(hr>.5)ns=.6;if(k.r>.5){c*=.96+.08*vn(p.xy*420.+p.z*300.);ns=.8;}
   if(zn<1.5&&p.z<-.045&&hy>.14&&hy<.22&&side<.062){ // eyes, drawn sharp whatever the distance
    float ex=side-.0325,ey=hy-.1770-ex*.05,ww=.0146,op=.0058*(1.-pSkin.w),up=op*(1.-pow(abs(ex+.001)/ww,2.)),lo=-op*.66*(1.-pow(abs(ex)/ww,2.));float px=fwidth(p.y)+.00015;
-   float around=step(abs(ex),.0175)*smoothstep(.0085,.006,abs(ey));c=mix(c,pSkin.rgb*.80,around);
+   float around=step(abs(ex),.0175)*smoothstep(.0085,.006,abs(ey));c=mix(c,pSkin.rgb*.88,around);
    float in_=smoothstep(-px,px,min(up-ey,ey-lo))*step(abs(ex),ww);float ix=ex,ir=length(vec2(ix,ey-.0011));
-   vec3 iris=upk(floor(pTop.w/8.));iris=mix(vec3(dot(iris,vec3(.3,.6,.1))),iris,.65)*.7;vec3 ec=mix(vec3(.60,.57,.54),iris,smoothstep(.0060+px*.5,.0053-px*.5,ir));ec*=.5+.5*smoothstep(up+.0004,up-.0036,ey);ec=mix(ec,vec3(.01),smoothstep(.0027+px*.5,.0021-px*.5,ir));ec*=mix(1.,.45,smoothstep(.0046,.0056,ir)*smoothstep(.0066,.0058,ir));ec*=1.-.35*smoothstep(.009,.0146,abs(ex));
+   vec3 iris=upk(floor(pTop.w/8.));iris=mix(vec3(dot(iris,vec3(.3,.6,.1))),iris,.65)*.7;vec3 ec=mix(vec3(.80,.77,.74),iris,smoothstep(.0060+px*.5,.0053-px*.5,ir));ec*=.62+.38*smoothstep(up+.0004,up-.003,ey);ec=mix(ec,vec3(.01),smoothstep(.0027+px*.5,.0021-px*.5,ir));ec*=mix(1.,.45,smoothstep(.0046,.0056,ir)*smoothstep(.0066,.0058,ir));ec*=1.-.35*smoothstep(.009,.0146,abs(ex));
    c=mix(c,ec,in_);r1=mix(r1,.12,in_);ns*=1.-in_;
    float lash=smoothstep(.0012+px,.0002,abs(ey-up-.0002))*smoothstep(ww,ww-.0015,abs(ex));c=mix(c,vec3(.03,.02,.018),lash*mix(.7,.92,pHair.w));}
   if((has&256)!=0&&zn<1.5&&hr<.5&&hy<.16){float x=side,ly=hy-.0935;float lip=smoothstep(.025,.021,x)*smoothstep(.0085,.0065,abs(ly));float bd=smoothstep(.028,.006,hy-.087-smoothstep(.040,.066,x)*.075+x*.05)*smoothstep(.02,-.015,p.z)*(1.-lip)*smoothstep(-.03,.0,hy+max(0.,-p.z)*.5-.01);c=mix(c,pHair.rgb*(.6+.7*vn(p.xy*vec2(900.,350.))),bd*.86);r1=mix(r1,.8,bd);bump=vn(p.xy*vec2(900.,350.))*.0006*bd*fine;}

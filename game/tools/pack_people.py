@@ -32,9 +32,9 @@ def heads():
         cap=ok&(B>R+4)&(B-R<70)&(R<110) if h=='head_c' else ok&False;rest=ok&~cap
         face=rest&(M[...,1]>.05)&(M[...,1]<.17)&(M[...,2]<-.04);skin=np.median(c[face],0) if h!='hand' else np.median(c[ok],0);hair={'head_c':(152,146,138),'head_a':(88,62,42),'head_b':(66,40,27),'hand':(0,0,0)}[h];d=np.array(hair)-skin
         m=np.clip(((c-skin)@d/(d@d)-.25)/.5,0,1)
-        if h=='head_c':m=np.clip((np.where((M[...,1]<.1)&(M[...,2]<0),58,38)-(R-B))/14,0,1)
+        if h=='head_c':m=np.clip((np.where((M[...,1]<.13)&(M[...,2]<0),58,38)-(R-B))/14,0,1)
         if h=='hand':m=m*0
-        m=m if h=='head_c' else np.where(M[...,1]<.165,np.where(M[...,2]<-.055,0,m),m);m=np.where((M[...,2]<-.06)&(M[...,1]<.187)&((h!='head_c')|(M[...,1]>.1)),0,m);m=np.nan_to_num(m)
+        m=m if h=='head_c' else np.where(M[...,1]<.165,np.where(M[...,2]<-.055,0,m),m);m=np.where((M[...,2]<-.06)&(M[...,1]<.187)&((h!='head_c')|(M[...,1]>.13)),0,m);m=np.nan_to_num(m)
         if h!='hand':hm=np.median(lin(c[rest&(m>.8)]),0);sm=np.median(lin(c[rest&(m<.2)]),0);both=lin(c)/(sm*(1-m[...,None])+hm*m[...,None])*.5
         tone(c,rest*(1-m),O,K,(1,0,0));
         if h!='hand':tone(c,rest*m,O,K,(0,1,0));grey=np.repeat((both@np.array([.3,.6,.1]))[...,None],3,2);mm=m[...,None];O=np.where(rest[...,None],both*(1-mm)+grey*mm,O)
