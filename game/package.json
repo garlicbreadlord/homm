@@ -1,0 +1,17 @@
+{
+  "name": "homm-town-game",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "textures": "python3 tools/bake_textures.py",
+    "build": "node tools/build.mjs",
+    "test": "node tools/check.mjs"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
