@@ -66,7 +66,8 @@ class Copies{ // one mesh drawn for many lots
   dispose(){this.scene.remove(this.m);this.g.dispose();}
 }
 
-export async function loadLods(){const b=await(await fetch(url('lod.bin'))).arrayBuffer(),n=new DataView(b).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));h.at=([o,l])=>new Uint8Array(b,h.off+o,l);return h;}
+export async function loadLods(){const b=await(await fetch(url('lod.bin'))).arrayBuffer(),n=new DataView(b).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));h.at=([o,l])=>new Uint8Array(b,h.off+o,l);// from a blob, because a hosted page may not start a worker from its own files
+  h.worker=URL.createObjectURL(new Blob([await(await fetch(url('worker.js'))).text()],{type:'text/javascript'}));return h;}
 
 export class Stream{
   // hooks: door(B,d,i) makes a door, light(B,l,ext) a lamp, undoor(D), unlight(L)
@@ -74,7 +75,7 @@ export class Stream{
     this.W=W;this.scene=scene;this.lods=lods;this.hooks=hooks;const low=this.low=W.q.low;
     this.R=low?{near:33,out:42,mid:150,far:900,in:15,prop:32,propM:80,tall:190}:{near:55,out:66,mid:260,far:1600,in:27,prop:52,propM:130,tall:380};
     this.tpl=new Map();this.jobs=[];this.near=[];this.budget=low?3:2.2;this.use=0;this.maxT=low?14:60;this.stat={job:0,jobMax:0,midN:0,farN:0};
-    const w=this.w=new Worker(this.src());w.onmessage=e=>{const t=now();this.got(e.data);const d=now()-t;if(W.rec)W.rec.msg=(W.rec.msg||0)+d;};w.onerror=e=>console.error('worker',e.message);
+    const w=this.w=new Worker(lods.worker);w.onmessage=e=>{const t=now();this.got(e.data);const d=now()-t;if(W.rec)W.rec.msg=(W.rec.msg||0)+d;};w.onerror=e=>console.error('worker',e.message);
     this.mat=lodMat(low);this.plans={};
     this.lots=LOTS.map((l,i)=>this.lot(l,i));
     this.props=PROPS.map((p,i)=>({i,p,x:p.x,y:p.y,z:p.z,yaw:p.yaw||0,B:null,sh:lods.props[i]>=0?lods.shapes[lods.props[i]]:null,hurt:0}));
@@ -82,7 +83,6 @@ export class Stream{
     this.ptile=new Map();this.TS=100;for(const p of this.props){if(!p.sh)continue;const k=Math.floor(p.x/this.TS)+','+Math.floor(p.z/this.TS);let t=this.ptile.get(k);if(!t)this.ptile.set(k,t={k,x:(Math.floor(p.x/this.TS)+.5)*this.TS,z:(Math.floor(p.z/this.TS)+.5)*this.TS,l:[],m:[null,null],st:[0,0]});p.tile=t;t.l.push(p);}
     this.propMat=[lodMat(low,{value:new V3(this.R.prop-12,this.R.prop-7,this.R.propM)}),lodMat(low,{value:new V3(this.R.prop-12,this.R.prop-7,this.R.tall)})];
   }
-  src(){const u=url('worker.js');return u.startsWith('data:')?URL.createObjectURL(new Blob([atob(u.split(',')[1])],{type:'text/javascript'})):u;}
   lot(l,i){const h=this.lods.plans[l.plan],c=Math.cos(l.yaw),s=Math.sin(l.yaw);return{i,l,x:l.x,y:l.y,z:l.z,yaw:l.yaw,r:h.r,h:h.h,plan:l.plan,hd:h,B:null,up:0,mf:0,ff:0,sv:{doors:{},lt:{}},mat:[c,0,-s,0,0,1,0,0,s,0,c,0,l.x,l.y,l.z,1],pk:[0,1,2,3].map(k=>num(l.pal?.[PAL[k]])),pk4:num(l.pal?.accent)};}
   plan(k){let p=this.plans[k];if(!p){const h=this.lods.plans[k];p=this.plans[k]={mid:new Copies(this.scene,geo(this.lods.at(h.m)),this.mat,true),far:new Copies(this.scene,geo(this.lods.at(h.f)),this.mat,false),ml:[],fl:[]};}return p;}
   warm(){for(const k in this.lods.plans)this.plan(k);}

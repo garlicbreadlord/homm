@@ -793,7 +793,7 @@ export class Sfx {
   setVolume(v) { this.volume = v; if (this.out) this.out.gain.setTargetAtTime(v, this.ctx.currentTime, .05); }
   // which thing a piece is, worked out from its texture, shape and role
   static kindOf(q) {
-    if (!q) return null; if (q.th && THINGS[q.th]) return q.th; if (!q.s) return null; const s = [...q.s].sort((a, b) => a - b), big = s[2], thin = s[0], m = q.m, n = q.snd;
+    if (!q) return null; if (q.kind && THINGS[q.kind]) return q.kind; if (!q.s) return null; const s = [...q.s].sort((a, b) => a - b), big = s[2], thin = s[0], m = q.m, n = q.snd;
     if (q.leaf || m === 'moss') return 'plant'; if (q.mir) return 'mirror'; if (q.pic != null) return 'frame';
     if (m === 'books' || m === 'leather' && n === 'paper') return 'book'; if (m === 'cardboard') return 'carton';
     if (n === 'fabric') { if (q.flat || m === 'rug' || m === 'carpet') return null; if (thin < .05 && big > .7 && q.s[1] > .5) return 'curtain'; return big > .3 ? 'cushion' : null; }
