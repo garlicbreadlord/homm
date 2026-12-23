@@ -47,7 +47,7 @@ export function handMesh(pose, s) {
     limb(k, 'hide', pts.map(p => P(...p)), [r * 1.12, r * 1.1, r * 1.02, r, r * .86], { n: 18, rs: 10 });
     limb(k, 'hide', [P(x * .9, .0135, -.028), P(x, .0125, -.06), P(x, .0085, -.09)], [.0015, .0032, .002], { n: 6, rs: 6, color: '#8f8f8f' });          // seams along the back
   });
-  if (pose === 'fist') limb(k, 'hide', [P(-.026, -.024, -.078), P(.024, -.024, -.078)], [.016, .014], { n: 4, rs: 10 });
+  if (pose === 'fist') limb(k, 'hide', [P(-.022, -.026, -.083), P(.02, -.026, -.083)], [.0205, .0185], { n: 4, rs: 12 });
   limb(k, 'hide', D.thumb.map(p => P(...p)), [.0155, .0135, .0115, .0098], { n: 14, rs: 10 });
   loft(k, 'hide', [[.012, 0, .0285, .02, 2.2], [.004, 0, .0305, .0212, 2.2], [-.008, 0, .03, .0205, 2.2]], 18, { sub: 1, color: '#bdbdbd' });
   return meshOf(k);
@@ -120,8 +120,8 @@ for (const n in SWINGS) { const S = SWINGS[n]; S.rest = keyOf(S, S.rest); for (c
 const fk = (t, p, d, c, z) => ({ t, p: V(...p), q: euler(...d), c: V(...(c || [0, 0, 0])), z: z || 'io', r: 0 });
 export const PUNCH = {
   guard: fk(0, [.155, -.235, -.36], [.62, .3, -1.0]),
-  light: { dur: .38, at: .12, reach: 1.45, stop: .04, kick: .35, wind: [fk(.05, [.185, -.25, -.3], [.45, .22, -1.0], [.004, -.012, 0]), fk(.12, [.035, -.105, -.6], [.1, .1, -.12], [-.006, .022, .006], 'in')], hit: [fk(.05, [.035, -.105, -.59], [.12, .1, -.1], [-.012, .026, .008], 'stop')], miss: [fk(.05, [.025, -.11, -.63], [.08, .12, -.05], [-.008, .03, .008], 'out')] },
-  heavy: { dur: .72, at: .16, reach: 1.55, stop: .07, kick: 1, wind: [fk(.05, [.27, -.2, -.2], [.25, .3, -.7], [.008, -.045, -.012]), fk(.16, [.0, -.085, -.65], [.06, .14, 0], [-.014, .05, .016], 'in')], hit: [fk(.06, [0, -.09, -.63], [.09, .14, .02], [-.024, .058, .02], 'stop'), fk(.16, [.01, -.095, -.62], [.1, .14, 0], [-.016, .045, .012])], miss: [fk(.09, [-.07, -.12, -.64], [0, .4, .05], [-.018, .085, .026], 'out')] },
+  light: { dur: .38, at: .12, reach: 1.45, stop: .04, kick: .35, wind: [fk(.05, [.185, -.25, -.3], [.45, .22, -1.0], [.004, -.012, 0]), fk(.12, [.035, -.105, -.53], [.1, .1, -.12], [-.006, .022, .006], 'in')], hit: [fk(.05, [.035, -.105, -.525], [.12, .1, -.1], [-.012, .026, .008], 'stop')], miss: [fk(.05, [.025, -.11, -.57], [.08, .12, -.05], [-.008, .03, .008], 'out')] },
+  heavy: { dur: .72, at: .16, reach: 1.55, stop: .07, kick: 1, wind: [fk(.05, [.27, -.2, -.2], [.25, .3, -.7], [.008, -.045, -.012]), fk(.16, [.0, -.085, -.57], [.06, .14, 0], [-.014, .05, .016], 'in')], hit: [fk(.06, [0, -.09, -.56], [.09, .14, .02], [-.024, .058, .02], 'stop'), fk(.16, [.01, -.095, -.55], [.1, .14, 0], [-.016, .045, .012])], miss: [fk(.09, [-.07, -.12, -.57], [0, .4, .05], [-.018, .085, .026], 'out')] },
   charge: fk(0, [.285, -.215, -.17], [.3, .28, -.75], [.01, -.05, -.014]),
 };
 const out = { p: V(), q: new Q(), c: V(), r: 0 };
@@ -202,7 +202,7 @@ export class ViewModel {
   fists(sw, run, body, i) {
     const { R, L } = this, A = this.act; this.calm = (this.calm ?? 9) + this.dt; this.gk = damp(this.gk, A || this.charge ? 1 : this.calm < 1.3 ? 1 : 0, A || this.charge ? 26 : 5, this.dt); const g = this.gk;
     for (const a of [R, L]) { const s = a.s, P = PUNCH; this.relaxed(a, sw, run, body); const rp = a.wp.clone(), rq = a.wq.clone(); let o = null; const mine = A?.punch === s; if (mine) o = strikeAt(A.S, P.guard, A); else if (this.charge && this.side === s) o = along(P.guard, [{ ...P.charge, t: .26 }], this.charge); if (o) { this.last = snap(o); this.c.add(t1.set(o.c.x, o.c.y * s, o.c.z * s)); } else o = P.guard;
-      const p = o.p.clone(), q = o.q.clone(); if (s < 0) { p.x *= -1; q.y *= -1; q.z *= -1; } if (mine) { const u = A.t - A.S.at, w = u < 0 ? EASE.io(clamp(1 + u / .08)) : EASE.io(clamp((A.S.dur - A.S.at - u) / .16)); if (u < 0 || A.near == null) A.near = this.near(); p.z += clamp(.74 - A.near, -.1, .4) * w; } if (!mine && A) { p.z += .05; p.y -= .012; } p.add(sw); if (o === P.guard) p.y += Math.sin(this.t * 2.1 + s) * .004; const k = mine ? 1 : EASE.io(clamp(g)); a.wp.copy(rp).lerp(p, k); a.wq.copy(rq).slerp(q, k); if (k > .4) a.pose('fist'); if (k > .5) a.pole.set(s * .5, -.85, .2); }
+      const p = o.p.clone(), q = o.q.clone(); if (s < 0) { p.x *= -1; q.y *= -1; q.z *= -1; } if (mine) { const u = A.t - A.S.at, w = u < 0 ? EASE.io(clamp(1 + u / .08)) : EASE.io(clamp((A.S.dur - A.S.at - u) / .16)); if (u < 0 || A.near == null) A.near = this.near(); p.z += clamp(.68 - A.near, 0, .4) * w; } if (!mine && A) { p.z += .05; p.y -= .012; } p.add(sw); if (o === P.guard) p.y += Math.sin(this.t * 2.1 + s) * .004; const k = mine ? 1 : EASE.io(clamp(g)); a.wp.copy(rp).lerp(p, k); a.wq.copy(rq).slerp(q, k); if (k > .4) a.pose('fist'); if (k > .5) a.pole.set(s * .45, -1.3, .1); }
     if (!A && !this.charge) this.last = null; }
   tool(S, sw, run, body) {
     const { R, L, cur } = this, A = this.act, rest = S.rest, id0 = this.id; let o; if (A) { o = strikeAt(S, rest, A); this.c.copy(o.c); } else { o = along(rest, [], 0); }
