@@ -37,7 +37,7 @@ import {loadFigure} from './figure.js';
 import {Storage} from './storage.js';
 import {TownMap} from './map.js';
 
-const V3=THREE.Vector3,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,damp=(a,b,k,dt)=>lerp(a,b,1-Math.exp(-k*dt)),A=p=>p&&p.isVector3?[p.x,p.y,p.z]:p,arr=(x,y,z)=>new V3(x,y,z);
+const V3=THREE.Vector3,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,damp=(a,b,k,dt)=>lerp(a,b,1-Math.exp(-k*dt)),A=p=>p&&!Array.isArray(p)?[p.x,p.y,p.z]:p,arr=(x,y,z)=>new V3(x,y,z);
 const tv=new V3(),tv2=new V3(),tq=new THREE.Quaternion(),tm=new THREE.Matrix4(),tm3=new THREE.Matrix4(),te=new THREE.Euler(),ONE=new V3(1,1,1),UP=new V3(0,1,0);
 const TEST=location.hash==='#test'||globalThis.__TEST;
 const touch=matchMedia('(pointer: coarse)').matches&&navigator.maxTouchPoints>0;
@@ -73,7 +73,7 @@ const sfx=W.sfxRaw=new Sfx();
 // Sound calls take vectors here; muffle anything on the other side of the walls from the player.
 const occ=p=>{if(!p)return 0;const b=insideOf(p);return b===W.inB?b?otherRoom(b,p):0:W.inB&&b?.75:.5;};
 // the same house: next door a little dull, another floor more so
-function otherRoom(B,p){const R=B.b.rooms,c=cam.position;if(!R||(p.x-c.x)**2+(p.y-c.y)**2+(p.z-c.z)**2<4)return 0;const at=q=>{const l=B.local(q);return R.findIndex(r=>l[0]>r.min[0]-.1&&l[0]<r.max[0]+.1&&l[2]>r.min[2]-.1&&l[2]<r.max[2]+.1&&l[1]>r.min[1]-.4&&l[1]<r.max[1]+.3);},a=at(p),b=at(c);return a<0||b<0||a===b?0:Math.abs(R[a].min[1]-R[b].min[1])>1?.5:.25;}
+function otherRoom(B,p){const R=B.b.rooms,c=cam.position;if(!R||(p.x-c.x)**2+(p.y-c.y)**2+(p.z-c.z)**2<4)return 0;const at=q=>{const l=B.local(q);return R.findIndex(r=>l[0]>r.min[0]-.1&&l[0]<r.max[0]+.1&&l[2]>r.min[2]-.1&&l[2]<r.max[2]+.1&&l[1]>r.min[1]-.4&&l[1]<r.max[1]+.3);},a=at(p),b=at(c);return a<0||b<0||a===b?0:Math.abs(R[a].min[1]-R[b].min[1])>1?.58:.4;}
 W.sfx={tool:(k,m,o={})=>sfx.tool(k,m,{...o,p:A(o.p),occl:occ(o.p)}),step:(s,o={})=>sfx.step(s,{...o,p:A(o.p),occl:occ(o.p)}),impact:(m,e,o={})=>sfx.impact(m,e,{...o,p:A(o.p),occl:occ(o.p)}),breakSnd:(m,s,o={})=>sfx.breakSnd(m,s,{...o,p:A(o.p),occl:occ(o.p)}),touch:(m,o={})=>sfx.touch(m,{...o,p:A(o.p)}),touchPiece:(q,o={})=>sfx.touchPiece(q,{...o,p:A(o.p)}),hitPiece:(q,e,o={})=>sfx.hitPiece(q,e,{...o,p:A(o.p),occl:occ(o.p)}),breakPiece:(q,o={})=>sfx.breakPiece(q,{...o,p:A(o.p),occl:occ(o.p)}),thing:(k,o={})=>sfx.thing(k,{...o,p:A(o.p)}),play:(n,o={})=>n==='explosion'?sfx.explosion({p:A(o.p),occl:occ(o.p)*.5}):sfx.play(n,{...o,p:A(o.p),occl:o.occl??occ(o.p)})};
 // Water: how deep a point is under the surface (negative above it, -9 where there is none), and the splash it makes
 const wet=W.wet=(x,y,z)=>{if(town.waterD(x,z)>.6)return-9;const s=town.waterY(x,z);return s===null?-9:s-y;};

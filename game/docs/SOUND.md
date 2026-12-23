@@ -38,7 +38,7 @@ W.sfx.thing=(k,o={})=>sfx.thing(k,{...o,p:A(o.p)});
 - `sfx.tool(kind, material)` lies on top of the hit: sledge, axe, crowbar, flashlight, each on wood, stone, metal and soft things.
   `strike()` in main.js gets the name of the tool as its last argument.
 - `sfx.crash(size, {mat})`: wood, stone or 'tree' is heard first, the car under it.
-- Pitch follows the real size within a size class. `occ()` in main.js: same room 0, next room .25, other floor .5, outside .5, other house .75.
+- Pitch follows the real size within a size class. `occ()` in main.js: same room 0, next room .4, other floor .58, outside .5, other house .75.
 - Three reverbs: outdoors, room, hall. `sfx.room(m3)` picks between room and hall. At most 32 voices, 10 of them HRTF, 3 of one name in 70 ms.
 - Checks: `tools/play.mjs soundall` (does everything, in the real game code), `tools/sound_check.mjs` (every piece of every plan),
   `tools/sound_measure.mjs [name] [--all]` (level, attack, length, spectrum, clipping, likeness of takes), `tools/sound_offline.mjs`

@@ -7,8 +7,10 @@ export class Hear{
   // leaves at a point: ivy on this wall, fence or pole. e: what was touched
   ivy(e,p){const own=e?.B?.L||e?.B?.rec,l=own&&this.W.worn?.by?.get(own);if(!l)return false;for(const c of l)if(!c.off&&Math.abs(c.p[0]-p.x)<.5&&Math.abs(c.p[1]-p.y)<.6&&Math.abs(c.p[2]-p.z)<.5)return true;return false;}
   brushIvy(e,p,v=1){if(this.ivy(e,p))this.W.sfx.play('ivy_brush',{p,v});}
+  // plants whose patch of 8 m touches a circle
+  *plants(x,z,r){const g=this.W.underGrid;for(let i=(x-r)>>3;i<=(x+r)>>3;i++)for(let j=(z-r)>>3;j<=(z+r)>>3;j++){const a=g.get(i+','+j);if(a)yield*a;}}
   // the first bush, fern or tuft on a line: d a unit vector
-  leaf(o,d,max,st=.3){const g=this.W.underGrid;for(let t=.3;t<=max;t+=st){const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t,a=g.get((x>>3)+','+(z>>3));if(a)for(const u of a){const r=Math.max(.18,(u.r||.5)*u.s*.8);if(y>u.y-.05&&y<u.y+Math.max(.4,(u.h||.9)*u.s)&&Math.abs(u.x-x)<r&&Math.abs(u.z-z)<r)return{u,p:{x,y,z}};}}return null;}
+  leaf(o,d,max,st=.3){for(let t=.3;t<=max;t+=st){const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t;for(const u of this.plants(x,z,.6)){const r=Math.max(.18,(u.r||.5)*u.s*.8);if(y>u.y-.05&&y<u.y+Math.max(.4,(u.h||.9)*u.s)&&Math.abs(u.x-x)<r&&Math.abs(u.z-z)<r)return{u,p:{x,y,z}};}}return null;}
   rustle(h,v=1){this.W.sfx.thing(this.kind(h.u),{p:h.p,v});}
   kind(u){return u.k==='deadBranch'?'deadBranch':['corn','bush','reed','flower','fern','wheat','grass','shrub','hedge'].includes(u.k)?u.k:'bush';}
   // a blow or a bullet in the ground
@@ -22,7 +24,7 @@ export class Hear{
     // tyres on loose ground
     const D=W.drive,sf=D&&D.near?W.ter.surface(D.pos.x,D.pos.z,W.snow):null,want=sf&&LOOSE[sf],sp=D?Math.abs(D.fs||0):0;if(D)D.loose=!!want;
     for(const n of['roll_gravel','roll_grass']){const v=want===n?clamp(sp/14)*.9+(D.skid||0)*.5*clamp(sp/4):0;let L=this.roll[n];if(!L){if(v<.02)continue;L=this.roll[n]=s.loop(n,{v:0});}if(v>.01||L.v>.01){L.v=v;L.set({p:[D?.pos.x??c.x,D?.pos.y??c.y,D?.pos.z??c.z],v,rate:.7+clamp(sp/22)*.6});}}
-    if(D&&sp>1.8&&W.t-(this.bt||0)>.2){const h=W.camMode?.75:1,k=D.fs<0?1:-1,q=D.q,fx=2*(q.x*q.z+q.w*q.y)*k,fz=(1-2*(q.x*q.x+q.y*q.y))*k,l=D.size[2]*.42,x=D.pos.x+fx*l,z=D.pos.z+fz*l,a=W.underGrid.get((x>>3)+','+(z>>3));if(a)for(const u of a)if(Math.hypot(u.x-x,u.z-z)<1+(u.r||.5)*u.s*.6){this.bt=W.t;this.rustle({u,p:{x,y:D.pos.y+.5,z}},clamp(.6+sp*.09,.6,1.7)*h);break;}}
+    if(D&&sp>1.8&&W.t-(this.bt||0)>.2){const h=W.camMode?.75:1,k=D.fs<0?1:-1,q=D.q,fx=2*(q.x*q.z+q.w*q.y)*k,fz=(1-2*(q.x*q.x+q.y*q.y))*k,l=D.size[2]*.42,x=D.pos.x+fx*l,z=D.pos.z+fz*l;for(const u of this.plants(x,z,1.4))if(Math.hypot(u.x-x,u.z-z)<1+(u.r||.5)*u.s*.6){this.bt=W.t;this.rustle({u,p:{x,y:D.pos.y+.5,z}},clamp(.6+sp*.09,.6,1.7)*h);break;}}
     // a car over a kerb or landing on its wheels
     if(D?.body3&&W.play){const y=D.body3.linvel().y,k=y-(this.vy??y);this.vy=y;if(k>1.1&&sp>1&&W.t-(this.kt||-9)>.22&&W.t-(D.lc||-9)>.3){this.kt=W.t;s.play('car_thump',{p:[D.pos.x,D.pos.y,D.pos.z],v:clamp(k*.3,.25,1.3)});}}else this.vy=null;
     if((this.t-=dt)>0)return;this.t=.5;
