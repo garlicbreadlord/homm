@@ -78,9 +78,9 @@ export function buildFigure(q){ // q 1 near, 0 far
   M.grid(n(11,4),n(20,8),(u,v,o)=>{const a=(v*2-1)*1.95,y=mixf(1.66,1.395,u),w=mixf(.08,.1,ss(0,.6,u))-.02*ss(.75,1,u),d=mixf(.09,.066,ss(0,.55,u))+.03*ss(.6,1,u);o[0]=sin(a)*w;o[1]=y-.012*cos(a*5)*u;o[2]=.01+cos(a)*d;},Z.hair,BIT.longHair,(x,y)=>[CHEST,HEAD,ss(1.40,1.56,y)],1);
   M.grid(n(12,5),n(10,5),(u,v,o)=>{const a=v*2*PI,r=(.012+.024*sin(min(1,u*1.25)*PI*.85+.1))*(u>.96?.2:1)*(1+.1*sin(a*3+u*9)),y=1.70-.21*u+.03*sin(u*PI),z=.095+.055*sin(u*PI*.75);o[0]=sin(a)*r;o[1]=y+cos(a)*r*.45;o[2]=z+cos(a)*r;},Z.hair,BIT.tail,headB);
   // --- hats
-  M.grid(n(7,4),n(22,10),(u,v,o)=>{const ph=(v*2-1)*PI,th=u*mixf(1.55,1.06,.5+.5*cos(ph));headAt(th,ph,o,.034);o[1]+=.004;},Z.hat,BIT.cap,headB);
-  M.grid(n(5,2),n(14,6),(u,v,o)=>{const a=(v*2-1)*1.2,r=u*.075;o[0]=sin(a)*(.096+r*.10);o[1]=1.698-.020*u*u-.024*(sin(a)**2);o[2]=-.006-cos(a)*(.090+r);},Z.hat,BIT.cap,headB,2);
-  M.grid(n(5,2),n(14,6),(u,v,o)=>{const a=(v*2-1)*1.2,r=u*.075;o[0]=sin(a)*(.096+r*.10);o[1]=1.694-.020*u*u-.024*(sin(a)**2);o[2]=-.006-cos(a)*(.090+r);},Z.hat,BIT.cap,headB,3);
+  M.grid(n(7,4),n(22,10),(u,v,o)=>{const ph=(v*2-1)*PI,th=u*mixf(1.55,1.17,.5+.5*cos(ph));headAt(th,ph,o,.034);o[1]+=.004;},Z.hat,BIT.cap,headB);
+  M.grid(n(5,2),n(14,6),(u,v,o)=>{const a=(v*2-1)*1.2,r=u*.105;o[0]=sin(a)*(.096+r*.10);o[1]=1.698-.020*u*u-.024*(sin(a)**2);o[2]=-.006-cos(a)*(.090+r);},Z.hat,BIT.cap,headB,2);
+  M.grid(n(5,2),n(14,6),(u,v,o)=>{const a=(v*2-1)*1.2,r=u*.105;o[0]=sin(a)*(.096+r*.10);o[1]=1.694-.020*u*u-.024*(sin(a)**2);o[2]=-.006-cos(a)*(.090+r);},Z.hat,BIT.cap,headB,3);
   M.grid(n(10,6),n(20,10),(u,v,o)=>{const ph=(v*2-1)*PI,R=u<.5?u*2:1,b=u>.5?(u-.5)*2:0,r=u<.38?mixf(.0,.088,(u/.38)**.6):u<.5?.093:.095+b*.105;o[0]=sin(ph)*r*.93;o[2]=-.004-cos(ph)*r*1.12;o[1]=u<.38?1.792-.016*(R/.76)**3-.012*exp(-((o[0]/.03)**2)):u<.5?mixf(1.774,1.70,(u-.38)/.12):1.70-.014*b+.012*b*b+.012*b*sin(ph)**2;},Z.hat,BIT.sunhat,headB);
   M.grid(n(3,1),n(20,10),(u,v,o)=>{const ph=(v*2-1)*PI,r=.08+u*.12;o[0]=sin(ph)*r*.93;o[2]=-.004-cos(ph)*r*1.12;o[1]=1.697-.014*u+.012*u*u+.012*u*sin(ph)**2;},Z.hat,BIT.sunhat,headB,3);
   // --- torso: shirt over trousers
@@ -96,7 +96,7 @@ export function buildFigure(q){ // q 1 near, 0 far
   for(const s of[-1,1]){const L=s<0,UA=L?UAL:UAR,FA=L?FAL:FAR,HA=L?HAL:HAR,TH=L?THL:THR,SH=L?SHL:SHR,FT=L?FTL:FTR;
     // --- arms
     const arm=(x,y)=>y>1.26?[UA,CHEST,.5*ss(1.33,1.42,y)*ss(.225,.14,abs(x))]:y>.99?[UA,FA,ss(1.128+.05,1.128-.05,y)]:[FA,HA,ss(.868+.03,.868-.02,y)];
-    const A=(d,f=1)=>[[1.428+d*.3,s*.140,.018,.004,.006,.006,2],[1.422+d*.3,s*.147,.017,.024+d*.4,.027+d*.4,.027+d*.4,2],[1.405+d*.2,s*.158,.016,.036*f+d*.6,.042*f+d*.7,.041*f+d*.7,2],[1.375,s*.170,.016,.042*f+d*.9,.049*f+d,.049*f+d,2],[1.315,s*.181,.016,.043*f+d*.9,.052*f+d,.05*f+d,2],[1.26,s*.192,.017,.041*f+d,.046*f+d,.046*f+d,2],[1.18,s*.194,.019,.037*f+d,.04*f+d,.041*f+d,2],[1.128,s*.196,.021,.035*f+d,.037*f+d,.040*f+d,2],[1.07,s*.197,.018,.037*f+d,.040*f+d,.038*f+d,2],[.99,s*.199,.015,.031*f+d,.035*f+d,.033*f+d,2],[.90,s*.2,.012,.0225*f+d,.029*f+d,.027*f+d,2],[.862,s*.2,.011,.0205*f+d,.028*f+d,.026*f+d,2]];
+    const A=(d,f=1)=>[[1.428+d*.3,s*.140,.018,.0002,.0002,.0002,2],[1.422+d*.3,s*.147,.017,.024+d*.4,.027+d*.4,.027+d*.4,2],[1.405+d*.2,s*.158,.016,.036*f+d*.6,.042*f+d*.7,.041*f+d*.7,2],[1.375,s*.170,.016,.042*f+d*.9,.049*f+d,.049*f+d,2],[1.315,s*.181,.016,.043*f+d*.9,.052*f+d,.05*f+d,2],[1.26,s*.192,.017,.041*f+d,.046*f+d,.046*f+d,2],[1.18,s*.194,.019,.037*f+d,.04*f+d,.041*f+d,2],[1.128,s*.196,.021,.035*f+d,.037*f+d,.040*f+d,2],[1.07,s*.197,.018,.037*f+d,.040*f+d,.038*f+d,2],[.99,s*.199,.015,.031*f+d,.035*f+d,.033*f+d,2],[.90,s*.2,.012,.0225*f+d,.029*f+d,.027*f+d,2],[.862,s*.2,.011,.0205*f+d,.028*f+d,.026*f+d,2]];
     M.grid(n(18,7),n(14,7),tube(A(0),A(-.003,.86),A(.004,1.14)),Z.skin,BIT.bareArm,arm);
     M.grid(n(20,8),n(18,8),tube(A(.0095),A(.0065,.86),A(.015,1.14)),Z.top,BIT.sleeves,arm);
     const tee=(d,f)=>[...A(d,f).slice(0,6),[1.215,s*.1935,.018,.043*f+d,.048*f+d,.048*f+d,2]];
@@ -253,21 +253,21 @@ export class Pose{ // where every part is: P joint positions, R rotations (rest 
       const bz=piv?.045:-.125,ca=cos(a),sa=sin(a),oy=.082,oz=-bz;/* ankle above and behind the pivot */const ay=oy*ca-oz*sa,az=bz+oy*sa+oz*ca;
       const x=sd*mixf(.093,mixf(.062,.045,run),mv)+(k?.02:-.02)*this.style[3]*idle,sf=(k?-.05:.05)*(this.style[2]-.5)*2*idle;
       let fy=mixf(.082,ay+y,mv),fz=mixf(sf,-f+az,mv);pit[k]=a*mv;
-      if(sit>.01){fy=mixf(fy,.085,sit);fz=mixf(fz,-.44-(k?.04:0),sit);pit[k]*=1-sit;}
+      if(sit>.01){fy=mixf(fy,.085,sit);fz=mixf(fz,-.01-(k?.07:0),sit);pit[k]*=1-sit;}
       F[k].set(mixf(x,sd*.11,sit),fy,fz);if(o.ground&&sit<.5){const c=cos(o.yaw),q=sin(o.yaw),wx=o.x+(F[k].x*c+F[k].z*q)*s,wz=o.z+(-F[k].x*q+F[k].z*c)*s;F[k].y+=(o.ground(wx,wz)-o.y)/s;}
-      const reach=(L1+L2)*mixf(.992,.985,mv),dx=F[k].x-sd*.088,dz=F[k].z,air=p>=D&&mv>.3;const h=F[k].y+sqrt(max(.04,reach*reach-dx*dx-dz*dz))+.03;if(!air||run>.5)hip=min(hip,air?h+.2:h);}
+      const reach=(L1+L2)*mixf(.992,.985,mv),dx=F[k].x-sd*.088,dz=F[k].z-sit*.49,air=p>=D&&mv>.3;const h=F[k].y+sqrt(max(.04,reach*reach-dx*dx-dz*dz))+.03;if(!air||run>.5)hip=min(hip,air?h+.2:h);}
     hip=min(hip,.945);if(run>.01)hip=mixf(hip,min(hip,.9+.035*sin(ph*2+1.1)),run);hip=mixf(hip-.004*idle,.535,sit);this.hy=this.hy?damp(this.hy,hip,mixf(26,20,run),dt):hip;
     const cross=cos(ph)*mv;// 1 when the left foot is ahead
-    P[0].set(sw*.028-sin(ph)*.012*mv*(1-run),this.hy+.0,sit*.10);eul(R[0],-.03*run-this.lean*.4+this.fx*.25+sit*.08,-cross*.10+sw*.05,sin(ph)*.035*mv*(1-run*.5)+sw*.05+this.turn+this.fz*.2);
+    P[0].set(sw*.028-sin(ph)*.012*mv*(1-run),this.hy+.0,sit*.49);eul(R[0],-.03*run-this.lean*.4+this.fx*.25+sit*.08,-cross*.10+sw*.05,sin(ph)*.035*mv*(1-run*.5)+sw*.05+this.turn+this.fz*.2);
     const br=sin(t*1.45)*.008;eul(q1,-(.015+.17*run+this.fear*.22*(1-run)+this.lean)+br+this.fx+this.talk*.03+sit*-.02,cross*.20+this.look*.16+this.fr,-sw*.08-sin(ph)*.03*mv+this.fz);
     const at=(c,p)=>{const a=JOINT[c],b=JOINT[p];P[c].set(a[0]-b[0],a[1]-b[1],a[2]-b[2]).applyQuaternion(R[p]).add(P[p]);};
-    at(1,0);R[1].copy(R[0]).multiply(q1);at(2,1);
+    at(1,0);R[1].copy(R[0]).multiply(q1);at(2,1);P[2].y-=.014;
     // the head stays level and looks where it wants to
     const nod=this.talk*sin(t*5.3)*.05;eul(q2,this.lookY+.02+nod+this.fx*.7-this.fear*.15,this.look+.03*sin(t*.6)*idle,sw*.05);R[2].copy(R[1]).slerp(q3.identity(),.75).multiply(q2);
     for(let k=0;k<2;k++){const sd=k?1:-1,ua=3+k,fa=5+k,ha=7+k,c=k?-cross:cross;at(ua,1);
       // a: swing forward (+), b: away from the body, e: elbow
       let a=-c*mixf(.34*this.style[0],.72,run)+.02,b=.055+.03*run,e=mixf(.18+max(0,-c)*.22,1.55+max(0,-c)*.3,run),tw=.0;a=mixf(a,.05+sw*.05,(1-mv)*(1-run));
-      if(sit>.01){a=mixf(a,.62,sit);b=mixf(b,.10,sit);e=mixf(e,.95,sit);tw=mixf(tw,-.35,sit);}
+      if(sit>.01){a=mixf(a,.48,sit);b=mixf(b,.10,sit);e=mixf(e,.55,sit);tw=mixf(tw,-.35,sit);}
       if(this.talk>.01){const g=.5+.5*sin(t*(1.9+k*.7)+k*2)*sin(t*.83+k);a=mixf(a,.32+.22*g,this.talk*(k?1:.65));e=mixf(e,1.25+.45*g,this.talk*(k?1:.65));tw-=.4*this.talk*g;}
       if(this.fear>.01){a=mixf(a,1.0,this.fear*(1-run));e=mixf(e,2.1,this.fear*(1-run));b+=.12*this.fear;}
       a+=this.fx*.8;b+=abs(this.fz)*.6;

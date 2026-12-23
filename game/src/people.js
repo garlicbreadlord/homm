@@ -137,7 +137,7 @@ export class People{
     const c=this.around;if(!c?.length)return;for(let k=0,n=sudden?g*4:3;k<n&&L.length-(this.max!=null?0:mine)<g;k++){const a=pick(c),d=hypot(a.x-cam.x,a.z-cam.z);if(a.path&&a.lot!=null)continue;if(d<(sudden?7:26)||!sudden&&d<62&&this.seen(a.x,a.z,cam)||a.main?false:random()<.35)continue;if(L.some(p=>hypot(p.x-a.x,p.z-a.z)<3))continue;const p=this.spawn(a.x,a.z,{mine:false});if(p){p.to=a;p.next();const n=p.to;p.yaw=atan2(-(n.x-a.x),-(n.z-a.z));if(random()<.16)this.seat(p,14,1);this.place(p);}}
     if(sudden&&g>0)this.first=1;}
   seen(x,z,cam){const W=this.W,dx=x-cam.x,dz=z-cam.z,d=hypot(dx,dz);if(d<8)return true;if((dx*W.fx_+dz*W.fz_)/d<cos(min(3,W.hf/2+.12)))return false;if(d>85)return false;const n=min(24,Math.ceil(d/3));for(let i=1;i<n;i++)if(lotAt(cam.x+dx*i/n,cam.z+dz*i/n,-.3))return false;return true;}
-  seat(p,r,now){let b=null,bd=r;for(const s of this.seats){const d=hypot(s.x-p.x,s.z-p.z);if(s.by||d>bd)continue;const x=s.x-sin(s.yaw+PI)*.62,z=s.z-cos(s.yaw+PI)*.62;if(roadE(x,z)<.02||lotAt(x,z,.2))continue;bd=d;b=s;}if(!b)return false;p.seat=b;b.by=p;p.sx=b.x-sin(b.yaw+PI)*.62;p.sz=b.z-cos(b.yaw+PI)*.62;p.sy=b.yaw+PI;p.state=now?'sit':'toSeat';p.till=W_t(this)+R(25,80);if(now){p.x=p.sx;p.z=p.sz;p.yaw=p.sy;p.y=this.floor(p.x,p.z);p.pose.sit=1;p.anim.sit=1;}return true;}
+  seat(p,r,now){if(p.L.bits&16)return false; /* skirts do not fold well on a bench */let b=null,bd=r;for(const s of this.seats){const d=hypot(s.x-p.x,s.z-p.z);if(s.by||d>bd)continue;const x=s.x-sin(s.yaw+PI)*.62,z=s.z-cos(s.yaw+PI)*.62;if(roadE(x,z)<.02||lotAt(x,z,.2))continue;bd=d;b=s;}if(!b)return false;p.seat=b;b.by=p;p.sx=b.x-sin(b.yaw+PI)*.62;p.sz=b.z-cos(b.yaw+PI)*.62;p.sy=b.yaw+PI;p.state=now?'sit':'toSeat';p.till=W_t(this)+R(25,80);if(now){p.x=p.sx;p.z=p.sz;p.yaw=p.sy;p.y=this.floor(p.x,p.z);p.pose.sit=1;p.anim.sit=1;}return true;}
   // ---- one person
   step(q,dt,P,cars,i){const W=this.W,T=W.t;q.age+=dt;if(q.late){for(let k=q.late.length-1;k>=0;k--)if((q.late[k][0]-=dt)<0){const[,p]=q.late.splice(k,1)[0];q.scare(p);}if(!q.late.length)q.late=null;}
     if(q.rag){const d=this.dist(q);if(q.rag.b)q.stepRag(dt);else{q.rag.t+=dt;if(q.rag.t>40){q.fade=(q.fade||0)+dt*.5;}if(q.fade>=1||q.rag.t>12&&d>35&&!this.seen(q.x,q.z,W.cam.position)){q.gone=1;return;}}if(q.rag.b||!q.rag.wrote||q.fade){q.rag.wrote=!q.rag.b;q.pose.write(this.crowd.d,q.slot,q.s);if(q.fade)this.sink(q);}return;}
@@ -213,5 +213,7 @@ export class People{
   draw(){const W=this.W,n=this.near,f=this.far,s=this.sh,C=W.cam.position,NR=W.q.low?0:15;n.length=f.length=s.length=0;let mv=0;for(const q of this.list){if(q.slot<0)continue;const dx=q.x-C.x,dz=q.z-C.z,d=hypot(dx,dz);if(d<(W.q.low?22:46))s.push(q.slot);if(d<17&&(!q.rag||q.rag.b))mv=2;else if(d<30&&!mv&&q.v>.1)mv=1;if(d>120||d>4&&(dx*W.fx_+dz*W.fz_)/d<cos(min(3,W.hf/2+1.6/d)))continue;(d<NR?n:f).push(q.slot);}this.moving=mv;this.crowd.show(n,f,s);}
   stats(){const o={};for(const p of this.list)o[p.state]=(o[p.state]||0)+1;return{n:this.list.length,want:this.want(),near:this.near.length,far:this.far.length,...o};}
 }
+// A single person for other modules: makePerson(W,x,z,{sex,yaw,still,top,...})
+export const makePerson=(W,x,z,o)=>W.people.spawn(x,z,o);
 const NO=[],W_t=M=>M.W.t;
 if(globalThis.__TEST)globalThis.GAMEQ={lotAt,roadE,JOINT,PARENT};

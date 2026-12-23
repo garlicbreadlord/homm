@@ -25,3 +25,9 @@ Open `index.html#test`: nothing is drawn until asked. `GAME.step(1/60,n)`, `GAME
 - Frame work is shared out: `late()` in main.js says when a frame has done enough; `chrt -r 10 node tools/bench.mjs town visit drive` with `NODE=1` (and `MOBILE=1`) measures it.
 - `node tools/touch.mjs out` plays with simulated fingers and checks sizes and overlaps on five screens; `node tools/fail.mjs out` checks the failure messages and that sound starts with the tap on Play.
 - `MOBILE=1 node tools/profile.mjs out` counts calls, triangles and graphics memory (`TOP=1` lists the largest); `INIT=file` runs a script before the page.
+
+## People
+`src/body.js`: the figure (one mesh for all, `aS` = two parts and their share, `aV` = clothing bits), looks, `Pose` (walk, run, sit, wave), `Crowd` (one draw near, one far, one per shadow cascade).
+`src/people.js`: `W.people.spawn(x,z,{sex:'man'|'woman',yaw,still,top,bottom,skin,hair,tall,heavy,bits})`, `.clear()`, `.max=n` (null: the town decides), `.on`.
+Rays return `{e:{t:'person',person,part,hurt(dmg,p,dir,part)}}`. `W.people.crowd.setParts({head:geometry,...},far)` swaps in modelled parts, origins at the joints (`JOINT`, names in `PART`).
+`node tools/play.mjs people people_cost` tests them; `node tools/figure.mjs out script.js` draws figures in seconds.
