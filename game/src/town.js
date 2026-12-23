@@ -260,7 +260,7 @@ for(const s of[60,150,240])lamp(byId.main,s,1,1,'road');for(const x of[350,420,4
 for(const[a,b]of[[-16,-12],[16,-12],[-16,12],[16,12]]){const[x,z]=toW(green,a*2,b*2);if(okAt(x,z,.3)){hold(x,z,.4);lamps.push({id:lamps.length,p:[f3(x),f3(heightAt(x,z)),f3(z)],yaw:0,h:3.6,arm:.3,kind:'town',on:1,c:'#ffe9cc',i:34,r:12})}}
 // power poles stand on one side; wires join the poles of a line in order
 const wires=[];for(const r of roads){if(/square|depot|summit|vista|ridge/.test(r.id))continue;const side=r.id==='main'?1:-1,L=[];const flush=()=>{for(let i=1;i<L.length;i++)wires.push({a:L[i-1],b:L[i]});L.length=0};
-  for(let s=16;s<r.len-8;s+=38){let ok=null;const t=sideAt(r,s,side,1);if(town(r,t)){flush();continue}for(const j of[0,2.5,-2.5,5,-5,8]){const q=sideAt(r,s+j,side,r.walk?r.walk[0]+r.walk[1]+.55:1.9);if(!other(r,q,1.5)&&okAt(q.x,q.z,.4)){ok=prop('pole',q.x,q.z,q.yaw,{h:9},.4);break}}if(ok)L.push(ok)}flush()}
+  for(let s=16;s<r.len-8;s+=38){let ok=null;const t=sideAt(r,s,side,1);if(town(r,t)){flush();continue}for(const j of[0,2.5,-2.5,5,-5,8]){const q=sideAt(r,s+j,side,r.walk?r.walk[0]+r.walk[1]+.75:1.9);if(!other(r,q,1.5)&&okAt(q.x,q.z,.4)){ok=prop('pole',q.x,q.z,q.yaw,{h:9},.4);break}}if(ok)L.push(ok)}flush()}
 // Main Street, the green, the park, the school
 for(let s=mx(-180);s<mx(180);s+=21)for(const side of[-1,1]){const q=sideAt(byId.main,s+side*5,side,.75),b=!other(byId.main,q,2)&&prop('bench',q.x,q.z,q.yaw+PI,{},.95);if(b){const u=sideAt(byId.main,s+side*5+1.7,side,.7);prop('bin',u.x,u.z,q.yaw,{},.3);const t=sideAt(byId.main,s+side*5+9,side,.8);prop('planter',t.x,t.z,q.yaw,{v:floor(r0()*3)},.6)}}
 for(let s=mx(-170),k=0;s<mx(230);s+=62,k++)for(const side of[-1,1]){const q=sideAt(byId.main,s+(side>0?20:0),side,.55);if(!other(byId.main,q,2))prop('hydrant',q.x,q.z,q.yaw,{},.3)}
@@ -376,7 +376,8 @@ export function kerbs(){if(_kerbs)return _kerbs;const K=[],seen=new Set(),id=(x,
   return _kerbs=K}
 
 // ------------------------------------------------------------------
-const sp=(()=>{const r=byId.maple;let b=null;for(let s=r.len*.34;s<r.len*.7;s+=3){const q=sideAt(r,s,-1,r.walk[0]+r.walk[1]*.5);if(okAt(q.x,q.z,.2)){b=[q,along(r,s)];break}}return b||[sideAt(r,60,-1,3),along(r,60)]})();
+// start on the pavement of Maple Avenue where the way ahead is clear and houses stand on both sides
+const sp=(()=>{const r=byId.maple;let b=null,bs=-1;for(let s=r.len*.25;s<r.len*.75;s+=2.5)for(const d of[1,-1]){const side=1,off=r.walk[0]+r.walk[1]*.5,q=sideAt(r,s,side,off);let ok=okAt(q.x,q.z,.3)||driveAt(q.x,q.z);if(!ok)continue;let c=0;for(let k=1;k<18;k++){const f=sideAt(r,s+d*k,side,off);if(!busy(f.x,f.z,.35))c++;else break}const n=lotsNear(along(r,s+d*28).x,along(r,s+d*28).z,34).length;if(c+n*3>bs){bs=c+n*3;b=[q,(p=>({dx:p.dx*d,dz:p.dz*d}))(along(r,s))]}}return b||[sideAt(r,60,1,3),along(r,60)]})();
 export const TOWN={size:SIZE,name:'Hollow Pine',roads,lots,lamps,streetProps:props,cars,wires,drives,areas,parking,bridges,farms,
   get props(){return this._p||(this._p=[...props,...lots.flatMap(l=>yardOf(l).props)])},
   water:{y:LY,lake:{...lake,y:LY,d:lakeD},creeks:creekPts.map((p,c)=>({pts:p.map((q,i)=>[f3(q[0]),f3(creekY[c][i]),f3(q[1])]),w:p.map(q=>f3(creekW(...q)*2))}))},
