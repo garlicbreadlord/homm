@@ -87,7 +87,7 @@ class B{
     if(!w.plain||w.mull||w.sash)for(const s of[-1,1])pt(um+s*(gw/2-sf/2),gy,-.012,sf,gh,.044,tm,sc,io);for(const s of[-1,1])pt(um,gy+s*(gh/2-sf/2),-.012,gw-2*sf,sf+(s<0?.02:0),.044,tm,sc,io);
     const M=[.02,.026];if(w.c>1)for(let i=1;i<w.c;i++)pt(um-gw/2+gw*i/w.c,gy,-.012,w.mull?.07:M[0],gh-2*sf,w.mull?.05:M[1],tm,sc,io);for(let i=1;i<w.r;i++)pt(um,y+.0125+gh*i/w.r,-.01,gw-2*sf,i*2===w.r?.05:M[0],i*2===w.r?.05:M[1]+.004,tm,sc,io);
     if(w.shop){pt(um,y+H*.78,-.01,gw-2*sf,.06,.05,tm,sc,io);pt(um,y-.33,t/2+.012,W-.1,.36,.024,tm,tc);pt(um,y-.33,t/2+.026,W-.28,.22,.016,tm,this.pal?'@accent':tc)}
-    if(w.cur){const cc=w.cur,n=-t/2-.075;for(const s of[-1,1])pt(um+s*(W/2-.05),y+H/2-.12,n,.3,H+.42,.06,'fabric',cc,{in:1,hp:8,b:.022,snd:'fabric',lb:LB.curtain});pt(um,y+H+.12,n,W+.46,.022,.022,'metal_brushed','#8a7a58',{in:1,hp:8})}
+    if(w.cur){const cc=w.cur,n=-t/2-.075;for(const s of[-1,1])pt(um+s*(W/2-.05),y+H/2-.12,n,.3,H+.42,.054,'fabric',cc,{in:1,hp:8,b:.022,snd:'fabric',lb:LB.curtain});pt(um,y+H+.12,n,W+.46,.022,.022,'metal_brushed','#8a7a58',{in:1,hp:8})}
     else if(w.blind)pt(um,y+H-H*w.blind/2,-t/2+.045,W-.06,H*w.blind,.014,'fabric','#efeae0',{in:1,hp:6,b:.003,snd:'fabric',lb:LB.blind});
     if(w.shut)for(const s of[-1,1]){const sw=Math.min(W*.42,.4),x=um+s*(W/2+cw+sw/2+.0);pt(x,y+H/2,o2+.004,sw,H+.06,.036,tm,w.shut);for(const k of[-1,1])pt(x,y+H/2+k*(H*.245),o2+.026,sw-.12,H*.43,.014,tm,w.shut)}
     if(w.box){pt(um,y-.24,o2+.11,W+.1,.18,.2,'painted_wood',tc,{b:.01});for(let i=0;i<5;i++)pt(um-W/2+.12+i*(W-.24)/4,y-.1,o2+.11,.24,.2,.2,i%2?'carpet':'moss',['#fff','#e8607a','#fff','#f4c840','#fff'][i],{k:'sph',snd:'foliage',hp:3,b:.05,leaf:1})}
@@ -238,7 +238,7 @@ class B{
   along(q,f,o={}){this.prep(q);const r=this.r,sides=o.s?[].concat(o.s):['x0','x1','z0','z1'].sort(()=>r()-.5),gap=o.gap??.025,lo=f.wall?1.05:0,hi=f.wall?2.2:f.h;
     for(const s of sides){const al=s[0]==='z',a=al?q.i0:q.k0,b=al?q.i1:q.k1,len=b-a,w=f.w+.04;if(len<w)continue;const n=Math.max(1,Math.floor((len-w)/.12)),st=o.corner?0:o.mid?Math.floor(n/2):Math.floor(r()*n);
       for(let k=0;k<=n;k++){const j=o.mid?st+(k%2?1:-1)*Math.ceil(k/2):(st+k)%(n+1);if(j<0||j>n)continue;const p0=a+(len-w)*j/n,p1=p0+w,pm=(p0+p1)/2;
-        if((hi>.95||f.wall)&&this.winHit(q,s,p0,p1,lo,hi))continue;
+        if((hi>.95||f.wall)&&this.winHit(q,s,p0,p1,lo,hi)||this.r===q_&&this.winHit(q,s,p0-.2,p1+.2,lo,hi))continue; // finishing touches keep clear of curtains
         const dd=f.wall?.05:f.d+gap,box=s==='x0'?[q.i0,q.i0+dd,p0,p1]:s==='x1'?[q.i1-dd,q.i1,p0,p1]:s==='z0'?[p0,p1,q.k0,q.k0+dd]:[p0,p1,q.k1-dd,q.k1];
         if(f.wall){if(q.ops.some(x=>x.s===s&&x.door&&p0<x.b+.12&&p1>x.a-.12)||(q.wl||[]).some(x=>x[0]===s&&p0<x[2]&&p1>x[1]))continue;if(q.occ.some(x=>x[4]===9&&box[0]<x[1]&&box[1]>x[0]&&box[2]<x[3]&&box[3]>x[2]))continue;if((q.tall||[]).some(x=>x[0]===s&&p0<x[2]&&p1>x[1]))continue}
         else{if(!this.free(q,...box))continue;if(o.clr){const c=o.clr,z=s==='x0'?[q.i0,q.i0+dd+c,p0,p1]:s==='x1'?[q.i1-dd-c,q.i1,p0,p1]:s==='z0'?[p0,p1,q.k0,q.k0+dd+c]:[p0,p1,q.k1-dd-c,q.k1];if(z[0]<q.i0||z[1]>q.i1||z[2]<q.k0||z[3]>q.k1||q.occ.some(x=>x[4]!==5&&z[0]<x[1]-.01&&z[1]>x[0]+.01&&z[2]<x[3]-.01&&z[3]>x[2]+.01&&x[5]!==1))continue;q.nz=z}}
