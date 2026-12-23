@@ -17,7 +17,7 @@ const EASE = { io: t => t * t * (3 - 2 * t), in: t => t * t * (.35 + .65 * t), o
 const POSES = {
   // curl: bend in degrees at the three joints of each finger; bar: the fingers go round a rod of this radius instead
   relaxed: { curl: [[14, 24, 14], [20, 30, 18], [24, 34, 20], [28, 38, 22]], thumb: [[-.021, -.006, -.02], [-.043, -.013, -.046], [-.049, -.022, -.074], [-.045, -.03, -.096]] },
-  fist: { curl: [[74, 100, 66], [78, 102, 64], [80, 102, 62], [80, 100, 62]], thumb: [[-.021, -.01, -.02], [-.045, -.026, -.05], [-.036, -.048, -.078], [-.008, -.054, -.09]] },
+  fist: { curl: [[84, 104, 76], [86, 106, 76], [88, 106, 74], [88, 104, 74]], thumb: [[-.021, -.01, -.02], [-.045, -.026, -.05], [-.036, -.048, -.078], [-.008, -.054, -.09]] },
   grip: { bar: .0165, turn: 200, thumb: [[-.021, -.01, -.02], [-.043, -.024, -.046], [-.041, -.052, -.06], [-.03, -.064, -.088]] },
   trigger: { bar: .0165, turn: 195, point: 1, thumb: [[-.021, -.01, -.02], [-.043, -.022, -.046], [-.043, -.05, -.066], [-.038, -.056, -.094]] },
   support: { bar: .022, turn: 135, thumb: [[-.021, -.01, -.02], [-.044, -.022, -.044], [-.046, -.052, -.05], [-.044, -.072, -.062]] },
@@ -38,7 +38,7 @@ const wrinkle = (f, h) => (t, a) => Math.sin(t * f + Math.sin(a * 2) * 1.6) * h 
 const meshOf = k => { const g = new THREE.Group(); for (const b in k.b) { const m = new THREE.Mesh(mergeGeometries(k.b[b], false), weaponMaterial(b)); m.name = b; m.frustumCulled = false; g.add(m); } return g; };
 export function handMesh(pose, s) {
   const k = new Kit(), D = POSES[pose], X = -s, P = (x, y, z) => [-x * X, y, z]; // points are written for the right hand
-  loft(k, 'hide', [[.022, -.001, .026, .019, 2.2], [0, 0, .0275, .0185, 2.3], [-.03, .001, .036, .0175, 2.7], [-.06, .001, .0415, .016, 3], [-.082, -.001, .042, .0135, 3], [-.096, -.003, .038, .0095, 2.6]], 18, { sub: 3 });
+  loft(k, 'hide', [[.012, -.001, .024, .017, 2.2], [0, 0, .0275, .0185, 2.3], [-.03, .001, .036, .0175, 2.7], [-.06, .001, .0415, .016, 3], [-.082, -.001, .042, .0135, 3], [-.096, -.003, .038, .0095, 2.6]], 18, { sub: 3 });
   const F = [[-.031, .0098, .94], [-.0105, .0102, 1.04], [.0105, .0098, .97], [.0305, .0087, .8]];
   F.forEach(([x, r, len], i) => {
     const pts = [[x * .92, -.001, -.066]], z0 = -.09, sp = x * .1;
@@ -47,16 +47,17 @@ export function handMesh(pose, s) {
     limb(k, 'hide', pts.map(p => P(...p)), [r * 1.12, r * 1.1, r * 1.02, r, r * .86], { n: 18, rs: 10 });
     limb(k, 'hide', [P(x * .9, .0135, -.028), P(x, .0125, -.06), P(x, .0085, -.09)], [.0015, .0032, .002], { n: 6, rs: 6, color: '#8f8f8f' });          // seams along the back
   });
+  if (pose === 'fist') limb(k, 'hide', [P(-.026, -.024, -.078), P(.024, -.024, -.078)], [.016, .014], { n: 4, rs: 10 });
   limb(k, 'hide', D.thumb.map(p => P(...p)), [.0155, .0135, .0115, .0098], { n: 14, rs: 10 });
-  loft(k, 'hide', [[.03, 0, .0305, .0225, 2.2], [.02, 0, .0315, .0235, 2.2], [.006, 0, .0305, .0215, 2.2]], 18, { sub: 1, color: '#bdbdbd' }); k.box('black', [.026, .004, .012], [0, .0225, .016], { rad: .0015 });
+  loft(k, 'hide', [[.012, 0, .0285, .02, 2.2], [.004, 0, .0305, .0212, 2.2], [-.008, 0, .03, .0205, 2.2]], 18, { sub: 1, color: '#bdbdbd' });
   return meshOf(k);
 }
 function sleeveMeshes() {
   const k = new Kit(), u = new Kit();
-  limb(k, 'knit', [[0, 0, .012], [0, 0, .05]], [.0275, .031], { n: 6, rs: 18, cap: .3 });
-  limb(k, 'jacket', [[0, 0, .044], [0, -.002, .12], [0, -.003, .2], [0, 0, FORE]], [.038, .044, .049, .053], { n: 30, rs: 22, cap: .95, wave: wrinkle(46, .022) });
-  limb(k, 'jacket', [[0, 0, .046], [0, 0, .062]], [.0405, .0415], { n: 3, rs: 22, cap: .25, color: '#c4c4c4' });
-  limb(u, 'jacket', [[0, 0, 0], [0, 0, .15], [0, 0, UPPER]], [.0525, .058, .068], { n: 22, rs: 22, cap: .95, wave: wrinkle(34, .02) });
+  limb(k, 'knit', [[0, 0, .002], [0, 0, .05]], [.0262, .031], { n: 6, rs: 18, cap: .85 });
+  limb(k, 'jacket', [[0, 0, .044], [0, -.002, .12], [0, -.003, .2], [0, 0, FORE]], [.036, .04, .0435, .046], { n: 30, rs: 22, cap: .95, wave: wrinkle(46, .022) });
+  limb(k, 'jacket', [[0, 0, .046], [0, 0, .062]], [.0385, .0393], { n: 3, rs: 22, cap: .25, color: '#c4c4c4' });
+  limb(u, 'jacket', [[0, 0, 0], [0, 0, .15], [0, 0, UPPER]], [.0455, .051, .06], { n: 22, rs: 22, cap: .95, wave: wrinkle(34, .02) });
   return [meshOf(k), meshOf(u)];
 }
 const FORE = .262, UPPER = .295;
@@ -95,21 +96,21 @@ class Arm {
 // hand holds along the handle, c the view's own [nod, turn, roll]. 'hit' plays after contact, 'miss' when nothing was there.
 const fixTorch = euler(PI / 2, 0, 0);
 export const SWINGS = {
-  axe: { low: -.44, dur: 1.0, at: .42, reach: 2.1, stop: .075, snd: .27, kick: 1, rest: { p: [-.07, -.47, -.37], d: [.46, .74, -.5], e: [-.5, 0, -.86], r: -.03 },
-    wind: [{ t: .15, p: [.05, -.36, -.36], d: [.62, .77, -.1], e: [-.6, .3, -.75], r: .14, c: [.012, -.02, -.012] }, { t: .29, p: [.17, -.13, -.36], d: [.5, .62, .6], e: [-.35, .75, -.5], r: .2, c: [.03, -.035, -.025] }, { t: .335, p: [.175, -.12, -.35], d: [.48, .56, .67], e: [-.35, .78, -.5], r: .16, c: [.032, -.035, -.025] }, { t: .42, p: [.0, -.31, -.47], d: [-.04, .34, -.94], e: [-.5, -.82, -.28], r: -.27, c: [-.035, .015, .02], z: 'in' }],
-    hit: [{ t: .06, p: [-.005, -.325, -.485], d: [-.045, .31, -.95], e: [-.5, -.82, -.28], r: -.28, c: [-.05, .018, .024], z: 'stop' }, { t: .2, p: [0, -.33, -.47], d: [-.03, .34, -.94], e: [-.5, -.82, -.28], r: -.25, c: [-.03, .01, .012] }, { t: .34, p: [-.03, -.4, -.33], d: [.12, .5, -.86], e: [-.5, -.6, -.5], r: -.12, c: [-.005, 0, 0] }],
-    miss: [{ t: .09, p: [-.17, -.45, -.42], d: [-.62, -.42, -.66], e: [-.4, -.75, .52], r: -.3, c: [-.06, .05, .035], z: 'lin' }, { t: .2, p: [-.21, -.48, -.38], d: [-.74, -.5, -.45], e: [-.4, -.65, .64], r: -.28, c: [-.055, .055, .035], z: 'out' }, { t: .4, p: [-.14, -.49, -.36], d: [-.2, .5, -.84], e: [-.55, -.4, -.4], r: -.14, c: [-.01, .01, .005] }] },
-  hammer: { low: -.54, dur: 1.65, at: .92, reach: 2.3, stop: .11, snd: .74, kick: 1.9, rest: { p: [-.09, -.53, -.35], d: [.42, .72, -.55], e: [-.5, 0, -.86], r: -.1 },
-    wind: [{ t: .24, p: [-.02, -.57, -.34], d: [.62, .6, -.5], e: [-.5, -.1, -.8], r: .2, c: [-.022, -.015, -.012] }, { t: .56, p: [.1, -.24, -.35], d: [.4, .86, .3], e: [-.3, .4, -.86], r: .34, c: [.03, -.02, -.02] }, { t: .7, p: [.11, -.09, -.37], d: [.24, .6, .76], e: [-.15, .8, -.6], r: .24, c: [.05, -.015, -.012] }, { t: .78, p: [.11, -.08, -.36], d: [.22, .5, .84], e: [-.15, .85, -.5], r: .16, c: [.052, -.012, -.01] }, { t: .92, p: [.0, -.36, -.48], d: [-.02, .28, -.96], e: [-.12, -.95, -.28], r: -.37, c: [-.05, 0, .004], z: 'in' }],
-    hit: [{ t: .07, p: [0, -.38, -.49], d: [-.02, .25, -.97], e: [-.12, -.95, -.25], r: -.38, c: [-.085, .004, .01], z: 'stop' }, { t: .22, p: [0, -.36, -.45], d: [0, .36, -.93], e: [-.12, -.93, -.36], r: -.32, c: [-.05, 0, 0] }, { t: .5, p: [-.05, -.52, -.34], d: [.2, .4, -.88], e: [-.4, -.5, -.6], r: -.14, c: [-.012, 0, 0] }],
-    miss: [{ t: .09, p: [-.03, -.55, -.44], d: [-.12, -.45, -.88], e: [-.15, -.85, .45], r: -.4, c: [-.1, .01, .012], z: 'lin' }, { t: .26, p: [-.05, -.58, -.4], d: [-.16, -.62, -.76], e: [-.15, -.75, .62], r: -.38, c: [-.09, .01, .012], z: 'out' }, { t: .55, p: [-.08, -.57, -.35], d: [.12, .35, -.9], e: [-.4, -.5, -.6], r: -.16, c: [-.015, 0, 0] }] },
+  axe: { low: -.165, dur: 1.0, at: .42, reach: 2.1, stop: .075, snd: .27, kick: 1, rest: { p: [-.02, -.4, -.42], d: [.42, .76, -.5], e: [-.5, 0, -.86], r: .12 },
+    wind: [{ t: .15, p: [.09, -.32, -.4], d: [.58, .8, -.1], e: [-.6, .3, -.75], r: .27, c: [.012, -.02, -.012] }, { t: .29, p: [.19, -.12, -.4], d: [.5, .62, .6], e: [-.35, .75, -.5], r: .33, c: [.03, -.035, -.025] }, { t: .335, p: [.195, -.11, -.39], d: [.48, .56, .67], e: [-.35, .78, -.5], r: .3, c: [.032, -.035, -.025] }, { t: .42, p: [.03, -.34, -.56], d: [-.1, .42, -.9], e: [-.5, -.82, -.28], r: -.035, c: [-.035, .015, .02], z: 'in' }],
+    hit: [{ t: .06, p: [.025, -.355, -.575], d: [-.11, .38, -.92], e: [-.5, -.82, -.28], r: -.04, c: [-.05, .018, .024], z: 'stop' }, { t: .2, p: [.03, -.35, -.56], d: [-.09, .42, -.9], e: [-.5, -.82, -.28], r: -.02, c: [-.03, .01, .012] }, { t: .34, p: [.02, -.37, -.4], d: [.1, .62, -.78], e: [-.5, -.6, -.5], r: .06, c: [-.005, 0, 0] }],
+    miss: [{ t: .09, p: [-.13, -.4, -.5], d: [-.66, -.4, -.64], e: [-.4, -.75, .52], r: -.04, c: [-.06, .05, .035], z: 'lin' }, { t: .2, p: [-.17, -.36, -.46], d: [-.78, -.38, -.5], e: [-.4, -.65, .64], r: -.03, c: [-.055, .055, .035], z: 'out' }, { t: .4, p: [-.1, -.42, -.41], d: [-.2, .6, -.78], e: [-.55, -.4, -.4], r: .05, c: [-.01, .01, .005] }] },
+  hammer: { low: -.21, dur: 1.65, at: .92, reach: 2.3, stop: .11, snd: .74, kick: 1.9, rest: { p: [-.04, -.45, -.4], d: [.4, .72, -.56], e: [-.5, 0, -.86], r: .12 },
+    wind: [{ t: .24, p: [.04, -.5, -.38], d: [.62, .62, -.48], e: [-.5, -.1, -.8], r: .32, c: [-.022, -.015, -.012] }, { t: .56, p: [.12, -.22, -.4], d: [.4, .86, .3], e: [-.3, .4, -.86], r: .44, c: [.03, -.02, -.02] }, { t: .7, p: [.11, -.08, -.42], d: [.24, .6, .76], e: [-.15, .8, -.6], r: .36, c: [.05, -.015, -.012] }, { t: .78, p: [.11, -.07, -.41], d: [.22, .5, .84], e: [-.15, .85, -.5], r: .3, c: [.052, -.012, -.01] }, { t: .92, p: [.02, -.4, -.54], d: [-.05, .38, -.92], e: [-.12, -.95, -.28], r: -.05, c: [-.05, 0, .004], z: 'in' }],
+    hit: [{ t: .07, p: [.02, -.42, -.55], d: [-.05, .35, -.93], e: [-.12, -.95, -.25], r: -.055, c: [-.085, .004, .01], z: 'stop' }, { t: .22, p: [.02, -.41, -.52], d: [-.03, .44, -.9], e: [-.12, -.93, -.36], r: -.02, c: [-.05, 0, 0] }, { t: .5, p: [0, -.47, -.41], d: [.2, .5, -.82], e: [-.4, -.5, -.6], r: .08, c: [-.012, 0, 0] }],
+    miss: [{ t: .09, p: [-.01, -.47, -.52], d: [-.12, -.28, -.95], e: [-.15, -.85, .45], r: -.07, c: [-.1, .01, .012], z: 'lin' }, { t: .26, p: [-.03, -.47, -.48], d: [-.16, -.36, -.92], e: [-.15, -.75, .62], r: -.06, c: [-.09, .01, .012], z: 'out' }, { t: .55, p: [-.04, -.5, -.41], d: [.12, .45, -.86], e: [-.4, -.5, -.6], r: .06, c: [-.015, 0, 0] }] },
   crowbar: { one: 1, dur: .62, at: .235, reach: 2.0, stop: .05, snd: .13, kick: .55, rest: { p: [.2, -.25, -.44], d: [-.12, .87, -.48], e: [-.35, 0, -.9] },
     wind: [{ t: .13, p: [.29, -.09, -.33], d: [.42, .8, .42], e: [-.45, .45, -.75], c: [.014, -.02, -.012] }, { t: .16, p: [.295, -.085, -.32], d: [.43, .77, .47], e: [-.45, .48, -.75], c: [.015, -.022, -.012] }, { t: .235, p: [.07, -.18, -.58], d: [-.2, .45, -.87], e: [-.62, -.7, -.3], c: [-.018, .015, .012], z: 'in' }],
     hit: [{ t: .05, p: [.065, -.185, -.59], d: [-.22, .42, -.88], e: [-.62, -.7, -.3], c: [-.026, .02, .015], z: 'stop' }, { t: .14, p: [.1, -.19, -.52], d: [-.1, .62, -.77], e: [-.6, -.5, -.5], c: [-.01, .005, .004] }],
     miss: [{ t: .07, p: [-.1, -.3, -.52], d: [-.84, -.05, -.54], e: [-.4, -.75, .55], c: [-.026, .035, .018], z: 'lin' }, { t: .13, p: [-.13, -.33, -.48], d: [-.93, -.2, -.3], e: [-.25, -.7, .65], c: [-.022, .035, .016], z: 'out' }, { t: .26, p: [.05, -.32, -.44], d: [-.5, .6, -.62], e: [-.5, -.3, -.6], c: [-.004, .008, .004] }] },
   flashlight: { one: 1, fix: 1, dur: .56, at: .21, reach: 1.8, stop: .045, snd: .11, kick: .4, rest: { p: [.19, -.2, -.42], d: [-.04, .05, -1], e: [0, -1, 0] },
-    wind: [{ t: .13, p: [.27, -.06, -.33], d: [.3, .9, .2], e: [-.3, .3, -.9], c: [.012, -.016, -.01] }, { t: .21, p: [.06, -.12, -.62], d: [-.25, .35, -.9], e: [-.5, -.8, -.2], c: [-.014, .012, .01], z: 'in' }],
-    hit: [{ t: .05, p: [.055, -.125, -.63], d: [-.26, .32, -.91], e: [-.5, -.8, -.2], c: [-.022, .016, .012], z: 'stop' }],
+    wind: [{ t: .13, p: [.27, -.06, -.33], d: [.3, .9, .2], e: [-.3, .3, -.9], c: [.012, -.016, -.01] }, { t: .21, p: [.13, -.17, -.54], d: [-.38, .62, -.69], e: [-.5, -.8, -.2], c: [-.014, .012, .01], z: 'in' }],
+    hit: [{ t: .05, p: [.125, -.175, -.55], d: [-.4, .58, -.71], e: [-.5, -.8, -.2], c: [-.022, .016, .012], z: 'stop' }],
     miss: [{ t: .08, p: [-.08, -.26, -.54], d: [-.75, -.3, -.58], e: [-.3, -.9, .3], c: [-.022, .03, .014], z: 'out' }] },
 };
 const edge = (d, e) => { const y = V(...d).normalize(), z = V(...e).negate(); z.addScaledVector(y, -z.dot(y)).normalize(); return basis(y.clone().cross(z), y, z); };
@@ -119,8 +120,8 @@ for (const n in SWINGS) { const S = SWINGS[n]; S.rest = keyOf(S, S.rest); for (c
 const fk = (t, p, d, c, z) => ({ t, p: V(...p), q: euler(...d), c: V(...(c || [0, 0, 0])), z: z || 'io', r: 0 });
 export const PUNCH = {
   guard: fk(0, [.155, -.235, -.36], [.62, .3, -1.0]),
-  light: { dur: .38, at: .12, reach: 1.45, stop: .04, kick: .35, wind: [fk(.05, [.185, -.25, -.3], [.45, .22, -1.0], [.004, -.012, 0]), fk(.12, [.035, -.105, -.67], [.1, .1, -.12], [-.006, .022, .006], 'in')], hit: [fk(.05, [.035, -.105, -.66], [.12, .1, -.1], [-.012, .026, .008], 'stop')], miss: [fk(.05, [.025, -.11, -.7], [.08, .12, -.05], [-.008, .03, .008], 'out')] },
-  heavy: { dur: .72, at: .16, reach: 1.55, stop: .07, kick: 1, wind: [fk(.05, [.27, -.2, -.2], [.25, .3, -.7], [.008, -.045, -.012]), fk(.16, [.0, -.085, -.72], [.06, .14, 0], [-.014, .05, .016], 'in')], hit: [fk(.06, [0, -.09, -.7], [.09, .14, .02], [-.024, .058, .02], 'stop'), fk(.16, [.01, -.095, -.69], [.1, .14, 0], [-.016, .045, .012])], miss: [fk(.09, [-.07, -.12, -.72], [0, .4, .05], [-.018, .085, .026], 'out')] },
+  light: { dur: .38, at: .12, reach: 1.45, stop: .04, kick: .35, wind: [fk(.05, [.185, -.25, -.3], [.45, .22, -1.0], [.004, -.012, 0]), fk(.12, [.035, -.105, -.6], [.1, .1, -.12], [-.006, .022, .006], 'in')], hit: [fk(.05, [.035, -.105, -.59], [.12, .1, -.1], [-.012, .026, .008], 'stop')], miss: [fk(.05, [.025, -.11, -.63], [.08, .12, -.05], [-.008, .03, .008], 'out')] },
+  heavy: { dur: .72, at: .16, reach: 1.55, stop: .07, kick: 1, wind: [fk(.05, [.27, -.2, -.2], [.25, .3, -.7], [.008, -.045, -.012]), fk(.16, [.0, -.085, -.65], [.06, .14, 0], [-.014, .05, .016], 'in')], hit: [fk(.06, [0, -.09, -.63], [.09, .14, .02], [-.024, .058, .02], 'stop'), fk(.16, [.01, -.095, -.62], [.1, .14, 0], [-.016, .045, .012])], miss: [fk(.09, [-.07, -.12, -.64], [0, .4, .05], [-.018, .085, .026], 'out')] },
   charge: fk(0, [.285, -.215, -.17], [.3, .28, -.75], [.01, -.05, -.014]),
 };
 const out = { p: V(), q: new Q(), c: V(), r: 0 };
@@ -138,6 +139,7 @@ const oldB = (h, pose, r) => ({ p: V(...h[0]), q: euler(...h[1]), pose, r });
 const FOREND = [[-.5, .1, -.85], [-.75, -.5, .45]];
 const HOLD = {};
 for (const k of ['pistol', 'revolver', 'rifle', 'shotgun', 'smg', 'launcher']) { const h = HAND_POSES[k]; HOLD[k] = { R: oldB(h.R, 'trigger', .016), L: k === 'rifle' ? B([0, 0, -.27], ...FOREND, 'support', .021) : k === 'shotgun' ? B([0, .004, -.38], ...FOREND, 'support', .022) : oldB(h.L, /pistol|revolver/.test(k) ? 'support' : 'grip', /pistol|revolver/.test(k) ? .03 : .015) }; }
+const LONG = id => id === 'rifle' || id === 'shotgun' ? .1 : id === 'smg' ? .07 : .03;
 const BELT = [-.2, -.62, -.12], F = {
   mag: y => B([0, y, 0], [-.2, .95, -.2], [-.75, -.6, .3], 'grip', .014), slide: B([0, .052, .0], [.9, 0, .35], [-.3, .25, .9], 'grip', .012), smgBolt: B([.0, .072, -.1], [.9, 0, .35], [-.4, .3, .85], 'grip', .008),
   cyl: B([-.03, .0, -.05], [-.1, .4, -.9], [-.9, -.35, .1], 'grip', .02), port: B([0, -.035, -.14], [-.5, .1, -.85], [-.7, -.6, .4], 'grip', .009), rocket: B([0, .075, -.6], [-.5, 0, -.85], [-.7, -.5, .5], 'support', .03),
@@ -171,7 +173,7 @@ export class ViewModel {
   select(id) { if (this.cur) { this.rig.remove(this.cur.g); this.cur = null; } this.id = id || 'hands'; this.act = null; this.charge = 0; this.shot = 9; this.rel = -1; this.draw = 1; this.resetParts = 1; if (id && id !== 'hands') { this.cur = this.weapon(id); this.rig.add(this.cur.g); } return this.cur; }
   get busy() { return !!this.act || !!this.charge; }
   // A click with a tool or a bare hand
-  swing(held) { if (this.act && this.act.S && this.act.t < this.act.S.dur - .12) return false; const S = SWINGS[this.id]; if (S) { this.act = { S, t: 0, from: this.last && snap(this.last) }; return true; } if (this.id !== 'hands' || this.charge) return false; this.charge = 1e-4; this.held = held; this.gk = Math.max(this.gk, .5); this.calm = 0; return true; }
+  swing(held) { this.wait = false; if (this.act && this.act.t < this.act.S.dur - .1) { this.wait = this.act.t > this.act.S.dur - .4; return false; } const S = SWINGS[this.id]; if (S) { this.act = { S, t: 0, from: this.last && snap(this.last) }; return true; } if (this.id !== 'hands' || this.charge) return false; this.charge = 1e-4; this.held = held; this.gk = Math.max(this.gk, .5); this.calm = 0; return true; }
   punch(heavy) { const S = heavy ? PUNCH.heavy : PUNCH.light; this.act = { S, t: heavy ? .05 : .03, punch: this.side, from: this.last && snap(this.last), heavy }; this.charge = 0; this.side *= -1; this.calm = 0; this.sound(heavy ? 'swing_heavy' : 'swing_light'); }
   fired() { this.shot = 0; }
   reload(t) { this.rel = 0; this.relT = t; }
@@ -181,7 +183,7 @@ export class ViewModel {
     A.t += dt; if (!A.done && A.t >= S.at) { A.t = S.at; A.done = 1; A.hit = this.impact(A.punch ? A.heavy ? 'heavy' : 'light' : this.id, S.reach); if (A.hit) { A.stop = S.stop; this.kv -= S.kick * 1.1; } }
     if (A.t >= S.dur) this.act = null; }
   update(dt, i) { // i: P (player), aim, yaw/pitch, held, drive, zoom, eye, gun
-    const { R, L, rig } = this, P = i.P, T = this.t += dt, id = this.id, drv = i.drive; this.step(dt, i); if (this.shot < 9) this.shot += dt; if (this.rel >= 0 && (this.rel += dt) > this.relT) this.rel = -1;
+    this.dt = dt; const { R, L, rig } = this, P = i.P, T = this.t += dt, id = this.id, drv = i.drive; this.step(dt, i); if (this.shot < 9) this.shot += dt; if (this.rel >= 0 && (this.rel += dt) > this.relT) this.rel = -1;
     this.draw = damp(this.draw, 0, 9, dt); const move = drv ? 0 : clamp(P.sp / 3), run = this.run = damp(this.run, !drv && i.run && P.sp > 3.4 && !this.busy && this.rel < 0 && this.shot > .3 ? 1 : 0, 7, dt), aim = this.aim = damp(this.aim, i.aim && this.cur && !SWINGS[id] && id !== 'grenade' && this.rel < 0 && !(id === 'rifle' && this.shot < .8) ? 1 : 0, 12, dt);
     const dy = this.yaw == null ? 0 : Math.atan2(Math.sin(P.yaw - this.yaw), Math.cos(P.yaw - this.yaw)), dp = this.pitch == null ? 0 : P.pitch - this.pitch; this.yaw = P.yaw; this.pitch = P.pitch; const inv = dt > 0 ? .016 / dt : 0; this.sx = damp(this.sx, clamp(dy * inv * .5, -.045, .045), 10, dt); this.sy = damp(this.sy, clamp(dp * inv * .5, -.04, .04), 10, dt); this.air = damp(this.air, P.gr || drv ? 0 : clamp(-P.v.y * .012, -.05, .05), 8, dt);
     // spring that shakes the view after contact
@@ -190,7 +192,7 @@ export class ViewModel {
     this.k = drv ? 1 : i.kfov; if (drv) this.driver(i); else { if (rig.parent !== this.cam) { this.cam.add(rig); rig.position.set(0, 0, 0); rig.quaternion.identity(); } rig.scale.set(this.k, this.k, 1);
       const bs = Math.sin(P.bob), bc = Math.abs(Math.cos(P.bob)), sw = V(this.sx + bs * .009 * move * (1 + run), -.012 * bc * move * (1 + run) + Math.sin(T * 1.7) * .0028 - this.sy * .6 + this.air - this.draw * .34 - i.zoom * .12, 0).multiplyScalar(1 - aim * .75);
       const pt = -P.pitch, cp = Math.cos(pt), sp = Math.sin(pt), body = (x, y, z) => V(x, y * cp - z * sp, y * sp + z * cp); // the body does not nod with the head
-      for (const a of [R, L]) { const w = this.cur ? .45 : 1, s = a.s; const q = -P.pitch * w, y = -.25, z = .05; a.sh.set(s * .19, y * Math.cos(q) - z * Math.sin(q), y * Math.sin(q) + z * Math.cos(q)); a.pole.set(s * .55, -.85, .15); }
+      for (const a of [R, L]) { const w = this.cur ? .45 : 1, s = a.s, dn = clamp((-P.pitch - .7) / .6) * (this.cur ? 0 : 1); const q = -P.pitch * w, y = -.25, z = .05 + .09 * dn; a.sh.set(s * (.19 - .025 * dn), y * Math.cos(q) - z * Math.sin(q), y * Math.sin(q) + z * Math.cos(q)); a.pole.set(s * .55, -.85, .15); if (this.cur && !SWINGS[id] && s > 0) a.pole.set(.85, lerp(-.42, -1.6, aim), .1); }
       if (SWINGS[id]) this.tool(SWINGS[id], sw, run, body); else if (this.cur) this.gun(sw, run, aim, i, body); else this.fists(sw, run, body, i); R.solve(); L.solve(); }
     this.legsUpdate(i); this.c.x += this.kp * .06; return this.c; }
   relaxed(a, sw, run, body, k = 1) { // a hand that holds nothing
@@ -198,13 +200,14 @@ export class ViewModel {
     const x = lerp(.245, .185, dn), y = lerp(-.362, -.47, dn) + run * .06, z = lerp(-.43, -.33, dn) + ph * (.035 + .1 * run) * m; const p = body(x * s, y + Math.sin(T * 1.7 + s * .5) * .004 + (run ? ph * .05 * run : 0), z); if (P.pitch > 0) p.lerp(V(x * s, y, z), .85); p.add(sw); p.y -= (1 - k) * .2;
     const n = euler(lerp(.42, .12, dn) + run * .5 + ph * .1 * m, s * (.34 + run * .1), -s * (.62 - .3 * dn + run * .5)); if (P.pitch < 0) n.premultiply(new Q().setFromAxisAngle(X1, -P.pitch)); a.wp.copy(p); a.wq.copy(n); a.pole.applyAxisAngle(X1, -P.pitch); }
   fists(sw, run, body, i) {
-    const { R, L } = this, A = this.act; this.calm = (this.calm || 0) + (i ? 1 / 60 : 0); this.gk = damp(this.gk, A || this.charge ? 1 : this.calm < 80 ? 1 : 0, A || this.charge ? 26 : 5, 1 / 60); const g = this.gk;
+    const { R, L } = this, A = this.act; this.calm = (this.calm ?? 9) + this.dt; this.gk = damp(this.gk, A || this.charge ? 1 : this.calm < 1.3 ? 1 : 0, A || this.charge ? 26 : 5, this.dt); const g = this.gk;
     for (const a of [R, L]) { const s = a.s, P = PUNCH; this.relaxed(a, sw, run, body); const rp = a.wp.clone(), rq = a.wq.clone(); let o = null; const mine = A?.punch === s; if (mine) o = strikeAt(A.S, P.guard, A); else if (this.charge && this.side === s) o = along(P.guard, [{ ...P.charge, t: .26 }], this.charge); if (o) { this.last = snap(o); this.c.add(t1.set(o.c.x, o.c.y * s, o.c.z * s)); } else o = P.guard;
-      const p = o.p.clone(), q = o.q.clone(); if (s < 0) { p.x *= -1; q.y *= -1; q.z *= -1; } if (!mine && A) { p.z += .05; p.y -= .012; } p.add(sw); if (o === P.guard) p.y += Math.sin(this.t * 2.1 + s) * .004; const k = mine ? 1 : EASE.io(clamp(g)); a.wp.copy(rp).lerp(p, k); a.wq.copy(rq).slerp(q, k); if (k > .4) a.pose('fist'); if (k > .5) a.pole.set(s * .5, -.85, .2); }
+      const p = o.p.clone(), q = o.q.clone(); if (s < 0) { p.x *= -1; q.y *= -1; q.z *= -1; } if (mine) { const u = A.t - A.S.at, w = u < 0 ? EASE.io(clamp(1 + u / .08)) : EASE.io(clamp((A.S.dur - A.S.at - u) / .16)); if (u < 0 || A.near == null) A.near = this.near(); p.z += clamp(.74 - A.near, -.1, .4) * w; } if (!mine && A) { p.z += .05; p.y -= .012; } p.add(sw); if (o === P.guard) p.y += Math.sin(this.t * 2.1 + s) * .004; const k = mine ? 1 : EASE.io(clamp(g)); a.wp.copy(rp).lerp(p, k); a.wq.copy(rq).slerp(q, k); if (k > .4) a.pose('fist'); if (k > .5) a.pole.set(s * .5, -.85, .2); }
     if (!A && !this.charge) this.last = null; }
   tool(S, sw, run, body) {
-    const { R, L, cur } = this, A = this.act, rest = S.rest; let o; if (A) { o = strikeAt(S, rest, A); this.c.copy(o.c); } else { o = along(rest, [], 0); }
+    const { R, L, cur } = this, A = this.act, rest = S.rest, id0 = this.id; let o; if (A) { o = strikeAt(S, rest, A); this.c.copy(o.c); } else { o = along(rest, [], 0); }
     this.last = A ? snap(o) : null; const p = this.gp.copy(o.p).add(sw), q = this.gq.copy(o.q); if (run > .01 && !A) { q.premultiply(euler(-.25 * run, .3 * run, .2 * run)); p.y -= .05 * run; } if (this.draw > .01) q.premultiply(euler(-this.draw * .6, 0, -this.draw * .3));
+    if (A) { const u = A.t - S.at, w = u < 0 ? EASE.io(clamp(1 + u / .13)) : A.hit ? EASE.io(clamp((S.dur - S.at - u) / .3)) : EASE.io(clamp(1 - u / .2)); if (u < 0 || A.near == null) A.near = this.near(); const head = S.one ? S.fix ? .11 : .43 : (id0 === 'axe' ? .48 : .6) - S.low, k = S.wind[S.wind.length - 1], z = -k.p.z + head * .9 + .02; p.z += clamp(z - A.near, -.16, .5) * w; }
     if (A?.hit && A.stop > 0) p.add(t1.set(Math.sin(this.t * 190) * .0025, Math.sin(this.t * 230) * .003, 0));
     const wq = S.fix ? q.clone().multiply(fixTorch) : q; const og = p.clone(); if (!S.one) og.addScaledVector(t1.set(0, 1, 0).applyQuaternion(q), -S.low); cur.g.quaternion.copy(wq); cur.g.position.copy(og); const ax = V(0, 1, 0).applyQuaternion(q);
     R.pose('grip'); if (S.one) R.rod(p, q, S.fix ? .0148 : .0105, 1); else R.rod(og.clone().addScaledVector(ax, o.r), q, .0175, 1);
@@ -213,7 +216,7 @@ export class ViewModel {
     const { R, L, cur } = this, id = this.id, m = cur.m, M = m.parts, vp = VIEW_POSES[id], a = m.aim || [0, .06, .1], t = this.rel, u = this.shot, D = this.gun_ || (this.gun_ = {}), rl = t >= 0 ? EASE.io(clamp(t / .22)) * EASE.io(clamp((this.relT - t) / .25)) : 0, kick = u < .5 ? Math.exp(-u * 17) * clamp(u * 90) : 0, ks = { pistol: 1, smg: .45, revolver: 1.7, rifle: 1.8, shotgun: 2.2, launcher: 2, grenade: 0 }[id];
     if (this.resetParts) { for (const n in M) if (M[n].userData.rest) M[n].position.copy(M[n].userData.rest); this.resetParts = 0; }
     const pump = id === 'shotgun' && u < .7 ? at(u, [[0, 0], [.24, 0], [.34, .088], [.4, .088], [.52, 0]]) : 0, cyc = id === 'rifle' && u < 1.05 && t < 0, ct = u + -.12, work = pump * 1.4 + (cyc ? at(u, [[0, 0], [.22, .1], [.7, .1], [.95, 0]]) : 0);
-    const p = this.gp.set(lerp(vp[0][0], -a[0], aim), lerp(vp[0][1], -a[1], aim), lerp(vp[0][2], Math.min(-.24, -a[2] - .17), aim)).add(sw); p.z += kick * .045 * ks; p.y += kick * .006 * ks - work * .12;
+    const p = this.gp.set(lerp(vp[0][0], -a[0], aim), lerp(vp[0][1], -a[1], aim), lerp(vp[0][2] - LONG(id), Math.min(-.24, -a[2] - .17), aim)).add(sw); p.z += kick * .045 * ks; p.y += kick * .006 * ks - work * .12;
     const tilt = { pistol: [.18, .1, .3], revolver: [.45, .1, .35], smg: [.2, .1, .3], rifle: [-.05, .12, .12], shotgun: [.25, .1, .5], launcher: [.2, .1, .1], grenade: [0, 0, 0] }[id]; p.x += rl * -.03; p.y += rl * (id === 'launcher' ? -.06 : .035); p.z += rl * (id === 'launcher' ? .34 : id === 'pistol' || id === 'revolver' ? .06 : .05); p.y -= run * .05; p.x -= run * .05;
     const q = this.gq.copy(euler(vp[1][0] * (1 - aim) + kick * .11 * ks + rl * tilt[0] - this.draw * .7 - run * .28, vp[1][1] * (1 - aim) + rl * tilt[1] + run * .55 + this.sx * 1.2 * (1 - aim), vp[1][2] * (1 - aim) + rl * tilt[2] + work * .5 + run * .15)); cur.g.position.copy(p); cur.g.quaternion.copy(q);
     if (id === 'grenade') { const th = u < .55 ? at(u, [[0, 1], [.09, 1.6], [.3, 1.2], [.55, 0]]) : 0; cur.g.visible = !(u < .45) && i.ammo !== 0; R.pose('grip'); const gp = p.clone().add(t1.set(-.12 * th, -.02 * th, -.17 * th)); R.rod(gp, euler(-.5 * th, .15 + .2 * th, .3), .024); this.relaxed(L, sw, run, body, .75); return; }

@@ -546,7 +546,7 @@ function assemble(kind, sp, k, color, o) {
   const soft = Object.values(meshes);
   const api = {
     kind, group, body, wheels, meshes, size: o.size, wheelR: sp.R || o.R, wheelRadii: o.wheels ? [.44, .44, .78, .78] : Array(4).fill(sp.R), wheelPos: o.wheelPos, mass: sp.mass, seat: o.seat, exhaust: o.exhaust,
-    lights: { head: o.head, tail: o.tail }, glass: glass ? [glass] : [], panes, beacons, steer, steerM: o.steerM, steerR: o.steerR,
+    lights: { head: o.head, tail: o.tail }, glass: glass ? [glass] : [], panes, beacons, steerMesh: steer || null, steerM: o.steerM, steerR: o.steerR,
     setLights(on, brake) { head.material.emissiveIntensity = on ? 9 : 0; tail.material.emissiveIntensity = brake ? 1.8 : on ? .7 : 0; },
     setSiren(t) { beacons.forEach((b, i) => { b.material.emissiveIntensity = t == null ? 0 : (Math.sin(t * 14) > 0) === !!i ? 8 : .2; }); },
     breakGlass(i) { const p = panes[i]; if (!p || p.broken) return false; p.broken = true; const a = glass.geometry.index; for (let j = p.start; j < p.start + p.count; j++) a.setX(j, 0); a.needsUpdate = true; return true; },
