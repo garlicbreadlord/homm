@@ -297,6 +297,12 @@ function SYNTH() {
     }
     speaker(o, 200, 4200, 1.5); noise(o, 0, 9, { f: 2400, q: .4, g: .014, c: .01 }); return o;
   }, { g: .08, ref: 1.8, loop: 1, sr: 16000 });
+  // people in the street: short voices without words. Pitched to the speaker by playback rate
+  const say = (syl, o = mk(syl.reduce((a, s) => a + s[0], .25))) => { let t = .01; for (const [d, f0, f1, v0, v1, g = 1, br = .15] of syl) { const x = mk(d + .02); let s = 0; while (s < d) { const u = s / d; x[s * SR | 0] += Math.min(1, u * 9) * Math.min(1, (1 - u) * 4) ** .8; s += 1 / ((f0 + (f1 - f0) * u) * (1 + .018 * Math.sin(s * 36) + R(-.012, .012))); }
+      const A = VOW[v0], B = VOW[v1], a = bank(x, [[A[0], 1, .02], [A[1], .55, .014], [A[2], .32, .01], [3500, .14, .006]]), b = bank(x, [[B[0], 1, .02], [B[1], .55, .014], [B[2], .32, .01], [3500, .14, .006]]), m = mk(d + .02); for (let i = 0; i < m.length; i++) { const u = Math.min(1, i / m.length * 1.4); m[i] = (a[i] || 0) * (1 - u) + (b[i] || 0) * u; } add(o, m, t, g); noise(o, t, d, { f: 2300, q: .5, g: br * g * .5, a: .02, c: 2 }); t += d * .92; } return o; };
+  def('voice_hello', 5, () => say(pick([[[.10, 165, 172, 3, 3], [.24, 190, 135, 3, 4]], [[.30, 200, 140, 0, 1]], [[.13, 150, 175, 5, 1], [.22, 185, 130, 0, 5]]])), { g: .30, ref: 2.4 });
+  def('voice_fright', 6, () => { const p = R(1.45, 1.9); return say([[R(.26, .42), 170 * p, 150 * p * R(1, 1.25), pick([0, 3, 6]), pick([0, 6]), 1, .5]]); }, { g: .42, ref: 4 });
+  def('voice_ouch', 6, () => { const p = R(1.0, 1.35); return say([[R(.13, .24), 175 * p, 118 * p, pick([0, 5, 6]), pick([4, 5]), 1, .4]]); }, { g: .40, ref: 3 });
   def('tv_static', 1, () => { const o = mk(1.6); noise(o, 0, 1.6, { f: 4200, q: .3, g: .8, c: .01 }); const l = loopify(o, .2), w = TAU * 60 / SR; for (let i = 0; i < l.length; i++) l[i] *= .85 + .15 * Math.sin(i * w); return l; }, { g: .1, ref: 1.6, loop: 1 });
   def('tv_on', 2, () => { const o = mk(.6); latch(o, 0, .7, .8); chirp(o, .02, .4, 60, 118, .5, { a: .05, c: 3 }); noise(o, .03, .25, { ty: 'h', f: 5000, g: .25, a: .02 }); return o; }, { g: .28, ref: 1.8 });
 

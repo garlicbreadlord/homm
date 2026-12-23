@@ -42,3 +42,9 @@ Open `index.html#test`: nothing is drawn until asked. `GAME.step(1/60,n)`, `GAME
 - `armMesh(side)` returns `{hands:{relaxed,fist,grip,trigger,support},forearm,upper}`: swap modelled arms in there. Origin at the wrist, forearm +z, fingers -z, palm down; `splitArm()` cuts a one-piece arm at the wrist; `BAR` is the middle of a held rod in that space.
 - `src/views.js`: zoom (`lens`) and the car cameras (`CAR_VIEWS`).
 - `node tools/vm_sheet.mjs out [axe punch c_shotgunL ...]` draws contact sheets of the hands in seconds, without the town. `node tools/play.mjs hands contact` checks the logic.
+
+## People
+`src/body.js`: the figure (one mesh for all, `aS` = two parts and their share, `aV` = clothing bits), looks, `Pose` (walk, run, sit, wave), `Crowd` (one draw near, one far, one per shadow cascade).
+`src/people.js`: `W.people.spawn(x,z,{sex:'man'|'woman',yaw,still,top,bottom,skin,hair,tall,heavy,bits})`, `.clear()`, `.max=n` (null: the town decides), `.on`.
+Rays return `{e:{t:'person',person,part,hurt(dmg,p,dir,part)}}`. `W.people.crowd.setParts({head:geometry,...},far)` swaps in modelled parts, origins at the joints (`JOINT`, names in `PART`).
+`node tools/play.mjs people people_cost` tests them; `node tools/figure.mjs out script.js` draws figures in seconds.
