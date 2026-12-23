@@ -156,7 +156,7 @@ function writeTree(s, T, lod) {
   }
   const nrm = p => { const a = T.at(p.y), o = p.clone().sub(T.c); o.y *= .5; return o.normalize().add(V(p.x - a.x, 0, p.z - a.z).normalize().multiplyScalar(.7)).add(V(0, .45, 0)).normalize() };
   let ks = T.cards, grow = 1;
-  if (lod) { const n = Math.min(s.far || 56, ks.length), st = ks.length / n; ks = Array.from({ length: n }, (_, i) => T.cards[Math.min(T.cards.length - 1, Math.floor((i + .5) * st))]); grow = Math.min(2.3, Math.sqrt(st) * .8) }
+  if (lod) { const n = Math.min(Math.round((s.far || 56) * (lod === 2 ? 2.7 : .7)), ks.length), st = ks.length / n; ks = Array.from({ length: n }, (_, i) => T.cards[Math.min(T.cards.length - 1, Math.floor((i + .5) * st))]); grow = Math.min(2.3, Math.sqrt(st) * (lod === 2 ? .92 : .8)) }
   for (const k of ks) if (k.n) { const c = k.at.clone().addScaledVector(k.dir, k.h * .5), z = grow; card(F, c.addScaledVector(k.dir, -k.h * z * .5), k.dir, k.side, k.w * z, k.h * z, () => k.n.clone(), k.ao, k.wind, k.tone, lod ? 0 : k.bow) }
   else card(F, k.at, k.dir, k.side, k.w * grow, k.h * grow, s.flatNormals ? p => { const a = T.at(p.y); return V(p.x - a.x, .2, p.z - a.z).normalize() } : nrm, cardAO(T, s, k), .3 + .5 * clamp(k.at.y / H));
   return [B.geo(), F.geo()];
@@ -174,20 +174,24 @@ function growCrown(T, r, s) {
     if (L.some(o => o.p.distanceTo(p) < (o.r + lr) * .5 * (1 - tries / s.lobes / 90))) continue;
     L.push({ p, r: lr, t, a, q });
   }
-  const top = T.at(s.h * .97); L.push({ p: top, r: s.lobe * .7, t: 1, a: 0, q: 0 });
+  if (s.flat || s.weep > .5) L.push({ p: T.at(s.h * .97), r: s.lobe * .7, t: 1, a: 0, q: 0 });
+  else { // a round top: one lobe in the middle and a ring of them just below
+    L.push({ p: T.at(s.h * .9), r: s.lobe * .95, t: .95, a: 0, q: 0 });
+    for (let k = 0; k < 5; k++) { const a = az + k * TAU / 5 + r.range(-.3, .3), R = s.spread * r.range(.3, .42), y = s.h * r.range(.79, .87), c = T.at(y); L.push({ p: V(c.x + Math.cos(a) * R, y, c.z + Math.sin(a) * R), r: s.lobe * r.range(.8, 1.05), t: .85, a, q: .9 }) }
+  }
   const mid = V(0, y0 + H * (s.heart ?? .45), 0).add(T.at(s.h * .6).setY(0));
   for (const o of L) {
     // limb: leaves the trunk lower down and sweeps up into the mass
     const d = Math.hypot(o.p.x - T.at(o.p.y).x, o.p.z - T.at(o.p.y).z), by = clamp(o.p.y - d * s.sweep, s.h * s.crown * .82, s.h * .93), b = T.at(by), R = Math.max(.012, Math.min(T.rad(by, o.a) * .55, .02 + d * .022 * (s.limb || 1)));
     if (d > .25) T.limbs.push({ q: [b, b.clone().lerp(o.p, .35).add(V(0, d * .1 * (s.arch ?? 1), 0)), b.clone().lerp(o.p, .72).add(V(r.range(-.1, .1) * d, d * .07 * (s.arch ?? 1), r.range(-.1, .1) * d)), o.p], r: R, sides: R > .06 ? 5 : 3 });
     const core = clamp(1 - V(o.p.x - mid.x, (o.p.y - mid.y) * .8, o.p.z - mid.z).length() / s.spread), hue = r();
-    const n = Math.round(s.per * Math.pow(o.r / s.lobe, 2) * (o.q < .7 && o.q > 0 ? .5 : 1));
+    const n = Math.round(s.per * 1.75 * Math.pow(o.r / s.lobe, 2) * (o.q < .7 && o.q > 0 ? .5 : 1));
     for (let k = 0; k < n; k++) {
       const z = 1 - 2 * (k + r()) / n, f = k * 2.39996 + hue * 6, c = Math.sqrt(1 - z * z), u = V(Math.cos(f) * c, z, Math.sin(f) * c), rad = o.r * r.range(.55, 1.02);
-      const p = o.p.clone().add(V(u.x * rad, u.y * rad * (s.flat || .8), u.z * rad)), size = s.leafSize * r.range(.75, 1.25);
+      const p = o.p.clone().add(V(u.x * rad, u.y * rad * (s.flat || .8), u.z * rad)), size = s.leafSize * r.range(.62, 1.12);
       const out = p.clone().sub(mid).normalize(), dir = u.clone().multiplyScalar(.75).add(out.clone().multiplyScalar(.35)).add(V(r.range(-.8, .8), r.range(-.5, .6) - (s.weep || 0), r.range(-.8, .8))).normalize();
       const side = dir.clone().cross(u.clone().add(V(r.range(-.9, .9), r.range(-.9, .9), r.range(-.9, .9)))).normalize();
-      const ao = clamp((.62 + .38 * u.y) * (1 - .55 * core) * lerp(.72, 1, rad / o.r) + .08 + .12 * o.t, .2, 1);
+      const ao = clamp((.62 + .38 * u.y) * (1 - .55 * core) * lerp(.72, 1, rad / o.r) + .12 + .12 * o.t, .34, 1);
       T.cards.push({ at: p.addScaledVector(dir, -size * .5), dir, side, w: size, h: size, n: u.clone().multiplyScalar(.8).addScaledVector(out, .55).add(V(0, .28, 0)).normalize(), ao, wind: .25 + .45 * o.t, tone: clamp(hue * .65 + r() * .35), bow: r.sign() });
     }
   }
@@ -227,8 +231,8 @@ const TREES = [ // kinds 0-6 keep the order the first town used
   { name: 'pine_tall', seed: 11, layer: 'bark_pine', leaf: 'pine', h: 23, r: .34, top: .12, taper: .85, bend: .016, lump: .07, sides: 11, rings: 12, rootN: 5, stubs: 8, crown: .48, spread: 3.7, shape: t => lerp(.95, .3, Math.pow(t, 1.4)) * (.75 + .25 * Math.sin(t * 24)), lobes: 26, lobe: 1.15, per: 17, flat: .5, sweep: .15, arch: .3, leafSize: 1.45, far: 90, moss: .5, grow: growCrown },
   { name: 'pine_bent', seed: 27, layer: 'bark_pine', leaf: 'pine', h: 18, r: .28, top: .12, taper: .8, bend: .05, lump: .09, sides: 11, rings: 13, rootN: 4, stubs: 8, crown: .55, spread: 3.6, shape: t => lerp(.8, .55, t) * (.8 + .2 * Math.sin(t * 17)), lobes: 18, lobe: 1.2, per: 18, flat: .45, sweep: .2, arch: .3, leafSize: 1.4, far: 76, moss: .6, grow: growCrown },
   { name: 'spruce', seed: 42, layer: 'bark_pine', leaf: 'spruce', h: 16, r: .24, top: .07, taper: .95, bend: .01, lump: .05, sides: 9, rings: 11, rootN: 4, stubs: 0, crown: .07, spread: 3.3, cone: .95, boughs: 84, far: 120, farLimbs: 0, moss: .3, grow: growSpruce },
-  { name: 'oak', seed: 5, layer: 'bark_pine', leaf: 'oak', h: 15.5, r: .46, top: .16, taper: .8, bend: .03, lump: .1, sides: 12, rings: 11, rootN: 5, stubs: 1, crown: .24, spread: 6.7, shape: dome(.42, .55), lobes: 42, lobe: 1.75, per: 21, sweep: .55, limb: 1.4, leafSize: 1.65, far: 130, moss: .5, grow: growCrown },
-  { name: 'maple', seed: 63, layer: 'bark_pine', leaf: 'maple', h: 13.5, r: .3, top: .14, taper: .85, bend: .02, lump: .07, sides: 11, rings: 11, rootN: 4, stubs: 0, crown: .22, spread: 4.7, shape: dome(.38, .55), lobes: 34, lobe: 1.4, per: 20, sweep: .8, leafSize: 1.4, far: 120, moss: .25, grow: growCrown },
+  { name: 'oak', seed: 5, layer: 'bark_pine', leaf: 'oak', h: 15.5, r: .46, top: .16, taper: .8, bend: .03, lump: .1, sides: 12, rings: 11, rootN: 5, stubs: 1, crown: .27, spread: 6.7, shape: dome(.42, .55), lobes: 42, lobe: 1.75, per: 21, sweep: .55, limb: 1.4, leafSize: 1.65, far: 130, moss: .5, grow: growCrown },
+  { name: 'maple', seed: 63, layer: 'bark_pine', leaf: 'maple', h: 13.5, r: .3, top: .14, taper: .85, bend: .02, lump: .07, sides: 11, rings: 11, rootN: 4, stubs: 0, crown: .29, spread: 4.7, shape: dome(.38, .55), lobes: 34, lobe: 1.4, per: 20, sweep: .8, leafSize: 1.4, far: 120, moss: .25, grow: growCrown },
   { name: 'birch', seed: 81, layer: 'bark_birch', leaf: 'birch', h: 13, r: .14, top: .12, taper: .85, bend: .045, lump: .04, sides: 9, rings: 12, rootN: 4, stubs: 2, crown: .28, spread: 2.7, shape: dome(.35, .7), lobes: 26, lobe: .95, per: 15, flat: 1.1, sweep: 1.1, weep: .7, leafSize: 1.15, far: 90, moss: .1, grow: growCrown },
   { name: 'snag', seed: 99, layer: 'bark_pine', leaf: 'ivy', h: 12, r: .34, top: .42, taper: 1, bend: .03, lump: .13, sides: 12, rings: 13, rootN: 6, stubs: 7, crown: .85, spread: .5, flatNormals: 1, moss: 1, grow: growSnag },
   { name: 'elm', seed: 17, layer: 'bark_pine', leaf: 'elm', h: 17, r: .4, top: .14, taper: .8, bend: .025, lump: .08, sides: 11, rings: 11, rootN: 5, stubs: 0, crown: .3, spread: 6.4, shape: t => lerp(.38, 1, Math.pow(clamp(t / .72), .8)) * Math.pow(clamp((1.04 - t) / .32), .5), lobes: 40, lobe: 1.55, per: 19, sweep: 1.25, limb: 1.3, weep: .35, leafSize: 1.5, far: 130, moss: .3, grow: growCrown },
@@ -412,7 +416,9 @@ function makeCorn(seed) {
   for (let k = 0; k < 11; k++) { const y = lerp(.25, 2.02, k / 10), l = lerp(.75, .55, Math.abs(k / 10 - .45) * 1.6) * r.range(.9, 1.2); arch(F, { base: at(y), yaw: k * Math.PI + r.range(-.5, .5) + k * .12, len: l, w: .095, rise: r.range(.95, 1.4), droop: r.range(1, 1.5), segs: 5, fold: .14, ao: [lerp(.4, .85, k / 10), lerp(.7, 1, k / 10)], wind: .8, roll: r.range(-1, 1) }) }
   for (let k = 0; k < 6; k++) arch(F, { base: at(h - .04), yaw: k * 1.05, len: .24, w: .02, rise: k ? 1.5 : 4, droop: .7, segs: 2, wind: .9 });
   for (const [y, a] of [[1.02, .6], [1.25, 3.5]]) lathe(E, [[.012, 0], [.03, .05], [.032, .12], [.02, .2], [.003, .25]], at(y), V(Math.cos(a) * .4, 1, Math.sin(a) * .4).normalize(), 8, 1);
-  return { parts: [{ geo: F.geo(), leaf: 'corn' }, { geo: S.geo(), layer: 'plaster', tint: '#7f8a4a' }, { geo: E.geo(), layer: 'fabric', tint: '#8d9a55' }], h: 2.4, r: .55, snd: 'foliage' };
+  const D = new Mesh(); for (let k = 0; k < 8; k++) arch(D, { base: at(lerp(.35, 2.05, k / 7)), yaw: k * Math.PI + r.range(-.6, .6), len: .8, w: .15, rise: 1.3, droop: 1.2, segs: 2, ao: [lerp(.4, .85, k / 7), lerp(.7, 1, k / 7)], wind: .8 });
+  arch(D, { base: at(0), yaw: 0, len: .3, w: .05, rise: 9, droop: 0, segs: 1, ao: [.4, 1], wind: .5 });
+  return { lod: [{ geo: D.geo(), leaf: 'corn' }], parts: [{ geo: F.geo(), leaf: 'corn' }, { geo: S.geo(), layer: 'plaster', tint: '#7f8a4a' }, { geo: E.geo(), layer: 'fabric', tint: '#8d9a55' }], h: 2.4, r: .55, snd: 'foliage' };
 }
 function makeFlowers(seed, petal, n) {
   const r = rng(seed), S = new Mesh(), P = new Mesh(), C = new Mesh();
@@ -459,8 +465,8 @@ export function grassBlades({ blades = 5, segs = 3, h = .5, w = .018, spread = .
 
 export function floraKit() {
   const trees = TREES.map(s => {
-    const T = describeTree(s), [trunk, leaves] = writeTree(s, T, 0), [trunkLod, leavesLod] = writeTree(s, T, 1);
-    return { name: s.name, spread: s.spread, crown: s.crown, trunk, leaves, trunkLod, leavesLod, layer: s.layer, leaf: s.leaf, h: s.h, r: s.r, snd: 'wood' };
+    const T = describeTree(s), [trunk, leaves] = writeTree(s, T, 0), [trunkLod, leavesLod] = writeTree(s, T, 1), leavesMid = writeTree(s, T, 2)[1];
+    return { name: s.name, spread: s.spread, crown: s.crown, trunk, leaves, trunkLod, leavesLod, leavesMid, layer: s.layer, leaf: s.leaf, h: s.h, r: s.r, snd: 'wood' };
   });
   return {
     trees, grassBlades,

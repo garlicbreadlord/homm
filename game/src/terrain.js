@@ -5,8 +5,10 @@
 // second one (16 cm a texel) follows the camera. Where roads meet, their distances are blended, which rounds the corners.
 import * as THREE from 'three';
 import {patch} from './shaders.js';
+import {LI} from './texlist.js';
 
-const K=1.4,FAR=4;                         // blend sharpness, distance clamp in metres
+// Blend sharpness and reach in metres: roads round their corners widely, everything else only slightly.
+const KV=[.42,1.4,1.4,1.4],FV=[10,4,4,4],gv=a=>`vec4(${a.map(v=>v.toFixed(5)).join(',')})`;
 const NEAR=160;                            // side of the close-up map in metres
 
 // Colours shared by the ground and the blades, so grass has no visible ring where it ends.
@@ -17,7 +19,7 @@ vec3 grassCol(vec2 p,float mown,float wheat){
   float a=gvn(p*.017+3.),b=gvn(p*.09+7.),c=gvn(p*.55+13.);
   vec3 lawn=mix(vec3(.088,.150,.030),vec3(.150,.205,.050),b*.55+c*.45); lawn=mix(lawn,vec3(.215,.205,.082),smoothstep(.62,.95,a*.5+c*.5)*.55);
   float st=sin(dot(p,vec2(.955,.296))*5.7); lawn*=1.+.055*clamp(st*3.,-1.,1.);
-  vec3 wild=mix(vec3(.112,.150,.040),vec3(.255,.225,.092),smoothstep(.25,.8,a*.45+b*.3+c*.25));
+  vec3 wild=mix(vec3(.080,.112,.032),vec3(.178,.165,.080),smoothstep(.3,.9,a*.45+b*.3+c*.25));
   return mix(mix(wild,lawn,mown),vec3(.46,.34,.135)*(.85+.3*c),wheat);
 }`;
 const HARD=`
@@ -32,10 +34,11 @@ const TMAP=`
   float n0=vn(p*.043+9.),n1=vn(p*.21),n2=vn(p*1.9),n3=vn(p*7.),nz=n2*.5+n3*.5-.5;
   // two samples at different scale and turn, swapped by a soft noise, so no layer shows its tiling
   float ab=smoothstep(.35,.65,vn(p*.33+20.)); mat2 rt=mat2(.829,.559,-.559,.829);
-  #define SMP(l,cc,nn) { float m_=mTile(l); vec3 u1=vec3(p/m_,l),u2=vec3(rt*p/(m_*1.37)+.37,l); vec4 c1=textureGrad(tC,u1,gx/m_,gy/m_),c2=textureGrad(tC,u2,rt*gx/(m_*1.37),rt*gy/(m_*1.37)); cc=mix(c1.rgb,c2.rgb,ab); vec4 k1=textureGrad(tN,u1,gx/m_,gy/m_),k2=textureGrad(tN,u2,rt*gx/(m_*1.37),rt*gy/(m_*1.37)); k2.xy=(k2.xy-.5)*rt+.5; nn=mix(k1,k2,ab); }
+  float ts_=1.;
+  #define SMP(l,cc,nn) { float m_=mTile(l)*ts_; vec3 ua_=vec3(p/m_,l),ub_=vec3(rt*p/(m_*1.37)+.37,l); vec4 sa_=textureGrad(tC,ua_,gx/m_,gy/m_),sb_=textureGrad(tC,ub_,rt*gx/(m_*1.37),rt*gy/(m_*1.37)); cc=mix(sa_.rgb,sb_.rgb,ab); vec4 na_=textureGrad(tN,ua_,gx/m_,gy/m_),nb_=textureGrad(tN,ub_,rt*gx/(m_*1.37),rt*gy/(m_*1.37)); nb_.xy=(nb_.xy-.5)*rt+.5; nn=mix(na_,nb_,ab); }
   vec3 C,cc; vec4 N_,nn; const vec3 LW=vec3(.2126,.7152,.0722);
   float mown=smoothstep(-.25,.25,(Z.r-.5)*8.+nz*.5),wheat=smoothstep(-.3,.3,(Z.g-.5)*8.+nz);
-  SMP(float(L_GRASS),cc,nn) vec3 gc=grassCol(p,mown,wheat); float gl=dot(cc,LW)/.062;
+  ts_=mown>.5?.42:1.; SMP(float(L_GRASS),cc,nn) ts_=1.; vec3 gc=grassCol(p,mown,wheat); float gl=dot(cc,LW)/.062;
   C=gc*mix(.62,1.,smoothstep(8.,45.,dist))*mix(1.,clamp(.45+.55*gl,.25,2.2),.8); N_=nn; N_.xy=mix(vec2(.5),N_.xy,mown>.5?.45:.8);
   float wf=smoothstep(.28,.72,max(A.b,Z.a)+nz*.55)*(1.-mown),wd=smoothstep(.35,.8,A.r+nz*.7);
   if(wf>.001){ SMP(float(L_FOREST),cc,nn) cc=mix(cc*1.7,gc*.8,smoothstep(.45,.8,vn(p*.27+50.)*.7+n2*.3)*.5); C=mix(C,cc,wf); N_=mix(N_,nn,wf); }
@@ -49,11 +52,11 @@ const TMAP=`
   // concrete: slab joints come from the texture, each area a slightly different grey
   float ws=smoothstep(-aa,aa,H.b+nz*.03)*step(H.r,.02);
   float lip=smoothstep(.10,.0,abs(H.b+.03))*step(H.r,-.05)*(1.-smoothstep(12.,30.,dist)); C*=1.-.45*lip; // soil line along the slab
-  if(ws>.001){ SMP(float(L_WALK),cc,nn) vec4 s1=textureGrad(tC,vec3(p/mTile(float(L_WALK)),float(L_WALK)),gx/mTile(float(L_WALK)),gy/mTile(float(L_WALK))); cc=mix(vec3(dot(s1.rgb,LW)),s1.rgb,.7)*vec3(1.72,1.66,1.54)*(.8+.4*n1)*(.93+.14*n2); cc*=1.-.3*smoothstep(.16,.0,H.b)*n2; C=mix(C,cc,ws); N_=mix(N_,nn,ws); }
+  if(ws>.001){ SMP(float(L_CONC),cc,nn) cc=mix(vec3(dot(cc,LW)),cc,.6); cc=cc/max(dot(cc,LW),.02)*mix(.30,dot(cc,LW),.7)*vec3(1.06,1.02,.95)*(.84+.3*n1)*(.94+.12*n2); cc*=1.-.3*smoothstep(.16,.0,H.b)*n2; C=mix(C,cc,ws); N_=mix(N_,nn,ws); }
   // asphalt: sun-bleached, darker where it was patched, polished along the wheel tracks, dusty at the edge
   float wa=smoothstep(-aa,aa,rd+nz*mix(.16,.02,kerb)*step(H.g,H.r+.01)+nz*.05);
   if(wa>.001){ SMP(float(L_ASPH),cc,nn) float l=dot(cc,LW)/.036; float old=smoothstep(.25,.8,n0*.7+vn(p*.12+33.)*.3);
-    cc=mix(vec3(.082,.083,.086),vec3(.175,.170,.160),old)*clamp(.35+.65*l,.3,2.); cc*=.9+.2*n1;
+    cc=mix(vec3(.082,.083,.086),vec3(.175,.170,.160),old)*clamp(.55+.45*l,.45,1.4); cc*=.9+.2*n1;
     float trk=exp(-pow((H.r-1.05)/.33,2.))+exp(-pow((H.r-2.75)/.4,2.)); cc*=1.-.13*trk*step(.4,H.r);
     float oil=smoothstep(.55,.85,vn(p*vec2(.9,.9)+70.)*.6+n2*.4)*smoothstep(1.3,1.9,H.r)*(1.-smoothstep(2.1,2.7,H.r)); cc*=1.-.28*oil;
     float cr=abs(vn(p*.31+5.)+.12*n2-.56),w_=.006+px*.05; float tar=(1.-smoothstep(w_*.6,w_,cr))*smoothstep(.45,.6,vn(p*.05+80.)); cc=mix(cc,vec3(.022),tar*.75*(1.-smoothstep(25.,60.,dist)));
@@ -80,12 +83,12 @@ const VGR=`
   float edge=-max(max(HD.r,HD.g),max(HD.b,HD.a)); dens=max(dens,max(mown,wheat))*(1.-.75*ZN.a*(1.-mown));
   float fade=smoothstep(uFade.x,uFade.x*.72,dc)*(uFade.y>0.?smoothstep(uFade.y*.8,uFade.y*1.02,dc):1.);
   float cl=gvn(gp*.7+3.),cl2=gvn(gp*.13+8.);
-  float wild=mix(.20,.62,cl*cl2+.25*r2)*mix(.45,1.,smoothstep(.2,2.2,edge)); float hgt=mix(mix(wild,mix(.050,.078,cl)+.03*step(.93,r2)*r1+.05*smoothstep(.12,.0,edge),mown),.80+.12*r2,wheat);
+  float wild=mix(.20,.62,cl*cl2+.25*r2)*mix(.45,1.,smoothstep(.2,2.2,edge)); float hgt=mix(mix(wild,mix(.055,.088,cl)+.03*step(.93,r2)*r1+.05*smoothstep(.12,.0,edge),mown),.80+.12*r2,wheat);
   float gs=step(r1,dens*1.2*(1.-uSnow*.72))*fade*smoothstep(-.02,.10,edge);
   float a=r1*18.85; mat2 rm=mat2(cos(a),sin(a),-sin(a),cos(a)); transformed.xz=rm*transformed.xz; objectNormal.xz=rm*objectNormal.xz;
   vH=uv.y; float h2=color2.g; vec3 q0=transformed;
   // the tuft is modelled 1 m tall and spreads over one cell; blades keep their width however short they are
-  vec2 root=rm*aRoot; vec2 off=q0.xz-root; float wd=uGrid.w*mix(1.,.62,mown*(1.-wheat))*(1.+dc*uWid);
+  vec2 root=rm*aRoot; vec2 off=q0.xz-root; float wd=uGrid.w*mix(1.,.95,mown*(1.-wheat))*(1.+dc*uWid);
   vec3 b=vec3(aBend.x,0.,aBend.y); b.xz=rm*b.xz; vec2 sd=off-b.xz;
   transformed=vec3(root.x,0.,root.y)+vec3(sd.x*wd,q0.y*hgt,sd.y*wd)+b*hgt*mix(1.,.8,mown);
   vec2 wv=uWind.xy*uWind.z*(sin(uTime*1.6+gp.x*.35+gp.y*.27)*.5+.5+.35*sin(uTime*4.3+gp.x*1.9+r1*6.))*.55;
@@ -94,7 +97,7 @@ const VGR=`
   transformed.y*=(1.-uSnow*.45); transformed*=gs;
   vec2 wp=gp+transformed.xz; float gy=texture2D(tHgt,wp/uSize*(1.-1./TH)+.5).r; transformed.y+=gy-.012; transformed.xz=wp;
   vec3 gc=grassCol(gp,mown,wheat); float br=color2.r,b2=color2.b;
-  gc*=mix(.78,1.28,br); gc=mix(gc,gc*vec3(1.55,1.18,.75),step(.86,b2)*(1.-wheat)*.8); // a few dry blades
+  gc*=mix(.70,1.42,br); gc=mix(gc,gc*vec3(1.55,1.18,.75),step(.86,b2)*(1.-wheat)*.8); // a few dry blades
   float shd=mix(mix(.30,.62,mown),1.18,smoothstep(0.,.85,vH)); vCol=gc*mix(shd,1.,smoothstep(uFade.x*.45,uFade.x*.95,dc));
   // clover heads, dandelions and daisies
   float fl=gvh(floor(gp*.5)+61.)*gvn(gp*.11+40.); float bloom=step(.965,fract(br*7.3+r2*3.1))*step(.30,fl)*(1.-wheat); vCol=mix(vCol,mix(vec3(.75,.74,.66),vec3(.78,.55,.03),step(.62,fract(r1*9.7))),bloom*smoothstep(.72,.8,vH)*(1.-uSnow));
@@ -102,25 +105,25 @@ const VGR=`
 `;
 
 // Strips, rectangles and discs with a distance to their edge in every fragment
-function shapes(list,m=4.2){const P=[],A=[],C=[],I=[];const v=(x,z,a,b,hu,hv,c)=>{P.push(x,z,0);A.push(a,b,hu,hv);C.push(...c);return P.length/3-1};
-  for(const s of list){const c=[0,0,0,0];c[s.ch]=1;
+function shapes(list){const P=[],A=[],C=[],I=[];const v=(x,z,a,b,hu,hv,c)=>{P.push(x,z,0);A.push(a,b,hu,hv);C.push(...c);return P.length/3-1};
+  for(const s of list){const c=[0,0,0,0],m=FV[s.ch]+.2;c[s.ch]=1;
     if(s.pts){const p=s.pts,n=p.length,hw=s.w/2,e=hw+m;let L=0,q=null;const len=p.reduce((t,a,i)=>i?t+Math.hypot(a[0]-p[i-1][0],a[1]-p[i-1][1]):0,0);
       const add=(x,z,dx,dz,l)=>{const a=v(x+dz*e,z-dx*e,e,l,hw,s.open?1e3:len/2,c),b=v(x-dz*e,z+dx*e,-e,l,hw,s.open?1e3:len/2,c);if(q)I.push(q[0],q[1],a,a,q[1],b);q=[a,b];};
       for(let i=0;i<n;i++){const a=p[Math.max(0,i-1)],b=p[Math.min(n-1,i+1)],d=Math.hypot(b[0]-a[0],b[1]-a[1])||1,dx=(b[0]-a[0])/d,dz=(b[1]-a[1])/d;if(i)L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);
         if(!i)add(p[0][0]-dx*m,p[0][1]-dz*m,dx,dz,-len/2-m);add(p[i][0],p[i][1],dx,dz,L-len/2);if(i===n-1)add(p[i][0]+dx*m,p[i][1]+dz*m,dx,dz,len/2+m);}}
-    else if(s.r){const e=s.r+m,i=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>v(s.x+a*e,s.z+b*e,a*e,b*e,s.r,-1,c));I.push(i[0],i[1],i[2],i[0],i[2],i[3]);}
+    else if(s.r){const e=s.r+m,i=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>v(s.x+a*e,s.z+b*e,a*e,b*e,s.r,-(s.ri||.001),c));I.push(i[0],i[1],i[2],i[0],i[2],i[3]);}
     else{const co=Math.cos(s.yaw||0),si=Math.sin(s.yaw||0),i=[[s.x0-m,s.z0-m],[s.x1+m,s.z0-m],[s.x1+m,s.z1+m],[s.x0-m,s.z1+m]].map(([a,b])=>v(s.x+a*co+b*si,s.z-a*si+b*co,a-(s.x0+s.x1)/2,b-(s.z0+s.z1)/2,(s.x1-s.x0)/2,(s.z1-s.z0)/2,c));I.push(i[0],i[1],i[2],i[0],i[2],i[3]);}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aA',new THREE.Float32BufferAttribute(A,4));g.setAttribute('aC',new THREE.Float32BufferAttribute(C,4));g.setIndex(I);return g;}
 
 // Reads the town plan (roads, drives, lots, areas) into shapes. Missing parts are skipped, so older plans still work.
 export function groundPlan(T){const hard=[],zone=[],mt={asphalt:1,sidewalk:2,concrete:2,gravel:3,dirt:3,brick:2};
-  for(const r of T.roads||[]){const tr=r.kind==='track';hard.push({pts:r.pts,w:r.w,ch:tr?3:0});if(r.disc)hard.push({x:r.disc.x,z:r.disc.z,r:r.disc.R,ch:0});
-    if(r.walk){const[g,w]=r.walk;for(const s of[-1,1])hard.push({pts:offset(r.pts,s*(r.w/2+g+w/2)),w:w+(g?0:.3),ch:2});if(r.disc)for(let i=0;i<24;i++){const a=i/24*Math.PI*2,R=r.disc.R+g+w/2;hard.push({x:r.disc.x+Math.cos(a)*R,z:r.disc.z+Math.sin(a)*R,r:w/2,ch:2});}zone.push({pts:r.pts,w:r.w+10,ch:0});}
+  for(const r of T.roads||[]){const tr=r.kind==='track';const ds=r.disc,rp=ds?r.pts.filter(p=>Math.hypot(p[0]-ds.x,p[1]-ds.z)>ds.R-1.5):r.pts;hard.push({pts:rp,w:r.w,ch:tr?3:0});if(ds)hard.push({x:ds.x,z:ds.z,r:ds.R,ri:3.1,ch:0});
+    if(r.walk){const[g,w]=r.walk;for(const s of[-1,1])hard.push({pts:offset(rp,s*(r.w/2+g+w/2)),w:w+(g?0:.3),ch:2,joint:1});if(ds){const c=[];for(let i=0;i<=40;i++){const a=i/40*Math.PI*2,R=ds.R+g+w/2;c.push([ds.x+Math.cos(a)*R,ds.z+Math.sin(a)*R]);}hard.push({pts:c,w,ch:2,joint:1});}zone.push({pts:r.pts,w:r.w+10,ch:0});}
     if(r.kerb??(r.kind==='main')){zone.push({pts:r.pts,w:r.w+5,ch:2});if(r.disc)zone.push({x:r.disc.x,z:r.disc.z,r:r.disc.R+2.5,ch:2});}}
   for(const d of T.drives||[])hard.push({pts:d.pts,w:d.w,ch:mt[d.m]??1});
   for(const l of T.lots||[]){if(l.e)hard.push({x:l.x,z:l.z,yaw:l.yaw,x0:l.e.x0-.45,x1:l.e.x1+.45,z0:l.e.z0-.45,z1:l.e.z1+.45,ch:3});const p=l.pz||(l.e&&{x0:l.e.x0-7,x1:l.e.x1+7,z0:l.e.z0-12,z1:l.e.z1+9});if(p&&l.kind!=='barn')zone.push({x:l.x,z:l.z,yaw:l.yaw,...p,ch:0});}
   for(const a of T.areas||T._areas||[]){const b={x:a.x,z:a.z,yaw:a.yaw,...a.e};if(a.k==='parking')hard.push({...b,ch:1});else if(a.k==='playground')hard.push({...b,ch:3});else if(a.k==='field'){if(a.crop==='wheat')zone.push({...b,ch:1});}else zone.push({...b,ch:0});}
-  return{hard,zone,roads:T.roads||[]};}
+  return{hard,zone,roads:T.roads||[],marks:T.marks};}
 const offset=(p,o)=>p.map((q,i)=>{const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)],d=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[q[0]-(b[1]-a[1])/d*o,q[1]+(b[0]-a[0])/d*o];});
 
 export class Terrain{
@@ -129,8 +132,8 @@ export class Terrain{
     this.maps(plan);
     const none=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);none.needsUpdate=true;
     this.uni={tSpA:{value:W.tA},tSpB:{value:W.tB},uSize:{value:SIZE},tHardW:{value:this.rtW.texture},tHardN:{value:this.rtN.texture},tZone:{value:this.rtZ.texture},uNear:{value:new THREE.Vector4(0,0,NEAR,0)},tCan:{value:none},uCanO:{value:new THREE.Vector2()},uCanD:{value:new THREE.Vector2(q.low?60:120,q.low?90:170)}};
-    this.mat=patch(new THREE.MeshStandardMaterial(),'terrain',{NSCALE:'1.0'},this.uni,{key:'v2',fp:HARD+GREEN+'uniform sampler2D tCan;uniform vec2 uCanO;uniform vec2 uCanD;\n#ifndef HAS_SHADE\n#endif\n',map:TMAP});
-    this.mesh(scene,W,q);this.lines(scene,plan.roads);if(flora)this.grass(scene,flora,q);this.index(plan);
+    this.mat=patch(new THREE.MeshStandardMaterial(),'terrain',{NSCALE:'1.0'},this.uni,{key:'v2',fp:HARD+GREEN+'uniform sampler2D tCan;uniform vec2 uCanO;uniform vec2 uCanD;\n#ifndef HAS_SHADE\n#endif\n',map:TMAP.replaceAll('L_CONC',LI.concrete+'')});
+    this.index(plan);this.mesh(scene,W,q);this.lines(scene,plan.roads);if(flora)this.grass(scene,flora,q);
   }
   // ---- distance maps
   maps(plan){
@@ -138,9 +141,9 @@ export class Terrain{
     const HF=THREE.HalfFloatType,U8=THREE.UnsignedByteType,low=this.q.low;this.nN=low?512:1024;this.rtN=mk(this.nN,HF);this.rtW=mk(low?1536:2048,U8);this.rtZ=mk(1024,U8);
     const sum=new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,depthTest:false,depthWrite:false,transparent:true,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,uniforms:{uV:{value:new THREE.Vector4()}},
       vertexShader:'precision highp float;in vec3 position;in vec4 aA;in vec4 aC;uniform vec4 uV;out vec4 a;flat out vec4 c;void main(){a=aA;c=aC;gl_Position=vec4((position.xy-uV.xy)*uV.z,0.,1.);}',
-      fragmentShader:`precision highp float;in vec4 a;flat in vec4 c;out vec4 o;void main(){float d=a.w<0.?a.z-length(a.xy):min(a.z-abs(a.x),a.w-abs(a.y));if(a.w>0.){vec2 e=max(abs(a.xy)-a.zw,0.);if(e.x>0.&&e.y>0.)d=-length(e);}if(d<=-${FAR}.)discard;o=c*(exp(${K}*min(d,${FAR}.))-exp(-${(K*FAR).toFixed(2)}));}`});
+      fragmentShader:`precision highp float;in vec4 a;flat in vec4 c;out vec4 o;void main(){float d=a.w<0.?min(a.z-length(a.xy),length(a.xy)+a.w+.001):min(a.z-abs(a.x),a.w-abs(a.y));if(a.w>0.){vec2 e=max(abs(a.xy)-a.zw,0.);if(e.x>0.&&e.y>0.)d=-length(e);}const vec4 K=${gv(KV)},F=${gv(FV)};o=c*max(vec4(0.),exp(K*min(vec4(d),4.))-exp(-K*F));}`});
     const res=new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,depthTest:false,depthWrite:false,uniforms:{t:{value:null}},vertexShader:'in vec3 position;out vec2 u;void main(){u=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader:`precision highp float;in vec2 u;out vec4 o;uniform sampler2D t;void main(){vec4 s=texture(t,u);o=clamp(log(s+exp(-${(K*FAR).toFixed(2)}))/${K}/8.+.5,0.,1.);}`});
+      fragmentShader:`precision highp float;in vec2 u;out vec4 o;uniform sampler2D t;void main(){vec4 s=texture(t,u);const vec4 K=${gv(KV)},F=${gv(FV)};o=clamp(log(s+exp(-K*F))/K/8.+.5,0.,1.);}`});
     this.sum=sum;this.res=res;this.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),res);this.quad.frustumCulled=false;
     this.mH=new THREE.Mesh(shapes(plan.hard),sum);this.mZ=new THREE.Mesh(shapes(plan.zone),sum);this.mH.frustumCulled=this.mZ.frustumCulled=false;this.cam0=new THREE.Camera();
     this.tmp={};this.draw(this.mH,this.rtW,0,0,this.SIZE);this.draw(this.mZ,this.rtZ,0,0,this.SIZE);for(const k in this.tmp)if(+k!==this.nN){this.tmp[k].dispose();delete this.tmp[k];}
@@ -171,6 +174,7 @@ export class Terrain{
   lines(scene,roads){
     const P=[],I=[],C=[],Y=[.60,.40,.07],Wt=[.62,.62,.58];const strip=(p,w,c,on)=>{let pr=-1,d=0;for(let i=0;i<p.length;i++){const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l*w/2,nz=(b[0]-a[0])/l*w/2;if(i)d+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);const i0=P.length/3;for(const s of[-1,1]){const x=p[i][0]+nx*s,z=p[i][1]+nz*s;P.push(x,this.h(x,z)+.022,z);C.push(...c);}if(i&&pr>=0&&on(d,p[i]))I.push(pr,pr+1,i0,i0,pr+1,i0+1);pr=i0;}};
     const fine=p=>{const o=[];for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1],n=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])));for(let j=0;j<n;j++)o.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n]);}o.push(p[p.length-1]);return o;};
+    if(this.plan.marks){for(const m of this.plan.marks)strip(fine(m.pts.map(q=>[q[0],q[2]])),m.w,m.c==='yellow'?Y:Wt,()=>true);roads=[];}
     const segs=[];for(const r of roads)for(let i=1;i<r.pts.length;i++)segs.push([r,r.pts[i-1],r.pts[i]]);const G=new Map();for(const s of segs){const k=Math.floor(s[1][0]/20)*4096+Math.floor(s[1][1]/20);let a=G.get(k);if(!a)G.set(k,a=[]);a.push(s);}
     const cross=(r,p)=>{const u=Math.floor(p[0]/20),v=Math.floor(p[1]/20);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const[o,a,b]of G.get((u+i)*4096+v+j)||[]){if(o===r)continue;const vx=b[0]-a[0],vz=b[1]-a[1],t=Math.min(1,Math.max(0,((p[0]-a[0])*vx+(p[1]-a[1])*vz)/(vx*vx+vz*vz||1)));if(Math.hypot(p[0]-a[0]-vx*t,p[1]-a[1]-vz*t)<o.w/2+3)return true;}return false;};
     for(const r of roads){const mk=r.mark||(r.kind==='main'?'double':r.kind==='asphalt'||r.kind==='lane'?'none':r.kind==='track'?'none':'dash');if(mk==='none')continue;const p=fine(r.pts),bad=p.map(q=>cross(r,q)),key=new Map(p.map((q,i)=>[q,bad[i]]));
@@ -179,8 +183,10 @@ export class Terrain{
       if(mk!=='dash')for(const s of[-1,1])strip(off(s*(r.w/2-(mk==='double'?2.35:.4))),.1,Wt,clear);
       // stop bars and crossings where this road is met by another
       let was=false;for(let i=1;i<p.length;i++)was=bad[i];}
+    // joints across the pavements, a slab every 1.5 m
+    for(const s of this.plan.hard)if(s.joint){const p=s.pts;let L=0;for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l;for(let d=1.5-L%1.5;d<l;d+=1.5){const x=a[0]+dx*d,z=a[1]+dz*d,k=s.w/2-.02;if(this.hard(x,z)!==2)continue;const i0=P.length/3;for(const[u,v]of[[-k,-.009],[k,-.009],[-k,.009],[k,.009]]){const X=x-dz*u+dx*v,Z=z+dx*u+dz*v;P.push(X,this.h(X,Z)+.012,Z);C.push(.05,.045,.04);}I.push(i0,i0+2,i0+1,i0+1,i0+2,i0+3);}L+=l;}}
     if(!P.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(P.map((_,i)=>i%3===1?1:0),3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);
-    const m=patch(new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:1,roughness:.7,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,depthWrite:false,side:THREE.DoubleSide}),'plain',{ROADLINE:1},{},{key:'line',nrm:'gIn=0.;{float fd=length(vWP-cameraPosition);diffuseColor.a*=mix(smoothstep(.28,.62,vn(vWP.xz*2.2)*.45+vn(vWP.xz*17.)*.55),.62,smoothstep(12.,45.,fd))*.88;}'});
+    const m=patch(new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:1,roughness:.7,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,depthWrite:false,side:THREE.DoubleSide}),'plain',{ROADLINE:1},{},{key:'line',nrm:'gIn=0.;{float fd=length(vWP-cameraPosition);if(diffuseColor.g<.09)diffuseColor.a*=.75*(1.-smoothstep(14.,38.,fd))*(1.-uSnow);else diffuseColor.a*=mix(smoothstep(.12,.45,vn(vWP.xz*2.2)*.45+vn(vWP.xz*17.)*.55),.8,smoothstep(12.,45.,fd))*.88;}'});
     const me=new THREE.Mesh(g,m);me.receiveShadow=true;me.renderOrder=1;scene.add(me);this.paint=me;
   }
   // ---- grass: two rings of tufts, placed and shaped in the vertex shader
@@ -192,7 +198,7 @@ export class Terrain{
       const u={...this.uni,tHgt:{value:this.W.tH},uGrid:{value:new THREE.Vector4(0,0,cell,1)},uFade:{value:new THREE.Vector2(rad,inner)},uWid:{value:wid},uPush:{value:push}};
       const m=new THREE.Mesh(g,patch(new THREE.MeshStandardMaterial({side:THREE.DoubleSide}),'grass',{TH:this.W.n+'.'},u,{key:'v2',vp:HARD+GREEN+'attribute vec2 aRoot;attribute vec2 aBend;uniform float uWid;varying float vWh;\n',grass:VGR,fp:'varying float vWh;\n',map:'diffuseColor.rgb=vCol;gRough=mix(.5,.7,vWh);gAO=mix(.55,1.,vH);gUv=vWP.xz;'}));
       m.frustumCulled=false;m.receiveShadow=true;m.castShadow=false;scene.add(m);this.rings.push({m,g,a,u,cell,N,rad,inner});};
-    if(q.low){ring({blades:20,segs:2,w:.012},.5,9,0,.05);ring({blades:14,segs:1,w:.017},1,24,8,.05);}else{ring({blades:34,segs:3,w:.0085},.42,13,0,.045);ring({blades:26,segs:2,w:.011},.95,46,12,.035);}
+    if(q.low){ring({blades:20,segs:2,w:.012},.5,9,0,.05);ring({blades:14,segs:1,w:.017},1,24,8,.05);}else{ring({blades:28,segs:3,w:.0095},.42,12,0,.045);ring({blades:20,segs:2,w:.013},.95,44,11,.038);}
   }
   // Keep only the tufts in front of the camera, refresh the close-up map and pick chunk detail.
   update(cam,fx,fz,fov){

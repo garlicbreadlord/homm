@@ -299,7 +299,7 @@ const FLIGHTS=`
 }
 #if defined(M_GRASS)||defined(M_LEAF)
 { // Light passing through leaves when the lamp or flashlight is behind them.
-  reflectedLight.directSpecular*=.35; reflectedLight.indirectSpecular*=.12; }
+  reflectedLight.directSpecular*=.07; reflectedLight.indirectSpecular*=.12; }
 #endif
 `;
 const LOW=NL<10;

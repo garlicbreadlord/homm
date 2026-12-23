@@ -9,7 +9,7 @@ PI = np.pi
 
 def G(*c): return [(i / (len(c) - 1), h) for i, h in enumerate(c)]
 bt.LEAFPAL.update(maple=G('#2c4416', '#4a6a24', '#7f9c44'), oak=G('#293f14', '#476321', '#77913f'), elm=G('#2f4818', '#507127', '#87a349'), birch=G('#3a5419', '#5f7f2a', '#98b050'),
-  plum=G('#2e1a1e', '#532a31', '#83484a'), blossom=G('#4c6a2a', '#e3b9c4', '#fbeef0'), pine=G('#1f3216', '#3c5a2b', '#6b8a48'), spruce=G('#1c3020', '#355040', '#5f7f66'),
+  plum=G('#2e1a1e', '#532a31', '#83484a'), blossom=G('#4c6a2a', '#e3b9c4', '#fbeef0'), pine=G('#1f3216', '#3c5a2b', '#6b8a48'), spruce=G('#223316', '#41572e', '#6f894e'),
   bush=G('#25400f', '#416021', '#769445'), box=G('#1f3a10', '#38571c', '#6d8f3d'), ivy=G('#1b3412', '#335423', '#5d7f3c'), fern=G('#2c4c12', '#4d7424', '#84a647'),
   corn=G('#435a1e', '#6d8232', '#aaa958'), reed=G('#43521f', '#76823a', '#b7ab66'), hosta=G('#2b4d1c', '#4d7a34', '#a4bb76'), hydr=G('#2b4715', '#4d6d28', '#7f9d4b'))
 for k in bt.LEAFPAL: bt.STEM.setdefault(k, '#5d4c3a')
@@ -26,57 +26,72 @@ def mapleleaf(cut=.42):
     return f
 def lamina(P, meta, x, y, a, L, W, h, tone, f): P.drop(x + np.cos(a) * L * .9, y + np.sin(a) * L * .9, a, L, W, lambda u, v: (f(u, v)[0] * 5, f(u, v)[1]), 50 + h, 0); meta_add(P, meta, tone, 1)
 
-def spray(P, meta, n, size, ratio, shape=None, lob=0, sharp=.9, droop=0., stemw=6, light=1., rx=455, ry=480):
+def ragged(gap, spiky=.42):
+    """Where leaves may sit: a few long uneven fingers with real gaps between them. Gaps have to be big to survive at a distance."""
+    ph = bt.R.random(6) * 2 * PI; k1, k2 = 5 + bt.R.integers(3), 9 + bt.R.integers(4); f = noise(2.2, 3, 9); f = (f - f.mean()) / f.std()
+    def go(x, y):
+        a = np.arctan2(y - 600, x - 512); q = np.hypot((x - 512) / 470, (y - 600) / (560 if y < 600 else 400)); rim = 1 - spiky * (.5 + .3 * np.sin(k1 * a + ph[0]) + .2 * np.sin(k2 * a + ph[1]))
+        return q < rim and (f[int(np.clip(y, 0, 1023)) * S // 1024, int(np.clip(x, 0, 1023)) * S // 1024] < gap or q < .16)
+    return go
+def spray(P, meta, n, size, ratio, shape=None, lob=0, sharp=.9, droop=0., stemw=6, light=1., rx=475, ry=505, gap=.55):
     """A branch end seen side on: leaves on every twig, filling a ragged oval."""
-    tips = []
+    tips = []; inn = ragged(gap)
     def ok(x, y, k=1.): return ((x - 512) / rx) ** 2 + ((y - 520) / ry) ** 2 < k
     main = limb(P, meta, 512, 1022, 512 + bt.R.normal() * 30, 110, stemw, 2, bt.R.normal() * .04, 2); tips += main[6:]
     for x, y, a, t in main[3::4]:
         for s in (-1, 1):
             b = a + s * (.75 + .35 * rnd()) ; l = 420 * np.sin(PI * min(1, .28 + .72 * t)) ** .7 * (.75 + .4 * rnd()); x1, y1 = x + np.cos(b) * l, y + np.sin(b) * l + droop * l
+            while l > 40 and not inn(x1, y1): l *= .88; x1, y1 = x + np.cos(b) * l, y + np.sin(b) * l + droop * l
+            if l <= 40: continue
             q = limb(P, meta, x, y, x1, y1, 3.4, 1.4, s * .06, 2); tips += q
             for X_, Y_, A_, T_ in q[3::5]:
-                for z in (-1, 1): c = A_ + z * .8; m = l * .34 * (1.1 - T_ * .6); tips += limb(P, meta, X_, Y_, X_ + np.cos(c) * m, Y_ + np.sin(c) * m + droop * m, 1.8, 1, 0, 2)
+                for z in (-1, 1):
+                    c = A_ + z * .8; m = l * .34 * (1.1 - T_ * .6)
+                    if inn(X_ + np.cos(c) * m, Y_ + np.sin(c) * m + droop * m): tips += limb(P, meta, X_, Y_, X_ + np.cos(c) * m, Y_ + np.sin(c) * m + droop * m, 1.8, 1, 0, 2)
     tips = [p for p in tips if ok(p[0], p[1], .92)]
     for _ in range(n):
         x, y, a, t = tips[bt.R.integers(len(tips))]; h = rnd() * 28; s = size * (.7 + .55 * rnd()); an = a + bt.R.choice([-1, 1]) * (.3 + rnd() * 1.2); an += (PI / 2 - an) * droop * .8 if droop else 0
         ex, ey = x + np.cos(an) * 2 * s, y + np.sin(an) * 2 * s
-        if not ok(ex, ey, 1.06 + .12 * rnd()) or not (10 < ex < 1014 and 10 < ey < 1014): continue
+        if not inn(ex, ey) or not (10 < ex < 1014 and 10 < ey < 1014): continue
         tone = .1 + .5 * h / 28 + .38 * rnd()
         if shape: lamina(P, meta, x, y, an, s * 1.15, s * 1.15 * (.6 + .4 * rnd()), h, tone, shape)
         else: leaf(P, meta, x, y, an, s, s * ratio * (.7 + .4 * rnd()), h, tone, lob, sharp)
+    return inn
 
 def needles(P, meta, x, y, a, L, w, lo, hi, h=0):
     P.drop(x + np.cos(a) * L, y + np.sin(a) * L, a, L, w, lambda u, v: (rod(u, v / np.clip(1.15 - u, .3, 1))[0] * 2, rod(u, v / np.clip(1.15 - u, .3, 1))[1]), 50 + h + rnd() * 16, 0); meta_add(P, meta, lo + (hi - lo) * rnd(), 3)
 def b_pine(P, meta):     # white pine: soft brushes of long needles at the twig ends
     main = limb(P, meta, 512, 1022, 512, 150, 10, 3, .02, 6); ends = [(p, 1.) for p in main[-1:]]
-    for i, (x, y, a, t) in enumerate(main[6::5]):
+    for i, (x, y, a, t) in enumerate(main[4::6]):
         for s in (-1, 1):
             b = a + s * (.95 - .35 * t); l = 400 * (1 - t * .62) * (.75 + .35 * rnd()); q = limb(P, meta, x, y, x + np.cos(b) * l, y + np.sin(b) * l, 4.5, 2, -s * .08, 4); ends += [(p, .85) for p in q[4::4]] + [(q[-1], 1.)]
+    inn = ragged(.75, .3)
     for (x, y, a, t), k in ends:
-        for _ in range(int(64 * k)):
+        if not inn(x, y): continue
+        for _ in range(int(52 * k)):
             d = a + bt.R.normal() * .62; L = (34 + 26 * rnd()) * k; ex, ey = x + np.cos(d) * 2 * L, y + np.sin(d) * 2 * L
             if 8 < ex < 1016 and 8 < ey < 1016: needles(P, meta, x + bt.R.normal() * 7, y + bt.R.normal() * 7, d, L, 1.9, .1, 1)
 def b_spruce(P, meta):   # a flat bough: short needles all along drooping side twigs
     main = limb(P, meta, 512, 1022, 512, 60, 9, 3, .015, 6)
     def row(q, L0):
         for x, y, a, t in q:
-            for _ in range(9):
+            for _ in range(8):
                 s = bt.R.choice([-1, 1]); d = a + s * (.45 + .6 * rnd()); needles(P, meta, x + bt.R.normal() * 6, y + bt.R.normal() * 6, d, L0 * (.75 + .5 * rnd()), 2.2, .1, .95)
-    for x, y, a, t in main[3::3]:
+    for x, y, a, t in main[2::6]:
         for s in (-1, 1):
-            b = a + s * (1.02 - .3 * t); l = 415 * (1 - t) ** .75 * (.8 + .3 * rnd()) + 40; q = limb(P, meta, x, y, x + np.cos(b) * l, min(1005, y + np.sin(b) * l + .16 * l), 3.4, 1.5, s * .05, 4); row(q, 15)
-            for X_, Y_, A_, T_ in q[4::5]:
-                for z in (-1, 1): c = A_ + z * .75; m = l * .3 * (1.1 - T_ * .7); row(limb(P, meta, X_, Y_, X_ + np.cos(c) * m, min(1005, Y_ + np.sin(c) * m), 2, 1.2, 0, 4), 13)
+            b = a + s * (1.02 - .3 * t); l = 415 * (1 - t) ** .75 * (.6 + .55 * rnd()) + 40; q = limb(P, meta, x, y, x + np.cos(b) * l, min(1005, y + np.sin(b) * l + .16 * l), 3.4, 1.5, s * .05, 4); row(q, 13)
+            for X_, Y_, A_, T_ in q[4::7]:
+                for z in (-1, 1): c = A_ + z * .75; m = l * .26 * (1.1 - T_ * .7); row(limb(P, meta, X_, Y_, X_ + np.cos(c) * m, min(1005, Y_ + np.sin(c) * m), 2, 1.2, 0, 4), 11)
     row(main, 16)
 def b_blossom(P, meta):
-    spray(P, meta, 330, 22, .5, sharp=.9)
+    inn = spray(P, meta, 330, 22, .5, sharp=.9, gap=.8)
     def petal5(u, v):
         t = np.arctan2(v, u); r = np.hypot(u, v); return .5 - r * .5, (r < .62 + .34 * np.abs(np.cos(t * 2.5))).astype(np.float32)
     for m in meta: pass
     k = 0
     while k < 900:
         a, q = rnd() * 2 * PI, np.sqrt(rnd()); x, y = 512 + np.cos(a) * 440 * q, 500 + np.sin(a) * 455 * q
+        if not inn(x, y): continue
         for _ in range(7): P.drop(x + bt.R.normal() * 22, y + bt.R.normal() * 22, rnd() * 6.3, 13 + 5 * rnd(), 13 + 4 * rnd(), lambda u, v: (petal5(u, v)[0] * 4, petal5(u, v)[1]), 74 + rnd() * 14, 0); meta_add(P, meta, .62 + .38 * rnd(), 3); k += 1
 def b_ivy(P, meta):
     f = mapleleaf(.3)
