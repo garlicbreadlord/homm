@@ -30,6 +30,9 @@ Open `index.html#test`: nothing is drawn until asked. `GAME.step(1/60,n)`, `GAME
 `GAME.look(yaw,pitch)`, `GAME.select(id)`, `GAME.fire()`, `GAME.spawn(id)`, `GAME.setTime/setWeather/torch`, `GAME.repair()`,
 `GAME.stats()`. `W_.log` records sounds and actions. `node tools/shot.mjs out [names]` renders `tools/views.json`.
 
+`NOPIC=1 node tools/keys.mjs out` plays with a real keyboard and mouse in half a minute (pointer lock, menus, typing, modes, drawers, driving); `node tools/play.mjs hunt6` checks modes, dying, every vehicle, water, map edge, houses and long play (`ARG='{"min":0}'` skips that), `toolbox_drawers` all placed furniture.
+`ui.tip(id,[[key,what]])` shows one line of keys the first time; what was seen is saved.
+
 ## Speed on a PC
 - `src/adapt.js` `Scaler` runs the Auto quality: starts at High, lowers only the resolution of the picture (the canvas keeps its size) and drops effects last. It uses the graphics card's own time where the browser gives it. `effects()` in main.js says what each level means.
 - `src/perf.js`: F3 counter, `/bench` test drive (`W.perf.bench(seconds)`, result in `W.perf.last`). `node tools/play.mjs perf` plays the scaler against made-up cards and runs a short test drive.
