@@ -428,7 +428,7 @@ function makeCar(kind, color) {
   const dz = cowl + .2; k.box('interior', [2 * wb - .06, .26, .34], [0, belt - .14, dz], { cell: 'dash', rad: .06, seg: 2 }); k.box('interior', [.46, .13, .2], [-sx, belt + .012, dz + .08], { cell: 'dash', rad: .035, seg: 2 });
   k.add('interior', new THREE.PlaneGeometry(.38, .13), { p: [-sx, belt - .02, dz + .186], r: [-.12, 0, 0], cell: 'gauges', keepUV: 1 }); k.add('interior', new THREE.PlaneGeometry(.24, .13), { p: [.02, belt - .15, dz + .172], cell: 'radio', keepUV: 1 });
   k.box('interior', [.24, .34, .3], [.02, belt - .38, dz + .02], { cell: 'dash', rad: .02 }); k.box('interior', [.3, .012, .01], [sx, belt - .1, dz + .172], { cell: 'void' });
-  const wheelM = new THREE.Matrix4().makeTranslation(-sx, belt - .03, dz + .33).multiply(new THREE.Matrix4().makeRotationX(-.42)), at = (g, o) => k.add('interior', g, { m: wheelM.clone().multiply(o.t || new THREE.Matrix4()), cell: o.cell || 'vinyl' });
+  const wheelM = new THREE.Matrix4().makeTranslation(-sx, belt - .03, dz + .33).multiply(new THREE.Matrix4().makeRotationX(-.42)), at = (g, o) => k.add('steer', g, { m: o.t || new THREE.Matrix4(), cell: o.cell || 'vinyl' });
   at(new THREE.TorusGeometry(.18, .014, 7, 28), {}); at(new RoundedBoxGeometry(.14, .08, .035, 2, .015), {}); for (const a of [.1, PI - .1, -PI / 2]) at(new THREE.BoxGeometry(.14, .028, .014), { t: new THREE.Matrix4().makeRotationZ(a).multiply(new THREE.Matrix4().makeTranslation(.1, 0, 0)) });
   k.add('interior', new THREE.CylinderGeometry(.025, .03, .26, 8), { m: wheelM.clone().multiply(new THREE.Matrix4().makeRotationX(PI / 2)).multiply(new THREE.Matrix4().makeTranslation(0, -.13, 0)), cell: 'black' });
   k.box('interior', [.2, .055, .02], [0, yr - .09, roofF + .02], { cell: 'black', rad: .01 }); k.both(s => k.box('interior', [.36, .12, .015], [s * .34, yr - .022, roofF + .1], { cell: 'tan', r: [1.5, 0, 0] }));
@@ -441,7 +441,7 @@ function makeCar(kind, color) {
   }
   return assemble(kind, sp, k, color || sp.color, {
     wheelPos: [[-1, axF], [1, axF], [-1, axR], [1, axR]].map(([s, z]) => [s * (hw - tw / 2 - .03), R, z]), head: headL, tail: tailL, seat: [-sx, Math.min(sy + .78, H - .17), seatZ + .02], exhaust: [hw - .45, sill - .02, zr + .06], size: [W, H, L],
-    tint: sp.police ? (x, y, z) => (y > belt - .005 && y < H + .2 && z > cowl - .02 && z < deck + .02) || (z > dr[0] && z < dr[2] && y > sill) ? 1 : .035 : null, belt, sill, ra, R, axF, axR,
+    tint: sp.police ? (x, y, z) => (y > belt - .005 && y < H + .2 && z > cowl - .02 && z < deck + .02) || (z > dr[0] && z < dr[2] && y > sill) ? 1 : .035 : null, belt, sill, ra, R, axF, axR, steerM: wheelM, steerR: .18,
   });
 }
 
@@ -506,13 +506,13 @@ function makeTractor(color) {
   k.slab('glass', (u, v) => [lerp(-.5, .5, u), lerp(1.45, 2.35, v), lerp(.01, .09, v)], 2, 2, .006); for (const y of [1.45, 2.34]) k.box('trim', [1.05, .035, .035], [0, y, y < 2 ? .01 : .09], { cell: 'black' });
   k.box('interior', [1.0, .03, 1.1], [0, .82, .35], { cell: 'bed' }); k.box('interior', [.5, .1, .45], [0, 1.18, .72], { cell: 'vinyl', rad: .045, seg: 2 }); k.box('interior', [.48, .42, .09], [0, 1.42, .97], { cell: 'vinyl', rad: .04, seg: 2, r: [.15, 0, 0] }); k.cyl('interior', .05, .09, .3, [0, .98, .74], { n: 10, cell: 'black' });
   k.box('interior', [.5, .3, .18], [0, 1.28, -.03], { cell: 'dash', rad: .03 }); k.add('interior', new THREE.PlaneGeometry(.34, .15), { p: [0, 1.36, .062], r: [-.2, 0, 0], cell: 'gauges', keepUV: 1 });
-  const m = new THREE.Matrix4().makeTranslation(0, 1.5, .28).multiply(new THREE.Matrix4().makeRotationX(-1.0)); k.add('interior', new THREE.TorusGeometry(.2, .014, 7, 28), { m, cell: 'vinyl' }); for (const a of [0, 2.1, 4.2]) k.add('interior', new THREE.BoxGeometry(.19, .02, .01), { m: m.clone().multiply(new THREE.Matrix4().makeRotationZ(a)).multiply(new THREE.Matrix4().makeTranslation(.1, 0, 0)), cell: 'chrome' }); k.tube('interior', [[0, 1.5, .28], [0, 1.35, .1], [0, 1.2, 0]], .022, { n: 4, cell: 'black' });
+  const m = new THREE.Matrix4().makeTranslation(0, 1.5, .28).multiply(new THREE.Matrix4().makeRotationX(-1.0)); k.add('steer', new THREE.TorusGeometry(.2, .014, 7, 28), { cell: 'vinyl' }); for (const a of [0, 2.1, 4.2]) k.add('steer', new THREE.BoxGeometry(.19, .02, .01), { m: new THREE.Matrix4().makeRotationZ(a).multiply(new THREE.Matrix4().makeTranslation(.1, 0, 0)), cell: 'chrome' }); k.tube('interior', [[0, 1.5, .28], [0, 1.35, .1], [0, 1.2, 0]], .022, { n: 4, cell: 'black' });
   for (const s of [-1, 1]) { k.cyl('interior', .008, .008, .32, [s * .3, 1.0, .4], { n: 6, cell: 'steel', r: [.2, 0, 0] }); k.add('interior', new THREE.SphereGeometry(.026, 8, 6), { p: [s * .3, 1.17, .43], cell: s > 0 ? 'red' : 'black' }); }
   const headL = [], tailL = []; k.both(s => {
     k.cyl('trim', .1, .085, .1, [s * .42, 1.12, -1.55], { r: [PI / 2, 0, 0], n: 16, cell: 'black' }); k.box('trim', [.12, .03, .03], [s * .33, 1.12, -1.52], { cell: 'steel' });
     for (const [b, x, y, z, w, dir, half, c] of [['head', .42, 1.12, -1.605, .17, 1, 0, '#fff'], ['tail', .85, 1.62, 1.33, .1, -1, 1, '#8f1410']]) { const g = new THREE.SphereGeometry(w / 2, 16, 6, 0, 2 * PI, 0, PI / 2).scale(1, .4, 1).rotateX(-PI / 2 * dir), P = g.attributes.position, U = g.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, half * .5 + .25 + .48 * P.getX(i) / w, .5 + .96 * P.getY(i) / w); k.add(b, g, { p: [s * x, y, z], keepUV: 1, color: c }); (b === 'head' ? headL : tailL).push([s * x, y, z - .05 * dir]); }
   });
-  const v = assemble('tractor', { L, W, H, mass: 2600, metal: .1 }, k, color || '#3c5a34', { wheelPos: [[-.68, RF, -1.35], [.68, RF, -1.35], [-.75, RR, .95], [.75, RR, .95]], head: headL, tail: tailL, seat: [0, 1.98, .72], exhaust: [.2, 2.18, -.72], size: [W, H, L], belt: 1.4, sill: .7, ra: .8, R: RR, axF: -1.35, axR: .95, wheels: [lugGeo(RF, .24), lugGeo(RR, .42)] });
+  const v = assemble('tractor', { L, W, H, mass: 2600, metal: .1 }, k, color || '#3c5a34', { wheelPos: [[-.68, RF, -1.35], [.68, RF, -1.35], [-.75, RR, .95], [.75, RR, .95]], head: headL, tail: tailL, seat: [0, 1.98, .72], exhaust: [.2, 2.18, -.72], size: [W, H, L], belt: 1.4, sill: .7, ra: .8, R: RR, axF: -1.35, axR: .95, steerM: m, steerR: .2, wheels: [lugGeo(RF, .24), lugGeo(RR, .42)] });
   return v;
 }
 
@@ -533,7 +533,7 @@ function assemble(kind, sp, k, color, o) {
     }
     D.worn ||= C.array.slice();
   }
-  mk('trim', detailMaterial()); mk('interior', detailMaterial()); const glass = mk('glass', glassMaterial()); if (glass) glass.renderOrder = 2;
+  mk('trim', detailMaterial()); mk('interior', detailMaterial()); const steer = o.steerM && mk('steer', detailMaterial()); if (steer) { delete meshes.steer; steer.name = 'interior'; steer.matrixAutoUpdate = false; steer.matrix.copy(o.steerM); } const glass = mk('glass', glassMaterial()); if (glass) glass.renderOrder = 2;
   const lt = lensTex(), lamp = (b, em) => mk(b, new THREE.MeshStandardMaterial({ map: lt.map, emissiveMap: lt.em, emissive: em, emissiveIntensity: 0, roughness: .12, metalness: .15, vertexColors: true }));
   const head = lamp('head', '#fff1d6'), tail = lamp('tail', '#ff0a06');
   const beacons = ['beaconR', 'beaconB'].map((b, i) => mk(b, new THREE.MeshStandardMaterial({ vertexColors: true, emissive: i ? '#2050ff' : '#ff1a10', emissiveIntensity: 0, roughness: .15 }))).filter(Boolean);
@@ -546,7 +546,7 @@ function assemble(kind, sp, k, color, o) {
   const soft = Object.values(meshes);
   const api = {
     kind, group, body, wheels, meshes, size: o.size, wheelR: sp.R || o.R, wheelRadii: o.wheels ? [.44, .44, .78, .78] : Array(4).fill(sp.R), wheelPos: o.wheelPos, mass: sp.mass, seat: o.seat, exhaust: o.exhaust,
-    lights: { head: o.head, tail: o.tail }, glass: glass ? [glass] : [], panes, beacons,
+    lights: { head: o.head, tail: o.tail }, glass: glass ? [glass] : [], panes, beacons, steer, steerM: o.steerM, steerR: o.steerR,
     setLights(on, brake) { head.material.emissiveIntensity = on ? 9 : 0; tail.material.emissiveIntensity = brake ? 1.8 : on ? .7 : 0; },
     setSiren(t) { beacons.forEach((b, i) => { b.material.emissiveIntensity = t == null ? 0 : (Math.sin(t * 14) > 0) === !!i ? 8 : .2; }); },
     breakGlass(i) { const p = panes[i]; if (!p || p.broken) return false; p.broken = true; const a = glass.geometry.index; for (let j = p.start; j < p.start + p.count; j++) a.setX(j, 0); a.needsUpdate = true; return true; },
