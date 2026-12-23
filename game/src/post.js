@@ -34,10 +34,10 @@ void main(){
   #endif
   #ifdef DAY
   if(uShaft.w>.001){ // low sun in the haze: a glow round it, cut into shafts by whatever stands in front
-    vec2 as_=vec2(uRes.x/uRes.y,1.),dv=uShaft.xy-vUv; float d0=length(dv*as_); vec2 st_=dv*min(1.,.62/max(d0,1e-3))/18.; float lit=0.,wt_=0.; for(int i=0;i<18;i++){ vec2 u=vUv+st_*(float(i)+dj); float w=1.-float(i)/26.; float o=step(.99999,texture2D(tDepth,clamp(u,.001,.999)).r); lit+=o*w; wt_+=w; }
-    lit/=wt_; float air=1.-exp(-min(length(vp),160.)*.022); if(dz>=1.)air=1.; sum+=uShaftC*uShaft.w*lit*air*(.15*exp(-d0*d0*2.2)+.55*exp(-d0*5.5)+.6*exp(-d0*17.)); }
+    vec2 as_=vec2(uRes.x/uRes.y,1.),dv=uShaft.xy-vUv; float d0=length(dv*as_); vec2 st_=dv*min(1.,.62/max(d0,1e-3))/18.; float lit=0.,wt_=0.; for(int i=0;i<18;i++){ vec2 u=vUv+st_*(float(i)+dj); float w=.02+exp(-length((uShaft.xy-u)*as_)*7.); float o=step(.99999,texture2D(tDepth,clamp(u,.001,.999)).r); lit+=o*w; wt_+=w; }
+    lit/=wt_; float air=1.-exp(-min(length(vp),160.)*.022); if(dz>=1.)air=1.; sum+=uShaftC*uShaft.w*lit*lit*air*(.42*exp(-d0*d0*4.)+.55*exp(-d0*5.5)+.6*exp(-d0*17.)); }
   if(uGod.w>.001){ // sun through the crowns: walks along the line of sight and asks the sun's shadow map where the air is lit
-    float L=min(length(vp),64.),li=0.,w0=0.; for(int i=0;i<14;i++){ float f=(float(i)+dj)/14.; vec3 c=(uShM*vec4(uCam+rd*(L*f),1.)).xyz; vec2 a=abs(c.xy-.5); float in_=step(max(a.x,a.y),.495)*step(c.z,1.); li+=mix(.7,texture(tSh,vec3(c.xy,c.z-.0008)),in_); }
+    float L=min(length(vp),40.),li=0.; for(int i=0;i<14;i++){ float f=(float(i)+dj)/14.; f*=.35+.65*f; vec3 c=(uShM*vec4(uCam+rd*(L*f),1.)).xyz; vec2 a=abs(c.xy-.5); float in_=step(max(a.x,a.y),.495)*step(c.z,1.); li+=mix(.7,texture(tSh,vec3(c.xy,c.z-.0008)),in_); }
     float cs=max(dot(rd,uShS),0.); li/=14.; sum+=uGod.rgb*uGod.w*li*(.15+.85*li)*(1.-exp(-L*.045))*(.03+.22*cs*cs+.75*pow(cs,6.)); }
   #endif
   float ao=1.;

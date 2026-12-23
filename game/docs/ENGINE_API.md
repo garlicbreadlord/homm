@@ -18,6 +18,8 @@
   picture, red of `_r` says where it is. Past 32 m, and as kind `wagon_bl` in `cars.js` past 58 m, the simple wagon is drawn.
   `node tools/play.mjs tris_t2` counts triangles in fixed views, `tri_who` says who draws them.
 - `post.js` also draws the glow and shafts of a low sun (`uShaft`, set in sky.js) and mirrors on wet ground (terrain writes 1 + wetness to alpha).
+- Shop fronts: `facade()` in buildings.js builds the deep front (pilasters, bulkhead, cornice), `blade()` the hanging sign, `display()` the goods and bills behind the glass; `b.fr` marks a plan that has one. Street reflections in panes are in the `IS_GLASS` block of shaders.js.
+- Sun in the haze: `uShaft` works from the picture, `uGod` walks along the view through the second shadow cascade (post.js, set in sky.js).
 - `storage.js`: fronts marked `st`/`sk` in furniture.js open (`FR`, `PT` helpers); insides and things are built only while open, state is kept in `lot.sv.box`. Also pockets and the flashlight battery (`W.bat`, never drains while `W.creative`).
 - `map.js`: small map and full map (M), painted from `TOWN`; people come from `W.people` ({pos|p|x,z}), the marker is `W.map.mark`. Test: `node tools/play.mjs storage`.
 - `worn.js`: ivy on walls, fences and poles (merged meshes, not on phones; `AGE` says how likely each plan carries it), and tufts along fences and old walls. `broke(e)` drops the ivy of a broken piece, `reset()` brings it back. Peeling paint, moss and streaks are in `shaders.js` (FMAP), stains and leaves on the ground in `terrain.js` (TMAP). `node tools/play.mjs worn plants` tests growth and counts triangles.
