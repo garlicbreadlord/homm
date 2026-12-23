@@ -9,7 +9,7 @@ export function sum(a){const v=[...a].sort((x,y)=>x-y),n=v.length;if(!n)return{a
 export class Perf{
   constructor(W,api){this.W=W;this.api=api;this.a=new Float32Array(N);this.i=0;this.n=0;this.cpu=this.gpu=0;this.on=false;this.t=0;const g=this.gl=W.R.getContext();
     try{this.x=g.getExtension('EXT_disjoint_timer_query_webgl2');}catch{this.x=null;}if(typeof this.x?.TIME_ELAPSED_EXT!=='number'||!g.createQuery)this.x=null;this.free=[];this.busy=[];this.q=null;}
-  get card(){if(this.name)return this.name;const g=this.gl,e=g.getExtension('WEBGL_debug_renderer_info');let s=String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER)||'Unknown card');const m=/^ANGLE \([^,]+,\s*(.+?)(?:\s*\(0x[0-9a-f]+\))?(?:\s+Direct3D.*|\s*,.*|\s+OpenGL.*)?\)$/i.exec(s);return this.name=(m?m[1]:s).slice(0,60);}
+  get card(){if(this.name)return this.name;const g=this.gl,e=g.getExtension('WEBGL_debug_renderer_info');let s=String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER)||'Unknown card');const m=/^ANGLE \([^,]+,\s*(.+?)(?:\s*\(0x[0-9a-f]+\))?(?:\s+Direct3D.*|\s*,.*|\s+OpenGL.*)?\)$/i.exec(s);return this.name=(m?m[1]:s).replace(/^NVIDIA (?=GeForce)/,'').slice(0,60);}
   // ---- the card's own clock. Answers arrive a few frames late
   begin(){const g=this.gl,x=this.x;if(!x||this.busy.length>5)return;this.q=this.free.pop()||g.createQuery();g.beginQuery(x.TIME_ELAPSED_EXT,this.q);}
   end(){const g=this.gl,x=this.x;if(!x)return;if(this.q){g.endQuery(x.TIME_ELAPSED_EXT);this.busy.push(this.q);this.q=null;}
@@ -34,10 +34,10 @@ export class Perf{
   // Before each step of the world: the car is led along the road
   lead(){const r=this.run;if(!r||r.wait||!r.car?.body3)return;const W=this.W,b=r.car.body3,t=b.translation(),q=this.at(r.s+7),dx=q[0]-t.x,dz=q[1]-t.z,l=Math.hypot(dx,dz)||1,y=Math.atan2(-dx,-dz),n=b.linvel(),fx=dx/l,fz=dz/l,up=Math.atan2(W.ter.h(t.x+fx*1.6,t.z+fz*1.6)-W.ter.h(t.x-fx*1.6,t.z-fz*1.6),3.2),k=Math.min(1.5,l/7)*r.v,cy=Math.cos(y/2),sy=Math.sin(y/2),cp=Math.cos(up/2),sp=Math.sin(up/2);
     if(W.drive!==r.car){this.stop();return;}b.setLinvel({x:fx*k,y:Math.min(n.y,2),z:fz*k},true);b.setAngvel({x:0,y:0,z:0},true);b.setRotation({x:cy*sp,y:sy*cp,z:-sy*sp,w:cy*cp},true);r.car.hp=300;r.s+=r.v/60;}
-  measure(ms,cpu){const r=this.run;if(r.wait)return;r.t+=ms/1000;if(r.t<0)return;if(ms<2000){r.ms.push(ms);r.cpu+=cpu;if(this.fresh){r.gpu+=this.fresh;r.gn++;}}if(r.t>=r.sec)this.done();}
+  measure(ms,cpu){const r=this.run;if(r.wait)return;r.t+=ms/1000;if(r.t<0)return;{r.ms.push(ms);r.cpu+=cpu;if(this.fresh){r.gpu+=this.fresh;r.gn++;}}if(r.t>=r.sec)this.done();}
   put(){const W=this.W,r=this.run,b=this.back,api=this.api;this.run=null;if(r.car){if(W.drive===r.car)api.exitCar();W.fleet.remove(r.car);}W.god=b.god;W.views.i=b.view;W.camMode=W.views.mode==='driver';api.mood(b.time,b.weather,b.fog);api.teleport(b.p.x,b.p.z,b.yaw,b.p.y);api.setView(b.item);return r;}
   stop(){this.put();this.W.ui.toast('Test drive stopped');}
-  done(){const d=this.detail(),r=this.put(),n=r.ms.length,s=this.last={...sum(r.ms),cpu:r.cpu/n,gpu:r.gn?r.gpu/r.gn:0,card:this.card,detail:d,ms:r.ms};const root=this.W.ui.root;if(!root?.append)return;
+  done(){const d=this.detail(),r=this.put(),n=r.ms.length,s=this.last={...sum(r.ms),cpu:r.cpu/(n||1),gpu:r.gn?r.gpu/r.gn:0,card:this.card,detail:d,ms:r.ms};const root=this.W.ui.root;if(!root?.append)return;
     const e=this.panel||(this.panel=root.appendChild(document.createElement('div')));e.className='bench panel';e.hidden=false;const f=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`;
     e.innerHTML=`<h2>Test drive</h2><p class="who"></p><div class="nums">${f(s.avg.toFixed(0),'frames a second')}${f(s.low.toFixed(0),'slowest 1%')}${f(s.worst.toFixed(0)+'<small> ms</small>','longest frame')}</div><canvas width="420" height="70"></canvas><p class="dim">${s.late} of ${n} frames took over 20 ms. Game ${s.cpu.toFixed(1)} ms${s.gpu?`, graphics card ${s.gpu.toFixed(1)} ms`:''} a frame.</p><p class="dim">Enter closes this. /bench runs it again.</p>`;
     e.querySelector('.who').textContent=s.card+'\n'+d;graph(e.querySelector('canvas').getContext('2d'),420,70,r.ms,0,n);}

@@ -24,6 +24,12 @@ Open `index.html#test`: nothing is drawn until asked. `GAME.step(1/60,n)`, `GAME
 `GAME.look(yaw,pitch)`, `GAME.select(id)`, `GAME.fire()`, `GAME.spawn(id)`, `GAME.setTime/setWeather/torch`, `GAME.repair()`,
 `GAME.stats()`. `W_.log` records sounds and actions. `node tools/shot.mjs out [names]` renders `tools/views.json`.
 
+## Speed on a PC
+- `src/adapt.js` `Scaler` runs the Auto quality: starts at High, lowers only the resolution of the picture (the canvas keeps its size) and drops effects last. It uses the graphics card's own time where the browser gives it. `effects()` in main.js says what each level means.
+- `src/perf.js`: F3 counter, `/bench` test drive (`W.perf.bench(seconds)`, result in `W.perf.last`). `node tools/play.mjs perf` plays the scaler against made-up cards and runs a short test drive.
+- `node tools/play.mjs hitch` times single actions (drawers, doors, walking in, shooting, explosions, crashes); `garbage` lists what each frame leaves for the collector. Avoid closures and arrays in per-frame loops, and iterating Sets.
+- Work that comes in lumps is shared out: `Destruct.surge` (explosions), `hanging` (what floats after a collapse), `Stream.jobs`.
+
 ## Phones
 - Building shapes and ground maps travel as plain grey pictures (`lod.png`, `world_h.png`, `world_g.png`); `src/blob.js` reads their bytes without a canvas.
 - Phones load `tex/lo_*.webp`, 16 small textures to a sheet. `tools/build.mjs` makes them again (python3, Pillow) when a texture changes.

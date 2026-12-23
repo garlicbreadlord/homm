@@ -66,7 +66,7 @@ const NOIN=new Float32Array([0,0,0,-1]);
 function geo(u8){const x=expand(u8),g=new THREE.InstancedBufferGeometry(),B=THREE.BufferAttribute;g.setAttribute('position',new B(x.P,3));g.setAttribute('normal',new B(x.N,4,true));g.setAttribute('aO',new B(x.O,4));g.setAttribute('aT',new B(x.T,4));g.setAttribute('aL',new B(x.L,4));g.setIndex(new B(x.I,1));
   const z=(n,v)=>{const a=new THREE.InstancedBufferAttribute(v,n);a.meshPerAttribute=1e6;g.setAttribute(n===4?'aI':'x',a);};z(4,NOIN);return handOver(g,'aI');}
 class Copies{ // one mesh drawn for many lots
-  constructor(scene,g,mat,cast){this.cap=0;this.g=g;this.key=0;const m=this.m=new THREE.InstancedMesh(g,mat,1);m.frustumCulled=false;m.count=0;m.visible=false;m.castShadow=cast;if(cast)m.layers.mask=13;m.receiveShadow=true;scene.add(m);this.scene=scene;}
+  constructor(scene,g,mat,cast){this.cap=0;this.g=g;this.key=0;const m=this.m=new THREE.InstancedMesh(g,mat,1);m.frustumCulled=false;m.count=0;m.visible=false;m.renderOrder=-5;m.castShadow=cast;if(cast)m.layers.mask=13;m.receiveShadow=true;scene.add(m);this.scene=scene;}
   set(L,fk){let k=L.length;for(const l of L)k=(Math.imul(k,1000003)+l.i*256+(l[fk]*255|0))|0;if(k===this.key)return 0;this.key=k;const n=L.length,m=this.m;if(n>this.cap){const c=this.cap=Math.max(4,n*1.6|0);const mk=q=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(c*q),q);a.setUsage(THREE.DynamicDrawUsage);return a;};m.instanceMatrix=mk(16);this.g.setAttribute('iP0',this.p0=mk(4));this.g.setAttribute('iP1',this.p1=mk(4));}
     for(let i=0;i<n;i++){const l=L[i];m.instanceMatrix.array.set(l.mat,i*16);this.p0.array.set(l.pk,i*4);this.p1.array[i*4]=l.pk4;this.p1.array[i*4+1]=l[fk];}
     for(const a of[m.instanceMatrix,this.p0,this.p1]){a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true;}m.count=n;m.visible=n>0;return n;}
@@ -82,7 +82,7 @@ function*fuse(parts,keep='aI'){let nv=0,ni=0;for(const p of parts){nv+=p.m.n;ni+
       const r=p.pal&&x.L[m+3];if(r)for(let j=0;j<3;j++)T[n+j]*=p.pal[r][j];C.set(p.c,a);}for(let i=0;i<x.I.length;i++)I[k++]=x.I[i]+v;at.set(p.i,[v,x.n]);v+=x.n;if(++q%6===0)yield;}
   const g=new THREE.InstancedBufferGeometry(),A=THREE.BufferAttribute;g.setAttribute('position',new A(P,3));g.setAttribute('normal',new A(N,4,true));g.setAttribute('aO',new A(O,4));g.setAttribute('aT',new A(T,4));g.setAttribute('aL',new A(Lr,4));g.setAttribute('aC',new A(C,3));g.setIndex(new A(I,1));const n=new THREE.InstancedBufferAttribute(NOIN,4);n.meshPerAttribute=1e6;g.setAttribute('aI',n);
   g.boundingSphere=new THREE.Sphere(new V3((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),hyp(x1-x0,y1-y0,z1-z0)/2);g.at=at;return handOver(g,keep);}
-const tileMesh=(g,mat)=>{const m=new THREE.InstancedMesh(g,mat,1);m.setMatrixAt(0,new THREE.Matrix4());m.receiveShadow=true;m.castShadow=false;return m;};
+const tileMesh=(g,mat)=>{const m=new THREE.InstancedMesh(g,mat,1);m.setMatrixAt(0,new THREE.Matrix4());m.receiveShadow=true;m.castShadow=false;m.renderOrder=-4;return m;};
 
 export async function loadLods(){const b=await loadBytes('lod.png'),n=new DataView(b.buffer,b.byteOffset).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n))),q=unstep(b.subarray(h.off),32);h.at=([o,l])=>q.subarray(o,o+l);// from a blob, because a hosted page may not start a worker from its own files
   h.worker=URL.createObjectURL(new Blob([await(await fetch(url('worker.js'))).text()],{type:'text/javascript'}));return h;}
