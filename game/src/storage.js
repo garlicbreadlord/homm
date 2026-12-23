@@ -84,7 +84,7 @@ const NAME=id=>I[id].n;
 // What each piece of furniture holds: likeliest first, a number is its weight. sh: shelves, n: how many things
 const AMMO={ammo_pistol:2.2,ammo_shotgun:1.4,ammo_rifle:.9,ammo_revolver:.9},JUNK={battery:2.4,keys:1,coins:1,matches:1.2,lighter:.7,cash:.8,pens:1,cards:.7,candle:.6,letters:.8,...AMMO};
 const HOLD={
- dresser:{n:[4,7],w:{socks:6,shirt:5,jeans:3,watch:.8,cash:.8,photo:.6,battery:1.2,ammo_pistol:1.3,ammo_shotgun:.6,letters:.6}},
+ dresser:{n:[4,7],w:{socks:6,shirt:4,jeans:2.4,watch:.8,cash:.8,photo:.6,battery:1.2,ammo_pistol:1.3,ammo_shotgun:.6,letters:.6}},
  side:{n:[4,7],w:{...JUNK,glasses:1.6,watch:1.4,pills:1.2,book:1,photo:.8,bandage:1,notebook:.6}},
  desk:{n:[4,7],w:{...JUNK,pens:3,notebook:2.4,letters:2,folder:1.4,photo:.6,glasses:.6,tape:.8}},
  counter:{n:[5,8],w:{cutlery:7,spatula:2.4,opener:1.6,cloth:2.2,matches:1.4,battery:1.6,tape:.6,candle:.7}},
@@ -125,8 +125,8 @@ export class Storage{
   opened(B){return B.sto||(B.sto=new Map());}
 
   // ---- what lies in it: [{id,x,y,z,yaw}] in the front's own frame, y the underside
-  things(B,a){const r=dice((B.key||'')+a.k),H=HOLD[a.kd],[w,h]=a.s,out=[],sum=Object.values(H.w).reduce((x,y)=>x+y,0),draw=()=>{let q=r()*sum;for(const k in H.w)if((q-=H.w[k])<0)return k;return Object.keys(H.w)[0];};let n=H.n[0]+r()*(H.n[1]-H.n[0]+1)|0;
-    const row=(y,z0,z1,x0,x1,hm,max)=>{let x=x0,c=0;for(let k=0;k<max*3&&c<max;k++){const id=draw(),I_=I[id];let[sx,sy,sz]=I_.s,yaw=(r()-.5)*.3;const turn=sx>z1-z0&&sz<=z1-z0?0:sz>z1-z0&&sx<=z1-z0;if(turn){[sx,sz]=[sz,sx];yaw+=H2;}if(sy>hm||sz>z1-z0||x+sx>x1)continue;const gap=r()*.03+.006,sl=Math.max(0,z1-z0-sz);out.push({id,x:x+sx/2,y,z:z1-sz/2-sl*r(),yaw:sz>(z1-z0)*.8?yaw-(yaw>1?yaw-H2:yaw)*.8:yaw,r:r()});x+=sx+gap;c++;}return c;};
+  things(B,a){const r=dice((B.key||'')+a.k),H=HOLD[a.kd],[w,h]=a.s,out=[],sum=Object.values(H.w).reduce((x,y)=>x+y,0),draw=()=>{let q=r()*sum;for(const k in H.w)if((q-=H.w[k])<0)return k;return Object.keys(H.w)[0];};const cnt={};let n=H.n[0]+r()*(H.n[1]-H.n[0]+1)|0;
+    const row=(y,z0,z1,x0,x1,hm,max)=>{let x=x0,c=0;for(let k=0;k<max*7&&c<max;k++){const id=draw(),I_=I[id];if((cnt[id]||0)>=(H.w[id]>=3?4:H.w[id]>=2?2:1))continue;let[sx,sy,sz]=I_.s,yaw=(r()-.5)*.3;const turn=sx>z1-z0&&sz<=z1-z0?0:sz>z1-z0&&sx<=z1-z0;if(turn){[sx,sz]=[sz,sx];yaw+=H2;}if(sy>hm||sz>z1-z0||x+sx>x1)continue;const gap=r()*.03+.006,sl=Math.max(0,z1-z0-sz);out.push({id,x:x+sx/2,y,z:z1-sz/2-sl*r(),yaw:sz>(z1-z0)*.8?yaw-(yaw>1?yaw-H2:yaw)*.8:yaw,r:r()});x+=sx+gap;c++;cnt[id]=(cnt[id]||0)+1;}return c;};
     if(a.mv==='drawer'){const W=w-.07,D=a.D-.05,y=-h/2+.02,zf=a.zf-.02,hm=Math.max(.05,h*.9),rows=D>.3?2:1,d=D/rows;for(let i=0;i<rows&&n>0;i++)n-=row(y,zf-d*(i+1)+.004,zf-d*i-.004,-W/2,W/2,hm,Math.ceil(n/(rows-i)));}
     else{const S=this.shelves(a),thin=a.D<.15,W=w-(thin?.05:.08),zf=a.zf-(thin?.002:.03),D=a.D-(thin?.004:.06);S.forEach((s,i)=>{const m=Math.ceil(n/(S.length-i)),d=Math.min(D,.34);n-=row(s.y,zf-d,zf,-W/2,W/2,s.h-.01,m);});}
     if(a.kd==='till')out.forEach((o,i)=>{o.yaw=0;});return out;}
@@ -186,7 +186,7 @@ export class Storage{
   find(o,d,h){const lim=Math.min(2.3,h?h.t:2.3);let b=null;
     for(const u of this.live){if(u.t<.6||!u.to)continue;v0.setFromMatrixPosition(u.M0);if(v0.distanceToSquared(o)>9)continue;const own=h?.e?.B===u.B&&h.e.p?.grp===u.a.grp;for(const it of u.items){const R=m1.copy(it.rides?u.IM:u.inv).premultiply(it.inv),t=hit(R,o,d,it.s,.014,1);if(t!=null&&t<lim+(own?.7:.04)&&(!b||t<b.t))b={t,label:'Take '+NAME(it.id).toLowerCase(),act:()=>this.take(u,it),item:1};}}
     if(b)return b;
-    for(const B of this.W.near||[]){if(!B.isProp&&B.inner!==2)continue;for(const a of this.fronts(B)){v0.set(a.L.elements[12],a.L.elements[13],a.L.elements[14]).applyMatrix4(B.xf);if(v0.distanceToSquared(o)>7||this.dead(B,a))continue;const u=B.sto?.get(a.k),own=h?.e?.B===B&&h.e.p?.grp===a.grp;let R;if(u)R=m1.copy(u.IM);else R=m1.copy(a.V||(a.V=a.L.clone().invert())).multiply(m2.copy(B.xf).invert());
+    for(const B of this.W.near||[]){if(!B.isProp&&B.inner!==2)continue;const q=B.local(o);for(const a of this.fronts(B)){const e=a.L.elements,x=e[12]-q[0],y=e[13]-q[1],z=e[14]-q[2];if(x*x+y*y+z*z>7||this.dead(B,a))continue;const u=B.sto?.get(a.k),own=h?.e?.B===B&&h.e.p?.grp===a.grp;let R;if(u)R=m1.copy(u.IM);else R=m1.copy(a.V||(a.V=a.L.clone().invert())).multiply(m2.copy(B.xf).invert());
         let t=hit(R,o,d,a.s,.02);if(u&&u.to){const D=a.D,s=a.mv==='drawer'?[a.s[0],a.s[1],D]:null,c=s?hit(m1.premultiply(m2.makeTranslation(0,0,D/2)),o,d,s,.01):hit(m1.copy(u.inv).premultiply(m2.makeTranslation(0,0,D/2)),o,d,[a.s[0],a.s[1],D],0);if(c!=null&&(t==null||c<t))t=c;}
         if(t!=null&&t<lim+(own?.3:.03)&&(!b||t<b.t))b={t,label:(u&&u.to?'Close ':'Open ')+(WHAT[a.kd]||'drawer'),act:()=>this.toggle(B,a),a,B};}}
     return b;}

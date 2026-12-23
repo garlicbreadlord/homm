@@ -201,3 +201,4 @@
 .ui .town button{position:absolute;right:22px;top:20px;padding:7px 10px 7px 14px;background:rgba(247,241,224,.96);border:1px solid #6d5f43;font-size:14px;font-weight:600}
 .town kbd{font:600 12px/1 inherit;font-family:inherit;border:1px solid #6d5f43;padding:3px 6px;margin-left:6px}
 .ui.in-map .hud{visibility:hidden}
+.is-touch .mini{display:none}
