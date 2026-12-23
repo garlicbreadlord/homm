@@ -199,3 +199,4 @@
 .ui .tinker select{flex:1;height:32px;font:inherit;font-size:14px;color:#fff;background:#1b2023;border:1px solid var(--line);border-radius:2px;padding:0 6px}
 .sw{display:flex;flex-wrap:wrap;gap:6px}.ui .sw button,.ui .sw input{width:26px;height:26px;border:1px solid rgba(238,241,243,.3);border-radius:2px;padding:0}.ui .sw [aria-pressed=true]{outline:2px solid #fff;outline-offset:1px}.ui .sw input{background:none;width:58px}
 .btns{display:flex;flex-wrap:wrap;gap:6px}.ui .btns button{min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:2px;background:rgba(238,241,243,.06);font-size:14px}.ui .btns button:hover{background:rgba(238,241,243,.16)}.ui .btns .on{background:var(--w);color:#0a0c0e}.btns.act{margin-top:14px;padding-top:12px;border-top:1px solid rgba(238,241,243,.14)}
+.ui:has(.console:not([hidden])) .belt,.ui:has(.console:not([hidden])) .chold{visibility:hidden}.sw+.row{margin-top:8px}.ui .tinker .row:has([role=switch])>span{flex:1}

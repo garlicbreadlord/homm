@@ -192,10 +192,19 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     this.drawSlots(); this.drawGrid();
   }
   icon(it) {
-    const s = document.createElement('span'); s.className = 'ico'; if (!it?.icon) return s;
+    const s = document.createElement('span'); s.className = 'ico'; if (!it) return s;
+    if (it.lazy) { (this.todo ||= []).push([it, s]); if (this.todo.length === 1) requestAnimationFrame(() => this.drawIcons()); return s; }
+    this.fillIcon(it, s); return s;
+  }
+  // Pictures of toolbox items take a moment each: a few every frame, and only for what is still on the page
+  drawIcons() {
+    const t = performance.now(); while (this.todo.length && performance.now() - t < 10) { const [it, s] = this.todo.shift(); if (s.isConnected) { this.fillIcon(it, s); it.lazy = 0; } }
+    if (this.todo.length) requestAnimationFrame(() => this.drawIcons());
+  }
+  fillIcon(it, s) {
+    if (!it.icon) return;
     if (typeof it.icon === 'string') s.innerHTML = it.icon;
     else if (it.icon.tagName === 'CANVAS') { const c = document.createElement('canvas'); c.width = it.icon.width; c.height = it.icon.height; c.getContext('2d').drawImage(it.icon, 0, 0); s.append(c); } else s.append(it.icon.cloneNode(true));
-    return s;
   }
   drawSlots() {
     const last = Math.max(1, this.sel, this.slots.reduce((a, s, i) => (s ? i : a), 0));

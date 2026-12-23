@@ -35,11 +35,13 @@ export class Creative{
   constructor(W,api){Object.assign(this,{W,api,on:false,spec:false,flying:false,noclip:false,speed:9,things:[],undo:[],n:0,held:null,plants:new Plants(W),trash:[]});this.vel=new V3();
     this.items=toolboxItems(W);const g=new THREE.BufferGeometry().setFromPoints([[0,0],[1,0],[1,1],[0,1]].flatMap(([a,b],i,l)=>{const[c,d]=l[(i+1)%4];return[[a,0,b],[c,0,d],[a,1,b],[c,1,d],[a,0,b],[a,1,b]].map(p=>new V3(p[0]-.5,p[1]-.5,p[2]-.5));}));
     const line=this.line=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:new THREE.Color(1.2,1.25,1.3),transparent:true,opacity:.75,depthWrite:false}));line.visible=false;line.frustumCulled=false;line.renderOrder=9;line.matrixAutoUpdate=false;W.scene.add(line);}
+  // The people of the town, once whoever makes them has said so: W.people.kinds [{id,name,icon}] and W.people.spawn({x,y,z,yaw,kind})
+  addPeople(){this.ppl=1;const ic='<svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><path d="M12 9.500v6M7 12.500h10M9 21l3-5.500 3 5.500"/></svg>';for(const k of this.W.people?.kinds||[{id:'person',name:'Person'}]){const o=typeof k==='string'?{id:k,name:k.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase())}:k;if(!this.items.some(i=>i.id==='p_'+o.id))this.items.push({id:'p_'+o.id,person:o.id,name:o.name,tab:'people',still:1,icon:o.icon||ic});}}
   toast(s,ms){this.W.ui.toast(s,ms);}
   get aloft(){return this.spec||this.flying;}
 
   // ---- modes
-  setMode(m){const W=this.W,P=W.player;if(W.drive&&m==='spectator')this.api.exitCar();const was=this.spec;this.on=m==='creative';this.spec=m==='spectator';W.god=m!=='survival'||!!this.godKeep;if(!this.on)this.flying=false;if(this.spec){this.drop();this.api.setView(null);}
+  setMode(m){const W=this.W,P=W.player;if(W.drive&&m==='spectator')this.api.exitCar();const was=this.spec;if(!was&&m==='spectator')this.back=this.on?'creative':'survival';this.on=m==='creative';this.spec=m==='spectator';W.god=m!=='survival'||!!this.godKeep;if(!this.on)this.flying=false;if(this.spec){this.drop();this.api.setView(null);}
     if(!W.drive)P.col.setEnabled(!this.spec);this.snap();P.v.set(0,0,0);
     if(was&&!this.spec){const f=this.floorBelow(P.p);if(!this.on)this.jumpTo(P.p.x,f,P.p.z);else this.flying=P.p.y>f+1;const it=W.ui.slots?.[W.ui.sel];if(it)this.select(it);}
     this.toast({creative:'Creative mode. Double Space to fly, Q for the toolbox',spectator:'Spectator mode. Fly anywhere, walls let you through',survival:'Back to normal play'}[m],2600);W.ui.setMode?.(m);this.hint();}
@@ -57,7 +59,7 @@ export class Creative{
   // ---- things
   size(ps){const b=boxes(ps,0),o=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=0;i<b.length;i+=6)for(let a=0;a<3;a++){o[a]=Math.min(o[a],b[i+a]);o[a+3]=Math.max(o[a+3],b[i+a+3]);}return o;}
   fresh(it){const T={it,name:it.name,sc:1,x:0,y:0,z:0,q:new Q()};if(it.plant){T.plant=it.plant;const S=this.plants.set(it.plant),r=Math.min(S.r||.5,1.5);T.bb=[-r,0,-r,r,S.h||1,r];}else if(it.plan){T.plan=it.plan;T.pal=it.pal;const h=this.W.stream.lods.plans[it.plan],r=h.r*.68;T.bb=[-r,0,-r,r,h.h||6,r];}
-    else if(it.tab==='vehicles'){T.car=it.id;T.bb=[-.95,0,-2.4,.95,1.5,2.4];}else if(it.tab==='people'){T.person=it.id;T.bb=[-.3,0,-.3,.3,1.8,.3];}
+    else if(it.tab==='vehicles'){T.car=it.id;T.bb=[-.95,0,-2.4,.95,1.5,2.4];}else if(it.tab==='people'){T.person=it.person||it.id;T.bb=[-.3,0,-.3,.3,1.8,.3];}
     else{const o=it.make();T.ps=copyPs(o.ps||o.pieces);T.lights=o.lights||[];T.use=o.use||[];T.doors=o.doors||[];T.bb=this.size(T.ps);}return T;}
   massOf(T){if(T.mass)return T.mass;let m=0;for(const p of T.ps||[])m+=this.W.des.massOf({...p,mass:0,s:p.s.map(v=>v*T.sc)});return m;}
   bake(T,id,whole){const k=T.sc,tilt=!level(T.q),st=!whole&&T.ps.some(p=>STRUCT[p.sup]);let tot=0;const ms=T.ps.map(p=>{const m=this.W.des.massOf({...p,mass:0,s:p.s.map(v=>v*k)});tot+=m;return m;});
@@ -150,13 +152,13 @@ export class Creative{
 
   // ---- keys and mouse. True when the press was used up here
   key(e){const W=this.W,c=e.code,H=this.held;if(W.drive&&c!=='KeyT')return false;if(e.repeat&&/^Key[GBTXFZ]$/.test(c))return true;
-    if(c==='KeyG'){this.setMode(this.on?'survival':'creative');return true;}if(c==='KeyB'){this.setMode(this.spec?'survival':'spectator');return true;}
+    if(c==='KeyG'){this.setMode(this.on?'survival':'creative');return true;}if(c==='KeyB'){this.setMode(this.spec?this.back||'survival':'spectator');return true;}
     if(H&&c==='KeyR'){H.rot+=e.shiftKey?PI/36:H.it.snap?PI/2:PI/4;return true;}if(H&&c==='KeyF'){if(!H.T.ps)return true;H.phys=!H.phys;this.hint();this.toast(H.phys?'It will fall and roll':'It will stay where you put it',1300);return true;}
     if(!this.on)return false;if(c==='KeyX'){H?this.empty():this.remove();return true;}if(c==='KeyZ'){this.undoLast();return true;}
     if(c==='KeyF'){const k=this.look(8);if(k&&(k.T?.ps||k.d)){const T=this.adopt(k);if(!T)return false;const on=k.d?false:!T.d;this.free(T,on);this.toast(on?T.name+': physics on':T.name+': fixed in place',1300);return true;}}
     return false;}
   empty(){this.drop();const u=this.W.ui,i=u.slots?.findIndex(s=>s?.id==='hands')??-1;if(i>=0)u.selectSlot(i,true);}
-  btn(n,down){if(n==='jump'&&down&&this.on&&!this.W.drive){const t=performance.now();if(t-(this.jt||0)<320){this.jt=0;this.toggleFly();return false;}this.jt=t;}
+  btn(n,down){if(n==='jump'&&down&&this.on&&!this.W.drive){const t=globalThis.event?.timeStamp||performance.now();if(t-(this.jt||-1e4)<350){this.jt=0;this.toggleFly();return false;}this.jt=t;}
     if(this.W.drive)return false;if(this.spec)return/fire|aim|use|reload|camera|light/.test(n)&&n!=='light';if(n==='camera'&&this.on){if(down)this.pick();return true;}
     if(this.held){if(n==='fire'){if(down)this.place();return true;}if(n==='aim'){if(down)this.empty();return true;}}return false;}
   wheel(e){const H=this.held,s=-Math.sign(e.deltaY);if(this.W.drive)return false;if(H){if(e.altKey){H.T.sc=clamp(H.T.sc*(s>0?1.1:1/1.1),H.T.plan||H.T.car?1:.15,H.T.plan||H.T.car?1:6);this.hint();}else H.up=clamp(H.up+s*(e.shiftKey?.02:.1),-4,30);return true;}if(this.aloft){this.speed=clamp(this.speed*(s>0?1.2:1/1.2),1.5,60);this.hint();return true;}return false;}
@@ -164,7 +166,7 @@ export class Creative{
     this.W.ui.setCreative?.(a.join(''),H?[H.T.name+(H.T.sc!==1?' ×'+H.T.sc.toFixed(2):''),[['Click','place'],['R','turn'],['Wheel','height'],['Alt+wheel','size'],...(H.T.ps?[['F',H.phys?'physics on':'fixed']]:[]),['Right click','put away']]]:null);}
 
   // ---- each frame
-  tick(dt){const W=this.W;for(const B of this.trash)this.leave(B);this.trash.length=0;if(this.held){if(W.drive)this.drop();else this.ghost();}else if(this.mark&&!this.mark.gone){this.pose(this.mark);this.outline(this.mark);}else this.line.visible=false;this.plants.update(dt);
+  tick(dt){const W=this.W;for(const B of this.trash)this.leave(B);this.trash.length=0;if(this.held){if(W.drive)this.drop();else this.ghost();}else if(this.mark&&!this.mark.gone){this.pose(this.mark);this.outline(this.mark);}else this.line.visible=false;this.plants.update(dt);if(!this.ppl&&(W.people?.spawn||W.makePerson))this.addPeople();
     if(this.things.length){const P=W.player.p;for(const T of this.things){if(T.txt&&T.d){this.pose(T);const Bm=m1.compose(v1.set(T.x,T.y,T.z),T.tilt?q1.copy(T.q).multiply(T.tilt.clone().invert()):T.q,ONE).clone();for(const m of T.txt){const p=T.ps[m.userData.i];e1.set(...(p.r||[0,0,0]),'YXZ');m2.makeRotationFromEuler(e1).setPosition(...p.p.map(v=>v*T.sc)).premultiply(Bm);m.matrix.multiplyMatrices(m2,m.userData.o);m.matrixWorldNeedsUpdate=true;}}
         // loose things far away wait asleep, because the ground under them is not there
         const d=T.d;if(d?.body){const t=d.body.translation(),far=Math.hypot(t.x-P.x,t.z-P.z);if(far>70&&!d.wait){d.wait=1;d.body.setBodyType(RAPIER.RigidBodyType.Fixed,false);}else if(far<60&&d.wait){d.wait=0;d.body.setBodyType(RAPIER.RigidBodyType.Dynamic,true);}}
