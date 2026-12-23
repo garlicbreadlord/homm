@@ -4,6 +4,7 @@ import {U,NL,patch} from './shaders.js';
 import {Post} from './post.js';
 import {Prims} from './prims.js';
 import {loadArrays,loadLeaf,loadWorld} from './assets.js';
+import {Daylight} from './sky.js';
 import {Terrain} from './terrain.js';
 import {Scatter} from './scatter.js';
 import {Physics,RAPIER,G} from './physics.js';
@@ -24,7 +25,7 @@ const TEST=location.hash==='#test'||globalThis.__TEST;
 const touch=matchMedia('(pointer: coarse)').matches&&navigator.maxTouchPoints>0;
 const canvas=document.getElementById('view');
 
-const W={t:0,q:{low:touch,name:touch?'low':'high'},buildings:[],doors:[],cars:[],lights:[],uses:[],lamps:[],flashes:[],projs:[],shakeV:0,time:'night',weather:'clear',fog:.5,snow:0,rain:0,slow:1,dynG:null};
+const W={t:0,q:{low:touch,name:touch?'low':'high'},buildings:[],doors:[],cars:[],lights:[],uses:[],lamps:[],flashes:[],projs:[],shakeV:0,time:'day',weather:'clear',fog:0,snow:0,rain:0,slow:1,dynG:null};
 globalThis.W_=W;
 
 // ------------------------------------------------------------------ weapons
@@ -39,9 +40,9 @@ const CARS={sedan:'Sedan',wagon:'Station wagon',pickup:'Pickup truck',van:'Van',
 // ------------------------------------------------------------------ setup
 const R=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',alpha:false,stencil:false});
 R.outputColorSpace=THREE.LinearSRGBColorSpace;R.toneMapping=THREE.NoToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;R.info.autoReset=false;R.autoClear=false;
-const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(75,1,.045,260);scene.add(cam);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(75,1,.06,1600);scene.add(cam);
 const post=new Post(R);W.post=post;W.cam=cam;W.scene=scene;W.R=R;
-const moon=new THREE.DirectionalLight(0x9db4d8,.02);moon.position.set(40,90,-30);scene.add(moon);
+const dl=W.dl=new Daylight(R,scene,{low:touch,post});
 const flash=new THREE.SpotLight(0xf2f5ff,0,60,.78,.9,2);flash.castShadow=true;flash.shadow.mapSize.setScalar(touch?512:1024);flash.shadow.camera.near=.12;flash.shadow.bias=-.0006;flash.shadow.normalBias=.02;scene.add(flash,flash.target);
 const lampS=new THREE.SpotLight(0xffffff,0,24,1.22,.35,2);lampS.castShadow=true;lampS.shadow.mapSize.setScalar(touch?512:1024);lampS.shadow.camera.near=.5;lampS.shadow.bias=-.0012;lampS.shadow.normalBias=.03;lampS.shadow.autoUpdate=false;scene.add(lampS,lampS.target);
 { // beam pattern: hot centre, soft ring, faint streaks from the reflector
@@ -234,7 +235,7 @@ function spawn(it){const P=W.player;if(it.tab==='vehicles'){if(W.inB){ui.toast('
 // ------------------------------------------------------------------ what is near: visibility and colliders
 let vk='';const loadQ=[];
 function visibility(force){const P=W.drive?W.drive.pos:W.player.p,cy=cam.rotation.y,fx=W.fx_,fz=W.fz_;const key=(P.x/3|0)+','+(P.z/3|0)+','+Math.round(Math.atan2(fx,fz)*5)+','+(W.inB?.i??-1);if(key===vk&&!force)return;vk=key;W.near=[];let ch=false;const farE=W.q.low?75:105,farI=W.q.low?22:34;
-  for(const B of W.buildings){const dx=B.x-cam.position.x,dz=B.z-cam.position.z,d=Math.hypot(dx,dz),e=d-B.r;const infront=e<16||(dx*fx+dz*fz)/d>.1-B.r/d;const ve=e<farE*(B.isProp?.62:1)&&infront?1:0,vi=e<farI&&infront?1:0;if(B.gE.vis!==ve){B.gE.vis=ve;ch=true;}if(B.gI!==B.gE){const vs=e<farI*1.5&&infront?1:0;if(B.gI.vis!==vi){B.gI.vis=vi;ch=true;}if(B.gS.vis!==vs){B.gS.vis=vs;ch=true;}}
+  for(const B of W.buildings){const dx=B.x-cam.position.x,dz=B.z-cam.position.z,d=Math.hypot(dx,dz),e=d-B.r;const infront=e<(dl.isDay?60:16)||(dx*fx+dz*fz)/d>.1-B.r/d;const ve=e<farE*(B.isProp?.62:1)&&infront?1:0,vi=e<farI&&infront?1:0;if(B.gE.vis!==ve){B.gE.vis=ve;ch=true;}if(B.gI!==B.gE){const vs=e<farI*1.5&&infront?1:0;if(B.gI.vis!==vi){B.gI.vis=vi;ch=true;}if(B.gS.vis!==vs){B.gS.vis=vs;ch=true;}}
     const dp=Math.hypot(B.x-P.x,B.z-P.z)-B.r;if(dp<7)W.near.push(B);if(dp<(B.isProp?22:30)){if(!B.load){B.load=1;B.li=0;loadQ.push(B);}B.d=dp;}else if(B.load&&dp>58&&!B.spawned){B.load=0;for(const x of B.ents)if(x.col)W.phys.dropCol(x);const i=loadQ.indexOf(B);if(i>=0)loadQ.splice(i,1);}}
   loadQ.sort((a,b)=>a.d-b.d);if(ch)W.prims.touchAll();
   const cx=P.x>>4,cz=P.z>>4;if(W.tcell!==cx+','+cz){W.tcell=cx+','+cz;const want=new Set();for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)want.add((cx+a)+','+(cz+b));for(const[k,cs]of W.tcols)if(!want.has(k)){for(const c of cs){W.phys.map.delete(c.handle);W.phys.w.removeCollider(c,false);}W.tcols.delete(k);}
@@ -242,11 +243,9 @@ function visibility(force){const P=W.drive?W.drive.pos:W.player.p,cy=cam.rotatio
 function loadSome(n){while(n>0&&loadQ.length){const B=loadQ[0];while(n>0&&B.li<B.ents.length){W.phys.addStatic(B.ents[B.li++]);n--;}if(B.li>=B.ents.length)loadQ.shift();}return loadQ.length>0;}
 
 // ------------------------------------------------------------------ weather and time of day
-const LOOK={night:{fog:[.0026,.0033,.0048],d:.022,amb:[.0065,.0085,.0125],in:[.0035,.0037,.0044],moon:.035,ex:1,sat:.95,tint:[.98,1,1.05],stars:1},dusk:{fog:[.03,.034,.055],d:.016,amb:[.035,.042,.066],in:[.012,.013,.017],moon:.28,ex:1,sat:.94,tint:[1.02,.99,1.04],stars:.3},dawn:{fog:[.13,.137,.155],d:.011,amb:[.12,.125,.14],in:[.035,.036,.04],moon:.6,ex:.95,sat:.86,tint:[1.03,1,.98],stars:0}};
-function mood(dt,snap){const L=LOOK[W.time]||LOOK.night,k=snap?1:1-Math.exp(-dt*.7),sn=W.weather==='snow'?1:0,ra=W.weather==='rain'?1:0;W.snow=lerp(W.snow,sn,snap?1:k*.35);W.rain=lerp(W.rain,ra,k);const n=W.time==='night'?1:.35;
-  const f=L.fog.map((v,i)=>v+W.snow*n*[.014,.0225,.034][i]+W.rain*n*[.0012,.0018,.0025][i]),a=L.amb.map((v,i)=>v+W.snow*n*[.03,.043,.062][i]);const sc=(u,v)=>{u.r=lerp(u.r,v[0],k);u.g=lerp(u.g,v[1],k);u.b=lerp(u.b,v[2],k);};sc(U.uFogC.value,f);sc(U.uAmb.value,a);sc(U.uAmbIn.value,L.in);
-  U.uFogD.value=lerp(U.uFogD.value,(L.d+W.snow*.012+W.rain*.008)*(.35+W.fog*1.3),k);U.uSnow.value=W.snow;U.uWet.value=lerp(U.uWet.value,ra?1:.24*(1-W.snow),k);U.uWind.value.z=lerp(U.uWind.value.z,.3+W.rain*.6+W.snow*.3,k);const F=post.fu;F.uExp.value=lerp(F.uExp.value,L.ex*(1+W.snow*.05),k);F.uSat.value=lerp(F.uSat.value,L.sat*(1-W.snow*.22),k);F.uTint.value.lerp(tv.set(...L.tint),k);F.uMoon.value=L.stars*(1-Math.max(W.snow,W.rain));moon.intensity=lerp(moon.intensity,L.moon*(1+W.snow*2),k);
-  post.volU.uHaze.value=(.0026+W.snow*.003+W.rain*.002)*(.3+W.fog*1.4);post.volU.uHazeIn.value=.0035*(.4+W.fog*1.2);
+function mood(dt,snap){const k=snap?1:1-Math.exp(-dt*.7),sn=W.weather==='snow'?1:0,ra=W.weather==='rain'?1:0;W.snow=lerp(W.snow,sn,snap?1:k*.35);W.rain=lerp(W.rain,ra,k);
+  if(dl.time!==W.time||snap)dl.set(W.time,W.weather,snap);U.uSnow.value=W.snow;U.uWet.value=lerp(U.uWet.value,ra?1:(W.time==='night'?.24:.02)*(1-W.snow),k);U.uWind.value.z=lerp(U.uWind.value.z,.3+W.rain*.6+W.snow*.3,k);
+  dl.update(dt,cam,W.inB,W.buildings.filter(B=>!B.isProp&&B.gI.vis),{snow:W.snow,rain:W.rain,fog:W.fog});
   const w=W.fx.wm,on=W.weather!=='clear';w.visible=on&&(W.snow>.02||W.rain>.05);W.fx.wu.uRain.value=ra;w.geometry.instanceCount=w.visible?W.fx.wn*(ra?1:.55)*clamp(Math.max(W.snow,W.rain)*2)|0:0;}
 function setWorld(k,v){if(k==='time')W.time=v;else if(k==='weather')W.weather=v;else if(k==='fog')W.fog=v;else if(k==='slowmo')W.slow=v?.25:1;else if(k==='repair'){ui.toast('Putting the town back together');setTimeout(repair,50);}amb();}
 function amb(){sfx.ambience({night:W.time==='night'?1:.4,rain:W.weather==='rain'?1:0,snow:W.weather==='snow'?1:0,wind:W.weather==='clear'?.35:.7,indoors:W.indoor});}
@@ -280,7 +279,8 @@ function lightsUpdate(dt){
   if(best!==W.sl){if(W.sl){W.sl.sh=Math.max(0,W.sl.sh-dt*4);if(W.sl.sh<=0||!W.sl.on)W.sl.sh=0,W.sl=null;}if(!W.sl&&best){W.sl=best;lampS.position.set(best.x,best.y-.05,best.z);lampS.target.position.set(best.x,best.y-5,best.z+.001);lampS.target.updateMatrixWorld();lampS.color.copy(best.col);lampS.distance=best.r*1.15;lampS.shadow.needsUpdate=true;}}else if(W.sl)W.sl.sh=Math.min(1,W.sl.sh+dt*4);
   lampS.intensity=W.sl?W.sl.i*W.sl.sh*W.sl.f:0;W.sf=(W.sf||0)+1;if(W.sl&&W.sf%(W.q.low?4:2)===0)lampS.shadow.needsUpdate=true;
   pool(dt,cam.position,W.fx_,W.fz_);
-  const on=W.torch&&!W.drive;const e=cam.matrixWorld.elements;tv.set(-e[8],-e[9],-e[10]);FD.lerp(tv,1-Math.exp(-14*dt)).normalize();if(W.snapF){FD.copy(tv);W.snapF=0;}flash.position.copy(cam.position).add(tv2.set(e[0]*.17+e[4]*-.16,e[1]*.17+e[5]*-.16,e[2]*.17+e[6]*-.16));flash.target.position.copy(flash.position).add(FD);flash.target.updateMatrixWorld();flash.visible=true;W.fi=damp(W.fi||0,on?1:0,24,dt);if(W.sf%5===0||W.fd==null){const h=W.phys.ray(cam.position,FD,9,null);W.fdT=h?h.t:9;W.fd??=W.fdT;}W.fd=damp(W.fd,W.fdT,5,dt);flash.intensity=W.fi*330*(1-.4*W.snow)*lerp(.07,1,clamp((W.fd-.5)/7)**1.15);flash.castShadow=true;flash.shadow.autoUpdate=W.fi>.01;
+  const on=W.torch&&!W.drive;const e=cam.matrixWorld.elements;tv.set(-e[8],-e[9],-e[10]);FD.lerp(tv,1-Math.exp(-14*dt)).normalize();if(W.snapF){FD.copy(tv);W.snapF=0;}flash.position.copy(cam.position).add(tv2.set(e[0]*.17+e[4]*-.16,e[1]*.17+e[5]*-.16,e[2]*.17+e[6]*-.16));flash.target.position.copy(flash.position).add(FD);flash.target.updateMatrixWorld();flash.visible=!dl.isDay;lampS.visible=!dl.isDay;W.fi=damp(W.fi||0,on?1:0,24,dt);if(W.sf%5===0||W.fd==null){const h=W.phys.ray(cam.position,FD,9,null);W.fdT=h?h.t:9;W.fd??=W.fdT;}W.fd=damp(W.fd,W.fdT,5,dt);flash.intensity=W.fi*330*(1-.4*W.snow)*lerp(.07,1,clamp((W.fd-.5)/7)**1.15);flash.castShadow=true;flash.shadow.autoUpdate=W.fi>.01;
+  U.uTorP.value.set(flash.position.x,flash.position.y,flash.position.z,dl.isDay?W.fi*9:0);U.uTorD.value.set(FD.x,FD.y,FD.z,Math.cos(.5));
   const v=post.volU;v.uFlP.value.copy(flash.position);v.uFlD.value.copy(FD);v.uFlC.value.set(flash.intensity*.95,flash.intensity*.98,flash.intensity,on?Math.cos(flash.angle):0);
   const w=W.fx.wu;let j=0;for(const l of slots){if(!l||l.kind===1||j>3)continue;w.uL.value[j].set(l.x,l.y,l.z,l.r);w.uLC.value[j].set(l.col.r*l.i*l.f,l.col.g*l.i*l.f,l.col.b*l.i*l.f);j++;}for(;j<4;j++)w.uLC.value[j].set(0,0,0);w.uFP.value.copy(flash.position);w.uFD.value.set(FD.x,FD.y,FD.z,on?Math.cos(flash.angle):2);const B=W.inB;if(B)w.uRoof.value.set(B.x,B.z,B.c,B.s),w.uRoofS.value.set(B.box[0],B.box[2]),w.uRoofY.value=B.y+B.box[1];else w.uRoofS.value.set(0,0);
 }
@@ -339,6 +339,6 @@ function plant(fk,leaf){
     if(u.k==='rock')cell(W.solidGrid,u.x,u.z,{...o,snd:'concrete',shape:'sph',sz:[1.3*(d.r||.7)*1.2*u.s,(d.h||.8)*1.1*u.s,1.3*(d.r||.7)*1.2*u.s]},4);if(u.k==='stump')cell(W.solidGrid,u.x,u.z,{...o,sz:[.7*u.s,.5*u.s,.7*u.s]},4);if(u.k==='log')cell(W.solidGrid,u.x,u.z,{...o,shape:'box',yaw:u.yaw,sz:[(d.len||4)*.92*u.s,(d.h||.6)*.9*u.s,(d.h||.6)*.8*u.s]},4);}
   for(const{d,k,l}of G2.values())sc.add(d.parts.map(p=>({geo:p.geo,mat:p.leaf?lf(p.leaf):bark(p.layer,/rock|log|stump/.test(k)?1:0,p.tint),leaf:p.leaf&&leaf[p.leaf],cast:!W.q.low&&k!=='mushroom'&&k!=='flower'})),l,/rock|log|stump/.test(k)?60:W.q.low?26:42,8);
 }
-globalThis.GAME={W,step(dt=1/60,n=1,render=false){for(let i=0;i<n;i++)frame(dt,render&&i===n-1);},start(){ui.start?.();W.play=true;},teleport,look(y,p=0){W.player.yaw=y;W.player.pitch=p;W.snapF=1;},setTime(t){W.time=t;mood(0,true);},setWeather(t){W.weather=t;mood(0,true);U.uWet.value=t==='rain'?1:.24*(1-W.snow);},torch(b){W.torch=b;W.fi=b?1:0;},spawn(id){return spawn(W.items.find(i=>i.id===id));},select(id){setView(W.items.find(i=>i.id===id));W.draw=0;},fire(){W.next=0;fire();},enterCar,exitCar,setDoor,toggleLight,useIt,repair,findUse,strike,quality,
+globalThis.GAME={W,step(dt=1/60,n=1,render=false){for(let i=0;i<n;i++)frame(dt,render&&i===n-1);},start(){ui.start?.();W.play=true;},teleport,look(y,p=0){dl.jump=2;W.player.yaw=y;W.player.pitch=p;W.snapF=1;},setTime(t){W.time=t;mood(0,true);},setWeather(t){W.weather=t;mood(0,true);U.uWet.value=t==='rain'?1:(W.time==='night'?.24:.02)*(1-W.snow);},torch(b){W.torch=b;W.fi=b?1:0;},spawn(id){return spawn(W.items.find(i=>i.id===id));},select(id){setView(W.items.find(i=>i.id===id));W.draw=0;},fire(){W.next=0;fire();},enterCar,exitCar,setDoor,toggleLight,useIt,repair,findUse,strike,quality,
   settle(n=40){for(const l of W.lights)if(l.on)l.f=Math.max(l.f,0);for(let i=0;i<n;i++)lightsUpdate(.1);},render(){frame(.0001,true);},stats(){return{calls:post.info?.calls,tris:post.info?.tris,cpu:Object.fromEntries(Object.entries(cpu).map(([k,v])=>[k,+v.toFixed(2)])),pieces:W.buildings.reduce((a,b)=>a+b.ents.length,0),buildings:W.buildings.filter(b=>!b.isProp).length,colliders:W.phys.w.colliders.len(),bodies:W.phys.w.bodies.len(),debris:W.des.live.length,lights:slots.filter(Boolean).length,scale,size:[post.w,post.h],missing:W.missing};}};
 boot().catch(e=>{console.error('boot',e.stack||e);ui?.setProgress(0,'Could not start: '+e.message);W.error=String(e.stack||e);});
