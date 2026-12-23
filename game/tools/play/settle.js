@@ -1,0 +1,6 @@
+// After a blast: how much still moves, floats, hangs or lies under the ground, every 1.25 s.
+for(const pl of['farm_classic','craft_bung']){const L=lots().find(l=>l.plan===pl);const e=L.l.e;await visit(L,0,e.z1+9);W.god=1;const B=L.B;const w=B.world([0,1.4,B.box[2]-.5]);W.des.blast(new P.p.constructor(w.x,w.y,w.z),5.4);
+for(let k=0;k<8;k++){step(75);await sleep(20);const a=W.des.live.filter(d=>d.body&&!d.fix&&!d.body.isSleeping()),f=v=>hyp(v.x,v.y,v.z);const st=[0,0,0,0];for(const b of W.des.bits)st[b.st]++;
+let float=0,under=0;for(const b of W.des.bits)if(b.st===2){const h=W.phys.w.castRay({origin:{x:b.x,y:b.y+.05,z:b.z},dir:{x:0,y:-1,z:0}},1,true);if(!h||h.timeOfImpact>Math.max(...b.s)/2+.15)float++;if(b.y<W.ter.h(b.x,b.z)-.1)under++;}
+let hang=0;for(const d of W.des.live)if(d.fix||d.body.isSleeping()){const t=d.body.translation(),h=W.phys.ray({x:t.x,y:t.y,z:t.z},{x:0,y:-1,z:0},4,d);const lo=d.size/2+.4;if(!h||h.t>lo)hang++;}
+say(pl+' '+((k+1)*1.25)+' s live '+W.des.live.length+' awake '+a.length+' bits '+st+' float '+float+' under '+under+' hang '+hang+' breaks '+W.des.breaks+' | '+a.slice(0,6).map(d=>(d.obj?'obj ':'')+d.size.toFixed(1)+' '+f(d.body.linvel()).toFixed(2)+'/'+f(d.body.angvel()).toFixed(2)).join(', '));}}

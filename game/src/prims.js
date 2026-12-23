@@ -78,7 +78,7 @@ export class Prims{
   setBroken(h){h.b.d[h.i*F+30]=1;this.put(h,30,1);}
   color(h){const o=h.i*F+20;return h.b.d.slice(o,o+3);}
   // Where a block's pieces are, and from how far each looks the same as a plainer shape or cannot be seen at all
-  measure(b){const d=b.d,n=b.n,q=b.q=new Float32Array(n*5),low=this.low,box=b.k==='box',round=/cyl|cone/.test(b.k),sph=b.k==='sph';let x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9;b.nd=0;
+  measure(b){const d=b.d,n=b.n,q=b.q=b.q0||(b.q0=new Float32Array(n*5)),low=this.low,box=b.k==='box',round=/cyl|cone/.test(b.k),sph=b.k==='sph';let x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9;b.nd=0;
     for(let i=0;i<n;i++){const o=i*F,p=i*5,X=d[o+12],Y=d[o+13],Z=d[o+14];if(Y<-5e3){q[p+4]=-1;continue;}const sx=Math.hypot(d[o],d[o+1],d[o+2]),sy=Math.hypot(d[o+4],d[o+5],d[o+6]),sz=Math.hypot(d[o+8],d[o+9],d[o+10]),h=Math.sqrt(sx*sx+sy*sy+sz*sz)/2,mx=Math.max(sx,sy,sz);
       q[p]=X;q[p+1]=Y;q[p+2]=Z;const nd=low?0:h+(box?Math.max(7,d[o+19]*900):round?Math.max(3,Math.max(sx,sz)*36):sph?Math.max(3,mx*45):0);q[p+3]=nd;q[p+4]=h+mx*(low?420:650)+2;if(nd>b.nd)b.nd=nd;
       if(X-h<x0)x0=X-h;if(X+h>x1)x1=X+h;if(Y-h<y0)y0=Y-h;if(Y+h>y1)y1=Y+h;if(Z-h<z0)z0=Z-h;if(Z+h>z1)z1=Z+h;}
