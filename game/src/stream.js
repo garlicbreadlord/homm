@@ -32,7 +32,7 @@ export class Site{
 }
 
 // ---------------------------------------------------------------- distant meshes
-const PAL=['wall','trim','door','roof','accent'],num=h=>parseInt((h||'#b4b4b4').slice(1),16);
+const PAL=['wall','trim','door','roof','accent'],num=h=>parseInt((h||'#b4b4b4').slice(1).replace(/^(.)(.)(.)$/,'$1$1$2$2$3$3'),16);
 function lodMat(low,tile){ // pieces shader, plus palette per copy and a dissolve
   const m=patch(new THREE.MeshStandardMaterial(),'prim',{LODMESH:tile?2:1,NSCALE:'1.0'}),o=m.onBeforeCompile;
   m.onBeforeCompile=s=>{o(s);const at=/\baT\b/g,k=s.vertexShader.indexOf('void main');let head=s.vertexShader.slice(0,k),main=s.vertexShader.slice(k);
