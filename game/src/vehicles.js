@@ -552,13 +552,15 @@ function assemble(kind, sp, k, color, o) {
     breakGlass(i) { const p = panes[i]; if (!p || p.broken) return false; p.broken = true; const a = glass.geometry.index; for (let j = p.start; j < p.start + p.count; j++) a.setX(j, 0); a.needsUpdate = true; return true; },
     nearestPane(pt) { let b = -1, d = Infinity; panes.forEach((p, i) => { const q = p.center.distanceTo(pt); if (!p.broken && q < d) { d = q; b = i; } }); return b; },
     // point and dir in the vehicle's local space; amount is metres of push at the centre
-    dent(point, dir, amount, radius = .3 + amount * 1.6) {
+    parts: soft.length,
+    // part: only that one of the body's meshes, so that the work can be spread over frames
+    dent(point, dir, amount, radius = .3 + amount * 1.6, part = -1) {
       const c = V(...(point.isVector3 ? point.toArray() : point)), d = V(...(dir.isVector3 ? dir.toArray() : dir)).normalize(), v = V(0, 0, 0); let hit = 0;
-      for (const m of soft) {
+      for (const m of part < 0 ? soft : [soft[part]]) {
         const g = m.geometry, P = g.attributes.position, touched = [];
         if (!g.userData.rest) { g.userData.rest = P.array.slice(); g.userData.restN = g.attributes.normal.array.slice(); g.userData.restC = m === paint ? g.attributes.color.array.slice() : null; } const rest = g.userData.rest;
         for (let i = 0; i < P.count; i++) {
-          v.fromBufferAttribute(P, i); const q = v.distanceTo(c); if (q > radius) continue;
+          const pa = P.array, j = i * 3, ex = pa[j] - c.x, ey = pa[j + 1] - c.y, ez = pa[j + 2] - c.z, qq = ex * ex + ey * ey + ez * ez; if (qq > radius * radius) continue; const q = Math.sqrt(qq); v.set(pa[j], pa[j + 1], pa[j + 2]);
           const f = (1 - (q / radius) ** 2) ** 2, n = .6 + .8 * noise2(v.x * 11 + v.z * 7, v.y * 13), buckle = (noise2(v.z * 24 + 5, v.y * 24 + v.x * 9) - .5) * .09 * Math.min(1, amount * 4) * (m === paint ? 1 : .3);
           v.addScaledVector(d, f * (amount * n + buckle));
           const x0 = rest[i * 3], y0 = rest[i * 3 + 1], z0 = rest[i * 3 + 2], e = Math.hypot(v.x - x0, v.y - y0, v.z - z0), lim = .42; if (e > lim) v.set(x0 + (v.x - x0) * lim / e, y0 + (v.y - y0) * lim / e, z0 + (v.z - z0) * lim / e);
@@ -570,7 +572,7 @@ function assemble(kind, sp, k, color, o) {
         const N = g.attributes.normal, p = P.array, ix = g.index.array, sum = new Float32Array(P.count * 3), set = new Uint8Array(P.count); for (const i of touched) set[i] = 1;
         for (let i = 0; i < ix.length; i += 3) {
           const a = ix[i], b = ix[i + 1], e = ix[i + 2]; if (!(set[a] | set[b] | set[e])) continue; const A = a * 3, B = b * 3, E = e * 3, ux = p[B] - p[A], uy = p[B + 1] - p[A + 1], uz = p[B + 2] - p[A + 2], wx = p[E] - p[A], wy = p[E + 1] - p[A + 1], wz = p[E + 2] - p[A + 2], nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
-          for (const o of [A, B, E]) { sum[o] += nx; sum[o + 1] += ny; sum[o + 2] += nz; }
+          sum[A] += nx; sum[A + 1] += ny; sum[A + 2] += nz; sum[B] += nx; sum[B + 1] += ny; sum[B + 2] += nz; sum[E] += nx; sum[E + 1] += ny; sum[E + 2] += nz;
         }
         for (const i of touched) { const o = i * 3, l = Math.hypot(sum[o], sum[o + 1], sum[o + 2]); if (l > 1e-12) N.setXYZ(i, sum[o] / l, sum[o + 1] / l, sum[o + 2] / l); } N.needsUpdate = true;
       }
