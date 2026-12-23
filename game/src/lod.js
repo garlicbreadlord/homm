@@ -11,17 +11,19 @@ export const PROBE={wall:'#b4b4b4',trim:'#b4b4b4',door:'#b4b4b4',roof:'#b4b4b4',
 const lc={};export const lin=h=>lc[h||'#ffffff']||(lc[h||'#ffffff']=(h&&h.length===4?(h='#'+h[1]+h[1]+h[2]+h[2]+h[3]+h[3]):0,[1,3,5]).map((i,j)=>{const v=(h&&h.length===4?parseInt(h[j+1],16)*17:parseInt((h||'#ffffff').slice(i,i+2),16))/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}));
 export const hex=c=>'#'+c.map(v=>{v=Math.min(1,Math.max(0,v));return Math.round((v<=.0031308?v*12.92:1.055*v**(1/2.4)-.055)*255).toString(16).padStart(2,'0')}).join('');
 const PL=lin('#b4b4b4')[0];
-export const shapeOf=p=>p.g?'glass':p.k==='box'||!p.k?((p.b??.008)<=.0005?'panel':'box'):p.k;
+// Cushions, pillows and upholstery are padded shapes (soft), long hangings fall in folds (drape); both are plain boxes to everything else.
+const CLOTH={fabric:1,leather:1,linen:1},boxOf=p=>{const b=p.b??.008;if(b<=.0005)return'panel';if(p.in&&CLOTH[p.m]){if(p.lb===4&&p.s[1]>.9)return'drape';if(b>=.02)return'soft'}return'box'};
+export const shapeOf=p=>p.g?'glass':p.k==='box'||!p.k?boxOf(p):p.k;
 export function rot(r){if(!r||(!r[0]&&!r[1]&&!r[2]))return[1,0,0,0,1,0,0,0,1];const a=Math.cos(r[0]),b=Math.sin(r[0]),c=Math.cos(r[1]),d=Math.sin(r[1]),e=Math.cos(r[2]),f=Math.sin(r[2]);
   return[c*e+d*f*b,a*f,c*f*b-d*e, d*e*b-c*f,a*e,d*f+c*e*b, a*d,-b,a*c];} // column vectors x,y,z of YXZ
 export const LAYERS_=LAYERS.map(l=>l.n);
 const layer=m=>LI[m]??LI.plastic;
 const GRP=p=>p.in?2:p.sm?1:0; // outside, small outside parts, inside
-const SH=['panel','box','cyl','cone','wedge','sph','glass'];
+const SH=['panel','box','cyl','cone','wedge','sph','glass','soft','drape'];
 export function pack(ps){
-  const n=ps.length,ord=[...ps.keys()].map(i=>[GRP(ps[i])*8+SH.indexOf(shapeOf(ps[i])),i]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const n=ps.length,ord=[...ps.keys()].map(i=>[GRP(ps[i])*16+SH.indexOf(shapeOf(ps[i])),i]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   const D=new Float32Array(n*F),role=new Int8Array(n),blk=new Int16Array(n),slot=new Int32Array(n),order=new Int32Array(n),blocks=[];let last=-1;
-  ord.forEach(([k,i],j)=>{if(k!==last){blocks.push({g:k>>3,k:SH[k&7],o:j,n:0});last=k;}const b=blocks[blocks.length-1],p=ps[i],o=j*F;blk[i]=blocks.length-1;slot[i]=b.n++;order[j]=i;
+  ord.forEach(([k,i],j)=>{if(k!==last){blocks.push({g:k>>4,k:SH[k&15],o:j,n:0});last=k;}const b=blocks[blocks.length-1],p=ps[i],o=j*F;blk[i]=blocks.length-1;slot[i]=b.n++;order[j]=i;
     const m=rot(p.r),s=p.s,sh=b.k;for(let a=0;a<3;a++){D[o+a]=m[a]*s[0];D[o+4+a]=m[3+a]*s[1];D[o+8+a]=m[6+a]*s[2];D[o+12+a]=p.p[a];}D[o+15]=1;
     const ro=role[j]=p.ck?ROLES.indexOf(p.ck)+1:0,c=lin(p.c),t=ro?c.map(v=>v/PL):c,it=p.mi?lin(p.ci):t;
     D[o+16]=p.p[0]+(p.uo?.[0]||0);D[o+17]=p.p[1]+(p.uo?.[1]||0);D[o+18]=p.p[2]+(p.uo?.[2]||0);D[o+19]=sh==='panel'?0:Math.max(.001,p.b??.008);
@@ -64,7 +66,7 @@ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1]
 const col=(m,a)=>[m[a*3],m[a*3+1],m[a*3+2]];
 const fr=v=>v-Math.floor(v);
 function facesOf(p,i,out,opt){
-  const m=rot(p.r),s=p.s,k=p.k||'box',ro=p.ck?ROLES.indexOf(p.ck)+1:0,c0=lin(p.c),tint=ro?c0.map(v=>v/PL):c0,bev=shapeOf(p)==='box';
+  const m=rot(p.r),s=p.s,k=p.k||'box',ro=p.ck?ROLES.indexOf(p.ck)+1:0,c0=lin(p.c),tint=ro?c0.map(v=>v/PL):c0,bev=/box|soft|drape/.test(shapeOf(p));
   const base={i,m:layer(p.m),t:tint,ro,e:p.e||0,inn:p.in?1:0,gl:p.g?1:0,R:m,rk:(p.r||[0,0,0]).map(v=>v.toFixed(4)).join(),bev};
   const org=[0,1,2].map(a=>p.p[a]+(p.uo?.[a]||0)),W=l=>add(add(add(p.p,col(m,0),l[0]),col(m,1),l[1]),col(m,2),l[2]);
   if(k==='box'||k==='wedge'){
