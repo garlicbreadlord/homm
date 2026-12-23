@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import {patch} from './shaders.js';
 import {LI} from './texlist.js';
 import {GroundMesh,tiles} from './groundmesh.js';
+import {handOver} from './blob.js';
 
 // Blend sharpness, reach outside and reach inside in metres: roads round their corners widely, slabs meet square.
 // The road pair is repeated in town.js (RK, RF), so that kerbs follow the painted edge.
@@ -201,7 +202,7 @@ export class Terrain{
       let was=false;for(let i=1;i<p.length;i++)was=bad[i];}
     if(!P.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(P.map((_,i)=>i%3===1?1:0),3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);
     const m=patch(new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:1,roughness:.7,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,depthWrite:false,side:THREE.DoubleSide}),'plain',{ROADLINE:1},{},{key:'line',nrm:'gIn=0.;{float fd=length(vWP-cameraPosition);diffuseColor.a*=mix(smoothstep(.12,.45,vn(vWP.xz*2.2)*.45+vn(vWP.xz*17.)*.55),.8,smoothstep(12.,45.,fd))*.88;}'});
-    const me=new THREE.Mesh(g,m);me.receiveShadow=true;me.renderOrder=1;m.forceSinglePass=true;const joint=a=>C[a*3+1]<.09;this.paint=[...tiles(me,190,a=>!joint(a)),...tiles(me,60,joint,42)];for(const o of this.paint)scene.add(o);g.dispose();
+    const me=new THREE.Mesh(g,m);me.receiveShadow=true;me.renderOrder=1;m.forceSinglePass=true;const joint=a=>C[a*3+1]<.09;this.paint=[...tiles(me,this.q.low?250:190,a=>!joint(a)),...tiles(me,this.q.low?90:60,joint,42)];for(const o of this.paint)scene.add(o);g.dispose();
   }
   // How much a kerb raises the ground right behind it (only drawn: feet and tyres stay on the plain ground)
   lift(x,z){const G=this.kg;if(!G)return 0;let b=9,h=0;for(const[a,c]of G.get(Math.floor(x/4)*4096+Math.floor(z/4))||[]){const vx=c[0]-a[0],vz=c[2]-a[2],t=Math.min(1,Math.max(0,((x-a[0])*vx+(z-a[2])*vz)/(vx*vx+vz*vz||1))),d=Math.hypot(x-a[0]-vx*t,z-a[2]-vz*t);if(d<b){b=d;h=a[4]+(c[4]-a[4])*t;}}return b<LIFTW?h*Math.min(1,(LIFTW-b)/(LIFTW-.15)):0;}
@@ -216,7 +217,7 @@ export class Terrain{
     if(!P.length)return;const T=120,tiles=new Map();for(let i=0;i<I.length;i+=3){const a=I[i]*3,k=Math.floor(P[a]/T)+','+Math.floor(P[a+2]/T);let t=tiles.get(k);if(!t)tiles.set(k,t=[]);t.push(I[i],I[i+1],I[i+2]);}
     const m=patch(new THREE.MeshStandardMaterial({transparent:true,roughness:.85,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6,depthWrite:false}),'plain',{SLAB:1},{},{key:'slab',vp:'attribute vec4 aS;varying vec4 vS;varying vec2 vU;\n',vert:'vS=aS;vU=uv;\n',fp:'varying vec4 vS;varying vec2 vU;\n',nrm:SLAB});
     this.sl=[];for(const id of tiles.values()){const map=new Map(),p=[],u=[],s=[],n=[],ix=id.map(i=>{let j=map.get(i);if(j===undefined){map.set(i,j=p.length/3);p.push(P[i*3],P[i*3+1],P[i*3+2]);u.push(U[i*2],U[i*2+1]);s.push(S[i*4],S[i*4+1],S[i*4+2],S[i*4+3]);n.push(0,1,0);}return j;}),g=new THREE.BufferGeometry();
-      g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setAttribute('aS',new THREE.Float32BufferAttribute(s,4));g.setIndex(ix);g.computeBoundingSphere();const o=new THREE.Mesh(g,m);o.receiveShadow=true;o.renderOrder=1;scene.add(o);this.sl.push(o);}
+      g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setAttribute('aS',new THREE.Float32BufferAttribute(s,4));g.setIndex(ix);const o=new THREE.Mesh(handOver(g),m);o.receiveShadow=true;o.renderOrder=1;scene.add(o);this.sl.push(o);}
   }
   walk(x,z){for(const s of this.grid.get(Math.floor(x/12)*4096+Math.floor(z/12))||[]){if(!s.a||s.j!==1)continue;const vx=s.b[0]-s.a[0],vz=s.b[1]-s.a[1],t=Math.min(1,Math.max(0,((x-s.a[0])*vx+(z-s.a[1])*vz)/(vx*vx+vz*vz||1)));if(Math.hypot(x-s.a[0]-vx*t,z-s.a[1]-vz*t)<=s.h+.2)return true;}return false;}
   // ---- grass: two rings of tufts, placed and shaped in the vertex shader
@@ -224,7 +225,7 @@ export class Terrain{
     const push=[0,1,2,3].map(()=>new THREE.Vector4(0,0,1,0));this.push=push;this.rings=[];
     const ring=(o,cell,rad,inner,wid)=>{
       const src=flora.grassBlades({...o,h:1,spread:cell*.7,seed:7+o.blades}),g=new THREE.InstancedBufferGeometry();g.index=src.index;for(const k of['position','normal','uv'])g.setAttribute(k,src.attributes[k]);g.setAttribute('color2',src.attributes.color);g.setAttribute('aRoot',src.attributes.aRoot);g.setAttribute('aBend',src.attributes.aBend);
-      const N=Math.ceil(rad/cell),cap=(2*N+1)**2,a=new THREE.InstancedBufferAttribute(new Int8Array(cap*2),2);a.gpuType=THREE.FloatType;a.setUsage(THREE.DynamicDrawUsage);g.setAttribute('aCell',a);g.instanceCount=0;
+      const N=Math.ceil(rad/cell),cap=(2*N+1)**2,a=new THREE.InstancedBufferAttribute(new Int8Array(cap*4),4); /* 4 bytes each: Apple's chips cannot read 2 */a.gpuType=THREE.FloatType;a.setUsage(THREE.DynamicDrawUsage);g.setAttribute('aCell',a);g.instanceCount=0;
       const u={...this.uni,tHgt:{value:this.W.tH},uGrid:{value:new THREE.Vector4(0,0,cell,1)},uFade:{value:new THREE.Vector2(rad,inner)},uWid:{value:wid},uPush:{value:push}};
       const m=new THREE.Mesh(g,patch(new THREE.MeshStandardMaterial({side:THREE.DoubleSide}),'grass',{TH:this.W.n+'.',LIFT_H:LIFT.toFixed(3),LIFT_W:LIFTW.toFixed(3)},u,{key:'v2',vp:HARD+GREEN+'uniform sampler2D tSpA;attribute vec2 aRoot;attribute vec2 aBend;uniform float uWid;varying float vWh;varying float vFl;uniform sampler2D tCan;uniform vec2 uCanO;\n',grass:VGR,fp:'varying float vWh;varying float vFl;\n',map:'gFleck=vFl;diffuseColor.rgb=vCol;gRough=mix(.5,.7,vWh);gAO=mix(.55,1.,vH);gUv=vWP.xz;'}));
       m.frustumCulled=false;m.receiveShadow=true;m.castShadow=false;scene.add(m);this.rings.push({m,g,a,u,cell,N,rad,inner});};
@@ -235,8 +236,8 @@ export class Terrain{
     const u=this.uni.uNear.value;if(!u.w||Math.max(Math.abs(cam.x-u.x),Math.abs(cam.z-u.y))>14){const s=NEAR/this.nN,x=Math.round(cam.x/s)*s,z=Math.round(cam.z/s)*s;this.draw(this.mH,this.rtN,x,z,NEAR);u.set(x,z,NEAR,1);}
     for(const o of this.paint||[])if(o.far<1e9){const s=o.geometry.boundingSphere;o.visible=Math.hypot(s.center.x-cam.x,s.center.z-cam.z)<o.far+s.radius;}
     const up=cam.y-this.h(cam.x,cam.z);this.gm.update(cam.x,cam.z,up);for(const r of this.rings||[]){r.m.visible=up<r.rad;if(!r.m.visible)continue;const cx=Math.floor(cam.x/r.cell),cz=Math.floor(cam.z/r.cell);if(r.g.instanceCount&&cx===r.u.uGrid.value.x&&cz===r.u.uGrid.value.y&&fx*r.fx+fz*r.fz>.99985&&Math.abs(fov-r.fv)<.02)continue;r.fx=fx;r.fz=fz;r.fv=fov;r.u.uGrid.value.x=cx;r.u.uGrid.value.y=cz;const A=r.a.array,N=r.N,c=Math.cos(Math.min(3.1,fov*.5+.14));let j=0;const R2=(r.rad/r.cell+1)**2,I2=Math.max(0,r.inner*.75/r.cell)**2;
-      for(let z=-N;z<=N;z++)for(let x=-N;x<=N;x++){const d2=x*x+z*z;if(d2>R2||d2<I2)continue;if(d2>9){const d=Math.sqrt(d2);if((x*fx+z*fz)/d<c-1.6/d)continue;}A[j++]=x;A[j++]=z;}
-      r.g.instanceCount=j/2;r.a.clearUpdateRanges();r.a.addUpdateRange(0,j);r.a.needsUpdate=true;}
+      for(let z=-N;z<=N;z++)for(let x=-N;x<=N;x++){const d2=x*x+z*z;if(d2>R2||d2<I2)continue;if(d2>9){const d=Math.sqrt(d2);if((x*fx+z*fz)/d<c-1.6/d)continue;}A[j]=x;A[j+1]=z;j+=4;}
+      r.g.instanceCount=j/4;r.a.clearUpdateRanges();r.a.addUpdateRange(0,j);r.a.needsUpdate=true;}
   }
   // painted tree shade for the distance: tex holds crown cover, sun is the direction to the sun
   setCanopy(tex,sun){this.uni.tCan.value=tex;if(sun)this.setSun(sun);}

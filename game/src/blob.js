@@ -28,6 +28,10 @@ async function draw(b){const im=await createImageBitmap(new Blob([b],{type:'imag
 export async function loadBytes(path){const r=await fetch(url(path));if(!r.ok)throw new Error(`could not load ${path} (${r.status})`);const b=new Uint8Array(await r.arrayBuffer());let d;try{d=await parse(b);}catch(e){console.warn(path,e.message);d=await draw(b);}
   const n=(d[0]|d[1]<<8|d[2]<<16|d[3]<<24)>>>0;if(n>d.length-4)throw new Error(path+' is damaged');return d.subarray(4,4+n);}
 
+// Geometry that never changes again: let go of the page's copy once the graphics card has its own
+export function handOver(g,keep=''){if(g.isBufferGeometry){if(!g.boundingSphere&&g.attributes.position)g.computeBoundingSphere();for(const k in g.attributes)if(k!==keep)g.attributes[k].onUpload(drop);if(g.index&&keep!=='index')g.index.onUpload(drop);}return g;}
+function drop(){this.array=null;}
+
 // ---- records of `size` bytes kept column by column, each byte as the step from the one before: packs far better
 export function unstep(d,size){const n=d.length/size,o=new Uint8Array(d.length);for(let c=0;c<size;c++){let v=0,k=c*n;for(let i=c;i<o.length;i+=size)o[i]=v=v+d[k++]&255;}return o;}
 // ---- the town's height and ground maps (see tools/build.mjs)

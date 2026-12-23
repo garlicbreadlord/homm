@@ -5,6 +5,9 @@ import {LI} from './texlist.js';
 
 export const NL=navigator.maxTouchPoints>1&&Math.min(screen.width,screen.height)<900?6:10;
 export const NW=NL<10?4:8;
+// Set by main.js: phones whose driver cannot take flat values from the first corner get smooth ones, which are the same here
+// (every corner holds the same value) and much faster on Apple's chips.
+export const GLX={smooth:0};
 const v4=n=>Array.from({length:n},()=>new THREE.Vector4());
 // One set of uniform objects, shared by reference between all programs.
 export const U={
@@ -403,6 +406,7 @@ export function patch(mat,mode,defs={},uni={},ext={}){
       { float a=clamp(.07+.93*pow(1.-abs(dot(normal,normalize(vViewPosition))),5.),0.,1.)*1.6; vec3 sp=reflectedLight.indirectSpecular*1.9+reflectedLight.directSpecular; a=min(1.,max(a,.10)); gl_FragColor=vec4(sp/a+reflectedLight.indirectDiffuse*.02,a); }
       #endif
       vec3 fv=vWP-cameraPosition;float fd=length(fv);float ff=exp(-uFogD*fd*fd/(fd+40.));float fs=pow(max(dot(fv/fd,uSunD),0.),6.);gl_FragColor.rgb=mix(uFogC+uFogS*fs,min(gl_FragColor.rgb,vec3(48.)),ff);}`);
+    if(GLX.smooth){s.vertexShader=s.vertexShader.replaceAll('flat varying','varying');s.fragmentShader=s.fragmentShader.replaceAll('flat varying','varying');}
   };
   return mat;
 }

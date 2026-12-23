@@ -1,6 +1,6 @@
 // Game loop: puts the town, lights, player, weapons, vehicles, weather and sound together.
 import * as THREE from 'three';
-import {U,NL,patch} from './shaders.js';
+import {U,NL,GLX,patch} from './shaders.js';
 import {Post} from './post.js';
 import {Prims} from './prims.js';
 import {loadArrays,loadLeaf,loadWorld} from './assets.js';
@@ -43,8 +43,9 @@ const CARS={sedan:'Sedan',wagon:'Station wagon',pickup:'Pickup truck',van:'Van',
 // ------------------------------------------------------------------ setup
 const R=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',alpha:false,stencil:false});
 R.outputColorSpace=THREE.LinearSRGBColorSpace;R.toneMapping=THREE.NoToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;R.info.autoReset=false;R.autoClear=false;
-const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(75,1,.06,1700);scene.add(cam);
-const post=new Post(R);W.post=post;W.cam=cam;W.scene=scene;W.R=R;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(75,1,.06,1700);scene.add(cam);scene.userData.low=touch;
+{const g=R.getContext(),e=g.getExtension('WEBGL_provoking_vertex');if(e)e.provokingVertexWEBGL(e.FIRST_VERTEX_CONVENTION_WEBGL);else if(touch)GLX.smooth=1;} // Apple's chips take flat values from the first corner; asking for the last costs a copy of every index list
+const post=new Post(R,touch);W.lost=post.check();if(W.lost)console.warn('drawing without',W.lost);W.post=post;W.cam=cam;W.scene=scene;W.R=R;
 const dl=W.dl=new Daylight(R,scene,{low:touch,post});
 const flash=new THREE.SpotLight(0xf2f5ff,0,60,.78,.9,2);flash.castShadow=true;flash.shadow.mapSize.setScalar(touch?512:1024);flash.shadow.camera.near=.12;flash.shadow.bias=-.0006;flash.shadow.normalBias=.02;scene.add(flash,flash.target);
 const lampS=new THREE.SpotLight(0xffffff,0,24,1.22,.35,2);lampS.castShadow=true;lampS.shadow.mapSize.setScalar(touch?512:1024);lampS.shadow.camera.near=.5;lampS.shadow.bias=-.0012;lampS.shadow.normalBias=.03;lampS.shadow.autoUpdate=false;scene.add(lampS,lampS.target);
@@ -372,7 +373,7 @@ const HAND='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 function carIcon(k){const s={sedan:'M3 15v-3l3-1 3-4h6l3 4 3 1v3',wagon:'M3 15v-3l3-1 2-4h11l2 4v4',pickup:'M2 15v-4h9V7h5l3 4h3v4',van:'M2 15V6h14l4 5 2 1v3',sport:'M2 15v-2l5-2 4-3h4l3 3 4 1v3',police:'M3 15v-3l3-1 3-4h6l3 4 3 1v3M11 7V5h3v2',tractor:'M5 12h8V5h6v9M3 12v2'}[k];return`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500">${`<path d="${s}"/>`}<circle cx="7" cy="16" r="2.200"/><circle cx="17" cy="16" r="2.200"/></svg>`;}
 async function plant(fk){
   const sc=W.scat=new Scatter(scene,W.q,R),h=(x,z)=>W.ter.h(x,z);await sc.load(fk,n=>loadLeaf(n,R));ui.setProgress(.86);await nap();
-  sc.trees(W.town.trees,h);await nap();sc.under(W.town.under,h);ui.setProgress(.89);await nap();sc.bake();W.ter.setCanopy(sc.canopy(town.SIZE),U.uSunD.value);plantCells(sc,W.solidGrid,W.underGrid);}
+  sc.trees(W.town.trees,h);await nap();sc.under(W.town.under,h);ui.setProgress(.89);await nap();sc.bake();W.ter.setCanopy(sc.canopy(town.SIZE),U.uSunD.value);plantCells(sc,W.solidGrid,W.underGrid);W.town.under=null;}
 globalThis.GAME={W,SIZE:town.SIZE,roads:town.ROADS,step(dt=1/60,n=1,render=false){for(let i=0;i<n;i++)frame(dt,render&&i===n-1);},start(){ui.start?.();W.play=true;},teleport,look(y,p=0){dl.jump=2;W.player.yaw=y;W.player.pitch=p;W.snapF=1;},setTime(t){W.time=t;mood(0,true);relight();},settleWorld:ms=>W.stream.settle(cam,W.player.p,ms),async go(x,z,yaw=0,y){teleport(x,z,yaw,y);view(0,.016);W.phys.w.step();const t=await W.stream.settle(cam,W.player.p,20000);for(let i=0;i<40;i++)W.fleet.update(cam.position,W.fx_,W.fz_,W.stream.cone,[]);W.phys.w.step();return t;},addCar,setWeather(t){W.weather=t;mood(0,true);U.uWet.value=t==='rain'?1:(W.time==='night'?.24:.02)*(1-W.snow);},torch(b){W.torch=b;W.fi=b?1:0;},spawn(id){return spawn(W.items.find(i=>i.id===id));},select(id){setView(W.items.find(i=>i.id===id));W.draw=0;},fire(){W.next=0;fire();},enterCar,exitCar,setDoor,toggleLight,useIt,repair,findUse,strike,quality,
   settle(n=40){for(const l of W.lights)if(l.on)l.f=Math.max(l.f,0);for(let i=0;i<n;i++)lightsUpdate(.1);},render(){frame(.0001,true);},stats(){return{calls:post.info?.calls,tris:post.info?.tris,cpu:Object.fromEntries(Object.entries(cpu).map(([k,v])=>[k,+v.toFixed(2)])),pieces:W.prims.stats(),near:W.buildings.filter(b=>!b.isProp).length,rooms:W.buildings.filter(b=>b.gI.vis).length,props:W.buildings.filter(b=>b.isProp).length,mid:W.stream.stat.midN,far:W.stream.stat.farN,cars:W.cars.length,jobs:W.stream.jobs.length,colliders:W.phys.w.colliders.len(),bodies:W.phys.w.bodies.len(),debris:W.des.live.length,lights:slots.filter(Boolean).length,scale,size:[post.w,post.h],missing:W.missing};}};
 boot().catch(e=>{console.error('boot',e.stack||e);ui?.setProgress(0,'Could not start: '+e.message);W.error=String(e.stack||e);});

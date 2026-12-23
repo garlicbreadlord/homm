@@ -130,7 +130,7 @@ export function encode(Q){const b=new ArrayBuffer(Q.length*Z),D=new DataView(b);
     for(let a=0;a<3;a++)D.setUint8(o+24+a,f.ro?Math.min(255,f.t[a]*100):Math.min(255,Math.sqrt(f.t[a])*255));D.setUint8(o+27,Math.min(255,f.e*28));D.setUint16(o+28,Math.min(65535,f.lu*1000),true);D.setUint8(o+30,f.w!=null?Math.round(f.w*200):200);D.setUint8(o+31,f.ax===4?1:0);});return new Uint8Array(b);}
 // Vertex arrays laid out so the shared piece shader finds its texture coordinates (aO = pattern position - position).
 export function expand(u8){const D=new DataView(u8.buffer,u8.byteOffset,u8.byteLength),n=u8.byteLength/Z;let nv=0,ni=0;for(let i=0;i<n;i++){const t=D.getUint8(i*Z+23)&1;nv+=t?3:4;ni+=t?3:6;}
-  const P=new Float32Array(nv*3),N=new Int8Array(nv*4),O=new Float32Array(nv*4),T=new Float32Array(nv*4),L=new Float32Array(nv*4),I=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let v=0,k=0;
+  const P=new Float32Array(nv*3),N=new Int8Array(nv*4),O=new Float32Array(nv*4),T=new Float32Array(nv*4),L=new Int8Array(nv*4),I=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let v=0,k=0;
   for(let i=0;i<n;i++){const o=i*Z,g=a=>D.getInt16(o+a,true)/1000,A=[g(0),g(2),g(4)],U=[g(6),g(8),g(10)],V=[g(12),g(14),g(16)],u0=g(18),v0=g(20),m=D.getUint8(o+22),fl=D.getUint8(o+23),tri=fl&1,ro=fl>>5,lu=D.getUint16(o+28,true)/1000,lv=Math.hypot(...V),w=D.getUint8(o+30)/200;
     let nn=cross(U,V);const l=Math.hypot(...nn)||1;nn=nn.map(x=>x/l*(fl&2?-1:1));const an=nn.map(Math.abs),ax=an[0]>an[1]&&an[0]>an[2]?0:an[1]>an[2]?1:2,ua=ax===0?2:0,va=ax===1?2:1;
     const t=[24,25,26].map(a=>{const x=D.getUint8(o+a);return ro?x/100:(x/255)**2}),e=D.getUint8(o+27)/28,b=v;
