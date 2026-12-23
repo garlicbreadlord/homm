@@ -282,7 +282,7 @@ function around(dt){const c=cam.position;if((earT-=dt)<0){earT=.5;const n=ear={}
     for(const l of town.lotsNear(c.x,c.z,130)){const d=Math.hypot(l.x-c.x,l.z-c.z),w=(k,r=120)=>{if(!n[k]||n[k].d>d)n[k]={p:[l.x,l.y+2,l.z],r,d};};const K=l.tag||l.kind;if(K==='church'||K==='school')w(K);if(l.kind==='barn')w('farm');if(l.kind==='house'&&d<30){n.porch=[l.x,l.y+2.4,l.z];n.lawn=[l.x+8,l.y,l.z+8];}if(!/house|row|barn/.test(l.kind))n.shop=Math.max(n.shop||0,clamp(1-d/60));}
     if(W.inB&&W.inB.L)n.shop=/house|row|barn/.test(W.inB.L.l.kind)?0:1;}
   scape.update(dt,{pos:[c.x,c.y,c.z],indoors:W.indoor,time:W.time,weather:W.weather,near:ear,ownRoom:true});}
-function setWorld(k,v){if(k==='time'){W.time=v;relight();}else if(k==='weather')W.weather=v;else if(k==='fog')W.fog=v;else if(k==='slowmo')W.slow=v?.25:1;else if(k==='repair'){ui.toast('Putting the town back together');setTimeout(repair,50);}}
+function setWorld(k,v){if(k==='time'){W.want=v;(v==='night'?nightReady():Promise.resolve()).then(()=>{if(W.want===v){W.time=v;relight();}});}else if(k==='weather')W.weather=v;else if(k==='fog')W.fog=v;else if(k==='slowmo')W.slow=v?.25:1;else if(k==='repair'){ui.toast('Putting the town back together');setTimeout(repair,50);}}
 function repair(){while(W.des.live.length)W.des.drop(0);for(const v of W.cars)if(v.fire>0){v.fire=0;v.fl.on=0;v.fl.gone=1;const i=W.lights.indexOf(v.fl);if(i>=0)W.lights.splice(i,1);v.floop?.stop();v.floop=null;}W.fleet.repair();W.stream.repair();W.signs.all(1);W.hot.length=0;relight();W.sfx.play('ui_place');}
 
 // ------------------------------------------------------------------ frame
@@ -339,6 +339,24 @@ function quality(n){W.auto=n==='auto';if(n==='auto')n=touch?'low':'high';W.qn=n;
 function adapt(ms){ema=lerp(ema,ms,.05);if((adT+=ms)<900)return;adT=0;if(!W.auto)return;let s=scale;if(ema>19.5)s=Math.max(.5,scale-.1);else if(ema<14.5||(ema<17.2&&W.up++>6)){s=Math.min(1,scale+.05);W.up=0;}if(Math.abs(s-scale)>.01){scale=s;resize();}if(scale<=.55&&ema>21&&post.ao){post.ao=false;}}
 function loop(t){requestAnimationFrame(loop);if(W.hold)return;const dt=Math.min(.1,(t-last)/1000||.016);last=t;if(document.hidden)return;frame(dt);if(W.play&&!W.paused)adapt(dt*1000);}
 
+// ------------------------------------------------------------------ getting every shader ready before play
+// First they are handed to the driver a few at a time and compile side by side, then each is drawn once into a corner two
+// pixels wide, because Apple's driver finishes the work at the first draw. on(share) moves the bar.
+async function warmUp(on){
+  const P0=performance.now(),L=[],seen=new Set(),pend=[];scene.traverse(o=>{if(!o.isMesh&&!o.isPoints)return;L.push([o,o.visible]);const m=[].concat(o.material)[0],k=m.uuid+Object.keys(o.geometry.attributes)+!!o.isInstancedMesh+!!o.instanceColor;if(!seen.has(k)&&o.layers.test(cam.layers)){seen.add(k);pend.push(o);}});
+  const lap=async()=>{if(performance.now()-lap.t>14){await nap();lap.t=performance.now();}};lap.t=performance.now();
+  let i=0;for(const o of pend){R.setRenderTarget(post.rS);R.compile(o,cam,scene);R.setRenderTarget(null);on(++i/pend.length*.3);await lap();}
+  for(let q=0;q<3000;q++){const n=R.info.programs.filter(p=>!p.isReady()).length;on(.3+.4*(1-n/R.info.programs.length));if(!n)break;await new Promise(r=>setTimeout(r,16));}
+  const rt=post.rS,sh=R.shadowMap.autoUpdate,ac=R.autoClear;for(const e of L)e[0].visible=false;R.shadowMap.autoUpdate=false;R.autoClear=false;
+  try{for(i=0;i<pend.length;i++){const o=pend[i],g=o.geometry,c=o.count,fc=o.frustumCulled,ic=g.instanceCount;o.visible=true;o.frustumCulled=false;if(o.isInstancedMesh)o.count=Math.max(1,c);if(g.isInstancedBufferGeometry&&!ic)g.instanceCount=1;const up=[];for(let p=o.parent;p&&p!==scene;p=p.parent){up.push([p,p.visible]);p.visible=true;}
+      rt.viewport.set(0,0,2,2);R.setRenderTarget(rt);R.render(scene,cam);o.visible=false;o.frustumCulled=fc;if(o.isInstancedMesh)o.count=c;g.instanceCount=ic;for(const[p,v]of up)p.visible=v;on(.7+.3*(i+1)/pend.length);await lap();}}
+  finally{rt.viewport.set(0,0,rt.width,rt.height);R.setRenderTarget(null);R.shadowMap.autoUpdate=sh;R.autoClear=ac;for(const[o,v]of L)o.visible=v;}
+  W.log.push(['warm',performance.now()-P0|0,pend.length,R.info.programs.length]);}
+// Night brings lamps and a flashlight with shadows of their own, so everything needs a second version. Ask before the switch.
+async function nightReady(){if(W.nightOK||TEST)return;ui.toast('Night is falling');const v=[flash.visible,lampS.visible];const pend=[],seen=new Set();scene.traverse(o=>{if(!o.isMesh)return;const m=[].concat(o.material)[0];if(!seen.has(m)){seen.add(m);pend.push(o);}});
+  for(const o of pend){flash.visible=lampS.visible=true;R.setRenderTarget(post.rS);R.compile(o,cam,scene);R.setRenderTarget(null);flash.visible=v[0];lampS.visible=v[1];await nap();}
+  for(let q=0;q<600&&R.info.programs.some(p=>!p.isReady());q++)await new Promise(r=>setTimeout(r,16));W.nightOK=1;}
+
 // ------------------------------------------------------------------ start
 let ui=null;
 function pieceAt(o,p){te.set(...(p.r||[0,0,0]),'YXZ');const m=new THREE.Matrix4().makeRotationFromEuler(te).setPosition(...p.p);return m.premultiply(tm.makeRotationY(o.yaw).setPosition(o.x,o.y,o.z));}
@@ -366,7 +384,7 @@ async function boot(){
   const s=W.town.spawn;teleport(s.x,s.z,s.yaw,s.y);view(0,.016);{let k=0;for(const _ of S2.warm())if(++k%8===0){ui.setProgress(.9+Math.min(.03,k*.0004));await nap();}}await S2.settle(cam,P.p,9000);W.phys.w.step();
   const items=[{id:'hands',name:'Empty hands',tab:'weapons',icon:HAND},...Object.entries(GUNS).map(([id,g])=>({id,name:g.n,tab:'weapons',icon:makeWeapon(id)?.icon?.()||''})),...Object.entries(CARS).map(([id,name])=>({id,name,tab:'vehicles',icon:carIcon(id)})),...propItems()];ui.setItems(items,['hands','hammer','axe','flashlight','pistol','shotgun','sport','crate']);W.items=items;
   W.torch=false;W.time=TEST?'day':ui.world.time;W.weather=ui.world.weather;W.fog=ui.world.fog;W.fov=ui.settings.fov;quality(ui.settings.quality);mood(0,true);relight();addEventListener('resize',resize);
-  ui.setProgress(.94,'Warming up');await nap();W.snapF=1;frame(.016);await nap();ui.setProgress(1,'Ready');ui.showTitle();sfx.onThunder=()=>{post.fu.uFlash.value=.05;};W.ready=true;if(!TEST){last=performance.now();requestAnimationFrame(loop);}
+  W.snapF=1;frame(.016,false);dl.jump=1;ui.setProgress(.93,'Warming up');await nap();if(!globalThis.__LITE&&R.info.programs)await warmUp(p=>ui.setProgress(.93+p*.06));dl.jump=1;frame(.016);await nap();ui.setProgress(1,'Ready');ui.showTitle();sfx.onThunder=()=>{post.fu.uFlash.value=.05;};W.ready=true;if(!TEST){last=performance.now();requestAnimationFrame(loop);}
 }
 const nap=()=>new Promise(r=>setTimeout(r,0));
 const HAND='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"><path d="M7.500 13V6.200a1.300 1.300 0 0 1 2.600 0V11m0-6.300a1.300 1.300 0 0 1 2.600 0V11m0-5.300a1.300 1.300 0 0 1 2.600 0V12m0-3.500a1.300 1.300 0 0 1 2.600 0V15c0 3.300-2.200 5.500-5.400 5.500-2.700 0-4-1.200-5.200-3.300l-2.500-4c-.8-1.500 1-2.600 2.200-1.300l1.100 1.300"/></svg>';
@@ -376,4 +394,9 @@ async function plant(fk){
   sc.trees(W.town.trees,h);await nap();sc.under(W.town.under,h);ui.setProgress(.89);await nap();sc.bake();W.ter.setCanopy(sc.canopy(town.SIZE),U.uSunD.value);plantCells(sc,W.solidGrid,W.underGrid);W.town.under=null;}
 globalThis.GAME={W,SIZE:town.SIZE,roads:town.ROADS,step(dt=1/60,n=1,render=false){for(let i=0;i<n;i++)frame(dt,render&&i===n-1);},start(){ui.start?.();W.play=true;},teleport,look(y,p=0){dl.jump=2;W.player.yaw=y;W.player.pitch=p;W.snapF=1;},setTime(t){W.time=t;mood(0,true);relight();},settleWorld:ms=>W.stream.settle(cam,W.player.p,ms),async go(x,z,yaw=0,y){teleport(x,z,yaw,y);view(0,.016);W.phys.w.step();const t=await W.stream.settle(cam,W.player.p,20000);for(let i=0;i<40;i++)W.fleet.update(cam.position,W.fx_,W.fz_,W.stream.cone,[]);W.phys.w.step();return t;},addCar,setWeather(t){W.weather=t;mood(0,true);U.uWet.value=t==='rain'?1:(W.time==='night'?.24:.02)*(1-W.snow);},torch(b){W.torch=b;W.fi=b?1:0;},spawn(id){return spawn(W.items.find(i=>i.id===id));},select(id){setView(W.items.find(i=>i.id===id));W.draw=0;},fire(){W.next=0;fire();},enterCar,exitCar,setDoor,toggleLight,useIt,repair,findUse,strike,quality,
   settle(n=40){for(const l of W.lights)if(l.on)l.f=Math.max(l.f,0);for(let i=0;i<n;i++)lightsUpdate(.1);},render(){frame(.0001,true);},stats(){return{calls:post.info?.calls,tris:post.info?.tris,cpu:Object.fromEntries(Object.entries(cpu).map(([k,v])=>[k,+v.toFixed(2)])),pieces:W.prims.stats(),near:W.buildings.filter(b=>!b.isProp).length,rooms:W.buildings.filter(b=>b.gI.vis).length,props:W.buildings.filter(b=>b.isProp).length,mid:W.stream.stat.midN,far:W.stream.stat.farN,cars:W.cars.length,jobs:W.stream.jobs.length,colliders:W.phys.w.colliders.len(),bodies:W.phys.w.bodies.len(),debris:W.des.live.length,lights:slots.filter(Boolean).length,scale,size:[post.w,post.h],missing:W.missing};}};
-boot().catch(e=>{console.error('boot',e.stack||e);ui?.setProgress(0,'Could not start: '+e.message);W.error=String(e.stack||e);});
+const stop=t=>{W.hold=1;W.error=W.error||t;try{sfx.suspend?.();}catch{/* no sound yet */}globalThis.__fail?.(t);};
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!W.hold)stop('The phone took back its graphics memory, so the picture is gone.');});
+boot().catch(e=>{console.error('boot',e.stack||e);W.error=String(e.stack||e);stop(/load|fetch|network/i.test(e.message||'')?'A part of the game did not arrive. Check the connection.':'Something went wrong while starting: '+(e.message||e));});
+// Phones silence a page that was in the background: any touch brings the sound back
+for(const n of['touchend','click','keydown'])addEventListener(n,()=>{if(W.play&&!W.paused&&sfx.ctx&&sfx.ctx.state!=='running')sfx.resume();},{passive:true,capture:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){ui?.releaseAll?.();sfx.suspend?.();}else{last=performance.now();if(W.play&&!W.paused)sfx.resume?.();}});

@@ -6,11 +6,17 @@
 <title>HŌMM Town</title>
 <meta name="claude:search" content="A first-person sandbox game set in a realistic small town by day. Walk winding streets with about 500 houses, stores and barns, go inside every building, drive cars, pick weapons, vehicles and props from a creative menu, and break buildings apart. Sunlit lawns, tall trees, a lake and creeks, changing weather and time of day, and sound on everything.">
 <link rel="stylesheet" href="app.css">
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#000}#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}</style>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#0f1a22;position:fixed;inset:0;width:100%;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}#fail{position:fixed;inset:0;z-index:99;display:grid;place-content:center;justify-items:center;gap:18px;padding:32px;text-align:center;background:#14222c;color:#eef1f3;font:400 17px/1.45 -apple-system,"Segoe UI",system-ui,sans-serif}#fail h1{margin:0;font-weight:300;font-size:26px}#fail p{margin:0;max-width:36ch}#fail small{color:#a9b1b7;font-size:14px;max-width:44ch;overflow-wrap:anywhere}#fail button{font:600 18px/1 inherit;font-family:inherit;min-height:52px;padding:0 34px;border:0;border-radius:2px;background:#eef1f3;color:#0a0c0e}#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}</style>
 </head>
 <body>
 <canvas id="view"></canvas>
-<div id="ui"></div>
+<div id="ui" class="ui"><div class="load"><h1>HŌMM TOWN</h1><div class="lbar"><i></i></div><p>Loading</p></div></div>
+<script>
+// Whatever goes wrong, say so in words instead of leaving a black page
+function __fail(t){if(document.getElementById('fail'))return;var d=document.createElement('div');d.id='fail';d.setAttribute('role','alert');d.innerHTML='<h1>The game stopped</h1><p></p><button>Start again</button><small>If this keeps happening, close other tabs and apps, then open the page again.</small>';d.querySelector('p').textContent=t;d.querySelector('button').onclick=function(){location.reload()};document.body.appendChild(d)}
+addEventListener('error',function(e){if(window.W_&&W_.ready)return;var g=document.createElement('canvas').getContext('webgl2');if(!g)__fail('This browser could not start 3D graphics (WebGL 2).');else if(e.target&&e.target.tagName==='SCRIPT')__fail('The game did not arrive. Check the connection.');else if(e.message)__fail('Something went wrong while starting: '+e.message)},true);
+</script>
+<noscript><div id="fail"><h1>JavaScript is off</h1><p>The game needs it to run.</p></div></noscript>
 <script type="module" src="app.js"></script>
 </body>
 </html>
