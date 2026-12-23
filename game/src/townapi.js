@@ -17,7 +17,7 @@ const real=ok?T.props.filter(p=>world.PROP_KINDS.includes(p.k)).map(step):[],at=
 export const PROPS=ok?[...real.map(p=>at(p,{src:p})),...T.lamps.map(l=>at(l,{lamp:l}))]:synth.props;
 export const PLAN=ok?{roads:T.roads,drives:T.drives,decals:T.decals,lots:T.lots,areas:[...T.areas,...T.parking],get marks(){return world.marks();}}:undefined;
 export function propPieces(p){if(!ok)return synth.propPieces(p);const o=p.lamp?world.lampPieces(p.lamp,'o'):world.propPieces(p.src,'o'),th=p.lamp?'lamppost':p.src.k;for(const q of o.pieces)q.kind??=th;return o;}
-export const forestAt=ok?world.forestAt:()=>.5,waterD=ok?world.waterD:()=>99,areaAt=ok?world.areaAt:()=>null,roadAt=ok?world.roadAt:()=>null,lotsNear=ok?world.lotsNear:()=>[];
+export const forestAt=ok?world.forestAt:()=>.5,waterD=ok?world.waterD:()=>99,waterY=ok?world.waterTop:()=>null,areaAt=ok?world.areaAt:()=>null,roadAt=ok?world.roadAt:()=>null,lotsNear=ok?world.lotsNear:()=>[];
 function whole(){
   const trees=[],under=[],n=world.CHUNKS;for(let i=0;i<n;i++)for(let j=0;j<n;j++){trees.push(...world.chunkTrees(i,j));under.push(...world.chunkUnder(i,j),...world.chunkCorn(i,j));}
   trees.push(...world.outerTrees());const s=T.spawn;

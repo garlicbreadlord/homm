@@ -89,6 +89,8 @@ const cg=new Map();creekPts.forEach((p,c)=>{for(let i=1;i<p.length;i++){const a=
 const creekW=(x,z)=>2.3+1.3*vn(x/31+5,z/31+8);
 const creekAt=(x,z)=>{const L=cg.get(cellOf(x,z));if(!L)return null;let b=1e9,o=null,T=0;for(const g of L){let t=((x-g.ax)*g.vx+(z-g.az)*g.vz)*g.q;t=t<0?0:t>1?1:t;const d=hypot(x-g.ax-g.vx*t,z-g.az-g.vz*t);if(d<b){b=d;o=g;T=t}}return{d:b-creekW(x,z),c:o.c,s:o.i-1+T}};
 // distance to open water, metres; negative in the water
+// height of the water surface here, or null on dry land
+export const waterTop=(x,z)=>{if(lakeD(x,z)<0)return LY;const c=creekAt(x,z);return c&&c.d<.5?creekLevel(c):null};
 export const waterD=(x,z)=>{const c=creekAt(x,z);return min(lakeD(x,z),c?c.d:99)};
 
 // ------------------------------------------------------------------ land

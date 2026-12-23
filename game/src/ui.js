@@ -2,7 +2,7 @@
 // Everything the player does leaves through `hooks`; everything shown is set through the methods below.
 import './style.css';
 
-const SAVE = 'homm-town-ui-1';
+const SAVE = 'homm-town-ui-2';
 const ic = (d, x = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" ${x}>${d}</svg>`;
 const ICON = {
   jump: ic('<path d="M12 20V5M5.500 11.500 12 5l6.500 6.500"/>'),
@@ -26,10 +26,10 @@ const ICON = {
   close: ic('<path d="M5 5l14 14M19 5 5 19"/>'),
   search: ic('<circle cx="10.500" cy="10.500" r="6"/><path d="m15 15 5 5"/>'),
 };
-const TABS = [['weapons', 'Weapons'], ['vehicles', 'Vehicles'], ['props', 'Props'], ['world', 'World'], ['settings', 'Settings']];
+const TABS = [['weapons', 'Tools'], ['vehicles', 'Vehicles'], ['props', 'Furniture'], ['world', 'Weather and time'], ['settings', 'Settings']];
 const QUALITY = [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']];
-const KEYS = [['W A S D', 'Move, drive'], ['Mouse', 'Look'], ['Left click', 'Fire or place'], ['Right click', 'Aim'], ['E', 'Use, open, get in or out'],
-  ['F', 'Flashlight'], ['Shift', 'Run'], ['Space', 'Jump, handbrake'], ['C', 'Crouch'], ['R', 'Reload'], ['1 to 9', 'Pick a slot'], ['Q or Tab', 'Item menu']];
+const KEYS = [['W A S D', 'Move, drive'], ['Mouse', 'Look'], ['Left click', 'Use tool, knock, place'], ['Right click', 'Aim'], ['E', 'Use, open, get in or out'],
+  ['Shift', 'Run'], ['Space', 'Jump, swim up, handbrake'], ['C', 'Crouch'], ['R', 'Reload'], ['F', 'Flashlight, headlights'], ['H, V', 'Horn, change car view'], ['1 to 9', 'Pick a slot'], ['Q or Tab', 'Item menu']];
 const TOUCH = [['Left side', 'Drag to move, push far to run'], ['Right side', 'Drag to look'], ['Hand button', 'Use, open, get in'], ['Grid button', 'Item menu'], ['Slots', 'Tap to switch']];
 const CODES = { Space: 'jump', KeyC: 'crouch', ControlLeft: 'crouch', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyE: 'use', KeyF: 'light', KeyR: 'reload', KeyH: 'horn', KeyV: 'camera', KeyZ: 'aim' };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -93,7 +93,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   <div class="stick" data-r="stick"><i data-r="nub"></i></div>
   ${tb('menu', 'menu', 'Item menu')}
   <div class="walk">${tb('light', 'light', 'Flashlight')}${tb('reload', 'reload', 'Reload')}${tb('next', 'next', 'Next item')}
-    ${tb('fire', 'fire', 'Fire or place')}${tb('aim', 'aim', 'Aim')}${tb('jump', 'jump', 'Jump')}${tb('crouch', 'crouch', 'Crouch')}${tb('use', 'use', 'Use')}</div>
+    ${tb('fire', 'fire', 'Use tool or place')}${tb('aim', 'aim', 'Aim')}${tb('jump', 'jump', 'Jump')}${tb('crouch', 'crouch', 'Crouch')}${tb('use', 'use', 'Use')}</div>
   <div class="car">${tb('left', 'left', 'Steer left')}${tb('right', 'right', 'Steer right')}${tb('gas', 'gas', 'Gas')}${tb('brake', 'brake', 'Brake or reverse')}
     ${tb('hand', 'hand', 'Handbrake')}${tb('horn', 'horn', 'Horn')}${tb('camera', 'camera', 'Change view')}${tb('light', 'clight', 'Headlights')}${tb('exit', 'exit', 'Get out')}</div>
 </div>` : ''}
@@ -119,7 +119,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   </div>
 </div>
 <div class="title" data-r="title" hidden>
-  <div class="tin"><h1>HŌMM <br>TOWN</h1><p>A small town after dark. Go inside anywhere, drive anything, break what you like.</p>
+  <div class="tin"><h1>HŌMM <br>TOWN</h1><p>A small town on a clear summer afternoon. Walk into any house, drive any car, build something or knock it down.</p>
     <button class="play" data-r="play">Play</button>
     <div class="q"><span>Picture quality</span>${seg('quality', 'settings', QUALITY)}</div></div>
   <dl class="how">${(this.touch ? TOUCH : KEYS).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
@@ -152,7 +152,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
 
   // ---------- HUD setters
   bar(e, v) { if (e._v !== (v = Math.round(clamp(v, 0, 1) * 50) / 50)) { e._v = v; e.style.transform = `scaleY(${v})`; } }
-  setBattery(v) { this.bar(this.$.bat, v); }
+  setBattery(v, on = true) { this.bar(this.$.bat, v); if (on !== this._torch) { this._torch = on; this.$.belt.classList.toggle('torch', on); } }
   setNoise(v) { this.bar(this.$.noise, v); }
   setAmmo(clip, spare) {
     const t = clip == null ? '' : spare == null ? `${clip}` : `${clip} / ${spare}`;
@@ -340,9 +340,10 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   target() { return this.h.canvas || this.root; }
   lock() {
     if (this.lookMode !== 'lock') return;
-    const no = () => { if (this.lookMode === 'lock' && !document.pointerLockElement && this.live) { this.lookMode = 'drag'; this.root.classList.add('drag-look'); this.toast('Drag to look around, click to fire', 4000); } };
+    const no = this._no = () => { if (this.lookMode === 'lock' && !document.pointerLockElement && this.live) { this.lookMode = 'drag'; this.root.classList.add('drag-look'); this.target().style.cursor = 'grab'; this.toast('Drag to look around, click to fire', 4000); } };
     try {
       const t = this.target(); if (!t.requestPointerLock) return no();
+      if (!this._locked) setTimeout(() => { if (!this._locked) no(); }, 900); // some frames neither allow nor refuse
       const p = t.requestPointerLock(); p?.catch?.(err => { if (err?.name !== 'SecurityError' || !this._locked) no(); });
       // After Escape the browser refuses a new lock for about a second, so a player who had one before is never moved to drag.
     } catch { no(); }
@@ -352,7 +353,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     document.addEventListener('pointerlockchange', () => {
       if (document.pointerLockElement) { this._locked = true; if (this.paused) this.setPaused(false); } else if (this.live) this.setPaused(true);
     });
-    document.addEventListener('pointerlockerror', () => { if (!this._locked) { this.lookMode = 'drag'; this.root.classList.add('drag-look'); } });
+    document.addEventListener('pointerlockerror', () => { if (!this._locked) this._no?.(); });
     document.addEventListener('mousemove', e => {
       if (document.pointerLockElement) this.look(e.movementX, e.movementY);
       else if (d) { const x = e.clientX - d.x, y = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; d.far += Math.abs(x) + Math.abs(y); this.look(x * 1.6, y * 1.6); }

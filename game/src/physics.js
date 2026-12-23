@@ -11,7 +11,7 @@ export class Physics{
   constructor(terrain,low){
     this.w=new RAPIER.World({x:0,y:-9.81,z:0});this.w.timestep=1/60;this.low=low;this.map=new Map();this.queue=[];this.ev=new RAPIER.EventQueue(true);
     this.ter=terrain;this.tiles=new Map();
-    this.cc=this.w.createCharacterController(.02);this.cc.enableAutostep(.44,.18,true);this.cc.enableSnapToGround(.32);this.cc.setMaxSlopeClimbAngle(.95);this.cc.setApplyImpulsesToDynamicBodies(true);this.cc.setCharacterMass(70);
+    this.cc=this.w.createCharacterController(.02);this.cc.enableAutostep(.34,.16,true);this.cc.enableSnapToGround(.32);this.cc.setNormalNudgeFactor(.01);this.cc.setMaxSlopeClimbAngle(.95);this.cc.setApplyImpulsesToDynamicBodies(true);this.cc.setCharacterMass(70);
   }
   // Nobody walks or drives further than r from the middle
   walls(r){for(const[x,z]of[[1,0],[-1,0],[0,1],[0,-1]])this.w.createCollider(RAPIER.ColliderDesc.cuboid(x?2:r+4,300,z?2:r+4).setTranslation(x*(r+2),0,z*(r+2)).setCollisionGroups(grp(G.STATIC,G.ALL)));}
@@ -41,8 +41,9 @@ export class Physics{
   ray(o,d,max,skip){const h=this.w.castRayAndGetNormal(new RAPIER.Ray(o,d),max,true,undefined,undefined,undefined,undefined,c=>{const e=this.map.get(c.handle);return !(e&&(e.t==='player'||e===skip));});const far=this.stream?.ray(o,d,h?h.timeOfImpact:max);if(far&&far.e!==skip)return far;if(!h)return null;const t=h.timeOfImpact;return{t,p:new THREE.Vector3(o.x+d.x*t,o.y+d.y*t,o.z+d.z*t),n:new THREE.Vector3(h.normal.x,h.normal.y,h.normal.z),e:this.map.get(h.collider.handle),c:h.collider};}
   around(p,r,f){this.w.collidersWithAabbIntersectingAabb(p,{x:r,y:r,z:r},c=>{const e=this.map.get(c.handle);if(e)f(e,c);return true;});}
   obb(p,q,h,f){this.w.intersectionsWithShape(p,q,new RAPIER.Cuboid(h[0],h[1],h[2]),c=>{const e=this.map.get(c.handle);if(e)f(e,c);return true;});}
-  makePlayer(p){const b=this.w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(p.x,p.y+.9,p.z));const c=this.w.createCollider(RAPIER.ColliderDesc.capsule(.52,.3).setTranslation(0,-.06,0).setCollisionGroups(grp(G.PLAYER,G.ALL)),b);this.map.set(c.handle,{t:'player'});return{b,c};}
-  door(d){const b=this.w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(...d.wp).setRotation(d.q()));const c=this.w.createCollider(RAPIER.ColliderDesc.cuboid(d.d.w/2,d.d.h/2,(d.d.t||.045)/2).setTranslation(d.d.w/2,d.d.h/2,0).setCollisionGroups(grp(G.DOOR,G.ALL)),b);this.map.set(c.handle,d);return{b,c};}
+  makePlayer(p){const b=this.w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(p.x,p.y+.9,p.z));const c=this.w.createCollider(RAPIER.ColliderDesc.capsule(.57,.25).setTranslation(0,-.06,0).setCollisionGroups(grp(G.PLAYER,G.ALL)),b);this.map.set(c.handle,{t:'player'});return{b,c};}
+  // A door at rest is fixed (it is only kinematic while it swings): walking along a kinematic body holds the player as if by glue
+  door(d){const b=this.w.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(...d.wp).setRotation(d.q()));const c=this.w.createCollider(RAPIER.ColliderDesc.cuboid(d.d.w/2,d.d.h/2,(d.d.t||.045)/2).setTranslation(d.d.w/2,d.d.h/2,0).setCollisionGroups(grp(G.DOOR,G.ALL)),b);this.map.set(c.handle,d);return{b,c};}
   vehicle(v,x,y,z,yaw){const[w,h,l]=v.size,R=v.wheelRadii||[0,0,0,0].fill(v.wheelR);
     const b=this.w.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x,y,z).setRotation(Q.setFromAxisAngle(V.set(0,1,0),yaw)).setLinearDamping(.05).setAngularDamping(.6).setCcdEnabled(true).setCanSleep(true));
     const g=grp(G.CAR,G.ALL&~G.LOW),lo=v.wheelR*.75,mid=h*.56;const ent={t:'car',v};
