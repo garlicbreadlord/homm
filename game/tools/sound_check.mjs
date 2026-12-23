@@ -9,7 +9,7 @@ const rnd=Math.random,ask=f=>{const all=new Set();s.ctx.currentTime+=1;for(const
 const FIT={wood:/clapboard|shingle|board_batten|log|barnwood|floor_wood|wood|bark|roof_asphalt|roof_shake|cedar|butcher|wicker/,brick:/brick/,concrete:/stone|stucco|concrete|rock|cinder|granite|marble|asphalt|sidewalk/,metal:/metal|corrugated|rust|stainless|roof_metal/,plaster:/plaster|wallpaper|ceiling|tile_white|fabric|wood_worn|stucco/,ceramic:/tile|slate|rust|stucco|ceramic|granite|marble|plastic/,fabric:/fabric|carpet|rug|leather|linen|wicker|paper/,glass:/plastic|metal_brushed|glass/,plastic:/plastic|vinyl|metal_painted|painted_wood|fabric|rubber/,paper:/paper|books|cardboard|leather|plastic|fabric/,foliage:/moss|carpet|paper|plastic|fabric|rubber|leaf|forest_floor|grass|bark|litter|dirt/,rubber:/rubber|plastic/,dirt:/dirt|gravel|moss|forest|sand|litter|carpet/};
 // objects for which the plain material is what one would hear in life
 const PLAIN=/^(table|round|coffee|fireplace|clock|mat|rug|floorlamp|tablelamp|ceil|tube|candles|shelfwall|island|bookshelf|pool|shoerack|crate|boxes|cabinet|hutch|upper|bath|toilet|vanity|sink|tv|radio|jukebox|gondola|cooler|display|flowers|altar|pulpit|board|acunit|popcorn|screen|bed|cot2?|sofa|armchair|booth|pew|bench|pot|plant|mannequin|clothtable|till|washer|dryers|counter|desk|stove|towel|coatrack|wardrobe|bottleshelf|exam|blackboard|pump|metalshelf|workbench|wallshelf|rack|stool|officechair|patioset|toolchest|mower|gascan|lockers|schooldesk|barber|tyres|hay|seats|frame|mirror|toybox|dresser|side|night|filecab|grill|fridge|bin|barrel)$/;
-const rows=new Map(),bad=[];let n=0;
+const rows=new Map(),bad=[],own={};let n=0;
 function look(q,where){n++;const key=[where.split('|')[0],q.fk||q.kind||q.sup||'-',q.m,q.snd,q.k,q.g?1:0,Math.max(...q.s)>.45?'big':'small',q.e>0?1:0,q.sup||''].join(' ');if(rows.has(key))return;
   const T=ask(()=>s.touchPiece(q,{p:[0,0,0]})),H=ask(()=>s.hitPiece(q,.6,{p:[0,0,0]})),B=q.sup==='found'?['-']:ask(()=>s.breakPiece(q,{p:[0,0,0]})),S=ask(()=>s.step(q.m||q.snd,{}));rows.set(key,{T,H,B,S,where});
   const k=Sfx.kindOf(q),say=x=>bad.push(x+': '+key+'  ['+where+'] touch '+T+' hit '+H+' break '+B+' step '+S.filter(x=>!/cloth|board/.test(x)));
@@ -17,14 +17,15 @@ function look(q,where){n++;const key=[where.split('|')[0],q.fk||q.kind||q.sup||'
   if(!q.snd||!Sfx.materials.includes(q.snd))say('NO MATERIAL');else if(!FIT[q.snd]?.test(q.m||q.snd)&&!/^(bandstand|bin|trampoline|clothesline)$/.test(q.kind||where.split('|')[1]))say('ODD MATERIAL');
   if(S.includes('step_dirt')&&!/dirt|gravel/.test(q.m))say('STEP FALLS BACK');
   if(q.g&&!T.includes('glass_rattle'))say('GLASS IS NOT GLASS');
-  if(/wood|brick|concrete|metal/.test(q.snd)&&T.some(x=>/bush|cushion|dish_clink|curtain|splash|book/.test(x))&&!/hutch|birdbath|pool|trough|planter|gardenbed|bed|trampoline|hutch/.test(q.fk||q.kind||''))say('WRONG');
-  if(q.fk&&!k&&!PLAIN.test(q.fk))say('ONLY MATERIAL furniture');if(q.kind&&!q.fk&&!k)say('ONLY MATERIAL prop');}
+  if(/wood|brick|concrete|metal/.test(q.snd)&&T.some(x=>/bush|cushion|dish_clink|curtain|splash|book/.test(x))&&!/hutch|pool|trough|bed$/.test(q.fk||q.kind||''))say('WRONG');
+  if(q.fk&&!k&&!PLAIN.test(q.fk))say('ONLY MATERIAL furniture');if(q.kind&&!q.fk)(own[q.kind]??=[]).push(k);}
 for(const p in PL.PLANS)for(const q of PL.buildPlan(p).pieces)look(q,(q.fk?'furniture|':'house|')+p);
 for(const k in F)for(const P of PALS)for(let i=0;i<3;i++){let o;try{o=F[k](rnd,P);}catch{try{o=F[k](rnd,P,2.7);}catch(e){bad.push('cannot build '+k+' '+e.message);continue;}}for(const q of o.ps)look(q,'furniture|'+k);}
 const seen=new Set();for(const p of W.TOWN.props){const k=W.propKey(p);if(seen.has(k))continue;seen.add(k);for(const q of W.propPieces(p)?.pieces||[])look({...q,kind:q.kind||p.k},'prop|'+p.k);}
 for(const k of W.PROP_KINDS)if(![...rows.values()].some(r=>r.where==='prop|'+k)&&!W.TOWN.props.some(p=>p.k===k))bad.push('note: prop kind '+k+' is never placed');
 for(const l of W.TOWN.lamps.slice(0,40))for(const q of W.lampPieces(l).pieces)look({...q,kind:'lamppost'},'prop|lamp');
 for(const it of propItems())for(const q of it.make().ps)look(q,'menu|'+it.id);
+for(const k in own)if(!own[k].some(Boolean))bad.push('ONLY MATERIAL prop '+k);
 // ground, plants, cars, using
 for(const g of['grass','leaves','dirt','gravel','asphalt','concrete','snow','water','tile','wood','carpet','metal',...LAYERS.map(l=>l.n)]){const S=ask(()=>s.step(g,{})),L=ask(()=>s.step(g,{land:.5}));if(!S.some(x=>/^step_/.test(x))||!L.some(x=>/^land_/.test(x))||S.includes('step_dirt')&&!/dirt/.test(g))bad.push('GROUND '+g+' '+S+' '+L);}
 const under=new Set();for(let i=0;i<W.CHUNKS;i+=2)for(let j=0;j<W.CHUNKS;j+=2)for(const u of[...W.chunkUnder(i,j),...W.chunkCorn(i,j)])under.add(u.k);for(const k of[...under,'tree','car','tyre','window','door']){if(!ask(()=>s.thing(k,{p:[0,0,0],snd:'wood'})).length)bad.push('NO SOUND plant or part '+k);}

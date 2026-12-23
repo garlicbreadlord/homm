@@ -11,7 +11,7 @@ export class Physics{
   constructor(terrain,low){
     this.w=new RAPIER.World({x:0,y:-9.81,z:0});this.w.timestep=1/60;this.low=low;this.map=new Map();this.queue=[];this.ev=new RAPIER.EventQueue(true);
     this.ter=terrain;this.tiles=new Map();
-    this.cc=this.w.createCharacterController(.02);this.cc.enableAutostep(.44,.18,true);this.cc.enableSnapToGround(.32);this.cc.setMaxSlopeClimbAngle(.95);this.cc.setApplyImpulsesToDynamicBodies(true);this.cc.setCharacterMass(70);
+    this.cc=this.w.createCharacterController(.02);this.cc.enableAutostep(.44,.18,true);this.cc.enableSnapToGround(.32);this.cc.setNormalNudgeFactor(.01);this.cc.setMaxSlopeClimbAngle(.95);this.cc.setApplyImpulsesToDynamicBodies(true);this.cc.setCharacterMass(70);
   }
   // Ground in 80 m tiles, kept only near things that move. spots [{x,z}]
   ground(spots,all){const S=80,N=54,k=S/N,H=this.ter,half=H.SIZE/2;let made=0;const want=new Set();
@@ -40,7 +40,8 @@ export class Physics{
   around(p,r,f){this.w.collidersWithAabbIntersectingAabb(p,{x:r,y:r,z:r},c=>{const e=this.map.get(c.handle);if(e)f(e,c);return true;});}
   obb(p,q,h,f){this.w.intersectionsWithShape(p,q,new RAPIER.Cuboid(h[0],h[1],h[2]),c=>{const e=this.map.get(c.handle);if(e)f(e,c);return true;});}
   makePlayer(p){const b=this.w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(p.x,p.y+.9,p.z));const c=this.w.createCollider(RAPIER.ColliderDesc.capsule(.52,.3).setTranslation(0,-.06,0).setCollisionGroups(grp(G.PLAYER,G.ALL)),b);this.map.set(c.handle,{t:'player'});return{b,c};}
-  door(d){const b=this.w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(...d.wp).setRotation(d.q()));const c=this.w.createCollider(RAPIER.ColliderDesc.cuboid(d.d.w/2,d.d.h/2,(d.d.t||.045)/2).setTranslation(d.d.w/2,d.d.h/2,0).setCollisionGroups(grp(G.DOOR,G.ALL)),b);this.map.set(c.handle,d);return{b,c};}
+  // A door at rest is fixed (it is only kinematic while it swings): walking along a kinematic body holds the player as if by glue
+  door(d){const b=this.w.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(...d.wp).setRotation(d.q()));const c=this.w.createCollider(RAPIER.ColliderDesc.cuboid(d.d.w/2,d.d.h/2,(d.d.t||.045)/2).setTranslation(d.d.w/2,d.d.h/2,0).setCollisionGroups(grp(G.DOOR,G.ALL)),b);this.map.set(c.handle,d);return{b,c};}
   vehicle(v,x,y,z,yaw){const[w,h,l]=v.size,R=v.wheelRadii||[0,0,0,0].fill(v.wheelR);
     const b=this.w.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x,y,z).setRotation(Q.setFromAxisAngle(V.set(0,1,0),yaw)).setLinearDamping(.05).setAngularDamping(.6).setCcdEnabled(true).setCanSleep(true));
     const g=grp(G.CAR,G.ALL&~G.LOW),lo=v.wheelR*.75,mid=h*.56;const ent={t:'car',v};

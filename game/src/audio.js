@@ -598,6 +598,8 @@ const BREAKS = { book: 'book_fall', dish: 'dish_stack', cutlery: 'cutlery', pan:
 
 // What a piece of furniture answers when touched, from the object it belongs to and its own material. 'plain' means the
 // bare material is right; null leaves it to the shape rules in kindOf.
+// The part of a street or yard prop that makes its special sound; its other parts sound like what they are made of
+const PMAT = { planter: /foliage/, gardenbed: /foliage/, phonebox: /metal|glass|plastic/, statue: /concrete/, grave: /concrete/, playset: /wood/, sandbox: /dirt/, clothesline: /fabric/, campfire: /foliage/, firepit: /metal/, birdbath: /plastic/, busstop: /metal|plastic/, pole: /wood/, flagpole: /metal/, tent: /fabric/, trampoline: /fabric/, grill: /metal/, bandstand: /wood/, mailbox: /metal/, bridge: /concrete/, bench: /wood/, picnic: /wood/, trough: /plastic|metal/, kidpool: /plastic/, hammock: /fabric|wood/, cafetable: /metal|wood/, yardflag: /fabric/, trailerboat: /plastic|wood/, shed: /wood/, doghouse: /wood/, hoop: /metal|plastic/, seesaw: /wood|metal/ };
 const SOFT = /^(sofa|armchair|bed|cot2?|booth|seats|barber|exam|stool|officechair|patioset|rocker|bench|altar)$/, CHAIR = /^(chair|stool|officechair|rocker|schooldesk|patioset|seats|barber|bench)$/;
 const SHEET = /^(lockers|toolchest|filecab|metalshelf|washer|dryers|acunit|rack|gondola|wallshelf|till|cooler|popcorn|pump)$/;
 function furn(q) {
@@ -826,7 +828,7 @@ export class Sfx {
   setVolume(v) { this.volume = v; if (this.out) this.out.gain.setTargetAtTime(v, this.ctx.currentTime, .05); }
   // which thing a piece is, worked out from its texture, shape and role
   static kindOf(q) {
-    if (!q) return null; if (q.g && q.s && q.snd !== 'plastic') return 'window'; if (q.water) return q.kind === 'pool' ? 'pooltub' : 'watertop'; if (q.scr) return 'screen_'; const fk = q.fk && furn(q); if (fk) return fk === 'plain' ? null : fk; if (q.kind === 'pool') return 'pooltub'; if (q.kind && THINGS[q.kind]) return q.kind; if (!q.s) return null; if (q.e > 0 && q.snd === 'glass') return 'bulb'; const s = [...q.s].sort((a, b) => a - b), big = s[2], thin = s[0], m = q.m, n = q.snd;
+    if (!q) return null; if (q.g && q.s && q.snd !== 'plastic') return 'window'; if (q.water) return q.kind === 'pool' ? 'pooltub' : 'watertop'; if (q.scr) return 'screen_'; const fk = q.fk && furn(q); if (fk) return fk === 'plain' ? null : fk; if (q.kind === 'pool') return 'pooltub'; if (PMAT[q.kind] && !PMAT[q.kind].test(q.snd)) return null; if (q.kind && THINGS[q.kind]) return q.kind; if (!q.s) return null; if (q.e > 0 && q.snd === 'glass') return 'bulb'; const s = [...q.s].sort((a, b) => a - b), big = s[2], thin = s[0], m = q.m, n = q.snd;
     if (q.leaf || m === 'moss') return 'plant'; if (q.mir) return 'mirror'; if (q.pic != null) return 'frame';
     if (m === 'books' || m === 'leather' && n === 'paper') return 'book'; if (m === 'cardboard') return 'carton';
     if (n === 'fabric') { if (q.flat || m === 'rug' || m === 'carpet') return null; if (thin < .05 && big > .7 && q.s[1] > .5) return 'curtain'; return big > .3 ? 'cushion' : null; }
