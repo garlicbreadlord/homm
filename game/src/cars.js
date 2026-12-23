@@ -23,6 +23,10 @@ export class Cars{
   add(r){const old=r.v0;r.v0=null;const v=old||this.get(r.kind,r.hex);r.v=v;v.rec=r;this.make(v,r);return v;}
   leave(v){const r=v.rec;const t=v.body3.translation(),q=v.body3.rotation();r.x=t.x;r.y=t.y;r.z=t.z;r.q={x:q.x,y:q.y,z:q.z,w:q.w};r.hp=v.hp;r.v=null;this.drop(v);if(v.hp<299||v.wreck||v.on)r.v0=v;else(this.pool[v.kind]||(this.pool[v.kind]=[])).push(v);}
   remove(v){this.leave(v);this.recs.splice(this.recs.indexOf(v.rec),1);}
+  // Every dented, burnt or drowned car as new, and back on its wheels
+  repair(){const W=this.W;for(const r of this.recs){const v=r.v||r.v0;if(!v)continue;const hurt=v.hp<299||v.wreck||v.burnt||v.flood,up=v.q?1-2*(v.q.x*v.q.x+v.q.z*v.q.z):1;if(!hurt&&up>.8)continue;if(r.wreck)continue;const live=!!r.v&&v!==W.drive;if(live)this.leave(v);
+      if(v.burnt){r.v0=null;v.group.traverse(o=>{if(o.isMesh)o.geometry.dispose();});}else{v.fix();v.hp=300;v.wreck=0;v.flood=0;v.fuse=v.fire=0;if(v!==W.drive){v.on=false;r.v0=null;this.pool[v.kind].push(v);}}
+      r.hp=300;if(up<.8&&v!==W.drive){const f=new THREE.Vector3(0,0,-1).applyQuaternion(v.q);r.yaw=Math.atan2(-f.x,-f.z);r.q=null;r.y=W.ter.h(r.x,r.z)+.15;}}}
   update(cam,fx,fz,cone,ahead){const P=this.W.drive?this.W.drive.pos:this.W.player.p;let best=null,bd=1e9,ch=0;for(const k in this.kinds)this.kinds[k].l.length=0;
     for(const r of this.recs){if(r.v){const p=r.v.pos;if(r.v!==this.W.drive&&Math.hypot(p.x-P.x,p.z-P.z)>this.R+14&&ahead.every(a=>Math.hypot(p.x-a.x,p.z-a.z)>40))this.leave(r.v);continue;}
       let d=Math.hypot(r.x-P.x,r.z-P.z);for(const a of ahead)d=Math.min(d,Math.hypot(r.x-a.x,r.z-a.z)+14);if(d<this.R&&d<bd){bd=d;best=r;}

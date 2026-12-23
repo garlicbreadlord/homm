@@ -555,7 +555,7 @@ function assemble(kind, sp, k, color, o) {
       const c = V(...(point.isVector3 ? point.toArray() : point)), d = V(...(dir.isVector3 ? dir.toArray() : dir)).normalize(), v = V(0, 0, 0); let hit = 0;
       for (const m of soft) {
         const g = m.geometry, P = g.attributes.position, touched = [];
-        g.userData.rest ||= P.array.slice(); const rest = g.userData.rest;
+        if (!g.userData.rest) { g.userData.rest = P.array.slice(); g.userData.restN = g.attributes.normal.array.slice(); g.userData.restC = m === paint ? g.attributes.color.array.slice() : null; } const rest = g.userData.rest;
         for (let i = 0; i < P.count; i++) {
           v.fromBufferAttribute(P, i); const q = v.distanceTo(c); if (q > radius) continue;
           const f = (1 - (q / radius) ** 2) ** 2, n = .6 + .8 * noise2(v.x * 11 + v.z * 7, v.y * 13), buckle = (noise2(v.z * 24 + 5, v.y * 24 + v.x * 9) - .5) * .09 * Math.min(1, amount * 4) * (m === paint ? 1 : .3);
@@ -569,6 +569,11 @@ function assemble(kind, sp, k, color, o) {
         for (let i = 0; i < N.count; i++) if (!set[i] || N.getX(i) ** 2 + N.getY(i) ** 2 + N.getZ(i) ** 2 < .2) N.setXYZ(i, keep[i * 3], keep[i * 3 + 1], keep[i * 3 + 2]); N.needsUpdate = true;
       }
       return hit;
+    },
+    // straighten everything out again
+    fix() {
+      for (const m of soft) { const g = m.geometry, u = g.userData; if (!u.rest) continue; g.attributes.position.array.set(u.rest); g.attributes.position.needsUpdate = true; g.attributes.normal.array.set(u.restN); g.attributes.normal.needsUpdate = true; if (u.restC) { g.attributes.color.array.set(u.restC); g.attributes.color.needsUpdate = true; } u.rest = null; }
+      if (glass && panes.some(p => p.broken)) { const a = glass.geometry.index; a.array.set(D.g.glass.index.array); a.needsUpdate = true; panes.forEach(p => { p.broken = false; }); }
     },
     stats() { let t = 0; const by = {}; group.traverse(q => { if (q.isMesh) { const n = q.geometry.index.count / 3; t += n; by[q.name || 'wheel'] = (by[q.name || 'wheel'] || 0) + n; } }); return { total: t, ...by }; },
     dispose() { for (const m of soft) m.geometry.dispose(); head.material.dispose(); tail.material.dispose(); beacons.forEach(b => b.material.dispose()); },

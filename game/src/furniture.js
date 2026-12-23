@@ -197,3 +197,5 @@ export function place(b,f,x,y,z,yaw=0,room=-1){
   for(const l of f.lights)b.lights.push({on:0,sw:T(l.p),...l,p:T(l.p),room,grp});
   return grp;
 }
+// Every piece knows which object it belongs to (fk), so that a table and a piano made of the same wood sound different.
+for(const k in F){const f=F[k];F[k]=(...a)=>{const o=f(...a);for(const q of o.ps)q.fk??=k;return o}}

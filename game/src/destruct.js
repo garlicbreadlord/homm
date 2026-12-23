@@ -5,6 +5,7 @@ const CHIP={wood:[.42,.3,.18],glass:[.7,.8,.82],metal:[.4,.4,.42],concrete:[.5,.
 const DENS={wood:480,glass:900,metal:900,concrete:1700,brick:1500,fabric:120,ceramic:900,plastic:300,paper:260,foliage:60,plaster:520,rubber:600,dirt:900};
 import {F,solve} from './lod.js';
 import {onRamp} from './stream.js';
+const FLOAT=/wood|plastic|paper|foliage|fabric|rubber/;
 const STRUCT={found:1,wall:1,floor:1,roof:1};
 export class Destruct{
   constructor(w){this.w=w;this.live=[];this.max=w.q.low?70:190;this.pend=new Set();this.breaks=0;this.snd=0;this.t=0;}
@@ -76,7 +77,7 @@ export class Destruct{
   }
   blast(p,r,power=1){const w=this.w;w.sfx.play('explosion',{p,v:1});w.fx.fire(p,r*.55);w.flash(p,[1,.62,.3],900*power,r*5,.35);w.shake(1.2*power,p);w.fx.decal(new THREE.Vector3(p.x,w.ter.h(p.x,p.z)+.01,p.z),new THREE.Vector3(0,1,0),r*1.1,1);
     w.hot.push({x:p.x,y:p.y,z:p.z,r:r+1,till:w.t+7});w.phys.ground([p],1);w.stream.solid([{x:p.x,y:p.y,z:p.z,r:r+.5}],3000);const hit=new Set();w.phys.around(p,r,e=>{if(e.t!=='piece')hit.add(e);});w.stream.within(p,r,e=>hit.add(e));for(const e of hit){
-      if(e.t==='car'){const b=e.v.body3,t=b.translation(),d=V.set(t.x-p.x,t.y-p.y+.8,t.z-p.z),l=d.length();b.applyImpulse(d.multiplyScalar(e.v.mass*7*power/(l*l*.4+1)),true);w.hurtCar(e.v,220/(l+1),p);continue;}
+      if(e.t==='car'){w.wakeCar(e.v);const b=e.v.body3,t=b.translation(),d=V.set(t.x-p.x,t.y-p.y+.8,t.z-p.z),l=d.length();b.applyImpulse(d.multiplyScalar(e.v.mass*7*power/(l*l*.4+1)),true);w.hurtCar(e.v,220/(l+1),p);continue;}
       if(e.t==='debris'){if(!e.body)continue;const t=e.body.translation(),d=V.set(t.x-p.x,t.y-p.y+.5,t.z-p.z),l=d.length();e.body.applyImpulse(d.multiplyScalar(e.mass*9*power/(l*l*.5+1)),true);continue;}
       if(e.t==='door'){w.breakDoor(e,V.set(e.wp[0]-p.x,.3,e.wp[2]-p.z).normalize().clone(),4);continue;}
       if(e.t!=='piece'||e.dead)continue;const d=e.wp.clone().sub(p),l=d.length(),f=Math.max(0,1-l/r);if(f<=0)continue;d.y+=.35;d.normalize();this.hit(e,f*f*420*power,e.wp,d,1+f*3.5*power);}
@@ -92,7 +93,9 @@ export class Destruct{
     this.t+=dt;for(const B of[...this.pend])if(this.t>B.when){this.pend.delete(B);this.collapse(B);}
     let loud=0;for(let i=this.live.length-1;i>=0;i--){const d=this.live[i];d.age+=dt;const b=d.body;if(b.isSleeping()){d.sl=(d.sl||0)+dt;if(d.sl>2&&Math.hypot(d.body.translation().x-P.x,d.body.translation().z-P.z)>110){this.drop(i);continue;}if(d.sl>45&&!d.obj&&d.size<.7)this.drop(i);continue;}d.sl=0;
       if(!d.cr&&!this.inCar(d)){d.cr=1;this.w.phys.carHits(d);}
-      const t=b.translation();if(t.y<-60||Math.hypot(t.x-P.x,t.z-P.z)>110){this.drop(i);continue;}const v=b.linvel(),sp=Math.hypot(v.x,v.y,v.z),dv=(d.sp||0)-sp;
+      const t=b.translation(),dw=this.w.wet(t.x,t.y,t.z);if(dw>0){if(!d.wet){d.wet=1;if((d.sp||0)>1.2)this.w.splash({x:t.x,y:t.y+dw,z:t.z},Math.min(1,d.size*.5));b.setLinearDamping(2.2);b.setAngularDamping(2.5);}
+        if(FLOAT.test(d.snd))b.applyImpulse({x:0,y:d.mass*9.81*dt*Math.min(1.7,1+(dw-.05)*3),z:0},true);}else if(d.wet&&dw<-.4){d.wet=0;b.setLinearDamping(.12);b.setAngularDamping(.35);}
+      if(t.y<-60||Math.hypot(t.x-P.x,t.z-P.z)>110){this.drop(i);continue;}const v=b.linvel(),sp=Math.hypot(v.x,v.y,v.z),dv=(d.sp||0)-sp;
       if(d.sp>1.1&&dv>.9&&d.age>.06&&loud<4&&this.t-(d.ls||0)>.09){loud++;d.ls=this.t;this.w.sfx.impact(d.snd,Math.min(1,dv*.09*Math.min(2,Math.cbrt(d.mass))),{p:V.set(t.x,t.y,t.z).clone(),size:d.size});if(dv>4&&d.mass>8)this.w.fx.dust(V,2,.4);}
       d.sp=sp;this.sync(d);}
   }
