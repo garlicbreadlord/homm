@@ -517,9 +517,11 @@ function makeTractor(color) {
 }
 
 // ---------------------------------------------------------------- assembly, lights and damage
+const DONE = {}; // finished parts per kind: the second car of a kind only copies arrays
 function assemble(kind, sp, k, color, o) {
+  DONE[kind] ||= { sp, k, o, g: {} }; const D = DONE[kind];
   const group = new THREE.Group(), body = new THREE.Group(); group.name = kind; group.add(body);
-  const meshes = {}, mk = (b, mat) => { const g = k.merged(b); if (!g) return; const m = new THREE.Mesh(g, mat); m.name = b; m.castShadow = b !== 'glass'; m.receiveShadow = true; body.add(m); return meshes[b] = m; };
+  const meshes = {}, mk = (b, mat) => { const g = (D.g[b] ??= k.merged(b) || 0) && D.g[b].clone(); if (!g) return; const m = new THREE.Mesh(g, mat); m.name = b; m.castShadow = b !== 'glass'; m.receiveShadow = true; body.add(m); return meshes[b] = m; };
   const paint = mk('paint', paintMaterial(color, sp.metal));
   { // dirt low on the body, rust around the arches, two-tone tint
     const P = paint.geometry.attributes.position, C = paint.geometry.attributes.color;
@@ -574,4 +576,7 @@ function assemble(kind, sp, k, color, o) {
   api.setLights(false, false); return api;
 }
 
-export function makeVehicle(kind = 'sedan', color) { return kind === 'tractor' ? makeTractor(color) : makeCar(SPEC[kind] ? kind : 'sedan', color); }
+export function makeVehicle(kind = 'sedan', color) {
+  if (kind !== 'tractor' && !SPEC[kind]) kind = 'sedan'; const D = DONE[kind];
+  return D ? assemble(kind, D.sp, D.k, color || (kind === 'tractor' ? '#3c5a34' : D.sp.color), D.o) : kind === 'tractor' ? makeTractor(color) : makeCar(kind, color);
+}
