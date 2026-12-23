@@ -24,12 +24,12 @@ export function pack(ps){
     const m=rot(p.r),s=p.s,sh=b.k;for(let a=0;a<3;a++){D[o+a]=m[a]*s[0];D[o+4+a]=m[3+a]*s[1];D[o+8+a]=m[6+a]*s[2];D[o+12+a]=p.p[a];}D[o+15]=1;
     const ro=role[j]=p.ck?ROLES.indexOf(p.ck)+1:0,c=lin(p.c),t=ro?c.map(v=>v/PL):c,it=p.mi?lin(p.ci):t;
     D[o+16]=p.p[0]+(p.uo?.[0]||0);D[o+17]=p.p[1]+(p.uo?.[1]||0);D[o+18]=p.p[2]+(p.uo?.[2]||0);D[o+19]=sh==='panel'?0:Math.max(.001,p.b??.008);
-    D[o+20]=t[0];D[o+21]=t[1];D[o+22]=t[2];D[o+23]=p.e||0;D[o+24]=it[0];D[o+25]=it[1];D[o+26]=it[2];D[o+27]=p.mi?LI[p.mi]??-1:-1;D[o+28]=layer(p.m);D[o+29]=p.in??0;});
+    D[o+20]=t[0];D[o+21]=t[1];D[o+22]=t[2];D[o+23]=p.e||0;D[o+24]=it[0];D[o+25]=it[1];D[o+26]=it[2];D[o+27]=p.mi?LI[p.mi]??-1:-1;D[o+28]=layer(p.m);D[o+29]=p.in??0;D[o+31]=p.lb||0;});
   return{D,role,blk,slot,order,blocks};
 }
 // Same packing for one piece in world space.
 export function packOne(p,out,o=0){const m=rot(p.r),s=p.s,c=lin(p.c),it=p.mi?lin(p.ci):c;for(let a=0;a<3;a++){out[o+a]=m[a]*s[0];out[o+4+a]=m[3+a]*s[1];out[o+8+a]=m[6+a]*s[2];out[o+12+a]=p.p[a];}out[o+3]=out[o+7]=out[o+11]=0;out[o+15]=1;
-  out[o+16]=p.p[0]+(p.uo?.[0]||0);out[o+17]=p.p[1]+(p.uo?.[1]||0);out[o+18]=p.p[2]+(p.uo?.[2]||0);out[o+19]=shapeOf(p)==='panel'?0:Math.max(.001,p.b??.008);out[o+20]=c[0];out[o+21]=c[1];out[o+22]=c[2];out[o+23]=p.e||0;out[o+24]=it[0];out[o+25]=it[1];out[o+26]=it[2];out[o+27]=p.mi?LI[p.mi]??-1:-1;out[o+28]=layer(p.m);out[o+29]=p.in??0;out[o+30]=0;out[o+31]=0;}
+  out[o+16]=p.p[0]+(p.uo?.[0]||0);out[o+17]=p.p[1]+(p.uo?.[1]||0);out[o+18]=p.p[2]+(p.uo?.[2]||0);out[o+19]=shapeOf(p)==='panel'?0:Math.max(.001,p.b??.008);out[o+20]=c[0];out[o+21]=c[1];out[o+22]=c[2];out[o+23]=p.e||0;out[o+24]=it[0];out[o+25]=it[1];out[o+26]=it[2];out[o+27]=p.mi?LI[p.mi]??-1:-1;out[o+28]=layer(p.m);out[o+29]=p.in??0;out[o+30]=0;out[o+31]=p.lb||0;}
 
 // ---- support graph as flat arrays: list i is N[no[i]..no[i+1]]
 const STRUCT={found:1,wall:1,floor:1,roof:1};

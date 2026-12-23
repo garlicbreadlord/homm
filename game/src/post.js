@@ -51,7 +51,7 @@ void main(){ vec3 a=texture2D(t,vUv+px*vec2(-1,-1)).rgb,b=texture2D(t,vUv+px*vec
   gl_FragColor=vec4(min((a*wa+b*wb+c*wc+d*wd)/(wa+wb+wc+wd),vec3(uCap)),1.); } else gl_FragColor=vec4((a+b+c+d)*.25,1.); }`;
 // One-pixel exposure: centre-weighted log average of the smallest bloom picture, eased over time.
 const EXPO=`precision highp float; varying vec2 vUv; uniform sampler2D t; uniform sampler2D tP; uniform vec4 uE; uniform vec2 uF; uniform float uK;
-void main(){ float a=0.,w=0.; for(int i=0;i<12;i++)for(int j=0;j<8;j++){ vec2 p=(vec2(float(i),float(j))+.5)/vec2(12.,8.); float q=exp(-dot(p-vec2(.5,.45),p-vec2(.5,.45))*4.); a+=q*log(clamp(dot(texture2D(t,p).rgb,vec3(.2126,.7152,.0722)),.004,3.2)+.002); w+=q; }
+void main(){ float a=0.,w=0.; for(int i=0;i<12;i++)for(int j=0;j<8;j++){ vec2 p=(vec2(float(i),float(j))+.5)/vec2(12.,8.); float q=exp(-dot(p-vec2(.5,.45),p-vec2(.5,.45))*4.); a+=q*log(clamp(dot(texture2D(t,p).rgb,vec3(.2126,.7152,.0722)),.004,max(uE.w,.5))+.002); w+=q; }
  float e=clamp(uF.x*pow(uE.x/exp(a/w)/uF.x,uF.y),uE.y,uE.z),o=texture2D(tP,vec2(.5)).r; gl_FragColor=vec4(o<=0.?e:mix(o,e,uK),0.,0.,1.); }`;
 const UP=`precision highp float; varying vec2 vUv; uniform sampler2D t; uniform sampler2D t2; uniform vec2 px; uniform float k;
 void main(){ vec3 s=texture2D(t,vUv).rgb*4.; s+=(texture2D(t,vUv+vec2(px.x,0)).rgb+texture2D(t,vUv-vec2(px.x,0)).rgb+texture2D(t,vUv+vec2(0,px.y)).rgb+texture2D(t,vUv-vec2(0,px.y)).rgb)*2.;
@@ -109,7 +109,7 @@ export class Post{
     c.tDepth.value=this.rS.depthTexture;c.uPI.value.copy(camera.projectionMatrixInverse);c.uP.value.copy(camera.projectionMatrix);c.uCW.value.copy(camera.matrixWorld);c.uCam.value.setFromMatrixPosition(camera.matrixWorld);
     this.volU.uRes.value.set(this.w,this.h); this.pass(this.day?(this.ao?this.volDAO:this.volD):this.ao?this.volAO:this.vol,this.rV);
     let src=this.rS,sw=this.w,sh=this.h; this.rB.forEach((t,i)=>{const u=this.down.uniforms;u.t.value=src.texture;u.px.value.set(.75/sw,.75/sh);u.first.value=i?0:1;u.uCap.value=this.day?14:40;this.pass(this.down,t);src=t;sw=t.width;sh=t.height;});
-    { const e=this.ex,u=this.expo.uniforms,a=this.rE[this.ei],b=this.rE[this.ei^=1]; u.t.value=this.rB[Math.min(3,this.rB.length-1)].texture; u.tP.value=a.texture; u.uE.value.set(e.key,e.lo,e.hi,0); u.uF.value.set(e.at,e.ad); u.uK.value=e.snap?1:1-Math.exp(-e.dt*1.6); e.snap=0; this.pass(this.expo,b); this.fu.tE.value=b.texture; }
+    { const e=this.ex,u=this.expo.uniforms,a=this.rE[this.ei],b=this.rE[this.ei^=1]; u.t.value=this.rB[Math.min(3,this.rB.length-1)].texture; u.tP.value=a.texture; u.uE.value.set(e.key,e.lo,e.hi,e.cap||3.2); u.uF.value.set(e.at,e.ad); u.uK.value=e.snap?1:1-Math.exp(-e.dt*1.6); e.snap=0; this.pass(this.expo,b); this.fu.tE.value=b.texture; }
     let up=this.rB[this.rB.length-1]; for(let i=this.rB.length-2;i>=0;i--){const u=this.up.uniforms;u.t.value=up.texture;u.t2.value=this.rB[i].texture;u.px.value.set(1/up.width,1/up.height);this.pass(this.up,this.rU[i]);up=this.rU[i];}
     const f=this.fu;f.tS.value=this.rS.texture;f.tV.value=this.rV.texture;f.tB.value=up.texture;f.uPx.value.set(1/this.w,1/this.h);f.uHalf.value.set(this.w>>1,this.h>>1);this.pass(this.fin,null);
   }
