@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Kit } from './vehicles.js';
 import { loft, weaponMaterial, makeWeapon, HAND_POSES, VIEW_POSES } from './weapons.js';
+import { Sleeve, HANDS } from './handmodel.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = THREE.Quaternion, PI = Math.PI;
@@ -11,18 +12,9 @@ const euler = (x, y, z) => new Q().setFromEuler(new THREE.Euler(x, y, z, 'YXZ'))
 const EASE = { io: t => t * t * (3 - 2 * t), in: t => t * t * (.35 + .65 * t), out: t => 1 - (1 - t) ** 2.4, lin: t => t, stop: t => 1 - (1 - t) ** 4 };
 
 // ================================================================ arm meshes
-// An arm piece has its origin at the wrist, the forearm along +z, the fingers along -z and the palm facing down.
-// s = 1 is the right hand (thumb at -x), s = -1 the left. To use modelled arms, make armMesh() return them:
-// { hand, forearm, upper }, each an Object3D; splitArm() cuts a one-piece arm at the wrist.
-const POSES = {
-  // curl: bend in degrees at the three joints of each finger; bar: the fingers go round a rod of this radius instead
-  relaxed: { curl: [[14, 24, 14], [20, 30, 18], [24, 34, 20], [28, 38, 22]], thumb: [[-.021, -.006, -.02], [-.043, -.013, -.046], [-.049, -.022, -.074], [-.045, -.03, -.096]] },
-  fist: { curl: [[84, 104, 76], [86, 106, 76], [88, 106, 74], [88, 104, 74]], thumb: [[-.021, -.01, -.02], [-.045, -.026, -.05], [-.036, -.048, -.078], [-.008, -.054, -.09]] },
-  grip: { bar: .0165, turn: 200, thumb: [[-.021, -.01, -.02], [-.043, -.024, -.046], [-.041, -.052, -.06], [-.03, -.064, -.088]] },
-  trigger: { bar: .0165, turn: 195, point: 1, thumb: [[-.021, -.01, -.02], [-.043, -.022, -.046], [-.043, -.05, -.066], [-.038, -.056, -.094]] },
-  support: { bar: .022, turn: 135, thumb: [[-.021, -.01, -.022], [-.044, -.022, -.049], [-.047, -.05, -.063], [-.045, -.069, -.081]] },
-};
-const BAR = { y: -.0345, z: -.079 };                                  // middle of the held rod in wrist space, under the palm
+// The hands and arms come from handmodel.js: origin at the wrist, forearm along +z, fingers along -z, palm down.
+// s = 1 is the right hand (thumb at -x), s = -1 the left. BAR: the middle of the held rod in wrist space, and how thick a rod each hand was made for.
+const BAR = { x: -.004, y: -.02, z: -.06, r: { grip: .0165, trigger: .0185, support: .025 } }, FORE = .262, UPPER = .295;
 // Smooth tube through pts with its own radius at each point and rounded ends
 function limb(k, b, pts, rs, o = {}) {
   const c = new THREE.CatmullRomCurve3(pts.map(p => V(...p)), false, 'centripetal'), n = o.n || 14, m = o.rs || 10, P = [], I = [], R = [];
@@ -36,34 +28,6 @@ function limb(k, b, pts, rs, o = {}) {
 }
 const wrinkle = (f, h) => (t, a) => Math.sin(t * f + Math.sin(a * 2) * 1.6) * h + Math.sin(a * 5 + t * f * .6) * h * .5;
 const meshOf = k => { const g = new THREE.Group(); for (const b in k.b) { const m = new THREE.Mesh(mergeGeometries(k.b[b], false), weaponMaterial(b)); m.name = b; m.frustumCulled = false; g.add(m); } return g; };
-export function handMesh(pose, s) {
-  const k = new Kit(), D = POSES[pose], X = -s, P = (x, y, z) => [-x * X, y, z]; // points are written for the right hand
-  loft(k, 'hide', [[.012, -.001, .024, .017, 2.2], [0, 0, .0275, .0185, 2.3], [-.03, .001, .036, .0175, 2.7], [-.06, .001, .0415, .016, 3], [-.082, -.001, .042, .0135, 3], [-.096, -.003, .038, .0095, 2.6]], 18, { sub: 3 });
-  const F = [[-.031, .0098, .94], [-.0105, .0102, 1.04], [.0105, .0098, .97], [.0305, .0087, .8]];
-  F.forEach(([x, r, len], i) => {
-    const pts = [[x * .92, -.001, -.066]], z0 = -.09, sp = x * .1;
-    if (D.bar && !(D.point && i === 0)) { const R = D.bar + r * .96, t = rad(D.turn) * (i === 3 ? .93 : 1); for (let j = 0; j <= 6; j++) { const a = lerp(.12, t, j / 6), q = lerp(R + .009, R, clamp(j / 2.2)); pts.push([x, BAR.y + Math.cos(a) * q, BAR.z - Math.sin(a) * q]); } }
-    else { let a = 0, y = -.002, z = z0; const c = D.point ? [8, 20, 26] : D.curl[i]; pts.push([x, y, z]); [.044, .027, .021].forEach((l, j) => { const b = a + rad(c[j]) * .5; a += rad(c[j]); y -= Math.sin(b) * l * .3 * len; z -= Math.cos(b) * l * .3 * len; y -= Math.sin(a) * l * .7 * len; z -= Math.cos(a) * l * .7 * len; pts.push([x + sp * (D.curl && pose === 'relaxed' ? (j + 1) * .55 : 0), y, z]); }); }
-    limb(k, 'hide', pts.map(p => P(...p)), [r * 1.12, r * 1.1, r * 1.02, r, r * .86], { n: 18, rs: 10 });
-    limb(k, 'hide', [P(x * .9, .0135, -.028), P(x, .0125, -.06), P(x, .0085, -.09)], [.0015, .0032, .002], { n: 6, rs: 6, color: '#8f8f8f' });          // seams along the back
-  });
-  if (pose === 'fist') limb(k, 'hide', [P(-.022, -.026, -.083), P(.02, -.026, -.083)], [.0205, .0185], { n: 4, rs: 12 });
-  limb(k, 'hide', D.thumb.map(p => P(...p)), [.0155, .0135, .0115, .0098], { n: 14, rs: 10 });
-  loft(k, 'hide', [[.012, 0, .0285, .02, 2.2], [.004, 0, .0305, .0212, 2.2], [-.008, 0, .03, .0205, 2.2]], 18, { sub: 1, color: '#bdbdbd' });
-  return meshOf(k);
-}
-function sleeveMeshes() {
-  const k = new Kit(), u = new Kit();
-  limb(k, 'knit', [[0, 0, .002], [0, 0, .05]], [.0262, .031], { n: 6, rs: 18, cap: .85 });
-  limb(k, 'jacket', [[0, 0, .044], [0, -.002, .12], [0, -.003, .2], [0, 0, FORE]], [.036, .04, .0435, .046], { n: 30, rs: 22, cap: .95, wave: wrinkle(46, .022) });
-  limb(k, 'jacket', [[0, 0, .046], [0, 0, .062]], [.0385, .0393], { n: 3, rs: 22, cap: .25, color: '#c4c4c4' });
-  limb(u, 'jacket', [[0, 0, 0], [0, 0, .15], [0, 0, UPPER]], [.0455, .051, .06], { n: 22, rs: 22, cap: .95, wave: wrinkle(34, .02) });
-  return [meshOf(k), meshOf(u)];
-}
-const FORE = .262, UPPER = .295;
-export function armMesh(s) { const [forearm, upper] = sleeveMeshes(), hands = {}; for (const p in POSES) hands[p] = handMesh(p, s); return { hands, forearm, upper }; }
-// Cuts a one-piece modelled arm at the wrist, so that the wrist can bend: returns [hand, forearm] geometries
-export function splitArm(geo, z = .02) { const ix = geo.index ? geo.index.array : [...Array(geo.attributes.position.count).keys()], p = geo.attributes.position, a = [], b = []; for (let i = 0; i < ix.length; i += 3) ((p.getZ(ix[i]) + p.getZ(ix[i + 1]) + p.getZ(ix[i + 2])) / 3 < z ? a : b).push(ix[i], ix[i + 1], ix[i + 2]); return [a, b].map(q => { const g = geo.clone(); g.setIndex(q); return g; }); }
 
 // ================================================================ solving
 const X1 = V(1), Y1 = V(0, 1), Z1 = V(0, 0, 1), t1 = V(), t2 = V(), t3 = V(), mm = new THREE.Matrix4();
@@ -75,20 +39,20 @@ const lookZ = (z, up) => { const k = z.clone().normalize(), x = up.clone().cross
 function bend(root, end, a, b, pole) { const d = t1.copy(end).sub(root), L = d.length(), m = (a + b) * .985; if (L > m) { root.addScaledVector(d, (L - m) / L); d.copy(end).sub(root); } const l = Math.max(d.length(), Math.abs(a - b) + .02); d.normalize(); const x = clamp((a * a - b * b + l * l) / (2 * l), -a, a), h = Math.sqrt(Math.max(0, a * a - x * x)); t2.copy(pole).addScaledVector(d, -pole.dot(d)).normalize(); return root.clone().addScaledVector(d, x).addScaledVector(t2, h); }
 
 class Arm {
-  constructor(s) {
-    this.s = s; this.g = new THREE.Group(); const m = armMesh(s); this.hands = m.hands; this.hand = new THREE.Group(); for (const p in m.hands) { m.hands[p].visible = false; this.hand.add(m.hands[p]); } this.forearm = m.forearm; this.upper = m.upper; this.g.add(this.hand, this.forearm, this.upper);
+  constructor(s, H) {
+    this.s = s; this.g = new THREE.Group(); this.hand = new THREE.Group(); this.hands = {}; this.g.add(this.hand); if (H) { for (const p of HANDS) { const m = this.hands[p] = new THREE.Mesh(H.geo(p, s), H.mat); m.name = 'hand_' + p; m.visible = false; this.hand.add(m); } this.sleeve = new Sleeve(H, s, FORE); this.sleeve.mesh.name = 'arm'; this.g.add(this.sleeve.mesh); }
     // rod frame (y toward the thumb, fingers round -z) in wrist space
     this.bar = basis(V(0, s, 0), V(-s, 0, 0), Z1); this.barI = this.bar.clone().invert(); this.sh = V(); this.pole = V(); this.wp = V(); this.wq = new Q();
   }
   pose(n) { if (n !== this.pn) { this.pn = n; for (const p in this.hands) this.hands[p].visible = p === n; } }
-  offset(r) { return t3.set(0, BAR.y + (POSES[this.pn].bar || .0165) - r, BAR.z); }
+  offset(r) { return t3.set(BAR.x * this.s, BAR.y + (BAR.r[this.pn] || .0165) - r, BAR.z); }
   // Hold a rod: p its point in the hand, q its frame; free = any turn round the rod will do, so take the one the elbow likes
   rod(p, q, r = .0165, free) {
     if (free) { const a = V(0, 1, 0).applyQuaternion(q); let w = V(0, 0, 1).applyQuaternion(q); for (let i = 0; i < 3; i++) { const f = frameYZ(a, w); this.wq.copy(f).multiply(this.barI); this.wp.copy(this.offset(r)).applyQuaternion(this.wq).negate().add(p); const e = bend(this.sh.clone(), this.wp, UPPER, FORE, this.pole); w = e.sub(this.wp); } q = frameYZ(a, w); }
     this.wq.copy(q).multiply(this.barI); this.wp.copy(this.offset(r)).applyQuaternion(this.wq).negate().add(p);
   }
   solve() { const e = bend(this.sh, this.wp, UPPER, FORE, this.pole); this.hand.position.copy(this.wp); this.hand.quaternion.copy(this.wq); const up = t3.copy(Y1).applyQuaternion(this.wq).clone(); this.elbow = e;
-    this.forearm.position.copy(this.wp); const z = e.clone().sub(this.wp), l = z.length(); this.forearm.quaternion.copy(lookZ(z, up)); this.forearm.scale.z = l / FORE; const zu = this.sh.clone().sub(e); this.upper.position.copy(e); this.upper.quaternion.copy(lookZ(zu, up)); this.upper.scale.z = Math.max(.2, zu.length() / UPPER); }
+if (this.sleeve) this.sleeve.bend(this.wp, this.wq, e, this.sh, lookZ(e.clone().sub(this.wp), up), lookZ(this.sh.clone().sub(e), up)); }
 }
 
 // ================================================================ swings
@@ -159,7 +123,7 @@ const boltUp = t => at(t, [[0, 0], [.14, 0], [.22, 1], [.38, 1], [1.1, 1], [1.2,
 export class ViewModel {
   // o: cam, scene, adopt(group), fire hooks {impact(kind, reach, dmg) -> did it touch something, sound(name)}
   constructor(W, o) {
-    this.W = W; Object.assign(this, o); this.rig = new THREE.Group(); this.rig.name = 'arms'; this.cam.add(this.rig); this.R = new Arm(1); this.L = new Arm(-1); this.rig.add(this.R.g, this.L.g);
+    this.W = W; Object.assign(this, o); this.rig = new THREE.Group(); this.rig.name = 'arms'; this.cam.add(this.rig); this.R = new Arm(1, o.hands); this.L = new Arm(-1, o.hands); this.rig.add(this.R.g, this.L.g);
     const k = new Kit(); k.rod('red', .0092, .0092, .05, [0, 0, 0], { n: 12 }); k.rod('brass', .0096, .0096, .013, [0, 0, .026], { n: 12 }); this.round = meshOf(k); this.rig.add(this.round); this.makeBody(); this.R.pose('relaxed'); this.L.pose('relaxed'); o.adopt(this.rig); o.adopt(this.body);
     this.wm = {}; this.id = 'none'; this.t = 0; this.shot = 9; this.gk = 0; this.side = 1; this.sx = this.sy = 0; this.c = V(); this.kp = this.kv = 0; this.aim = 0; this.run = 0; this.draw = 0; this.rel = -1; this.pk = 0; this.k = 1; this.gp = V(); this.gq = new Q(); this.air = 0;
   }
