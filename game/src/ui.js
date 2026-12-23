@@ -148,7 +148,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     const it = this.slots[this.sel]; if (it) this.h.onSelect?.(it, this.sel);
     this.lock();
   }
-  setPaused(on) { this.paused = on; this.$.pause.hidden = !on; this.root.classList.toggle('is-paused', on); if (on) this.releaseAll(); this.h.onPause?.(on); }
+  setPaused(on) { this.paused = on; this._pt = performance.now(); this.$.pause.hidden = !on; this.root.classList.toggle('is-paused', on); if (on) this.releaseAll(); this.h.onPause?.(on); }
   resume() { this.setPaused(false); this.lock(); }
 
   // ---------- HUD setters
@@ -323,7 +323,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     if (name === 'next') { if (down) this.cycle(1); return; }
     if (name === 'menu') { if (down) { this.held.delete(name); this.openMenu(); } return; }
     const it = this.held_;
-    if (name === 'fire' && !this.driving && it && it.tab !== 'weapons') { if (down) this.h.onSpawn?.(it); return; }
+    if (name === 'fire' && !this.driving && it && it.tab !== 'weapons') { if (down) { this.h.onSpawn?.(it); return; } }
     this.h.onButton?.(name, down);
   }
   setMove(x, y) { if (x !== this.move[0] || y !== this.move[1]) { this.move = [x, y]; this.h.onMove?.(x, y); } }
@@ -347,13 +347,14 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       if (!typing && !this.menuOpen && !this.paused && !e.metaKey && this.h.onKey?.(e)) { e.preventDefault(); return; }
       if (this.over) return;
       if (e.code === 'Tab' || (e.code === 'KeyQ' && !typing)) { e.preventDefault(); if (e.repeat || this.paused || this.over) return; this.menuOpen ? this.closeMenu() : this.openMenu(); return; }
-      if (e.code === 'Escape') { if (this.menuOpen) this.closeMenu(); else if (this.lookMode !== 'lock') this.setPaused(!this.paused); return; }
-      const n = /^Digit([1-9])$/.exec(e.code); if (n && !typing && !this.paused) { this.selectSlot(n[1] - 1); return; }
+      if (e.code === 'Escape') { if (this.menuOpen) this.closeMenu(); else if (this.paused) { if (!e.repeat && performance.now() - this._pt > 400) this.resume(); } else this.setPaused(true); return; }
+      const n = /^Digit([1-9])$/.exec(e.code); if (n && !typing && !this.paused) { e.preventDefault(); this.selectSlot(n[1] - 1); return; }
       if (!this.live || e.metaKey) return;
       if (/^(Key[WASD]|Arrow)/.test(e.code)) { this.keys[e.code] = 1; axis(); e.preventDefault(); return; }
       const b = CODES[e.code]; if (b) { e.preventDefault(); if (!e.repeat) this.btn(b === 'jump' && this.driving ? 'handbrake' : b, true); }
     });
     addEventListener('keyup', e => {
+      if (/^Alt/.test(e.code) && this.live) e.preventDefault(); // Alt with the wheel changes a size and must not open the browser's menu
       if (this.keys[e.code]) { this.keys[e.code] = 0; axis(); }
       const b = CODES[e.code]; if (b) { this.btn(b, false); if (b === 'jump') this.btn('handbrake', false); }
     });
@@ -368,18 +369,22 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   target() { return this.h.canvas || this.root; }
   lock() {
     if (this.lookMode !== 'lock') return;
-    const no = this._no = () => { if (this.lookMode === 'lock' && !document.pointerLockElement && this.live) { this.lookMode = 'drag'; this.root.classList.add('drag-look'); this.target().style.cursor = 'grab'; this.toast('Drag to look around, click to fire', 4000); } };
+    const no = this._no = () => { if (this._locked) { this.click(); return; } if (this.lookMode === 'lock' && !document.pointerLockElement && this.live) { this.lookMode = 'drag'; this.root.classList.add('drag-look'); this.target().style.cursor = 'grab'; this.toast('Drag to look around, click to fire', 4000); } };
     try {
       const t = this.target(); if (!t.requestPointerLock) return no();
       if (!this._locked) setTimeout(() => { if (!this._locked) no(); }, 900); // some frames neither allow nor refuse
-      const p = t.requestPointerLock(); p?.catch?.(err => { if (err?.name !== 'SecurityError' || !this._locked) no(); });
+      const p = t.requestPointerLock(); p?.catch?.(() => no());
       // After Escape the browser refuses a new lock for about a second, so a player who had one before is never moved to drag.
     } catch { no(); }
+  }
+  // The mouse is free although the game runs: say what brings it back, and try once more by itself
+  click() {
+    if (this._again) return; this._again = setTimeout(() => { this._again = 0; if (!this.live || document.pointerLockElement) return; if (!this._asked) { this._asked = 1; this.toast('Click to look around', 3000); } try { this.target().requestPointerLock()?.catch?.(() => {}); } catch { /* the next click does it */ } }, 1300);
   }
   bindMouse() {
     const B = ['fire', 'camera', 'aim']; let d = null;
     document.addEventListener('pointerlockchange', () => {
-      if (document.pointerLockElement) { this._locked = true; if (this.paused) this.setPaused(false); } else if (this.live) this.setPaused(true);
+      if (document.pointerLockElement) { this._locked = true; this._asked = 0; if (this.paused) this.setPaused(false); else if (!this.live) document.exitPointerLock(); } else if (this.live) this.setPaused(true);
     });
     document.addEventListener('pointerlockerror', () => { if (!this._locked) this._no?.(); });
     document.addEventListener('mousemove', e => {
@@ -398,7 +403,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       if (d && d.b === e.button) { if (e.button === 0 && d.far < 6 && performance.now() - d.t < 300) { this.btn('fire', true); setTimeout(() => this.btn('fire', false), 60); } d = null; }
     });
     document.addEventListener('contextmenu', e => { if (this.playing) e.preventDefault(); });
-    addEventListener('wheel', e => { if (this.live && this.held.has('zoom')) { if (e.deltaY) this.h.onZoom?.(-Math.sign(e.deltaY)); return; } if (this.live && this.h.onWheel?.(e)) return; if (this.live && !this.driving && Math.abs(e.deltaY) > 3 && performance.now() - (this._w || 0) > 70) { this._w = performance.now(); this.cycle(Math.sign(e.deltaY)); } }, { passive: true });
+    addEventListener('wheel', e => { if (e.ctrlKey && this.playing) e.preventDefault(); /* Ctrl is crouch: the page must not zoom */ const dy = e.deltaY || e.deltaX; /* with Shift held the browser turns the wheel sideways */ if (this.live && this.held.has('zoom')) { if (dy) this.h.onZoom?.(-Math.sign(dy)); return; } if (this.live && this.h.onWheel?.(e)) return; if (this.live && !this.driving && Math.abs(dy) > 3 && performance.now() - (this._w || 0) > 70) { this._w = performance.now(); this.cycle(Math.sign(dy)); } }, { passive: false });
   }
 
   // ---------- touch
