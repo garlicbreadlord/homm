@@ -28,7 +28,7 @@ const ICON = {
 };
 const TABS = [['weapons', 'Tools'], ['vehicles', 'Vehicles'], ['props', 'Furniture'], ['world', 'Weather<span class="wide"> and time</span>'], ['settings', 'Settings']];
 const QUALITY = [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']];
-const KEYS = [['W A S D', 'Move, drive'], ['Mouse', 'Look'], ['Left click', 'Use tool, knock, place'], ['Right click', 'Aim'], ['E', 'Use, open, get in or out'],
+const KEYS = [['W A S D', 'Move, drive'], ['Mouse', 'Look'], ['Left click', 'Use tool, knock, place'], ['Right click', 'Aim'], ['E', 'Use, open, get in or out, say hello'],
   ['Shift', 'Run'], ['Space', 'Jump, swim up, handbrake'], ['C', 'Crouch'], ['R', 'Reload'], ['F', 'Flashlight, headlights'], ['H, V', 'Horn, change car view'], ['1 to 9', 'Pick a slot'], ['Q or Tab', 'Item menu']];
 const TOUCH = [['Left side', 'Drag to move, push far to run'], ['Right side', 'Drag to look'], ['Hand button', 'Use, open, get in'], ['Grid button', 'Item menu'], ['Slots', 'Tap to switch']];
 const CODES = { Space: 'jump', KeyC: 'crouch', ControlLeft: 'crouch', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyE: 'use', KeyF: 'light', KeyR: 'reload', KeyH: 'horn', KeyV: 'camera', KeyZ: 'aim' };
@@ -176,6 +176,10 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   replay(e, cls) { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
   hitMarker(broke = false) { this.$.hit.classList.toggle('broke', broke); this.replay(this.$.hit, 'on'); }
   damage(v = .5) { this.$.hurt.style.setProperty('--a', clamp(v, .15, 1)); this.replay(this.$.hurt, 'on'); }
+  subtitle(text, ms = 2600) { // what somebody says
+    let e = this._sub; if (!e) { e = this._sub = document.createElement('div'); e.className = 'sub'; e.setAttribute('role', 'status'); this.$.hud.append(e); }
+    e.textContent = text; e.classList.add('on'); clearTimeout(this._subT); this._subT = setTimeout(() => e.classList.remove('on'), ms);
+  }
   toast(text, ms = 2200) {
     const e = document.createElement('div'); e.textContent = text; this.$.toasts.append(e);
     while (this.$.toasts.children.length > 3) this.$.toasts.firstChild.remove();

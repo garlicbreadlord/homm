@@ -176,3 +176,6 @@
   .is-touch .slots:not(.big) .slot:nth-child(n+6):not(.on){display:none}.is-touch .belt{left:calc(50% - 6px)}.title{padding-inline:calc(20px + var(--sl)) calc(20px + var(--sr))}.how{width:220px}.how div{grid-template-columns:76px minmax(0,1fr);font-size:13px}.title p{font-size:14px}.tin{gap:9px}.ui .title .seg button{padding:0 11px}.is-touch .ammo{left:0;top:-26px}
 }
 @media (prefers-reduced-motion:reduce){.ui *{transition:none!important}.toasts div{animation:none}}
+
+.sub { position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); max-width: 70vw; padding: 5px 14px; border-radius: 4px; background: rgba(12, 13, 14, .58); color: #f3f0e8; font-size: 17px; line-height: 1.35; text-align: center; opacity: 0; transition: opacity .18s; pointer-events: none; }
+.sub.on { opacity: 1; }
