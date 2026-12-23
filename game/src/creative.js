@@ -154,7 +154,7 @@ export class Creative{
   key(e){const W=this.W,c=e.code,H=this.held;if(W.drive&&c!=='KeyT')return false;if(e.repeat&&/^Key[GBTXFZ]$/.test(c))return true;
     if(c==='KeyG'){this.setMode(this.on?'survival':'creative');return true;}if(c==='KeyB'){this.setMode(this.spec?this.back||'survival':'spectator');return true;}
     if(H&&c==='KeyR'){H.rot+=e.shiftKey?PI/36:H.it.snap?PI/2:PI/4;return true;}if(H&&c==='KeyF'){if(!H.T.ps)return true;H.phys=!H.phys;this.hint();this.toast(H.phys?'It will fall and roll':'It will stay where you put it',1300);return true;}
-    if(!this.on)return false;if(c==='KeyX'){H?this.empty():this.remove();return true;}if(c==='KeyZ'){this.undoLast();return true;}
+    if(!this.on)return false;if(c==='KeyX'){H?this.empty():this.remove();return true;}if(c==='KeyU'){this.undoLast();return true;}
     if(c==='KeyF'){const k=this.look(8);if(k&&(k.T?.ps||k.d)){const T=this.adopt(k);if(!T)return false;const on=k.d?false:!T.d;this.free(T,on);this.toast(on?T.name+': physics on':T.name+': fixed in place',1300);return true;}}
     return false;}
   empty(){this.drop();const u=this.W.ui,i=u.slots?.findIndex(s=>s?.id==='hands')??-1;if(i>=0)u.selectSlot(i,true);}
