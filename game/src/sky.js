@@ -4,7 +4,7 @@
 // lat-long picture (uSkyT) that serves the sky, reflections (its mips) and the bounce light.
 import * as THREE from 'three';
 import {U,NW} from './shaders.js';
-import {pixels} from './assets.js';
+import {pixels,small} from './assets.js';
 
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=(a,b,t)=>a+(b-a)*t,cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),D2R=Math.PI/180;
 // el: sun height, az: direction it stands in (0 = south, 90 = west). cover: cloud amount. d: haze per metre.
@@ -76,7 +76,7 @@ export class Daylight{
     this.wins=new WeakMap();this.clouds(low);
   }
   // Unpacks the baked clouds into two small textures and keeps a coarse cover map for reflections.
-  async clouds(low){let im;try{im=low?await pixels('tex/sky_clouds.webp',1280,448*3):await pixels('tex/sky_clouds.webp');}catch{return;}const w=im.width,h=im.height/6,d=im.data,A=new Uint8Array(w*h*4),B=new Uint8Array(w*h*4),pl=[[A,0],[A,1],[A,2],[A,3],[B,0],[B,1]];
+  async clouds(low){let im;try{im=low?await pixels(small('tex/lo_clouds.webp')?'tex/lo_clouds.webp':'tex/sky_clouds.webp',1280,448*3):await pixels('tex/sky_clouds.webp');}catch{return;}const w=im.width,h=im.height/6,d=im.data,A=new Uint8Array(w*h*4),B=new Uint8Array(w*h*4),pl=[[A,0],[A,1],[A,2],[A,3],[B,0],[B,1]];
     pl.forEach(([o,c],k)=>{for(let y=0;y<h;y++){let i=((k*h+h-1-y)*w)*4,j=(y*w)*4+c;for(let x=0;x<w;x++,i+=4,j+=4)o[j]=d[i];}});const C=this.cov=new Float32Array(NU*NV/2),bx=w/NU|0,by=h/(NV/2)|0;for(let j=0;j<NV/2;j++)for(let i=0;i<NU;i++){let v=0;const x0=i*w/NU|0,y0=j*by;for(let y=0;y<by;y+=2)for(let x=0;x<bx;x+=2)v+=A[((y0+y)*w+x0+x)*4];C[j*NU+i]=v/255/Math.ceil(by/2)/Math.ceil(bx/2);}
     const mk=a=>{const t=new THREE.DataTexture(a,w,h);t.wrapS=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;};this.su.tClA.value=mk(A);this.su.tClB.value=mk(B);this.dirty=1;}
   get isDay(){return this.now?this.now.moon<.5:true;}

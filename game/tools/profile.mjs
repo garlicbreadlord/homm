@@ -22,5 +22,5 @@ for(const v of spots){const r=await g.p.evaluate(async([v,N])=>{GAME.setTime('da
   let ac=0,at=0,mx=0;const sum=P.map(p=>Object.values(r.r).reduce((a,e)=>e[p]?[a[0]+e[p][0],a[1]+e[p][1]]:a,[0,0]));P.forEach((p,i)=>{const w=p.startsWith('shadow')?r.freq[+p.at(-1)]:1;ac+=sum[i][0]*w;at+=sum[i][1]*w;});
   console.log('  average frame while walking:',ac.toFixed(0),'calls',(at/1e6).toFixed(2)+'M  (shadow refresh per frame',r.freq.join(' ')+')');
   console.log('  '+'source'.padEnd(16)+P.map(p=>p.padStart(14)).join(''));for(const[k,e]of Object.entries(r.r).sort((a,b)=>Object.values(b[1]).reduce((s,x)=>s+x[1],0)-Object.values(a[1]).reduce((s,x)=>s+x[1],0)))console.log('  '+k.padEnd(16)+P.map(p=>(e[p]?e[p][0]+' / '+(e[p][1]/1e3).toFixed(0)+'k':'').padStart(14)).join(''));console.log('  '+'total'.padEnd(16)+sum.map(s=>(s[0]+' / '+(s[1]/1e3).toFixed(0)+'k').padStart(14)).join(''));}
-const m=await g.p.evaluate(()=>globalThis.GPUMEM?.());if(m)console.log('\nGPU memory MB',JSON.stringify(m));
+const m=await g.p.evaluate(()=>globalThis.GPUMEM?.());if(m){console.log('\nGPU memory MB',JSON.stringify(m),'page memory MB',await g.p.evaluate(()=>Math.round((performance.memory?.usedJSHeapSize||0)/1048576)));if(process.env.TOP)console.log(await g.p.evaluate(()=>GPUTOP()));}
 console.log([...new Set(g.log)].slice(0,12).join('\n'));await g.close();
