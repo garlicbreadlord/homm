@@ -100,7 +100,7 @@ export const F={
  floorlamp(r,P){const f=kit(.42,.42,1.65);f.y('metal_brushed',P.metal,.3,.03,0,0,0);f.y('metal_brushed',P.metal,.028,1.35,0,.03,0);f.n('fabric',P.shade,.42,.3,0,1.35,0,{e:1.6});f.lights.push({p:[0,1.45,0],c:'#ffd2a0',i:9,r:6});return f},
  tablelamp(r,P){const f=kit(.3,.3,.5);lamp(f,0,0,0,P);return f},
  // ---- electronics
- tv(r,P){const f=kit(1.3,.45,1.15);f.b('wood_grain',P.dark,1.3,.42,.42,0,.06,0);f.b('wood_grain',P.wood,1.32,.03,.45,0,.48,0);legs(f,'wood_grain',P.dark,1.28,.4,.06,.05);for(const s of[-1,1])f.b('wood_grain',P.wood,.4,.32,.014,s*.42,.11,.214,{nocol:1});f.b('plastic','#2a2826',.38,.06,.26,0,.2,.08);
+ tv(r,P){const f=kit(1.3,.45,1.15);f.b('wood_grain',P.dark,1.3,.42,.42,0,.06,0);f.b('wood_grain',P.wood,1.32,.03,.45,0,.48,0);legs(f,'wood_grain',P.dark,1.28,.4,.06,.05);for(const s of[-1,1])f.b('wood_grain',P.wood,.4,.32,.014,s*.42,.11,.214,{nocol:1});f.b('plastic','#2a2826',.38,.06,.262,0,.2,.09);
   f.b('plastic','#26241f',.8,.56,.36,0,.54,-.02,{b:.03});f.b('plastic','#30302e',.62,.44,.02,-.05,.6,.165,{b:.01,scr:1});f.y('metal_brushed','#aaa',.03,.02,.33,.9,.165,{r:[1.571,0,0],nocol:1});f.y('metal_brushed','#aaa',.03,.02,.33,.82,.165,{r:[1.571,0,0],nocol:1});for(const s of[-1,1])f.y('metal_brushed','#999',.008,.4,s*.08,1.08,-.08,{r:[0,0,-s*.45],nocol:1});
   f.use.push({p:[0,.8,.2],r:1,t:'tv',label:'TV'});return f},
  radio(r,P){const f=kit(.34,.14,.22);radio(f,0,0,0);return f},
