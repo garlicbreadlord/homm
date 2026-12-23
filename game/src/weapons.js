@@ -59,8 +59,8 @@ export function loft(k, b, st, n = 16, o = {}) {
   S.push(st[st.length - 1]);
   for (const [z, y, w, h, p = 2, x = 0] of S) for (let i = 0; i < n; i++) { const a = i / n * 2 * PI, c = Math.cos(a), s = Math.sin(a), r = Math.pow(Math.abs(c) ** p + Math.abs(s) ** p, -1 / p); P.push(x + c * r * w, y + s * r * h, z); }
   for (let i = 0; i < S.length - 1; i++) for (let j = 0; j < n; j++) { const a = i * n + j, d = i * n + (j + 1) % n; I.push(a, a + n, d, d, a + n, d + n); }
-  for (const e of [0, S.length - 1]) { const c = P.length / 3; P.push(S[e][5] || 0, S[e][1], S[e][0]); const o2 = P.length / 3; for (let j = 0; j < n; j++) P.push(P[(e * n + j) * 3], P[(e * n + j) * 3 + 1], P[(e * n + j) * 3 + 2]); for (let j = 0; j < n; j++) { const a = o2 + j, d = o2 + (j + 1) % n; e ? I.push(c, a, d) : I.push(c, d, a); } }
-  for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t; }
+  for (const e of [0, S.length - 1]) { const c = P.length / 3; P.push(S[e][5] || 0, S[e][1], S[e][0]); const o2 = P.length / 3; for (let j = 0; j < n; j++) P.push(P[(e * n + j) * 3], P[(e * n + j) * 3 + 1], P[(e * n + j) * 3 + 2]); for (let j = 0; j < n; j++) { const a = o2 + j, d = o2 + (j + 1) % n; e ? I.push(c, d, a) : I.push(c, a, d); } }
+  if (st[st.length - 1][0] > st[0][0]) for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t; } // faces look outward whichever way the stations run
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); if (o.warp) { o.warp(g); g.computeVertexNormals(); } return k.add(b, g, o);
 }
 const side = { r: [0, PI / 2, 0] };               // extrusions drawn in (−z, y), extruded across x
@@ -121,7 +121,7 @@ const BUILD = {
     k.add('brass', new THREE.SphereGeometry(.0028, 10, 8), { p: [0, .047, -.72] }); k.box('blued', [.006, .003, .5], [0, .0465, -.46]); for (let i = 0; i < 12; i++) k.box('blued', [.005, .004, .005], [0, .0445, -.24 - i * .04], { sharp: 1 });
     guard(k, 'blued', -.017, -.075, .0, .031, .012); G.part('trigger', [0, -.015, -.028], q => trigger(q, 0, 0)); k.cyl('steel', .0035, .0035, .042, [0, -.012, .004], { r: [0, 0, PI / 2], n: 10 }); k.both(s => { screw(k, s * .0172, -.004, -.05); screw(k, s * .0172, -.004, -.16); }); k.box('black', [.02, .003, .075], [0, -.0185, -.14]);
     G.part('pump', [0, .006, -.38], q => { loft(q, 'wood', [[.085, 0, .018, .018, 2.4], [.075, 0, .021, .022, 2.6], [-.075, 0, .021, .022, 2.6], [-.085, 0, .018, .018, 2.4]], 18, { sub: 1 }); for (let i = 0; i < 9; i++) loft(q, 'wood', [[-.062 + i * .0155, -.001, .0222, .0232, 2.6], [-.056 + i * .0155, -.001, .0222, .0232, 2.6]], 18, { sub: 1, color: '#8a8a8a' }); q.both(s => q.box('steel', [.0025, .008, .13], [s * .0145, .002, .13])); });
-    k.both(s => { for (let i = 0; i < 3; i++) { k.rod('red', .0088, .0088, .045, [0, 0, 0], { n: 12, m: new THREE.Matrix4().makeTranslation(s * .027, -.02, .14 + i * .022).multiply(new THREE.Matrix4().makeRotationX(0)) }); if (s < 0) k.cyl('brass', .0092, .0092, .012, [s * .027, -.046, .14 + i * .022], { n: 12 }); } });
+    [-1].forEach(s => { for (let i = 0; i < 3; i++) { k.rod('red', .0088, .0088, .045, [0, 0, 0], { n: 12, m: new THREE.Matrix4().makeTranslation(s * .027, -.02, .14 + i * .022).multiply(new THREE.Matrix4().makeRotationX(0)) }); if (s < 0) k.cyl('brass', .0092, .0092, .012, [s * .027, -.046, .14 + i * .022], { n: 12 }); } });
     return G.done('shotgun', [0, .034, -.735], true, { eject: [.022, .03, -.115], support: [0, -.012, -.38], aim: [0, .056, .1] });
   },
   smg(G) {

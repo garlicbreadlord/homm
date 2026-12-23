@@ -26,7 +26,7 @@ export class Sleeve{
   // w,qw: the wrist and the way the hand is turned; e: elbow; h: shoulder; qf,qu: frames of the lower and upper arm (z along the bone)
   bend(w,qw,e,h,qf,qu){const L=e.distanceTo(w),K=L/this.fore,R=.075;F.copy(e).sub(w).divideScalar(L||1);U.copy(h).sub(e).normalize();
     for(let i=0;i<this.z.length;i++){const z=this.z[i],c=this.c[i],q=this.q[i],l=z>this.fore?L+z-this.fore:z*K;
-      if(l<L-R){const k=smooth(-.012,.06,z);c.copy(w).addScaledVector(F,l);if(k<1){c0.set(0,0,z).applyQuaternion(qw).add(w);c.lerp(c0,1-k);}q.copy(qw).slerp(qf,k);}
+      if(l<L-R){const k=smooth(.02,.085,z);c.copy(w).addScaledVector(F,l);if(k<1){c0.set(0,0,z).applyQuaternion(qw).add(w);c.lerp(c0,1-k);}q.copy(qw).slerp(qf,k);}
       else if(l>L+R){c.copy(e).addScaledVector(U,l-L);q.copy(qu);}
       else{const t=(l-L+R)/(2*R);c0.copy(e).addScaledVector(F,-R*(1-t));c1.copy(e).addScaledVector(U,R*t);c.lerpVectors(c0,c1,t);q.copy(qf).slerp(qu,t);}}
     const g=this.mesh.geometry.attributes,A=g.position.array,B=g.normal.array,P=this.P,N=this.N;
