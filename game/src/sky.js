@@ -3,7 +3,7 @@
 // Colours come from a small single-scattering model of the air, worked out on the CPU into one
 // lat-long picture (uSkyT) that serves the sky, reflections (its mips) and the bounce light.
 import * as THREE from 'three';
-import {U,NW} from './shaders.js';
+import {U,NW,OUTDIM} from './shaders.js';
 import {pixels} from './assets.js';
 
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=(a,b,t)=>a+(b-a)*t,cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),D2R=Math.PI/180;
@@ -40,7 +40,7 @@ function noiseTex(){ // tileable: r clouds, g fine detail
 
 const SKYF=`
 precision highp float; varying vec3 vD;
-uniform sampler2D uSkyT; uniform sampler2D uNoiT; uniform vec3 uSunD; uniform vec3 uSunC; uniform vec4 uCld; uniform vec3 uCldL; uniform vec3 uCldS; uniform vec3 uFogC; uniform float uStar; uniform float uDisc; uniform vec3 uCam;
+uniform sampler2D uSkyT; uniform sampler2D uNoiT; uniform vec3 uSunD; uniform vec3 uSunC; uniform vec4 uCld; uniform vec3 uCldL; uniform vec3 uCldS; uniform vec3 uFogC; uniform float uStar; uniform float uDisc; uniform vec3 uCam; uniform float uIndoor; uniform float uDay;
 uniform sampler2D tClA; uniform sampler2D tClB; uniform vec4 uCb; // baked clouds: opacity, turn (cos, sin, in turns)
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float dens(vec2 p){ float a=texture2D(uNoiT,p).r; float b=texture2D(uNoiT,p*3.7+.31).g; float c=texture2D(uNoiT,p*11.3+.7).g; float v=a-(b-.5)*.20-(c-.5)*.07; return smoothstep(1.-uCld.z,1.-uCld.z+.17,v); }
@@ -59,7 +59,7 @@ void main(){
     if(a>.002){ float t1=dens(p+vec2(.006,.006)); vec3 c=(uCldS+uCldL*.3)*(1.12-.34*a*t1); float k=1.-a*uCld.w*smoothstep(.012,.10,y); s=mix(c,s,k); T*=k; } }
   s+=uSunC*(smoothstep(.99985,.99994,cs)*60.*uDisc+.0)*T*T;
   if(uStar>0.&&y>.04){ vec2 g=rd.xz/(y+.25)*90.,id=floor(g); float st=h(id); s+=uStar*T*vec3(.8,.9,1.)*step(.992,st)*smoothstep(.3,.0,length(fract(g)-.5))*(st-.992)*9.*smoothstep(.05,.4,y); }
-  s=mix(uFogC,s,smoothstep(-.02,.05+uCld.w*.0,y)); gl_FragColor=vec4(min(s,vec3(60.)),1.);
+  s=mix(uFogC,s,smoothstep(-.02,.05+uCld.w*.0,y)); gl_FragColor=vec4(min(s,vec3(60.))*(1.-${OUTDIM}*uIndoor*uDay),1.);
 }`;
 
 export class Daylight{
@@ -70,7 +70,7 @@ export class Daylight{
     U.uCsmR.value.set(...[0,1,2].map(i=>this.cas[Math.min(i,this.cas.length-1)].tx));
     this.px=new Uint16Array(NU*NV*4);const t=this.tex=new THREE.DataTexture(this.px,NU,NV,THREE.RGBAFormat,THREE.HalfFloatType);t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;U.uSkyT.value=t;U.uNoiT.value=noiseTex();
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));
-    this.su={uSkyT:U.uSkyT,uNoiT:U.uNoiT,uSunD:U.uSunD,uSunC:U.uSunC,uCld:U.uCld,uFogC:U.uFogC,uCldL:{value:V()},uCldS:{value:V()},uStar:{value:0},uDisc:{value:1},uCam:{value:V()},tClA:{value:null},tClB:{value:null},uCb:{value:new THREE.Vector4(0,1,0,0)},uPI:{value:new THREE.Matrix4()},uCW:{value:new THREE.Matrix4()}};
+    this.su={uSkyT:U.uSkyT,uNoiT:U.uNoiT,uSunD:U.uSunD,uSunC:U.uSunC,uCld:U.uCld,uFogC:U.uFogC,uCldL:{value:V()},uCldS:{value:V()},uStar:{value:0},uDisc:{value:1},uCam:{value:V()},uIndoor:U.uIndoor,uDay:U.uDay,tClA:{value:null},tClB:{value:null},uCb:{value:new THREE.Vector4(0,1,0,0)},uPI:{value:new THREE.Matrix4()},uCW:{value:new THREE.Matrix4()}};
     this.dome=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:this.su,vertexShader:'varying vec3 vD;uniform mat4 uPI;uniform mat4 uCW;void main(){vec4 p=uPI*vec4(position.xy,1.,1.);vD=mat3(uCW)*(p.xyz/p.w);gl_Position=vec4(position.xy,1.,1.);}',fragmentShader:SKYF,depthWrite:false,depthFunc:THREE.LessEqualDepth,toneMapped:false}));
     this.dome.frustumCulled=false;this.dome.renderOrder=4;scene.add(this.dome);
     this.wins=new WeakMap();this.clouds(low);
@@ -105,7 +105,7 @@ export class Daylight{
     this.tex.needsUpdate=true;
     // irradiance over pi for three facings, plus how much stronger it is towards the sun
     const f=1/Math.PI;U.uSkyU.value.set(up[0]*f,up[1]*f,up[2]*f);U.uSkyS.value.set((side[0]*f+gE[0]*.5),(side[1]*f+gE[1]*.5),(side[2]*f+gE[2]*.5));U.uGnd.value.set(...gE);
-    const out=[0,1,2].map(q=>(up[q]+C[q]*Math.max(0,key.y)*.6)*f);U.uAmbIn.value.setRGB(...out.map((v,q)=>v*[.0135,.0125,.011][q]+[.0035,.0037,.0044][q]*night));U.uWinC.value.set(...[0,1,2].map(q=>(side[q]*f*1.1+gE[q]*.5)*1.9));
+    const out=[0,1,2].map(q=>(up[q]+C[q]*Math.max(0,key.y)*.6)*f);U.uAmbIn.value.setRGB(...out.map((v,q)=>v*[.050,.048,.045][q]+[.0035,.0037,.0044][q]*night));U.uWinC.value.set(...[0,1,2].map(q=>(side[q]*f*1.1+gE[q]*.5)*1.9));
     U.uAmb.value.setRGB(...[0,1,2].map(q=>(up[q]*f*.6+C[q]*f*.5)*.5+[.004,.005,.008][q]*night));
     // haze: colour of the air at the horizon
     const dsc=1+w.rain*16+w.snow*19+w.fog*w.fog*72;U.uFogD.value=n.d*(night>.5?.35+w.fog*2.2+w.snow*1.2+w.rain*.8:dsc);const fg=night>.5?[.0026+w.snow*.012,.0033+w.snow*.019,.0048+w.snow*.029]:HZ.map((v,q)=>lerp(v,(up[q]*f*.75+C[q]*.03),cl(w.fog*.8)));U.uFogC.value.setRGB(...fg);U.uFogS.value.set(...C.map(v=>v*f*(.03+.03*cl(n.el/30))*(1-ov)));
@@ -120,10 +120,10 @@ export class Daylight{
       for(const k of[1,-1]){c.set(...p.p).addScaledVector(ax,.35*k);const q=(b.rooms||[]).find(r=>c.x>r.min[0]&&c.x<r.max[0]&&c.y>r.min[1]&&c.y<r.max[1]&&c.z>r.min[2]&&c.z<r.max[2]);if(q){L.push({p:V(...p.p),n:ax.clone().multiplyScalar(k),a:a[0],q});break;}}}
     // join panes of one window
     const J=[];for(const w of L){const o=J.find(o=>o.q===w.q&&o.n.dot(w.n)>.9&&o.p.distanceTo(w.p)<1.5+Math.sqrt(o.a)*.4);if(o){const t=w.a/(o.a+w.a);o.p.lerp(w.p,t);o.a+=w.a;}else J.push(w);}
-    for(const w of J){const h=(w.q.min[1]+w.q.max[1])/2;w.w=w.p.clone().applyMatrix4(B.xf);w.nw=w.n.clone().transformDirection(B.xf);w.lo=V(...w.q.min).sub(w.p);w.hi=V(...w.q.max).sub(w.p);w.c=B.c??Math.cos(B.yaw||0);w.s=B.s??Math.sin(B.yaw||0);}
+    for(const w of J){const h=(w.q.min[1]+w.q.max[1])/2;w.w=w.p.clone().applyMatrix4(B.xf);w.nw=w.n.clone().transformDirection(B.xf);{const s=[0,1,2].map(i=>w.q.max[i]-w.q.min[i]),a=(q,k)=>lerp(1,q[k]*1.5,.5),f=w.q.fc||[.6,.55,.5],l=w.q.wc||[.7,.7,.7];w.b=[0,1,2].map(k=>a(f,k)*.4+a(l,k)*.6);w.bk=1/(2*(s[0]*s[1]+s[1]*s[2]+s[2]*s[0])*.30);}w.lo=V(...w.q.min).sub(w.p);w.hi=V(...w.q.max).sub(w.p);w.c=B.c??Math.cos(B.yaw||0);w.s=B.s??Math.sin(B.yaw||0);}
     this.wins.set(B,J);return J;}
   windows(cam,near){const c=[];const p=cam.position;for(const B of near||[]){if(B.isProp)continue;for(const w of this.windowsOf(B))c.push([w.a/(w.w.distanceToSquared(p)+4),w]);}
-    c.sort((a,b)=>b[0]-a[0]);const cut=c[NW]?.[0]||0;for(let i=0;i<NW;i++){const e=c[i],a=U.uW0.value[i],b=U.uW1.value[i],m=U.uW2.value[i],x=U.uW3.value[i];if(!e){b.w=0;continue;}const w=e[1];a.set(w.w.x,w.w.y,w.w.z,w.a);b.set(w.nw.x,w.nw.y,w.nw.z,cut?cl((1-cut/e[0])*3):1);m.set(w.lo.x,w.lo.y,w.lo.z,w.c);x.set(w.hi.x,w.hi.y,w.hi.z,w.s);}}
+    c.sort((a,b)=>b[0]-a[0]);const cut=c[NW]?.[0]||0;for(let i=0;i<NW;i++){const e=c[i],a=U.uW0.value[i],b=U.uW1.value[i],m=U.uW2.value[i],x=U.uW3.value[i];if(!e){b.w=0;continue;}const w=e[1];a.set(w.w.x,w.w.y,w.w.z,w.a);b.set(w.nw.x,w.nw.y,w.nw.z,cut?cl((1-cut/e[0])*3):1);m.set(w.lo.x,w.lo.y,w.lo.z,w.c);x.set(w.hi.x,w.hi.y,w.hi.z,w.s);U.uW4.value[i].set(...w.b,w.bk*(1+1.3*U.uDay.value*Math.max(0,-w.nw.dot(U.uSunD.value))));}}
   set stale(v){for(const k of this.cas)k.stale=v;}
   // Each cascade is drawn again only when the view has moved away from where it was drawn, or when something that
   // throws a shadow into it moves (moving: 1 near, 2 wide) or changed (stale). At most one wide cascade a frame.
@@ -140,6 +140,6 @@ export class Daylight{
     this.pend=this.pend||ch;if(this.dirty||this.pend&&this.frame%5===0){this.build();this.dirty=0;this.pend=0;}
     const cz=U.uCld.value;cz.x=(cz.x+dt*.00062*(1+this.wx.rain*2))%1;cz.y=(cz.y+dt*.00027)%1;{const b=this.su.uCb.value;b.w=(b.w+dt*.00005)%1;b.y=Math.cos(b.w*2*Math.PI);b.z=Math.sin(b.w*2*Math.PI);}
     this.cascades(cam);this.windows(cam,near);const s=this.su;s.uCam.value.copy(cam.position);s.uPI.value.copy(cam.projectionMatrixInverse);s.uCW.value.copy(cam.matrixWorld);
-    const P=this.post;if(P){const F=P.fu;F.uTint.value.set(...n.tint);F.uSat.value=n.sat*(1-this.wx.snow*.12);F.uVig.value=n.vig;F.uGrain.value=n.grain;F.uDay.value=1-n.moon;P.ex.key=n.key*(1+this.wx.snow*.7);{const i=n.moon>.5?0:U.uIndoor.value;P.ex.at=n.ex;P.ex.ad=lerp(n.ad,.92,i);P.ex.lo=n.lo;P.ex.hi=lerp(n.hi,9,i);}P.ex.dt=dt;if(this.jump)P.ex.snap=1;const w=this.wx;P.volU.uHaze.value=n.moon>.5?(.0026+w.snow*.003+w.rain*.002)*(.3+w.fog*1.4):0;P.volU.uHazeIn.value=n.moon>.5?.0035*(.4+w.fog*1.2):0;P.day=n.moon<.5;}
+    const P=this.post;if(P){const F=P.fu;F.uTint.value.set(...n.tint);F.uSat.value=n.sat*(1-this.wx.snow*.12);F.uVig.value=n.vig;F.uGrain.value=n.grain;F.uDay.value=1-n.moon;P.ex.key=n.key*(1+this.wx.snow*.7);{const i=n.moon>.5?0:U.uIndoor.value;P.ex.key*=1+1.05*i;P.ex.cap=lerp(3.2,.9,i);P.ex.at=n.ex;P.ex.ad=lerp(n.ad,.92,i);P.ex.lo=n.lo;P.ex.hi=lerp(n.hi,13,i);}P.ex.dt=dt;if(this.jump)P.ex.snap=1;const w=this.wx;P.volU.uHaze.value=n.moon>.5?(.0026+w.snow*.003+w.rain*.002)*(.3+w.fog*1.4):0;P.volU.uHazeIn.value=n.moon>.5?.0035*(.4+w.fog*1.2):0;P.day=n.moon<.5;}
     this.jump=0;this.frame++;}
 }

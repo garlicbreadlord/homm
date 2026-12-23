@@ -87,14 +87,14 @@ function litAt(p){let r=U.uAmb.value.r*2,g=U.uAmb.value.g*2,b=U.uAmb.value.b*2;f
 // These hooks give a site its lamps and doors.
 const dark=()=>!/day|morning/.test(W.time);
 function makeLight(B,l,ext,i){const w=B.world(l.p),S=B.L?.sv,k=(ext?'e':'r')+i,rm=!ext&&B.b.rooms?.[l.room],m=rm||{min:[-50,-5,-50],max:[50,50,50]},want=l.on===undefined?1:l.on?1:0;
-  const L=new Light({x:w.x,y:w.y,z:w.z,c:l.c,i:l.i,r:l.r||(ext?9:8),kind:rm?1:0,yaw:B.yaw,on:S?.lt[k]??(want&&(dark()||l.fire||B.spawned)?1:0),B,d:l,ext,k,want0:want,bmin:m.min.map((v,i)=>v-l.p[i]),bmax:m.max.map((v,i)=>v-l.p[i]),sw:l.sw&&B.world(l.sw),flick:l.flick});
+  const L=new Light({x:w.x,y:w.y,z:w.z,c:l.c,i:l.i,r:l.r||(ext?9:8),kind:rm?1:0,yaw:B.yaw,on:S?.lt[k]??((want&&(dark()||l.fire)||l.day&&!dark()||B.spawned&&want)?1:0),B,d:l,ext,k,want0:want,bmin:m.min.map((v,i)=>v-l.p[i]),bmax:m.max.map((v,i)=>v-l.p[i]),sw:l.sw&&B.world(l.sw),flick:l.flick});
   L.idx=l.grp?(B.grp[l.grp]||[]).filter(i=>B.ps[i].e>0):[];if(L.idx.some(i=>B.isDead(i))||l.grp&&S&&(B.grp[l.grp]||[]).some(i=>B.isDead(i))){L.on=0;L.dead=1;}glow(L);B.lights.push(L);W.lights.push(L);}
 const glow=l=>{for(const i of l.idx||[])if(!l.B.isDead(i))W.prims.setEmissive(l.B.ent(i).h,l.on?l.B.ps[i].e:0);};
 const unlight=l=>{l.on=0;l.gone=1;const i=W.lights.indexOf(l);if(i>=0)W.lights.splice(i,1);for(const u of l.B?.uses||[])if(u.l){u.l.on=0;u.l.gone=1;const j=W.lights.indexOf(u.l);if(j>=0)W.lights.splice(j,1);u.l=null;}};
-function relight(){const dk=dark();for(const B of W.buildings)for(const l of B.lights)if(!l.lamp&&!l.dead&&!B.spawned&&!l.d.fire&&B.L?.sv.lt[l.k]===undefined){l.on=l.want0&&dk?1:0;glow(l);}for(const l of W.lamps)if(!l.dead){l.on=l.on0&&dk?1:0;const B=l.B;if(B&&!B.out)for(let i=0;i<B.n;i++)if(B.ps[i].e>0&&!B.isDead(i))W.prims.setEmissive(B.ent(i).h,l.on?B.ps[i].e:0);}}
+function relight(){const dk=dark();for(const B of W.buildings)for(const l of B.lights)if(!l.lamp&&!l.dead&&!B.spawned&&!l.d.fire&&B.L?.sv.lt[l.k]===undefined){l.on=(dk?l.want0:l.d.day)?1:0;glow(l);}for(const l of W.lamps)if(!l.dead){l.on=l.on0&&dk?1:0;const B=l.B;if(B&&!B.out)for(let i=0;i<B.n;i++)if(B.ps[i].e>0&&!B.isDead(i))W.prims.setEmissive(B.ent(i).h,l.on?B.ps[i].e:0);}}
 function makeDoor(B,d,di){
   const D={t:'door',d,B,di,ang:0,to:0,v:0,hp:d.glass?14:70,wp:A(B.world(d.p)),snd:d.snd||'wood',parts:[]};const t=d.t||.045,fr=d.glass,by={},col=(d.ck&&B.pal?.[d.ck])||d.c||'#6b4a33';
-  const mk=(p,s,o={})=>{const q={k:'box',p,s,m:d.m||'painted_wood',c:col,b:.004,in:d.ext?0:1,snd:D.snd,...o},k=shapeOf(q),a=by[k]||(by[k]=[]);a.push(q);D.parts.push({o:new THREE.Matrix4().setPosition(...p),s,p:q,k,n:a.length-1});};
+  const mk=(p,s,o={})=>{const q={k:'box',p,s,m:d.m||'painted_wood',c:col,b:.004,in:d.ext?0:1,...(d.ext?{mi:d.m||'painted_wood',ci:col}:{}),snd:D.snd,...o},k=shapeOf(q),a=by[k]||(by[k]=[]);a.push(q);D.parts.push({o:new THREE.Matrix4().setPosition(...p),s,p:q,k,n:a.length-1});};
   const w=d.w,h=d.h;if(fr){const f=.07;mk([w/2,h-f/2,0],[w,f,t]);mk([w/2,f,0],[w,f*2,t]);mk([f/2,h/2,0],[f,h,t]);mk([w-f/2,h/2,0],[f,h,t]);mk([w/2,h/2,0],[w-f*2,h-f*2,.012],{g:1,snd:'glass',c:'#cfe0e6'});}
   else{mk([w/2,h/2,0],[w,h,t*.72]);const r=.1;for(const x of[r/2,w-r/2])mk([x,h/2,0],[r,h,t]);for(const y of[r/2+.04,h*.46,h-r/2])mk([w/2,y,0],[w-r*2,y<.2?.18:r,t]);mk([w/2,h/2,0],[.09,h-.2,t]);}
   for(const s of[-1,1])mk([w-.07,h*.47,s*(t/2+.03)],[.05,.05,.05],{k:'sph',m:'metal_brushed',c:'#b89a5c',b:.02});

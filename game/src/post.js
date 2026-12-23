@@ -13,7 +13,7 @@ float hs(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))
 float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 a=vec4(0,57,113,170)+dot(i,vec3(1,57,113));vec4 s=fract(sin(a)*43758.5453),t=fract(sin(a+1.)*43758.5453);vec4 m=mix(s,t,f.x);vec2 n=mix(m.xz,m.yw,f.y);return mix(n.x,n.y,f.z);}
 #define ST 5
 void main(){
-  float dz=texture2D(tDepth,vUv).r; vec3 vp=vpos(vUv,dz); float tm=min(length(vp),140.); vec3 rd=normalize((uCW*vec4(normalize(vp),0.)).xyz);
+  vec2 sz=vec2(textureSize(tDepth,0)),uv0=(floor(vUv*sz)+.5)/sz; float dz=texture2D(tDepth,uv0).r; vec3 vp=vpos(uv0,dz); float tm=min(length(vp),140.); vec3 rd=normalize((uCW*vec4(normalize(vp),0.)).xyz);
   vec3 sum=vec3(0.); float dj=hs(gl_FragCoord.xy);
   #ifndef DAY
   for(int i=0;i<NL;i++){
@@ -35,11 +35,11 @@ void main(){
   float ao=1.;
   #ifdef AO
   { float z=-vp.z; if(dz<1.){ vec3 dx=dFdx(vp),dy=dFdy(vp);
-    vec2 px=1./uRes; vec3 r=vpos(vUv+vec2(px.x,0),texture2D(tDepth,vUv+vec2(px.x,0)).r)-vp,l=vp-vpos(vUv-vec2(px.x,0),texture2D(tDepth,vUv-vec2(px.x,0)).r),u=vpos(vUv+vec2(0,px.y),texture2D(tDepth,vUv+vec2(0,px.y)).r)-vp,d=vp-vpos(vUv-vec2(0,px.y),texture2D(tDepth,vUv-vec2(0,px.y)).r);
+    vec2 px=1./uRes; vec3 r=vpos(uv0+vec2(px.x,0),texture2D(tDepth,uv0+vec2(px.x,0)).r)-vp,l=vp-vpos(uv0-vec2(px.x,0),texture2D(tDepth,uv0-vec2(px.x,0)).r),u=vpos(uv0+vec2(0,px.y),texture2D(tDepth,uv0+vec2(0,px.y)).r)-vp,d=vp-vpos(uv0-vec2(0,px.y),texture2D(tDepth,uv0-vec2(0,px.y)).r);
     vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(u.z)<abs(d.z)?u:d)); float a0=dj*6.2832; ao=1.;
     // two reaches: small for contact under furniture and trim, wide for eaves, porches and cars
     for(int k=0;k<2;k++){ float rad=k==0?.42:1.9,occ=0.; int N=k==0?8:9; float pr=min(rad/z*uP[1][1]*.5,.22); if(pr*uRes.y<1.5)continue;
-      for(int i=0;i<N;i++){ float fi=(float(i)+.5)/float(N),a=a0+float(i)*2.39996+float(k)*1.3,rr=pr*sqrt(fi); vec2 uv=vUv+vec2(cos(a)*uRes.y/uRes.x,sin(a))*rr; float sd=texture2D(tDepth,uv).r; vec3 v=vpos(uv,sd)-vp; float vv=dot(v,v); if(uv.y>0.&&uv.y<1.&&uv.x>0.&&uv.x<1.)occ+=max(0.,dot(v,n)*inversesqrt(vv+1e-4)-.09-z*.0008)*smoothstep(rad*rad*1.7,rad*rad*.2,vv); }
+      for(int i=0;i<N;i++){ float fi=(float(i)+.5)/float(N),a=a0+float(i)*2.39996+float(k)*1.3,rr=pr*sqrt(fi); vec2 uv=(floor((uv0+vec2(cos(a)*uRes.y/uRes.x,sin(a))*rr)*sz)+.5)/sz; float sd=texture2D(tDepth,uv).r; vec3 v=vpos(uv,sd)-vp; float vv=dot(v,v); if(uv.y>0.&&uv.y<1.&&uv.x>0.&&uv.x<1.)occ+=max(0.,dot(v,n)*inversesqrt(vv+1e-4)-.09-z*.0008)*smoothstep(rad*rad*1.7,rad*rad*.2,vv); }
       ao*=1.-min(.8,occ/float(N)*(k==0?1.5:1.25)); } } }
   #endif
   gl_FragColor=vec4(sum,ao);
@@ -51,7 +51,7 @@ void main(){ vec3 a=texture2D(t,vUv+px*vec2(-1,-1)).rgb,b=texture2D(t,vUv+px*vec
   gl_FragColor=vec4(min((a*wa+b*wb+c*wc+d*wd)/(wa+wb+wc+wd),vec3(uCap)),1.); } else gl_FragColor=vec4((a+b+c+d)*.25,1.); }`;
 // One-pixel exposure: centre-weighted log average of the smallest bloom picture, eased over time.
 const EXPO=`precision highp float; varying vec2 vUv; uniform sampler2D t; uniform sampler2D tP; uniform vec4 uE; uniform vec2 uF; uniform float uK;
-void main(){ float a=0.,w=0.; for(int i=0;i<12;i++)for(int j=0;j<8;j++){ vec2 p=(vec2(float(i),float(j))+.5)/vec2(12.,8.); float q=exp(-dot(p-vec2(.5,.45),p-vec2(.5,.45))*4.); a+=q*log(clamp(dot(texture2D(t,p).rgb,vec3(.2126,.7152,.0722)),.004,3.2)+.002); w+=q; }
+void main(){ float a=0.,w=0.; for(int i=0;i<12;i++)for(int j=0;j<8;j++){ vec2 p=(vec2(float(i),float(j))+.5)/vec2(12.,8.); float q=exp(-dot(p-vec2(.5,.45),p-vec2(.5,.45))*4.); a+=q*log(clamp(dot(texture2D(t,p).rgb,vec3(.2126,.7152,.0722)),.004,max(uE.w,.5))+.002); w+=q; }
  float e=clamp(uF.x*pow(uE.x/exp(a/w)/uF.x,uF.y),uE.y,uE.z),o=texture2D(tP,vec2(.5)).r; gl_FragColor=vec4(o<=0.?e:mix(o,e,uK),0.,0.,1.); }`;
 const UP=`precision highp float; varying vec2 vUv; uniform sampler2D t; uniform sampler2D t2; uniform vec2 px; uniform float k;
 void main(){ vec3 s=texture2D(t,vUv).rgb*4.; s+=(texture2D(t,vUv+vec2(px.x,0)).rgb+texture2D(t,vUv-vec2(px.x,0)).rgb+texture2D(t,vUv+vec2(0,px.y)).rgb+texture2D(t,vUv-vec2(0,px.y)).rgb)*2.;
@@ -109,7 +109,7 @@ export class Post{
     c.tDepth.value=this.rS.depthTexture;c.uPI.value.copy(camera.projectionMatrixInverse);c.uP.value.copy(camera.projectionMatrix);c.uCW.value.copy(camera.matrixWorld);c.uCam.value.setFromMatrixPosition(camera.matrixWorld);
     this.volU.uRes.value.set(this.w,this.h); this.pass(this.day?(this.ao?this.volDAO:this.volD):this.ao?this.volAO:this.vol,this.rV);
     let src=this.rS,sw=this.w,sh=this.h; this.rB.forEach((t,i)=>{const u=this.down.uniforms;u.t.value=src.texture;u.px.value.set(.75/sw,.75/sh);u.first.value=i?0:1;u.uCap.value=this.day?14:40;this.pass(this.down,t);src=t;sw=t.width;sh=t.height;});
-    { const e=this.ex,u=this.expo.uniforms,a=this.rE[this.ei],b=this.rE[this.ei^=1]; u.t.value=this.rB[Math.min(3,this.rB.length-1)].texture; u.tP.value=a.texture; u.uE.value.set(e.key,e.lo,e.hi,0); u.uF.value.set(e.at,e.ad); u.uK.value=e.snap?1:1-Math.exp(-e.dt*1.6); e.snap=0; this.pass(this.expo,b); this.fu.tE.value=b.texture; }
+    { const e=this.ex,u=this.expo.uniforms,a=this.rE[this.ei],b=this.rE[this.ei^=1]; u.t.value=this.rB[Math.min(3,this.rB.length-1)].texture; u.tP.value=a.texture; u.uE.value.set(e.key,e.lo,e.hi,e.cap||3.2); u.uF.value.set(e.at,e.ad); u.uK.value=e.snap?1:1-Math.exp(-e.dt*1.6); e.snap=0; this.pass(this.expo,b); this.fu.tE.value=b.texture; }
     let up=this.rB[this.rB.length-1]; for(let i=this.rB.length-2;i>=0;i--){const u=this.up.uniforms;u.t.value=up.texture;u.t2.value=this.rB[i].texture;u.px.value.set(1/up.width,1/up.height);this.pass(this.up,this.rU[i]);up=this.rU[i];}
     const f=this.fu;f.tS.value=this.rS.texture;f.tV.value=this.rV.texture;f.tB.value=up.texture;f.uPx.value.set(1/this.w,1/this.h);f.uHalf.value.set(this.w>>1,this.h>>1);this.pass(this.fin,null);
   }
