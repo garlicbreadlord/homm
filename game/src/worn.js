@@ -52,12 +52,12 @@ export class Worn{
   // from a spot at the foot of the wall upwards: the cheapest paths first, until the strength is used up
   climb(L,f,r,old){let st=-1;for(let t=0;t<14&&st<0;t++){const corner=r()<.5,i=corner?(r()<.5?0:f.w-1)+Math.round((r()-.5)*8):Math.floor(r()*f.w),j=1+(r()*2|0);if(i<0||i>=f.w)continue;const o=j*f.w+i;if(f.R[o]>1)st=o;}if(st<0)return;
     const at=(i,j,d)=>{const u=f.u0+(i+.5)*C,z=d*f.sg,x=f.ax===2?u:z,q=f.ax===2?z:u,c=L.mat[0],s=L.mat[8];return[L.x+x*c+q*s,L.y+(j+.5)*C,L.z-x*s+q*c];};{const a=at(st%f.w,1,f.D[st]+.7);if(!this.free(L,a[0],a[2]))return;}
-    const H=(6+old*26*(.45+.75*r())),sd=r()*99,cost=new Float32Array(f.w*f.h).fill(1e9),q=[[0,st]];cost[st]=0;const pick=[];
+    const H=(6+old*21*(.35+.85*r())),sd=r()*99,cost=new Float32Array(f.w*f.h).fill(1e9),q=[[0,st]];cost[st]=0;const pick=[];
     while(q.length){let b=0;for(let i=1;i<q.length;i++)if(q[i][0]<q[b][0])b=i;const[c,o]=q[b];q[b]=q[q.length-1];q.pop();if(c>cost[o]+1e-6)continue;pick.push([o,c]);const i=o%f.w,j=o/f.w|0;
       for(const[a,b2,w]of[[0,1,.95],[1,0,1.35],[-1,0,1.35],[0,-1,1.1]]){const X=i+a,Y=j+b2;if(X<0||X>=f.w||Y<0||Y>=f.h)continue;const n=Y*f.w+X;if(!f.R[n]||Math.abs(f.D[n]-f.D[o])>.16)continue;const m_=vn(X*.42+sd,Y*.15+sd),v=c+w*(.22+3.4*m_*m_);if(v<H&&v<cost[n]){cost[n]=v;q.push([v,n]);}}}
     // leaves: large mats where the plant is old and the wall is free, small sprays at its rim
     const used=new Uint8Array(f.w*f.h),nx=f.ax===2?0:f.sg,nz=f.ax===2?f.sg:0,cs=L.mat[0],sn=L.mat[8],N=[nx*cs+nz*sn,0,-nx*sn+nz*cs],T=[N[2],0,-N[0]];
-    for(const[o,c]of pick){const age=1-c/H,room=f.R[o],i=o%f.w,j=o/f.w|0;let z=Math.min([0,.50,.80,1.10,1.25][room],.50+age*.9)*(.85+.3*r());const g=Math.max(1,Math.round(z/C*.27));if(used[o]||age<.22&&r()<.45)continue;for(let b=-g;b<=g;b++)for(let a=-g;a<=g;a++){const X=i+a,Y=j+b;if(X>=0&&X<f.w&&Y>=0&&Y<f.h)used[Y*f.w+X]=1;}
+    for(const[o,c]of pick){const age=1-c/H,room=f.R[o],i=o%f.w,j=o/f.w|0;let z=Math.min([0,.36,.68,1.05,1.25][room],.50+age*.9)*(.85+.3*r());const g=Math.max(1,Math.round(z/C*.27));if(used[o]||age<.22&&r()<.45)continue;for(let b=-g;b<=g;b++)for(let a=-g;a<=g;a++){const X=i+a,Y=j+b;if(X>=0&&X<f.w&&Y>=0&&Y<f.h)used[Y*f.w+X]=1;}
       const out=.03+.09*r()*Math.min(1,age+.3)+age*.04,p=at(i,j,f.D[o]+out);this.card(L,p,N,T,z,r,(r()-.5)*2.4,.10+.22*r(),out,j*C<.7);}
     // a skirt of leaves on the ground hides where it comes from
   }

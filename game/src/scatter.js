@@ -94,7 +94,7 @@ export class Scatter{
    
     for(const{d,name,l}of by.values()){const S={list:l,M:this.matrices(l)};this.grid(l,S);const solid=/rocks|logs|stumps/.test(name),big=/hedge|boxwood|yew|shrub|burgundy|hydrangea|bush|reeds|rocks/.test(name),end=big?D.end:D.tiny,has=!!d.lod,near=has?this.lod(null,D.small):this.lod(null,end),far=this.lod(D.small,end),cap=Math.min(l.length,name==='corn'?(low?900:3200):(low?400:1500));
       const mk=(P,ld,key,cast)=>P.map(p=>this.mesh(ren(p.geo),p.leaf?this.leaf(p.leaf,p.tint,ld,name+key):this.bark(p.layer,p.tint,solid?1:0,ld,name+key),cap,{cast,leaf:p.leaf,layers:cast||0}));
-      const small=/mushroom|flowers|corn/.test(name);S.near=has&&low?null:mk(d.parts,near,'n',!low&&!small?(has?3:7):0);S.mid=has?mk(d.lod,low?this.lod(null,end):far,'m',!low&&!small&&!/fern/.test(name)?5:0):null;S.nd=low&&has?0:has?D.small[1]:end[1];S.fd=end[1];S.md=has&&!low?D.small[0]:0;this.sets.push(S);}
+      const small=/mushroom|flowers|corn/.test(name);S.near=has&&low?null:mk(d.parts,near,'n',!low&&!small?(has||/weeds/.test(name)?3:7):0);S.mid=has?mk(d.lod,low?this.lod(null,end):far,'m',!low&&!small&&!/fern/.test(name)?5:0):null;S.nd=low&&has?0:has?D.small[1]:end[1];S.fd=end[1];S.md=has&&!low?D.small[0]:0;this.sets.push(S);}
     return this;}
   // ---- each frame: rewrite the instance lists when the view has moved enough. Trees at once, low plants over the next few frames.
   update(c,fx,fz,fov,force){
