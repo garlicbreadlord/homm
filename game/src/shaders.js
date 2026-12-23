@@ -220,7 +220,7 @@ vec3 wN=normalize((vec4(normal,0.)*viewMatrix).xyz);
   sn*=.35+.5*smoothstep(.35,.6,vn(vQ*9.+vWP.xz*6.));
   #endif
   #ifdef M_TERRAIN
-  { vec4 B=texture2D(tSpB,vSt); sn*=1.-.75*smoothstep(.4,.7,B.r)*smoothstep(.3,.7,vn(vWP.xz*.9)); }
+  { sn*=1.-.75*smoothstep(.4,.7,(gSpec-.1)/.9)*smoothstep(.3,.7,vn(vWP.xz*.9)); }
   #endif
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.86),sn); gRough=mix(gRough,.72,sn); gMetal*=1.-sn;
 }

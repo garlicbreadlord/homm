@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import {patch} from './shaders.js';
 import {F,lin,pack,packOne,expand,shapeOf,boxes,rot} from './lod.js';
 import {GONE} from './prims.js';
+import {loadBytes,unstep} from './blob.js';
 import {LOTS,PROPS,propPieces} from './townapi.js';
 const V3=THREE.Vector3,now=()=>performance.now(),hyp=(x,y,z=0)=>Math.sqrt(x*x+y*y+z*z),ONE=new V3(1,1,1),UP=new V3(0,1,0);
 const url=p=>(globalThis.__EMBED&&globalThis.__EMBED[p])||p;
@@ -80,7 +81,7 @@ function*fuse(parts){let nv=0,ni=0;for(const p of parts){nv+=p.m.n;ni+=p.m.I.len
   g.boundingSphere=new THREE.Sphere(new V3((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),hyp(x1-x0,y1-y0,z1-z0)/2);g.at=at;return g;}
 const tileMesh=(g,mat)=>{const m=new THREE.InstancedMesh(g,mat,1);m.setMatrixAt(0,new THREE.Matrix4());m.receiveShadow=true;m.castShadow=false;return m;};
 
-export async function loadLods(){const b=await(await fetch(url('lod.bin'))).arrayBuffer(),n=new DataView(b).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));h.at=([o,l])=>new Uint8Array(b,h.off+o,l);// from a blob, because a hosted page may not start a worker from its own files
+export async function loadLods(){const b=await loadBytes('lod.png'),n=new DataView(b.buffer,b.byteOffset).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n))),q=unstep(b.subarray(h.off),32);h.at=([o,l])=>q.subarray(o,o+l);// from a blob, because a hosted page may not start a worker from its own files
   h.worker=URL.createObjectURL(new Blob([await(await fetch(url('worker.js'))).text()],{type:'text/javascript'}));return h;}
 
 const NOP=[];

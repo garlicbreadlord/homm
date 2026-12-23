@@ -1,6 +1,7 @@
 // Loads textures into two 2D arrays (colour, normal+roughness) and the baked world maps.
 import * as THREE from 'three';
 import {LAYERS} from './texlist.js';
+import {loadBytes,heights,ground} from './blob.js';
 
 const have=new Set(__FILES__); // filled in by tools/build.mjs
 const url=p=>(globalThis.__EMBED&&globalThis.__EMBED[p])||p;
@@ -28,9 +29,10 @@ export async function loadLeaf(name,R){
   t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t;
 }
 export async function loadWorld(){
-  const[h,a,b]=await Promise.all(['world_h.png','world_a.png','world_b.png'].map(p=>pixels(p)));
-  const n=h.width,H=new Float32Array(n*n);for(let i=0;i<n*n;i++)H[i]=(h.data[i*4]*256+h.data[i*4+1])/65535*__HR__-__HR__/2;
-  const tx=(im,mip)=>{const t=new THREE.DataTexture(new Uint8Array(im.data.buffer),im.width,im.height);t.minFilter=mip?THREE.LinearMipmapLinearFilter:THREE.LinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=!!mip;t.needsUpdate=true;return t;};
-  const hf=new Uint16Array(n*n);for(let i=0;i<n*n;i++)hf[i]=THREE.DataUtils.toHalfFloat(H[i]);const th=new THREE.DataTexture(hf,n,n,THREE.RedFormat,THREE.HalfFloatType);th.minFilter=th.magFilter=THREE.LinearFilter;th.needsUpdate=true;
-  return{n,H,tH:th,tA:tx(a),tB:tx(b),A:a,B:b};
+  const[{n,H},g]=await Promise.all([loadBytes('world_h.png').then(heights),loadBytes('world_g.png').then(ground)]);
+  // dirt, gravel, forest floor, grass. The processor keeps a copy at half the size, for footsteps and tyres.
+  const t=new THREE.DataTexture(g.d,g.n,g.n);t.minFilter=t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;t.needsUpdate=true;t.onUpdate=()=>{t.image.data=null;t.onUpdate=null;};
+  const m=g.n>>1,A=new Uint8Array(m*m*4);for(let z=0,o=0;z<m;z++)for(let x=0;x<m;x++)for(let c=0;c<4;c++)A[o++]=g.d[(z*2*g.n+x*2)*4+c];
+  const hf=new Uint16Array(n*n);for(let i=0;i<n*n;i++)hf[i]=THREE.DataUtils.toHalfFloat(H[i]);const th=new THREE.DataTexture(hf,n,n,THREE.RedFormat,THREE.HalfFloatType);th.minFilter=th.magFilter=THREE.LinearFilter;th.needsUpdate=true;th.onUpdate=()=>{th.image.data=null;th.onUpdate=null;};
+  return{n,H,tH:th,tA:t,A:{width:m,height:m,data:A}};
 }

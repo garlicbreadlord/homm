@@ -37,7 +37,7 @@ const CRK=`vec2 crk(vec2 p){ vec2 n=floor(p),f=fract(p),mr=vec2(0.),mg=vec2(0.);
 const TMAP=`
 {
   vec2 p=vWP.xz,gx=dFdx(p),gy=dFdy(p); float dist=length(vWP-cameraPosition),px=max(length(gx),length(gy));
-  vec4 A=texture2D(tSpA,vSt),B=texture2D(tSpB,vSt),Z=texture2D(tZone,vSt),H=hardAt(p,vSt);
+  vec4 A=texture2D(tSpA,vSt),Z=texture2D(tZone,vSt),H=hardAt(p,vSt);
   float n0=vn(p*.043+9.),n1=vn(p*.21),n2=vn(p*1.9),n3=vn(p*7.),nz=n2*.5+n3*.5-.5;
   // two samples at different scale and turn, swapped by a soft noise, so no layer shows its tiling
   float ab=smoothstep(.35,.65,vn(p*.33+20.)); mat2 rt=mat2(.829,.559,-.559,.829);
@@ -89,7 +89,7 @@ const TMAP=`
 `;
 const VGR=`
   vec2 cell=uGrid.xy+aCell; vec2 j=vec2(gvh(cell),gvh(cell+17.3))-.5; vec2 gp=(cell+.5+j*.95)*uGrid.z;
-  vec2 tuv=gp/uSize+.5; float dens=texture2D(tSpB,tuv).b; float r1=gvh(cell+5.1),r2=gvh(cell+9.7);
+  vec2 tuv=gp/uSize+.5; float dens=texture2D(tSpA,tuv).a; float r1=gvh(cell+5.1),r2=gvh(cell+9.7);
   float dc=distance(gp,cameraPosition.xz); vec4 HD=hardAt(gp,tuv),ZN=texture2D(tZone,tuv);
   float mown=smoothstep(-.3,.3,(ZN.r-.5)*8.),wheat=smoothstep(-.3,.3,(ZN.g-.5)*8.);
   float edge=-max(max(HD.r,HD.g),max(HD.b,HD.a)); dens=max(max(dens,.62*step(.12,dens)),max(mown,wheat))*(1.-.75*ZN.a*(1.-mown));
@@ -157,7 +157,7 @@ export class Terrain{
     this.W=W;this.SIZE=SIZE;this.q=q;this.half=SIZE/2;this.R=R;this.scene=scene;const plan=this.plan=groundPlan(town.PLAN||town.TOWN||{roads:town.ROADS});
     this.maps(plan);
     const none=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);none.needsUpdate=true;
-    this.uni={tSpA:{value:W.tA},tSpB:{value:W.tB},uSize:{value:SIZE},tHardW:{value:this.rtW.texture},tHardN:{value:this.rtN.texture},tZone:{value:this.rtZ.texture},uNear:{value:new THREE.Vector4(0,0,NEAR,0)},tCan:{value:none},uCanO:{value:new THREE.Vector2()},uCanD:{value:new THREE.Vector2(q.low?60:120,q.low?90:170)}};
+    this.uni={tSpA:{value:W.tA},uSize:{value:SIZE},tHardW:{value:this.rtW.texture},tHardN:{value:this.rtN.texture},tZone:{value:this.rtZ.texture},uNear:{value:new THREE.Vector4(0,0,NEAR,0)},tCan:{value:none},uCanO:{value:new THREE.Vector2()},uCanD:{value:new THREE.Vector2(q.low?60:120,q.low?90:170)}};
     this.mat=patch(new THREE.MeshStandardMaterial(),'terrain',{NSCALE:'1.0'},this.uni,{key:'v2',fp:HARD+GREEN+'uniform sampler2D tCan;uniform vec2 uCanO;uniform vec2 uCanD;uniform float uTime;\n'+CRK+'\n#ifndef HAS_SHADE\n#endif\n',map:TMAP.replaceAll('L_CONC',LI.concrete+'')});
     this.index(plan);this.mesh(scene,W,q);this.lines(scene,plan.roads);if(flora)this.grass(scene,flora,q);
   }
@@ -185,7 +185,7 @@ export class Terrain{
   index(plan){const g=this.grid=new Map(),C=12,put=(x0,x1,z0,z1,o)=>{for(let i=Math.floor(x0/C);i<=Math.floor(x1/C);i++)for(let j=Math.floor(z0/C);j<=Math.floor(z1/C);j++){const k=i*4096+j;let a=g.get(k);if(!a)g.set(k,a=[]);a.push(o);}};
     for(const s of plan.hard){if(s.pts)for(let i=1;i<s.pts.length;i++){const a=s.pts[i-1],b=s.pts[i],m=s.w/2+.5;put(Math.min(a[0],b[0])-m,Math.max(a[0],b[0])+m,Math.min(a[1],b[1])-m,Math.max(a[1],b[1])+m,{a,b,h:s.w/2,ch:s.ch,j:s.joint});}else if(s.r)put(s.x-s.r,s.x+s.r,s.z-s.r,s.z+s.r,s);else{const r=Math.hypot(s.x1-s.x0,s.z1-s.z0)+Math.hypot(s.x0,s.z0)*0;put(s.x-r,s.x+r,s.z-r,s.z+r,{...s,c:Math.cos(s.yaw||0),n:Math.sin(s.yaw||0)});}}}
   hard(x,z){let b=9;for(const s of this.grid.get(Math.floor(x/12)*4096+Math.floor(z/12))||[]){let o;if(s.a){const vx=s.b[0]-s.a[0],vz=s.b[1]-s.a[1],t=Math.min(1,Math.max(0,((x-s.a[0])*vx+(z-s.a[1])*vz)/(vx*vx+vz*vz||1)));o=Math.hypot(x-s.a[0]-vx*t,z-s.a[1]-vz*t)<=s.h;}else if(s.r)o=Math.hypot(x-s.x,z-s.z)<=s.r;else{const dx=x-s.x,dz=z-s.z,u=dx*s.c-dz*s.n,v=dx*s.n+dz*s.c;o=u>=s.x0&&u<=s.x1&&v>=s.z0&&v<=s.z1;}if(o&&s.ch<b)b=s.ch;}return b;}
-  surface(x,z,snow){const c=this.hard(x,z);if(c<2)return'asphalt';if(c===2)return'concrete';if(snow>.4)return'snow';const a=this.px(this.W.A||this.W.B,x,z);if(a[1]>110)return'gravel';if(c===3||a[0]>120)return'dirt';if(a[2]>120)return'leaves';return'grass';}
+  surface(x,z,snow){const c=this.hard(x,z);if(c<2)return'asphalt';if(c===2)return'concrete';if(snow>.4)return'snow';const a=this.px(this.W.A,x,z);if(a[1]>110)return'gravel';if(c===3||a[0]>120)return'dirt';if(a[2]>120)return'leaves';return'grass';}
   // ---- lane paint, laid a little above the asphalt and worn by noise
   lines(scene,roads){
     const P=[],I=[],C=[],Y=[.60,.40,.07],Wt=[.62,.62,.58];const strip=(p,w,c,on)=>{let pr=-1,d=0;for(let i=0;i<p.length;i++){const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l*w/2,nz=(b[0]-a[0])/l*w/2;if(i)d+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);const i0=P.length/3;for(const s of[-1,1]){const x=p[i][0]+nx*s,z=p[i][1]+nz*s;P.push(x,(p[i][2]>this.h(x,z)+.12?p[i][2]:this.h(x,z))+.022,z);C.push(...c);}if(i&&pr>=0&&on(d,p[i]))I.push(pr,pr+1,i0,i0,pr+1,i0+1);pr=i0;}};
