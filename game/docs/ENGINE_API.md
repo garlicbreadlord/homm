@@ -9,9 +9,14 @@
 - `main.js` runs a fixed 60 Hz step with interpolated drawing. `W` holds all state (`W_` on the page).
 - `shaders.js` `patch(material, mode, defines, uniforms)`: every material goes through it. `post.js`: haze, AO, bloom, grade.
 - `prims.js`: all pieces in seven instanced meshes. Groups per building: outside, small outside parts, inside.
-- `models.js`: models made in Blender (maple, power pole, parked wagon, wild shrub, tall grass). `tools/pack_models.mjs <folder>` packs the
+- `models.js`: models made in Blender (maple, oak, elm, power pole, parked wagon, wild shrub, tall grass). `tools/pack_models.mjs <folder>` packs the
   shapes into `assets/models/models.bin`, `tools/pack_model_tex.py <folder>` the pictures; the build turns the shapes into `dist/models.png`.
   `Stand` shows poles and wagons in place of the plain ones until they are hit or driven. `node tools/play.mjs models` checks this.
+  Trees with `leafMid` have four steps in `scatter.js`: full to 22 m, middle to 52 m, simple to 120 m (`D.b0`, `D.b1`, `D.mid`), then the baked picture.
+  Near shadows use the middle level, wide ones the simple level with half the cards. Leaf materials with `CARD` light each leaf by the way it is turned.
+  Parked wagons: `rec.bl` = drawn from the model, `rec.tint` its paint, `rec.hex` the same colour for the car that is driven. Paint is neutral in the
+  picture, red of `_r` says where it is. Past 32 m, and as kind `wagon_bl` in `cars.js` past 58 m, the simple wagon is drawn.
+  `node tools/play.mjs tris_t2` counts triangles in fixed views, `tri_who` says who draws them.
 - `post.js` also draws the glow and shafts of a low sun (`uShaft`, set in sky.js) and mirrors on wet ground (terrain writes 1 + wetness to alpha).
 - `storage.js`: fronts marked `st`/`sk` in furniture.js open (`FR`, `PT` helpers); insides and things are built only while open, state is kept in `lot.sv.box`. Also pockets and the flashlight battery (`W.bat`, never drains while `W.creative`).
 - `map.js`: small map and full map (M), painted from `TOWN`; people come from `W.people` ({pos|p|x,z}), the marker is `W.map.mark`. Test: `node tools/play.mjs storage`.

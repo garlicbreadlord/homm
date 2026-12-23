@@ -1,6 +1,6 @@
-// Models made in Blender: a maple, a power pole, a parked station wagon, a wild shrub and tufts of tall grass.
+// Models made in Blender: maple, oak and elm in three levels, a power pole, a parked station wagon, a wild shrub and tufts of tall grass.
 // tools/pack_models.mjs packs their shapes, tools/pack_model_tex.py their pictures.
-//   const M=await loadModels();  M.into(fk)        the maple and the plants join the flora kit (flora.js)
+//   const M=await loadModels();  M.into(fk)        the trees and the plants join the flora kit (flora.js)
 //   weeds(town)                                    where tall grass and wild shrubs stand
 //   new Stand(W,scene,M)                           poles and parked wagons near the player; .update() every frame
 import * as THREE from 'three';
@@ -14,8 +14,7 @@ export async function loadModels(){
   const geo=(k,name='color')=>{if(cache[k])return cache[k];const p=h.parts[k],v=unstep(d.subarray(p.v,p.v+p.n*16),16),D=new DataView(v.buffer),P=new Float32Array(p.n*3),N=new Float32Array(p.n*3),T=new Float32Array(p.n*2),C=new Float32Array(p.n*(name==='color'?3:4)).fill(1),s=C.length/p.n;
     for(let i=0;i<p.n;i++){const o=i*16;for(let a=0;a<3;a++){P[i*3+a]=D.getInt16(o+a*2,true)/32767*p.p;N[i*3+a]=D.getInt8(o+10+a)/127;C[i*s+a]=v[o+13+a]/255;}for(let a=0;a<2;a++)T[i*2+a]=D.getInt16(o+6+a*2,true)/32767*p.u;}
     const g=new THREE.BufferGeometry(),x=unstep(d.subarray(p.x,p.x+p.i*2),2);g.setAttribute('position',new A(P,3));g.setAttribute('normal',new A(N,3));g.setAttribute('uv',new A(T,2));g.setAttribute(name,new A(C,s));g.setIndex(new A(new Uint16Array(x.buffer),1));g.computeBoundingSphere();return cache[k]=g;};
-  return{info:h.info,geo,into(fk){ // the simple trunk of the old maple stays for the middle distance and the shadows: the crown hides it
-      const t=fk.trees.find(t=>t.name==='maple'),q=h.info.maple;Object.assign(t,{trunk:geo('maple.trunk'),leaves:geo('maple.leaves'),leavesMid:geo('maple.leavesMid'),leavesLod:geo('maple.leavesLod'),h:q.h,r:q.r,spread:q.spread});
+  return{info:h.info,geo,into(fk){for(const n of['maple','oak','elm']){const t=fk.trees.find(t=>t.name===n),q=h.info[n];Object.assign(t,{trunk:geo(n+'.trunk.near'),leaves:geo(n+'.leaves.near'),trunkMid:geo(n+'.trunk.mid'),leavesMid:geo(n+'.leaves.mid'),trunkLod:geo(n+'.trunk.far'),leavesLod:geo(n+'.leaves.far'),leafMid:n+'_spray',h:q.h,r:q.r,spread:q.spread});LEAVES.push(n+'_spray');}
       const wild={parts:[{geo:geo('shrub.leaves'),leaf:'sprig'},{geo:geo('shrub.stems'),layer:'bark_pine'}],lod:[{geo:geo('shrub.far'),leaf:'sprig'}],h:h.info.shrub.h,r:h.info.shrub.r,snd:'foliage'},tuft=k=>({parts:[{geo:geo(k+'.leaves'),leaf:'weeds'}],h:h.info[k].h,r:h.info[k].r,snd:'foliage'});
       fk.bush=fk.wildshrub=wild;fk.weedsA=tuft('grass_clump');fk.weedsB=tuft('grass_wide');UNDER.wild=['wildshrub'];UNDER.weeds=['weedsA','weedsB'];for(const l of['sprig','weeds'])if(!LEAVES.includes(l))LEAVES.push(l);}};
 }
@@ -34,22 +33,27 @@ export function weeds(town){
   for(const l of town.LOTS){if(!l.e||r()<.5)continue;const c=Math.cos(l.yaw),n=Math.sin(l.yaw),e=l.e;for(let k=0,m=2+r()*5|0;k<m;k++){const sd=r()<.4,X=sd?(r()<.5?e.x0-.22:e.x1+.22):e.x0+(e.x1-e.x0)*r(),Z=sd?e.z0+(e.z1-e.z0)*r():e.z0-.22;add('weeds',l.x+X*c+Z*n,l.z-X*n+Z*c,.22+r()*.22,-.1);}}
   return out;}
 
-const hash=(x,z)=>{const s=Math.sin(x*12.9898+z*78.233)*43758.5453;return s-Math.floor(s);},M0=new THREE.Matrix4(),V0=new THREE.Vector3(),V1=new THREE.Vector3(1,1,1),Q0=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0);
-const GREEN='#47695a';
+const hash=(x,z)=>{const s=Math.sin(x*12.9898+z*78.233)*43758.5453;return s-Math.floor(s);},M0=new THREE.Matrix4(),V0=new THREE.Vector3(),V1=new THREE.Vector3(1,1,1),Q0=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0),C0=new THREE.Color();
+// Paint of the parked wagons, as sRGB of a clean car. The picture of the car holds neutral paint of about a third, hence TONE.
+const PAINT=['#34493d','#a89468','#2d4a6e','#7a2620','#8b8f8d','#5a3b28','#3d6066','#cfc6b0','#2a2d31'],TONE=1.8;
 export class Stand{
   constructor(W,scene,M){this.W=W;this.M=M;this.scene=scene;this.poles=[];this.key='';
     const tex=(f,cs)=>{const t=new THREE.TextureLoader().load(url('models/'+f+'.webp'));t.colorSpace=cs?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=8;return t;},AO={key:'modelao',vp:'attribute vec4 color2;varying float vAo;\n',vert:'vAo=color2.r;\n',fp:'varying float vAo;\n',nrm:'gAO=vAo;\n'};
     const mat=n=>patch(new THREE.MeshStandardMaterial({map:tex(n+'_c',1),normalMap:tex(n+'_n'),roughnessMap:tex(n+'_r'),metalnessMap:tex(n+'_r'),roughness:1,metalness:1}),'plain',{},{},AO);
     const mk=(k,m,cap)=>{const i=new THREE.InstancedMesh(M.geo(k,'color2'),m,cap);i.instanceMatrix.setUsage(THREE.DynamicDrawUsage);i.count=0;i.frustumCulled=false;i.castShadow=i.receiveShadow=true;i.layers.mask=7;scene.add(i);return i;};
-    this.pole=mk('pole.body',mat('pole'),40);this.body=mk('wagon.body',mat('wagon'),10);this.body.layers.mask=3;this.glass=mk('wagon.glass',patch(new THREE.MeshStandardMaterial({color:0x0b1013,roughness:.06,metalness:0,envMapIntensity:1}),'plain',{},{},AO),10);this.glass.layers.mask=1;this.glass.castShadow=false;}
-  // Some of the town's parked wagons look like the Blender one until somebody drives or hurts them
-  cars(fleet){for(const r of fleet.recs)if(r.kind==='wagon'&&!r.wreck&&hash(r.x,r.z)<.6){r.bl=1;r.hex=GREEN;}}
-  put(m,n){m.count=n;m.visible=n>0;m.instanceMatrix.needsUpdate=true;}
+    this.pole=mk('pole.body',mat('pole'),40);const PV={key:'wagon',vp:AO.vp+'attribute vec3 aTone;varying vec3 vTone;\n',vert:AO.vert+'vTone=aTone;\n',fp:AO.fp+'varying vec3 vTone;\n',nrm:AO.nrm+`diffuseColor.rgb*=mix(vec3(1.),vTone*${TONE.toFixed(2)},texture2D(roughnessMap,vRoughnessMapUv).r);\n`};
+    const car=n=>patch(new THREE.MeshStandardMaterial({map:tex(n+'_c',1),normalMap:tex(n+'_n'),roughnessMap:tex(n+'_r'),metalnessMap:tex(n+'_r'),roughness:1,metalness:1}),'plain',{},{},PV),tone=i=>{i.geometry.setAttribute('aTone',i.tone=new THREE.InstancedBufferAttribute(new Float32Array(i.instanceMatrix.count*3),3));i.tone.setUsage(THREE.DynamicDrawUsage);return i;};
+    this.farMat=car('wagon_far');this.body=tone(mk('wagon.body',car('wagon'),12));this.body.layers.mask=3;this.low=tone(mk('wagon.far',this.farMat,24));this.low.layers.mask=3;this.glass=mk('wagon.glass',patch(new THREE.MeshStandardMaterial({color:0x0b1013,roughness:.06,metalness:0,envMapIntensity:1}),'plain',{},{},AO),12);this.glass.layers.mask=1;this.glass.castShadow=false;}
+  // The town's parked wagons look like the Blender one until somebody drives or hurts them; the car that is driven keeps the colour.
+  // Far off the fleet draws the simple one as a kind of its own (see Cars.warm).
+  cars(fleet){let i=0;for(const r of fleet.recs)if(r.kind==='wagon'&&!r.wreck){r.bl=r.hue=1;r.tint=PAINT[(i++*4+(hash(r.x,r.z)*2|0))%PAINT.length];r.hex='#'+C0.set(r.tint).multiplyScalar(.7).getHexString();}
+    fleet.alt={kind:'wagon',key:'wagon_bl',geo:()=>{const g=this.M.geo('wagon.far','color2').clone();g.deleteAttribute('aTone');return g;},mat:this.farMat};}
+  put(m,n){if(m.tone)m.tone.needsUpdate=true;m.count=n;m.visible=n>0;m.instanceMatrix.needsUpdate=true;}
   update(){const W=this.W;let n=0,key='';
     for(const B of W.buildings){if(!B.isProp||B.rec?.p?.src?.k!=='pole'||!B.ready)continue;const bad=B.dead&&B.dead.some(v=>v);if(bad){if(B.mdl){B.mdl=0;for(const b of B.blocks)if(b)W.prims.show(b,1);}continue;}
       if(!B.mdl){B.mdl=1;for(const b of B.blocks)if(b)W.prims.show(b,0);}if(n<40){this.poles[n++]=B;key+=B.key;}}
     if(key!==this.key){this.key=key;for(let i=0;i<n;i++){const B=this.poles[i];M0.compose(V0.set(B.x,B.y,B.z),B.q,V1.set(1,(B.rec.p.src.h||8.4)/this.M.info.pole.h,1));this.pole.setMatrixAt(i,M0);}this.put(this.pole,n);W.prims.fresh=1;}
-    let c=0;for(const v of W.cars){if(!v.rec?.bl)continue;if(v===W.drive||v.hp<299||v.wreck||v.on||v.near&&Math.abs(v.fs||0)>.8){v.rec.bl=0;W.prims.fresh=1;continue;}if(!v.group.visible)continue;if(c>=10)break;v.group.visible=false;
-      M0.compose(V0.set(0,v.wheels[0].position.y-this.M.info.wagon.wheelR,0).applyQuaternion(v.group.quaternion).add(v.group.position),v.group.quaternion,V1.set(1,1,1));this.body.setMatrixAt(c,M0);this.glass.setMatrixAt(c++,M0);}
-    if(c||this.body.count){this.put(this.body,c);this.put(this.glass,c);}}
+    let c=0,f=0;const cam=W.cam.position;for(const v of W.cars){if(!v.rec?.bl)continue;if(v===W.drive||v.hp<299||v.wreck||v.on||v.near&&Math.abs(v.fs||0)>.8){v.rec.bl=0;W.prims.fresh=1;continue;}if(!v.group.visible)continue;const dx=v.group.position.x-cam.x,dz=v.group.position.z-cam.z,near=dx*dx+dz*dz<(v.rec.blN?1156:900)&&c<12;if(!near&&f>=24)continue;v.rec.blN=near;v.group.visible=false;
+      M0.compose(V0.set(0,v.wheels[0].position.y-this.M.info.wagon.wheelR,0).applyQuaternion(v.group.quaternion).add(v.group.position),v.group.quaternion,V1.set(1,1,1));C0.set(v.rec.tint);if(near){this.body.setMatrixAt(c,M0);C0.toArray(this.body.tone.array,c*3);this.glass.setMatrixAt(c++,M0);}else{this.low.setMatrixAt(f,M0);C0.toArray(this.low.tone.array,f++*3);}}
+    if(c||this.body.count){this.put(this.body,c);this.put(this.glass,c);}if(f||this.low.count)this.put(this.low,f);}
 }
