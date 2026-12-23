@@ -3,7 +3,7 @@ import * as THREE from 'three';
 const V=new THREE.Vector3(),V2=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),M=new THREE.Matrix4();
 const CHIP={wood:[.42,.3,.18],glass:[.7,.8,.82],metal:[.4,.4,.42],concrete:[.5,.49,.47],brick:[.45,.2,.14],fabric:[.4,.38,.34],ceramic:[.8,.8,.77],plastic:[.6,.6,.6],paper:[.8,.77,.7],foliage:[.15,.24,.08],plaster:[.75,.73,.68],rubber:[.05,.05,.05],dirt:[.3,.24,.17]};
 const DENS={wood:480,glass:900,metal:900,concrete:1700,brick:1500,fabric:120,ceramic:900,plastic:300,paper:260,foliage:60,plaster:520,rubber:600,dirt:900};
-import {F,solve} from './lod.js';
+import {F,solve,floats} from './lod.js';
 import {onRamp} from './stream.js';
 const FLOAT=/wood|plastic|paper|foliage|fabric|rubber/;
 const STRUCT={found:1,wall:1,floor:1,roof:1};
@@ -62,19 +62,25 @@ export class Destruct{
   // ---- support. The graph belongs to the plan (lod.js); the site only counts what still holds what
   holds(B){if(B.hold)return B.hold;const G=B.G,H=B.hold=new Int16Array(B.n);for(let j=0;j<B.n;j++)if(!B.isDead(j)||B.lost.includes(j))for(let k=G.ro[j];k<G.ro[j+1];k++)H[G.R[k]]++;return H;}
   after(e){const B=e.B;if(B.isProp)return;if(e.p.sup==='floor')for(const r of B.ramps)if(!r.off&&onRamp(e.p,r.s)&&++r.n>7){r.off=1;if(r.c){this.w.phys.drop(r.c);r.c=null;}}B.lost.push(e.i);this.pend.add(B);B.when=this.t+.12;}
-  forget(B){this.pend.delete(B);B.hold=null;B.left=null;}
+  forget(B){this.pend.delete(B);B.hold=null;B.air=null;B.left=null;}
   collapse(B){
     const G=B.G,ps=B.ps,H=this.holds(B),D=solve(G,ps,B.dead),fall=(B.left||[]).filter(j=>!B.isDead(j));B.left=null;let walls=0,gone=0;
     for(let i=0;i<B.n;i++)if(ps[i].sup==='wall'){walls++;if(B.isDead(i))gone++;}const weak=gone/Math.max(1,walls);
     for(let i=0;i<B.n;i++)if(G.st[i]&&!B.isDead(i)&&D[i]>G.base[i]+(weak>.5?0:weak>.3?1:2)&&(D[i]>0||weak>.6))fall.push(i);
     for(const i of B.lost)for(let k=G.ro[i];k<G.ro[i+1];k++){const j=G.R[k];if(--H[j]>0||B.isDead(j))continue;const t=ps[j];if(t.sup==='trim'||!t.grp)fall.push(j);else if(G.bb[j*6+1]>G.bb[i*6+4]-.2&&t.p[1]>.3)fall.push(j);}
-    B.lost=[];if(!fall.length)return;
+    B.lost=[];if(!fall.length){this.hanging(B);return;}
     fall.sort((a,b)=>ps[a].p[1]-ps[b].p[1]);const n=Math.min(fall.length,this.w.q.low?10:16);let big=0,at=null;
     for(let k=0;k<n;k++){const e=B.ent(fall[k]);if(e.dead)continue;at=at||e.wp;big+=e.p.s[0]*e.p.s[1]*e.p.s[2];const dir=V2.set((Math.random()-.5)*.4,-.4,(Math.random()-.5)*.4).clone();if(e.p.grp&&!G.st[e.i])this.loose(e,e.wp,dir,.4);else this.break(e,e.wp,dir,.35,true);}
     if(big>.25&&at&&this.t-(this.boom||0)>.12){this.boom=this.t;this.w.sfx.breakSnd('wood',Math.min(4,1+big*2),{p:at});this.w.fx.dust(at,10,1.6);this.w.shake(Math.min(.5,big*.2),at);}
     this.pend.add(B);B.when=this.t+.045+Math.random()*.05;
     B.left=fall.slice(n).filter(j=>!G.st[j]);
   }
+  // When a building has settled, whatever still hangs in the air on nothing comes down too: lamps, pictures, shelves, doors
+  hanging(B){const G=B.G,ps=B.ps;if(!B.air){const f=floats(G,ps,B.dead);G.air||=floats(G,ps,null);B.air=[];for(let i=0;i<B.n;i++)if(f[i]&&!G.air[i]&&!B.isDead(i))B.air.push(i);B.air.sort((a,b)=>ps[a].p[1]-ps[b].p[1]);
+      for(const D of B.doors||[]){if(D.dead)continue;const h=D.wc(),q=B.local(h),w=D.d.w/2+.25;let held=0;for(let i=0;i<B.n&&!held;i++){if(B.isDead(i)||f[i]||ps[i].sup==='floor'||ps[i].sup==='found')continue;const b=i*6,b_=G.bb;held=b_[b]<q[0]+w&&b_[b+3]>q[0]-w&&b_[b+2]<q[2]+w&&b_[b+5]>q[2]-w&&b_[b+1]<q[1]+.7&&b_[b+4]>q[1]-.6;}if(!held)this.w.breakDoor(D,V2.set(Math.random()-.5,0,Math.random()-.5).clone(),.6);}}
+    let k=0;while(B.air.length&&k<12){const i=B.air.shift();if(B.isDead(i))continue;k++;const e=B.ent(i),dir=V2.set(0,-.3,0).clone();if(e.p.grp&&!G.st[i])this.loose(e,e.wp,dir,.2);else this.break(e,e.wp,dir,.2,true);
+      if(!e.dead){for(const x of e.p.grp?B.grpEnts(e.p.grp):[e])this.remove(x);for(const u of B.uses||[])if(u.grp&&u.grp===e.p.grp)u.dead=1;for(const l of B.lights)if(l.d.grp&&l.d.grp===e.p.grp)l.on=0,l.dead=1;}}
+    if(B.air.length){this.pend.add(B);B.when=this.t+.06;}else B.air=null;}
   blast(p,r,power=1){const w=this.w;w.sfx.play('explosion',{p,v:1});w.fx.fire(p,r*.55);w.flash(p,[1,.62,.3],900*power,r*5,.35);w.shake(1.2*power,p);w.fx.decal(new THREE.Vector3(p.x,w.ter.h(p.x,p.z)+.01,p.z),new THREE.Vector3(0,1,0),r*1.1,1);
     w.hot.push({x:p.x,y:p.y,z:p.z,r:r+1,till:w.t+7});w.phys.ground([p],1);w.stream.solid([{x:p.x,y:p.y,z:p.z,r:r+.5}],3000);const hit=new Set();w.phys.around(p,r,e=>{if(e.t!=='piece')hit.add(e);});w.stream.within(p,r,e=>hit.add(e));for(const e of hit){
       if(e.t==='car'){w.wakeCar(e.v);const b=e.v.body3,t=b.translation(),d=V.set(t.x-p.x,t.y-p.y+.8,t.z-p.z),l=d.length();b.applyImpulse(d.multiplyScalar(e.v.mass*7*power/(l*l*.4+1)),true);w.hurtCar(e.v,220/(l+1),p);continue;}

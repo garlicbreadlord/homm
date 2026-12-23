@@ -2,6 +2,7 @@
 const W=W_,P=W.player,sleep=ms=>new Promise(r=>setTimeout(r,ms)),hyp=Math.hypot,near0=(a,b)=>Math.abs(a-b)<1e-6;
 const step=n=>GAME.step(1/60,n);
 const capsule=(h,r)=>Object.assign(Object.create(Object.getPrototypeOf(P.col.shape)),{halfHeight:h,radius:r,type:P.col.shape.type});
+let BX;const box=(x,y,z)=>{BX||=[...W.phys.map.values()].flatMap(e=>[e.col?.shape,...(e.v?.cols||[]).map(c=>c.shape)]).find(s=>s?.halfExtents&&s.radius===undefined);return Object.assign(Object.create(Object.getPrototypeOf(BX)),{halfExtents:{x,y,z},type:BX.type});};
 let LEG;
 // Who is in the way of a standing person at x,y,z?  steps are ignored, low furniture is not
 function blocked(x,y,z,r=.27){let e=null;const lo=y+.08,hi=y+1.62;W.phys.w.intersectionsWithShape({x,y:(lo+hi)/2,z},{x:0,y:0,z:0,w:1},capsule((hi-lo)/2-r,r),c=>{const q=W.phys.map.get(c.handle);if(!q||q.p&&!q.p.fk&&q.wp.y+q.p.s[1]/2<y+(LEG??.36)||q.t==='player'||q.t==='ground'||q.t==='debris'||q.t==='door'&&!DOORS)return true;e=q;return false;});return e;}
