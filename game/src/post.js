@@ -8,7 +8,7 @@ vec3 vpos(vec2 uv,float d){vec4 p=uPI*vec4(uv*2.-1.,d*2.-1.,1.);return p.xyz/p.w
 const VOL=`${COMMON}
 #define NL ${NL}
 uniform vec4 uL0[NL]; uniform vec4 uL1[NL]; uniform vec4 uL2[NL]; uniform vec4 uL3[NL]; uniform vec4 uL4[NL];
-uniform vec3 uFlP; uniform vec3 uFlD; uniform vec4 uFlC; uniform float uHaze; uniform float uTime; uniform vec2 uRes; uniform mat4 uP; uniform float uHazeIn; uniform vec4 uShaft; uniform vec3 uShaftC;
+uniform vec3 uFlP; uniform vec3 uFlD; uniform vec4 uFlC; uniform float uHaze; uniform float uTime; uniform vec2 uRes; uniform mat4 uP; uniform float uHazeIn; uniform vec4 uShaft; uniform vec3 uShaftC; uniform highp sampler2DShadow tSh; uniform mat4 uShM; uniform vec3 uShS; uniform vec4 uGod;
 float hs(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 a=vec4(0,57,113,170)+dot(i,vec3(1,57,113));vec4 s=fract(sin(a)*43758.5453),t=fract(sin(a+1.)*43758.5453);vec4 m=mix(s,t,f.x);vec2 n=mix(m.xz,m.yw,f.y);return mix(n.x,n.y,f.z);}
 #define ST 5
@@ -36,6 +36,9 @@ void main(){
   if(uShaft.w>.001){ // low sun in the haze: a glow round it, cut into shafts by whatever stands in front
     vec2 as_=vec2(uRes.x/uRes.y,1.),dv=uShaft.xy-vUv; float d0=length(dv*as_); vec2 st_=dv*min(1.,.62/max(d0,1e-3))/18.; float lit=0.,wt_=0.; for(int i=0;i<18;i++){ vec2 u=vUv+st_*(float(i)+dj); float w=1.-float(i)/26.; float o=step(.99999,texture2D(tDepth,clamp(u,.001,.999)).r); lit+=o*w; wt_+=w; }
     lit/=wt_; float air=1.-exp(-min(length(vp),160.)*.022); if(dz>=1.)air=1.; sum+=uShaftC*uShaft.w*lit*air*(.30*exp(-d0*d0*2.2)+.55*exp(-d0*5.5)+.6*exp(-d0*17.)); }
+  if(uGod.w>.001){ // sun through the crowns: walks along the line of sight and asks the sun's shadow map where the air is lit
+    float L=min(length(vp),64.),li=0.,w0=0.; for(int i=0;i<14;i++){ float f=(float(i)+dj)/14.; vec3 c=(uShM*vec4(uCam+rd*(L*f),1.)).xyz; vec2 a=abs(c.xy-.5); float in_=step(max(a.x,a.y),.495)*step(c.z,1.); li+=mix(.7,texture(tSh,vec3(c.xy,c.z-.0008)),in_); }
+    float cs=max(dot(rd,uShS),0.); li/=14.; sum+=uGod.rgb*uGod.w*li*(.35+.65*li)*(1.-exp(-L*.030))*(.05+.30*cs*cs+.65*pow(cs,7.)); }
   #endif
   float ao=1.;
   #ifdef AO
@@ -79,10 +82,10 @@ void main(){
     vec3 n1=texture2D(tS,vUv+vec2(uPx.x,0)).rgb,n2=texture2D(tS,vUv-vec2(uPx.x,0)).rgb,n3=texture2D(tS,vUv+vec2(0,uPx.y)).rgb,n4=texture2D(tS,vUv-vec2(0,uPx.y)).rgb; vec3 mn=min(min(n1,n2),min(n3,n4)),mx=max(max(n1,n2),max(n3,n4)); s=clamp(s+(s-(n1+n2+n3+n4)*.25)*.22,min(mn,s),max(mx,s)); }
   #ifndef LITE
   if(uMir>.02&&dz<1.){ float wa=(texture2D(tS,vUv).a-1.)*uMir; if(wa>.02){ // wet ground mirrors the street: a short search through the depth picture
-    vec3 p=vpos(vUv,dz),V=normalize(p),w=(uCW*vec4(p,1.)).xyz; float k=min(1.,6./-p.z); vec2 a=w.xz*7.; vec3 n=normalize(vec3((h(floor(w.xz*37.))-.5)*.02*(1.-wa)+.014*sin(a.x*1.3+a.y+uTime*3.)*k*wa,1.,(h(floor(w.zx*41.))-.5)*.05*(1.-wa)+.014*sin(a.y*1.7-a.x+uTime*2.6)*k*wa)); n=transpose(mat3(uCW))*n;
-    vec3 r=reflect(V,n); float F=.04+.96*pow(1.-max(dot(-V,n),0.),5.),t=.12+.04*-p.z,st=t,pt=0.; vec2 hu=vec2(-1.); st*=.75+.5*h(gl_FragCoord.xy);
+    vec3 p=vpos(vUv,dz),V=normalize(p),w=(uCW*vec4(p,1.)).xyz; float k=min(1.,6./-p.z); vec2 a=w.xz*7.; k*=k; vec3 n=normalize(vec3((h(floor(w.xz*37.))-.5)*.012*(1.-wa)*k+.014*sin(a.x*1.3+a.y+uTime*3.)*k*wa,1.,(h(floor(w.zx*41.))-.5)*.02*(1.-wa)*k+.014*sin(a.y*1.7-a.x+uTime*2.6)*k*wa)); n=transpose(mat3(uCW))*n;
+    vec3 r=reflect(V,n); float F=.04+.96*pow(1.-max(dot(-V,n),0.),5.),t=.12+.04*-p.z,st=t,pt=0.; vec2 hu=vec2(-1.); st*=.9+.2*h(gl_FragCoord.xy);
     for(int i=0;i<26;i++){ vec3 q=p+r*t; vec4 c4=uP*vec4(q,1.); vec2 u=c4.xy/c4.w*.5+.5; if(c4.w<=0.||u.x<0.||u.x>1.||u.y>1.||u.y<0.)break; float d=texture2D(tDepth,u).r,z=vpos(u,d).z; if(d<1.&&q.z<z-.02&&q.z>z-max(.6,st*2.2)){ float lo=pt,hi=t; for(int j=0;j<5;j++){ float m=(lo+hi)*.5; q=p+r*m; c4=uP*vec4(q,1.); u=c4.xy/c4.w*.5+.5; if(q.z<vpos(u,texture2D(tDepth,u).r).z)hi=m; else lo=m; } hu=u; break; } pt=t; st*=1.24; t+=st; }
-    if(hu.x>=0.){ float e=smoothstep(0.,.08,min(hu.x,1.-hu.x))*smoothstep(0.,.10,1.-hu.y),f=min(.92,F*1.7+.05)*wa*e; vec3 c=min(texture2D(tR,hu).rgb,vec3(6.)); s=max(s-uFogC*f*.85,s*(1.-.75*f))+c*f; } } }
+    if(hu.x>=0.){ float e=smoothstep(0.,.08,min(hu.x,1.-hu.x))*smoothstep(0.,.10,1.-hu.y),f=min(.92,F*1.7+.05)*wa*e; float sp_=(.010+.050*(1.-wa))*(1.+.4*h(gl_FragCoord.yx)); vec3 c=vec3(0.); for(int j=0;j<7;j++){float o=float(j)-3.; c+=min(texture2D(tR,clamp(hu+vec2(0.,o*sp_*.5),.002,.998)).rgb,vec3(6.));} c/=7.; s=max(s-uFogC*f*.85,s*(1.-.75*f))+c*f; } } }
   #endif
   #ifdef LITE
   float ao=1.; vec4 v=vec4(0.);
@@ -111,7 +114,7 @@ export class Post{
     this.q=new THREE.Mesh(g); this.q.frustumCulled=false; this.sc.add(this.q);
     const cam={tDepth:{value:null},uPI:{value:new THREE.Matrix4()},uCW:{value:new THREE.Matrix4()},uCam:{value:new THREE.Vector3()},uP:{value:new THREE.Matrix4()}}; this.c=cam;
     const M=(fs,u,defines={})=>new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:fs,uniforms:u,depthTest:false,depthWrite:false,defines,toneMapped:false});
-    this.volU={...cam,uL0:U.uL0,uL1:U.uL1,uL2:U.uL2,uL3:U.uL3,uL4:U.uL4,uTime:U.uTime,uFlP:{value:new THREE.Vector3()},uFlD:{value:new THREE.Vector3()},uFlC:{value:new THREE.Vector4()},uHaze:{value:.02},uHazeIn:{value:.004},uRes:{value:new THREE.Vector2()},uShaft:{value:new THREE.Vector4()},uShaftC:{value:new THREE.Vector3()}};
+    this.volU={...cam,uL0:U.uL0,uL1:U.uL1,uL2:U.uL2,uL3:U.uL3,uL4:U.uL4,uTime:U.uTime,uFlP:{value:new THREE.Vector3()},uFlD:{value:new THREE.Vector3()},uFlC:{value:new THREE.Vector4()},uHaze:{value:.02},uHazeIn:{value:.004},uRes:{value:new THREE.Vector2()},uShaft:{value:new THREE.Vector4()},uShaftC:{value:new THREE.Vector3()},tSh:{value:null},uShM:{value:new THREE.Matrix4()},uShS:U.uSunD,uGod:{value:new THREE.Vector4()}};
     this.vol=M(VOL,this.volU); this.volAO=M(VOL,this.volU,{AO:1}); this.volD=M(VOL,this.volU,{DAY:1}); this.volDAO=M(VOL,this.volU,{AO:1,DAY:1});
     this.down=M(DOWN,{t:{value:null},px:{value:new THREE.Vector2()},first:{value:0},uCap:{value:40}});
     this.ex={at:1,ad:1,key:.2,lo:1,hi:1,dt:0,snap:1}; this.expo=M(EXPO,{t:{value:null},tP:{value:null},uE:{value:new THREE.Vector4()},uF:{value:new THREE.Vector2(1,1)},uK:{value:1}}); const eo={type:THREE.HalfFloatType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false}; this.rE=[0,1].map(()=>new THREE.WebGLRenderTarget(1,1,eo)); this.ei=0; this.day=false;
