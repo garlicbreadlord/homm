@@ -17,7 +17,7 @@ export class Destruct{
   // Hit a piece. Returns true when it broke.
   hit(e,dmg,point,dir,power=1){
     if(!e||e.dead)return false;const w=this.w,p=e.p;
-    if(e.t==='debris'){if(e.body)e.body.applyImpulseAtPoint({x:dir.x*power*4,y:dir.y*power*4+power,z:dir.z*power*4},point,true);w.sfx.hitPiece(p,Math.min(1,power*.3),{p:point});return false;}
+    if(e.t==='debris'){if(e.body)this.free(e);if(e.body)e.body.applyImpulseAtPoint({x:dir.x*power*4,y:dir.y*power*4+power,z:dir.z*power*4},point,true);w.sfx.hitPiece(p,Math.min(1,power*.3),{p:point});return false;}
     if(p.sup==='found'){w.sfx.hitPiece(p,Math.min(1,power*.4),{p:point});return false;}
     e.hp-=dmg;const en=Math.min(1,dmg/80);
     if(e.hp>0){w.sfx.hitPiece(p,.25+en*.75,{p:point,size:Math.max(...p.s)});w.fx.chips(point,3+en*5|0,CHIP[p.snd]||CHIP.wood,.02,2,dir);if(/plaster|brick|concrete/.test(p.snd))w.fx.dust(point,3,.2,[.6,.57,.52],.6);return false;}
@@ -52,13 +52,17 @@ export class Destruct{
     const b={h:this.piece(q,e),s:q.s,x:V.x,y:V.y,z:V.z,q:Q.clone(),to:null,vx:dr.x*k*3+r()*k*1.4,vy:dr.y*k*2+Math.random()*k*1.4,vz:dr.z*k*3+r()*k*1.4,ax:new THREE.Vector3(r(),r(),r()).normalize(),w:(2+Math.random()*4)*Math.min(3,k),st:0,t:0,hop:0,hit:1e9,n:this.k+(this.bits.length%3)};
     this.bits.push(b);this.put(b);return b;}
   // Rubble that has come to rest needs no body any more
-  rest(i){const d=this.live[i],t=d.body.translation(),r=d.body.rotation(),q=d.parts[0];this.w.phys.kill(d);this.live.splice(i,1);if(this.bits.length>=this.maxB)this.spare();this.bits.push({h:q.h,s:q.s,x:t.x,y:t.y,z:t.z,q:new THREE.Quaternion(r.x,r.y,r.z,r.w),to:null,vx:0,vy:0,vz:0,ax:new THREE.Vector3(1,0,0),w:0,st:2,t:0,hop:1,hit:1e9,n:0});}
+  rest(i){const d=this.live[i],t=d.body.translation(),r=d.body.rotation(),q=d.parts[0],R=this.ray;R.origin.x=t.x;R.origin.y=t.y;R.origin.z=t.z;R.dir.x=R.dir.z=0;R.dir.y=-1;d.kept=1;if(!this.w.phys.w.castRay(R,d.size/2+.12,true,undefined,GR))return false; /* high on a heap: it stays a body */
+    this.w.phys.kill(d);this.live.splice(i,1);if(this.bits.length>=this.maxB)this.spare();this.bits.push({h:q.h,s:q.s,x:t.x,y:t.y,z:t.z,q:new THREE.Quaternion(r.x,r.y,r.z,r.w),to:null,vx:0,vy:0,vz:0,ax:new THREE.Vector3(1,0,0),w:0,st:2,t:0,hop:1,hit:1e9,n:0});return true;}
+  // A body that lies still is nailed down: nothing trembles, and heaps cost nothing. free() lets it move again
+  nail(d){d.fix=1;d.sl=0;d.body.setLinvel({x:0,y:0,z:0},false);d.body.setAngvel({x:0,y:0,z:0},false);d.body.setBodyType(RAPIER.RigidBodyType.Fixed,false);}
+  free(d){d.calm=0;d.kept=0;d.sl=0;if(d.fix){d.fix=0;d.body.setBodyType(RAPIER.RigidBodyType.Dynamic,true);}else d.body?.wakeUp();}
   spare(){for(const b of this.bits)if(b.st===2){b.st=3;b.t=0;return;}const b=this.bits.shift();if(b)this.w.prims.remove(b.h);}
   put(b,k=1){M.compose(V.set(b.x,b.y,b.z),b.q,S.set(b.s[0]*k,b.s[1]*k,b.s[2]*k));S.set(1,1,1);this.w.prims.setMatrix(b.h,M);}
   land(b,y,n){const s=b.s,a=s[0]<=s[1]&&s[0]<=s[2]?0:s[1]<=s[2]?1:2;A3.set(a===0?1:0,a===1?1:0,a===2?1:0).applyQuaternion(b.q);if(A3.dot(n)<0)A3.negate();b.to=Q1.setFromUnitVectors(A3,n).clone().multiply(b.q);b.ty=y+s[a]/2+.002;b.st=1;b.t=0;}
   stepBits(dt){const L=this.bits,W=this.w,R=this.ray,P=W.drive?W.drive.pos:W.player.p,LOOK=3;for(let i=L.length-1;i>=0;i--){const b=L[i];if(b.st===2){if((i+this.k)%97===0&&(b.x-P.x)**2+(b.z-P.z)**2>12100){W.prims.remove(b.h);L.splice(i,1);}continue;}b.t+=dt;
       if(b.st===3){if(b.t>.4){W.prims.remove(b.h);L.splice(i,1);}else this.put(b,1-b.t/.41);continue;}
-      if(b.st===1){const k=Math.min(1,b.t*7);b.q.slerp(b.to,k);b.y+=(b.ty-b.y)*Math.min(1,k*1.5);if(b.t>.3){b.q.copy(b.to);b.y=b.ty;b.st=2;}this.put(b);continue;}
+      if(b.st===1){const k=Math.min(1,b.t*7);b.q.slerp(b.to,k);b.y+=(b.ty-b.y)*Math.min(1,k*1.5);if(b.t>.3){b.q.copy(b.to);b.y=b.ty;b.st=2;R.origin.x=b.x;R.origin.y=b.y+.04;R.origin.z=b.z;R.dir.x=R.dir.z=0;R.dir.y=-1;if(!W.phys.w.castRay(R,.3+Math.min(...b.s),true,undefined,GR)&&b.y-W.ter.h(b.x,b.z)>.2){b.st=0;b.hit=1e9;b.t=0;b.vx=b.vy=b.vz=0;b.w=.5;}/* what it fell on broke meanwhile */}this.put(b);continue;}
       if(b.t>9||b.y<-60){b.st=3;b.t=0;continue;}
       b.vy-=9.81*dt;const d=1-.35*dt;b.vx*=d;b.vy*=d;b.vz*=d;
       if(b.hit>1e8&&(b.n+this.k)%LOOK===0){const v=Math.sqrt(b.vx*b.vx+b.vy*b.vy+b.vz*b.vz)||1e-6;R.origin.x=b.x;R.origin.y=b.y;R.origin.z=b.z;R.dir.x=b.vx/v;R.dir.y=b.vy/v;R.dir.z=b.vz/v;const h=W.phys.w.castRayAndGetNormal(R,v*dt*LOOK+.06,true,undefined,GR);
@@ -72,14 +76,14 @@ export class Destruct{
       b.q.premultiply(Q1.setFromAxisAngle(b.ax,b.w*dt));this.put(b);}}
   // Something that things may have been lying on is gone
   unrest(e){const r=Math.hypot(...e.p.s)/2+.35,p=e.wp;for(const b of this.bits)if(b.st===2&&Math.abs(b.x-p.x)<r&&Math.abs(b.z-p.z)<r&&Math.abs(b.y-p.y)<r){b.st=0;b.t=0;b.hop=2;b.w=.6;b.vx=b.vy=b.vz=0;b.hit=1e9;}
-    for(const d of this.live){if(!d.body||!d.sl)continue;const t=d.body.translation(),q=r+Math.min(1,d.size/2);if(Math.abs(t.x-p.x)<q&&Math.abs(t.z-p.z)<q&&Math.abs(t.y-p.y)<q){d.body.wakeUp();d.sl=0;d.cal=0;}}}
+    for(const d of this.live){if(!d.body||!d.sl&&!d.fix)continue;const t=d.body.translation(),q=r+Math.min(1,d.size/2);if(Math.abs(t.x-p.x)<q&&Math.abs(t.z-p.z)<q&&Math.abs(t.y-p.y)<q)this.free(d);}}
   clear(){while(this.live.length)this.drop(0);for(const b of this.bits)this.w.prims.remove(b.h);this.bits.length=this.todo.length=this.wave.length=this.plume.length=0;}
   // ---- work that may wait for the next step
   job(f){this.todo.push(f);}
   // Break this very soon: nothing collides with it from now on
   soon(e,point,dir,power,quiet){if(e.dead||e.wq)return;e.wq=1;this.w.phys.dropCol(e);const p=point.clone(),d=dir.clone();this.todo.push(()=>{e.wq=0;if(!e.dead&&!e.B.out)this.break(e,p,d,power,quiet);});}
   // Colliders must stay under whatever still moves, however far the player has gone
-  under(){const W=this.w,C=this.cells||(this.cells=new Map());C.clear();const add=(x,y,z)=>{const k=Math.floor(x/6)*8192+Math.floor(z/6),c=C.get(k);if(c){c.n++;c.y=Math.min(c.y,y);}else C.set(k,{k,n:1,y});};for(const d of this.live)if(d.body&&!d.sl)add(d.px,d.py,d.pz);for(const b of this.bits)if(b.st===0)add(b.x,b.y,b.z);
+  under(){const W=this.w,C=this.cells||(this.cells=new Map());C.clear();const add=(x,y,z)=>{const k=Math.floor(x/6)*8192+Math.floor(z/6),c=C.get(k);if(c){c.n++;c.y=Math.min(c.y,y);}else C.set(k,{k,n:1,y});};for(const d of this.live)if(d.body&&!d.sl&&!d.fix)add(d.px,d.py,d.pz);for(const b of this.bits)if(b.st===0)add(b.x,b.y,b.z);
     for(const c of[...C.values()].sort((a,b)=>b.n-a.n).slice(0,4)){const h=W.hot.find(h=>h.k===c.k);if(h){h.till=W.t+.8;continue;}const b=((c.k%8192)+12288)%8192-4096,a=(c.k-b)/8192;W.hot.push({k:c.k,x:(a+.5)*6,y:Math.round(c.y),z:(b+.5)*6,r:5,till:W.t+.8});}}
   // Knock a whole object (chair, lamp, fence section) loose as one body.
   loose(e,point,dir,power=1,hurt){
@@ -96,7 +100,7 @@ export class Destruct{
   }
   shatter(e,point,dir){const s=e.p.s,w=this.w;e.wm.decompose(V,Q,S);const o=V.clone(),n=w.q.low?14:this.fxn++>4?8:30,q=tmp;for(let i=0;i<n;i++){q.set((Math.random()-.5)*s[0],(Math.random()-.5)*s[1],(Math.random()-.5)*s[2]).applyQuaternion(Q).add(o);w.fx.chips(q,1,CHIP.glass,.045,1.6,dir);}}
   // Mark a piece as gone, for good: its site remembers
-  gone(e,how=1){const B=e.B;if(e.p.sup&&(this.bits.length||this.live.length))this.unrest(e);this.w.store?.broke(e);e.dead=how;B.kill(e.i);B.cols.delete(e.i);this.w.phys.dropCol(e);this.w.worn?.broke(e);if(e.p.txt)this.w.signs.show(B.key+':'+e.i,0);if(B.rec)this.w.stream.hurtProp(B.rec);}
+  gone(e,how=1){const B=e.B;if(this.bits.length||this.live.length)this.unrest(e);this.w.store?.broke(e);e.dead=how;B.kill(e.i);B.cols.delete(e.i);this.w.phys.dropCol(e);this.w.worn?.broke(e);if(e.p.txt)this.w.signs.show(B.key+':'+e.i,0);if(B.rec)this.w.stream.hurtProp(B.rec);}
   remove(e){if(e.dead)return;this.gone(e);const h=e.h;if(h)this.w.prims.remove(h);for(const l of e.B.lights)if(l.d.grp&&l.d.grp===e.p.grp&&e.p.e){l.on=0;l.dead=1;}}
   // ---- support. The graph belongs to the plan (lod.js); the site only counts what still holds what
   holds(B){if(B.hold)return B.hold;const G=B.G,H=B.hold=new Int16Array(B.n);for(let j=0;j<B.n;j++)if(!B.isDead(j)||B.lost.includes(j))for(let k=G.ro[j];k<G.ro[j+1];k++)H[G.R[k]]++;return H;}
@@ -115,11 +119,13 @@ export class Destruct{
     B.left=fall.slice(n).filter(j=>!G.st[j]);
   }
   // When a building has settled, whatever still hangs in the air on nothing comes down too: lamps, pictures, shelves, doors
-  hanging(B){const G=B.G,ps=B.ps;if(!B.air){const d=B.dead;B.fl||=(function*(){const f=yield*floating(G,ps,d);G.air||=yield*floating(G,ps,null);return f;})();const t0=performance.now();let r;while(!(r=B.fl.next()).done)if(performance.now()-t0>1.5){this.pend.add(B);B.when=this.t;return;}B.fl=null;const f=r.value;B.air=[];for(let i=0;i<B.n;i++)if(f[i]&&!G.air[i]&&!B.isDead(i))B.air.push(i);B.air.sort((a,b)=>ps[a].p[1]-ps[b].p[1]);
+  hanging(B){const G=B.G,ps=B.ps;if(!B.air){const d=B.dead;B.fl||=(function*(){const f=yield*floating(G,ps,d);G.air||=yield*floating(G,ps,null);return f;})();const t0=performance.now();let r;while(!(r=B.fl.next()).done)if(performance.now()-t0>1.5){this.pend.add(B);B.when=this.t;return;}B.fl=null;const f=r.value;B.air=[];for(let i=0;i<B.n;i++)if(f[i]&&!B.isDead(i)&&(!G.air[i]||this.bare(B,i,f)))B.air.push(i);B.air.sort((a,b)=>ps[a].p[1]-ps[b].p[1]);
       for(const D of B.doors||[]){if(D.dead)continue;const h=D.wc(),q=B.local(h),w=D.d.w/2+.25;let held=0;for(let i=0;i<B.n&&!held;i++){if(B.isDead(i)||f[i]||ps[i].sup==='floor'||ps[i].sup==='found')continue;const b=i*6,b_=G.bb;held=b_[b]<q[0]+w&&b_[b+3]>q[0]-w&&b_[b+2]<q[2]+w&&b_[b+5]>q[2]-w&&b_[b+1]<q[1]+.7&&b_[b+4]>q[1]-.6;}if(!held)this.w.breakDoor(D,V2.set(Math.random()-.5,0,Math.random()-.5).clone(),.6);}}
     let k=0;const t1=now();while(B.air.length&&k<12&&now()-t1<this.ms){const i=B.air.shift();if(B.isDead(i))continue;k++;const e=B.ent(i),dir=V2.set(0,-.3,0).clone();if(e.p.grp&&!G.st[i])this.loose(e,e.wp,dir,.2);else this.break(e,e.wp,dir,.2,true);
       if(!e.dead){for(const x of e.p.grp?B.grpEnts(e.p.grp):[e])this.remove(x);for(const u of B.uses||[])if(u.grp&&u.grp===e.p.grp)u.dead=1;for(const l of B.lights)if(l.d.grp&&l.d.grp===e.p.grp)l.on=0,l.dead=1;}}
     if(B.air.length){this.pend.add(B);B.when=this.t+.06;}else B.air=null;}
+  // Drawn a little apart from what carries it: does anything stand within reach of it still?
+  bare(B,i,f){const b=B.G.bb,o=i*6,m=.4;for(let j=0;j<B.n;j++){if(j===i||f[j]||B.isDead(j))continue;const q=j*6;if(b[o]<b[q+3]+m&&b[o+3]>b[q]-m&&b[o+1]<b[q+4]+m&&b[o+4]>b[q+1]-m&&b[o+2]<b[q+5]+m&&b[o+5]>b[q+2]-m)return false;}return true;}
   blast(p,r,power=1){const w=this.w;p=p.clone();w.sfx.play('explosion',{p,v:1});w.fx.fire(p,r*.55);w.fx.shock(p,r,w.ter.h(p.x,p.z));w.flash(p,[1,.62,.3],900*power,r*5,.35);w.shake(1.2*power,p);
     w.hot.push({x:p.x,y:p.y,z:p.z,r:r+1,till:w.t+7});this.wave.push({l:null,i:0,p,r,power,t:0,n:0});this.plume.push({p,r,t:0,e:0});
     const pl=w.player,dl=Math.hypot(pl.p.x-p.x,pl.p.y+1-p.y,pl.p.z-p.z);if(dl<r*1.6)w.hurt((1-dl/(r*1.6))*.9);
@@ -134,10 +140,10 @@ export class Destruct{
     for(const d of[[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]])this.job(()=>{const m=r*.6,h=w.phys.ray(p,{x:d[0],y:d[1],z:d[2]},m,null);if(!h||h.e?.t!=='piece'||h.e.p.g||h.e.dead)return;const s=[...h.e.p.s].sort((a,b)=>b-a);w.fx.decal(h.p,h.n,Math.min(s[1]*1.05,r*(1.05-h.t/m*.6)),1,h.e);});}
   struck(e,a){const{p,r,power}=a,w=this.w;
       if(e.t==="car"){if(!e.v.body3)return;w.wakeCar(e.v);const b=e.v.body3,t=b.translation(),d=V.set(t.x-p.x,t.y-p.y+.8,t.z-p.z),l=d.length();b.applyImpulse(d.multiplyScalar(e.v.mass*7*power/(l*l*.4+1)),true);w.hurtCar(e.v,220/(l+1),p);return;}
-      if(e.t==='debris'){if(!e.body||e.age<a.t+.02)return;const t=e.body.translation(),d=V.set(t.x-p.x,t.y-p.y+.5,t.z-p.z),l=d.length();e.sl=0;e.body.applyImpulse(d.multiplyScalar(e.mass*9*power/(l*l*.5+1)),true);return;}
+      if(e.t==='debris'){if(!e.body||e.age<a.t+.02)return;const t=e.body.translation(),d=V.set(t.x-p.x,t.y-p.y+.5,t.z-p.z),l=d.length();this.free(e);e.body.applyImpulse(d.multiplyScalar(e.mass*9*power/(l*l*.5+1)),true);return;}
       if(e.t==='door'){w.breakDoor(e,V.set(e.wp[0]-p.x,.3,e.wp[2]-p.z).normalize().clone(),4);return;}
       if(e.t!=='piece'||e.dead||e.B.out)return;const d=e.wp.clone().sub(p),l=d.length(),f=Math.max(0,1-l/r);if(f<=0)return;d.y+=.35;d.normalize();const dmg=f*f*420*power;if(e.hp>dmg){e.hp-=dmg;if(dmg>12&&a.n++<10){w.fx.chips(e.wp,3,CHIP[e.p.snd]||CHIP.wood,.03,3,d);w.fx.dust(e.wp,1,.5);}return;}this.break(e,e.wp,d,1+f*3.5*power);}
-  reclaim(){let k=-1,b=-1;const L=this.live;for(let i=0;i<L.length;i++){const d=L[i];if(d.keep||d.age<=1.2)continue;const s0=d.age-(d.obj?8:0)-d.size*2;if(s0+20<=b)continue;const s=(d.body?.isSleeping()?20:0)+s0;if(s>b){b=s;k=i;}}if(k<0)return false;const d=L[k];if(!d.obj&&d.size<1.3&&d.body?.isSleeping())this.rest(k);else this.drop(k);return true;}
+  reclaim(){let k=-1,b=-1;const L=this.live;for(let i=0;i<L.length;i++){const d=L[i];if(d.keep||d.age<=1.2)continue;const s0=d.age-(d.obj?8:0)-d.size*2;if(s0+20<=b)continue;const s=(d.fix||d.body?.isSleeping()?20:0)+s0;if(s>b){b=s;k=i;}}if(k<0)return false;const d=L[k];if(d.obj||d.size>1.3||!(d.fix||d.body?.isSleeping())||!this.rest(k))this.drop(k);return true;}
   drop(i){const d=this.live[i];this.w.phys.kill(d);for(const q of d.parts)this.w.prims.remove(q.h);this.live.splice(i,1);}
   sync(d){const t=d.body.translation(),r=d.body.rotation();M.compose(V.set(t.x,t.y,t.z),Q.set(r.x,r.y,r.z,r.w),S.set(1,1,1));for(const q of d.parts){const m=q.m||(q.m=new THREE.Matrix4());m.multiplyMatrices(M,q.o).scale(S.set(...q.s));this.w.prims.setMatrix(q.h,m);S.set(1,1,1);}}
   // Debris hits cars from the start, except the bits born inside one: those wait until they are clear of it
@@ -150,11 +156,12 @@ export class Destruct{
     if(this.pend.size&&left()>0)for(const B of[...this.pend])if(this.t>B.when){this.pend.delete(B);if(B.fl&&!B.lost.length)this.hanging(B);else this.collapse(B);if(left()<0)break;}
     for(let i=this.plume.length-1;i>=0;i--){const a=this.plume[i];a.t+=dt;if((a.e-=dt)<0){a.e=.11+a.t*.03;this.w.fx.smoke(a.p,a.r,1-a.t/6);}if(a.t>6)this.plume.splice(i,1);}
     this.stepBits(dt);if(this.k%6===0&&(this.live.length||this.bits.length))this.under();let mov=0;
-    let loud=0;for(let i=this.live.length-1;i>=0;i--){const d=this.live[i];d.age+=dt;const b=d.body;if(b.isSleeping()){d.sl=(d.sl||0)+dt;if(d.keep)continue;if(d.sl>3&&!d.obj&&!d.item&&d.size<.75&&d.parts.length===1){this.rest(i);continue;}if(d.sl>2&&Math.hypot(d.body.translation().x-P.x,d.body.translation().z-P.z)>110){this.drop(i);continue;}continue;}d.sl=0;mov++;
+    const C=this.w.drive&&Math.abs(this.w.drive.fs||0)>.4;let loud=0;for(let i=this.live.length-1;i>=0;i--){const d=this.live[i];d.age+=dt;const b=d.body;if(d.fix||b.isSleeping()){d.sl=(d.sl||0)+dt;if(d.keep)continue;if(d.fix&&C&&Math.abs(d.px-P.x)<5&&Math.abs(d.pz-P.z)<5){this.free(d);continue;}if(d.sl>2.5&&!d.obj&&!d.item&&!d.kept&&d.size<.75&&d.parts.length===1&&this.rest(i))continue;if(d.sl>2&&Math.hypot(d.body.translation().x-P.x,d.body.translation().z-P.z)>110){this.drop(i);continue;}continue;}d.sl=0;mov++;
+      if(!d.old&&d.age>2.5&&!d.keep&&!d.wet){d.old=1;b.setAngularDamping(3);b.setLinearDamping(.5);} // nothing rolls about for ever
       if(!d.cr&&!this.inCar(d)){d.cr=1;this.w.phys.carHits(d);}
       const t=b.translation();d.px=t.x;d.py=t.y;d.pz=t.z;if((this.k+i)%4===0&&!d.wait){const g=this.w.ter.h(t.x,t.z);if(t.y<g-.25-(d.obj?.6:0)){t.y=g+.12;b.setTranslation(t,true);b.setLinvel({x:0,y:0,z:0},true);}}const dw=this.w.wet(t.x,t.y,t.z);if(dw>0){if(!d.wet){d.wet=1;if((d.sp||0)>1.2)this.w.splash({x:t.x,y:t.y+dw,z:t.z},Math.min(1,d.size*.5));b.setLinearDamping(2.2);b.setAngularDamping(2.5);}
         if(FLOAT.test(d.snd))b.applyImpulse({x:0,y:d.mass*9.81*dt*Math.min(1.7,1+(dw-.05)*3),z:0},true);}else if(d.wet&&dw<-.4){d.wet=0;b.setLinearDamping(.12);b.setAngularDamping(.35);}
-      if(d.wait)continue;if(t.y<-60||Math.hypot(t.x-P.x,t.z-P.z)>110){this.drop(i);continue;}const v=b.linvel(),sp=Math.hypot(v.x,v.y,v.z),dv=(d.sp||0)-sp;if(sp<.14&&!d.wet){const a=b.angvel();if(Math.abs(a.x)+Math.abs(a.y)+Math.abs(a.z)<.5){if((d.cal=(d.cal||0)+dt)>.35){b.sleep();d.cal=0;}}else d.cal=0;}else d.cal=0;
+      if(d.wait)continue;if(t.y<-60||Math.hypot(t.x-P.x,t.z-P.z)>110){this.drop(i);continue;}const v=b.linvel(),sp=Math.hypot(v.x,v.y,v.z),dv=(d.sp||0)-sp;if(sp<.6&&!d.wet&&!d.keep&&(this.k+i)%20===0){const r=b.rotation(),o=d.o||(d.o=[0,-1e9,0,0,0,0,0]),mv=Math.abs(t.x-o[0])+Math.abs(t.y-o[1])+Math.abs(t.z-o[2]),tn=Math.abs(r.x*o[3]+r.y*o[4]+r.z*o[5]+r.w*o[6]);if(mv<.02&&(tn>.9998||d.size<.25)){if((d.calm=(d.calm||0)+1)>2)this.nail(d);}else d.calm=0;if(!d.calm||d.calm===1){o[0]=t.x;o[1]=t.y;o[2]=t.z;o[3]=r.x;o[4]=r.y;o[5]=r.z;o[6]=r.w;}}
       if(d.sp>1.1&&dv>.9&&d.age>.06&&loud<4&&this.t-(d.ls||0)>.09){loud++;d.ls=this.t;this.w.sfx.impact(d.snd,Math.min(1,dv*.09*Math.min(2,Math.cbrt(d.mass))),{p:V.set(t.x,t.y,t.z).clone(),size:d.size});if(dv>4&&d.mass>8)this.w.fx.dust(V,2,.4);}
       d.sp=sp;this.sync(d);}
     const it=mov>24?2:4;if(it!==this.it)this.w.phys.w.numSolverIterations=this.it=it;

@@ -149,7 +149,7 @@ const crumple=(v,at,dir,k)=>{if(!v.dent||k<.05)return;v.group.updateMatrixWorld(
   W.des.job(()=>v.dent(l,d,am,1.05));if(am>.14&&d.z>.6)W.des.job(()=>v.dent(new V3(l.x*.5,h*.6,-L*.33),new V3(0,1,.25),am*.45,.6));if(am>.2&&d.z>.6&&v.nearestPane){const i=v.nearestPane(new V3(0,h*.75,-L*.15));if(i>=0&&v.breakGlass(i)){const p=v.group.localToWorld(tv.copy(v.panes[i].center)).clone();W.sfx.breakSnd('glass',.8,{p});W.fx.chips(p,22,[.7,.8,.82],.03,3,dir);}}};
 function crashScan(v,dt){ // break what the car is about to drive through, so walls give way instead of stopping it
   const lv=v.body3.linvel(),sp=Math.hypot(lv.x,lv.y,lv.z);if(sp<2.6)return;const t=v.body3.translation(),r=v.body3.rotation(),q=tq.set(r.x,r.y,r.z,r.w).clone(),[w,h,l]=v.size,E=.5*v.mass*sp*sp,dir=arr(lv.x/sp,lv.y/sp,lv.z/sp),k=1.6*dt;
-  const c=tv.set(0,h*.52,0).applyQuaternion(q).add(tv2.set(t.x+lv.x*k,t.y+lv.y*k,t.z+lv.z*k)).clone(),hit=[];W.phys.obb(c,q,[w/2+.03,h*.5-.16,l/2+.05],e=>{if(e.t==='piece'||e.t==='door')hit.push(e);});
+  const c=tv.set(0,h*.52,0).applyQuaternion(q).add(tv2.set(t.x+lv.x*k,t.y+lv.y*k,t.z+lv.z*k)).clone(),hit=[];W.phys.obb(c,q,[w/2+.03,h*.5-.16,l/2+.05],e=>{if(e.t==='piece'||e.t==='door')hit.push(e);else if(e.fix)W.des.free(e);});
   let loss=0,big=0,n=0;const dmg=E/420;for(const e of hit){const wp=e.t==='door'?e.wc():e.wp;if(e.t==='door'){if(sp>3){W.breakDoor(e,dir,sp*.35);loss+=900/E;n++;}continue;}
     if(e.dead||e.wq||e.p.sup==='found'||e.low)continue;if(n>(W.q.low?14:26))break;tv.copy(wp).sub(c);const ahead=tv.dot(dir);if(ahead<-.4&&e.p.sup)continue;const hp=e.hp;if(dmg>hp*.8){W.des.soon(e,wp,dir,Math.min(3.2,sp*.22),n>3);loss+=hp*(e.p.sup?38:9)/E;big+=e.p.sup?hp:hp*.1;n++;}else{e.hp-=dmg;}}
   if(n){const f=Math.max(.72,Math.sqrt(Math.max(0,1-loss)));v.body3.setLinvel({x:lv.x*f,y:lv.y,z:lv.z*f},true);if(big>40){const at=tv.set(0,h*.45,-l/2*Math.sign(dir.dot(tv2.set(0,0,-1).applyQuaternion(q))||1)).applyQuaternion(q).add(tv2.set(t.x,t.y,t.z)).clone();if(W.t-(v.lc||0)>.25){v.lc=W.t;sfx.crash(sp,{p:A(at)});W.shake(clamp(sp*.05),at);crumple(v,at,dir,sp*.013);W.fx.dust(at,9,1.3,[.56,.52,.46],1+sp*.12);W.fx.splinters(at,12,[.42,.3,.18],1.4,3+sp*.25,dir);}W.hurtCar(v,Math.min(60,big*.12),at,dir.clone().negate());}}
@@ -226,7 +226,7 @@ function waterHit(o,d,max){for(let t=.4;t<=max+.3;t+=t<12?.4:1.5){const q=Math.m
 // A fist on something that will not break: the sound of it, and a shove
 function knock(h,d,v){const e=h.e,at={p:h.p,v};if(e.t==='person')return W.people.touch(e,d);
   if(e.t==='door'){W.sfx.touchPiece({snd:e.snd,kind:'door'},at);return;}if(e.t==='car'){W.wakeCar(e.v);W.sfx.thing(carPart(e.v,h.p),at);e.v.body3.applyImpulseAtPoint({x:d.x*60,y:0,z:d.z*60},h.p,true);return;}if(e.t==='tree'){W.sfx.thing(e.k||'tree',at);return;}if(e.t==='ground'){sfx.step(floorAt(h.p),{p:A(h.p),crouch:1});return;}
-  if(e.t==='debris'){e.body?.applyImpulseAtPoint({x:d.x*Math.min(28,e.mass*2.4),y:Math.min(12,e.mass*.8),z:d.z*Math.min(28,e.mass*2.4)},h.p,true);}W.sfx.touchPiece(e.p||{snd:e.snd},at);}
+  if(e.t==='debris'){if(e.body)W.des.free(e);e.body?.applyImpulseAtPoint({x:d.x*Math.min(28,e.mass*2.4),y:Math.min(12,e.mass*.8),z:d.z*Math.min(28,e.mass*2.4)},h.p,true);}W.sfx.touchPiece(e.p||{snd:e.snd},at);}
 function fire(){
   const it=W.item,g=it&&GUNS[it.id];if(W.t<W.next||W.reload>0||W.drive)return;if(!g||g.melee){W.arms.swing(W.held);return;}const P=W.player,o=cam.getWorldPosition(new V3()),d=cam.getWorldDirection(new V3());W.next=W.t+60/g.rpm;W.arms.fired();
   const am=W.am[it.id];if(am.c<=0){sfx.play('gun_dry');reload();W.trig=0;return;}am.c--;ui.setAmmo(am.c,am.s);P.noise=1;
@@ -344,7 +344,7 @@ function lightsUpdate(dt){
 }
 // Sun shadows are kept from frame to frame: say what moves or changed since
 dl.cast=(i,k)=>{W.prims.cascade(i,k,W.inB);W.scat.cascade(i,k);W.fleet.cascade(i,k);};
-function shades(){let m=0;for(const v of W.cars)if(v.near&&!v.frozen&&(v===W.drive?(Math.abs(v.fs||0)>.03&&(m=Math.max(m,1)),0):!v.body3.isSleeping()&&v.pos.distanceToSquared(v.pp)+Math.abs(1-Math.abs(v.q.dot(v.pq)))>1e-7))m=2;if(m<2&&(W.doorsOn||W.projs.length||W.people?.moving||W.des.live.some(d=>d.body&&!d.body.isSleeping())))m=1;if(W.people?.moving===2)m=2;dl.moving=m;if(W.prims.fresh){W.prims.fresh=0;dl.stale=1;}}
+function shades(){let m=0;for(const v of W.cars)if(v.near&&!v.frozen&&(v===W.drive?(Math.abs(v.fs||0)>.03&&(m=Math.max(m,1)),0):!v.body3.isSleeping()&&v.pos.distanceToSquared(v.pp)+Math.abs(1-Math.abs(v.q.dot(v.pq)))>1e-7))m=2;if(m<2&&(W.doorsOn||W.projs.length||W.people?.moving||W.des.live.some(d=>d.body&&!d.fix&&!d.body.isSleeping())))m=1;if(W.people?.moving===2)m=2;dl.moving=m;if(W.prims.fresh){W.prims.fresh=0;dl.stale=1;}}
 // True when this frame has had its share of work, so that what can wait does
 let f0=0;const late=()=>performance.now()-f0>(W.q.low?2.2:3.2);dl.late=late;
 function frame(dt,render=true){
