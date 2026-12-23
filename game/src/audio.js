@@ -239,7 +239,7 @@ function SYNTH() {
   def('fridge_open', 3, () => { const o = mk(.8); noise(o, 0, .07, { f: 700, q: .6, g: 1, a: .004, c: 4 }); chirp(o, 0, .07, 130, 85, .8); cloud(6, .4, 1, u => hit(o, .12 + u, 'glass', 0, .09, .8)); return o; }, { g: .34, ref: 2 });
   def('fridge_close', 3, () => { const o = mk(.7); hit(o, 0, 'rubber', 2, 1); noise(o, 0, .06, { ty: 'l', f: 900, g: .6 }); cloud(8, .3, 1.5, (u, a) => hit(o, .01 + u, 'glass', 0, a * .16, .8)); return o; }, { g: .42, ref: 2.5 });
   const hum = (d, hs, nf, ng) => { const o = mk(d); for (const [f, a] of hs) { const w = TAU * f / SR, p = R(0, 6); for (let i = 0; i < o.length; i++) o[i] += Math.sin(i * w + p) * a; } if (ng) { const n = mk(d + .3); noise(n, 0, d + .3, { f: nf, q: .6, g: ng, a: .001, c: .01 }); add(o, loopify(n, .3)); } return o; };
-  def('fridge_hum', 1, () => hum(2, [[60, 1], [120, .8], [180, .35], [240, .3], [360, .12], [419, .05]], 300, .3), { g: .08, ref: 1, loop: 1 });
+  def('fridge_hum', 1, () => hum(2, [[60, 1], [120, .8], [180, .35], [240, .3], [360, .12], [419, .05]], 300, .3), { g: .06, ref: 1, loop: 1 });
   def('lamp_buzz', 1, () => hum(1, [[120, 1], [240, .7], [360, .6], [480, .35], [720, .35], [960, .2], [1440, .16], [2160, .1]], 4200, .12), { g: .05, ref: 1.6, loop: 1 });
   def('washer', 1, () => { const o = hum(1.8, [[60, .5], [120, .5], [145, .2]], 500, .5); for (let i = 0; i < 2; i++) { const t = i * .9; noise(o, t + .1, .6, { f: 700, f2: 1500, q: .5, g: .8, a: .2, c: 3 }); chirp(o, t + .22, .2, 80, 50, 1.4, { a: .02 }); } return o; }, { g: .22, ref: 2, loop: 1 });
   def('tap', 1, () => { const o = mk(2.2); noise(o, 0, 2.2, { f: 2600, q: .4, g: .5, c: .01 }); noise(o, 0, 2.2, { f: 700, q: .8, g: .35, c: .01 }); for (let i = 0; i < 120; i++) { const f = RL(500, 2600); chirp(o, R(0, 2.1), R(.01, .035), f, f * 1.5, R(.05, .22), { a: .003, c: 3 }); } return loopify(o, .25); }, { g: .2, ref: 1.8, loop: 1 });
@@ -301,20 +301,35 @@ function SYNTH() {
   def('tv_on', 2, () => { const o = mk(.6); latch(o, 0, .7, .8); chirp(o, .02, .4, 60, 118, .5, { a: .05, c: 3 }); noise(o, .03, .25, { ty: 'h', f: 5000, g: .25, a: .02 }); return o; }, { g: .28, ref: 1.8 });
 
   // ---- vehicles: engine loops at four speeds, cross-faded and pitched while driving ----
-  const ENG = { sedan: { cyl: 4, res: [78, 165, 310, 720], rough: .1, gr: .5 }, sport: { cyl: 6, res: [95, 230, 480, 1150], rough: .06, gr: .95 }, van: { cyl: 6, res: [58, 120, 245, 560], rough: .13, gr: .6 }, tractor: { cyl: 3, res: [46, 92, 210, 430], rough: .22, gr: .85 } };
+  // Each cylinder sends a pressure pulse down its own pipe into a shared exhaust that reflects from its open end.
+  // deg: crank angle of every firing in a 720 degree cycle. A cross-plane V8 fires unevenly on each side, hence the burble.
+  const EV = n => Array.from({ length: n }, (_, i) => i * 720 / n);
+  const ENG = {
+    sedan: { deg: EV(4), prim: [0, .0006, .0004, .0011], pipe: .0148, fb: .62, res: [92, 188, 410], cut: 1500, rough: .07, noise: .35, tick: .1, gr: .7 },
+    sport: { deg: EV(6), prim: [0, .0003, .0007, .0002, .0005, .0008], pipe: .0105, fb: .7, res: [128, 285, 640], cut: 3000, rough: .04, noise: .3, tick: .06, gr: 1.2 },
+    van: { deg: EV(8), prim: [0, .0042, .0004, .0003, .0046, .0006, .0044, .0002], pipe: .0172, fb: .66, res: [68, 142, 330], cut: 1250, rough: .08, noise: .35, tick: .07, gr: .8 },
+    tractor: { deg: EV(3), prim: [0, .0005, .0011], pipe: .0085, fb: .5, res: [58, 124, 300], cut: 1700, rough: .16, noise: .5, tick: .45, gr: 1.1 }
+  };
   const RPM = { sedan: [780, 1900, 3600, 5800], sport: [900, 2400, 4600, 7600], van: [680, 1600, 2900, 4600], tractor: [520, 1000, 1600, 2300] };
   for (const k in ENG) RPM[k].forEach((rpm, ri) => def(`eng_${k}_${ri}`, 1, () => {
-    const E = ENG[k], cyc = 120 / rpm, N = Math.max(4, Math.round(1.1 / cyc)), L = Math.round(N * cyc * SR), x = new Float32Array(L * 2), fire = cyc / E.cyl;
-    const bias = Array.from({ length: E.cyl }, () => [R(-.03, .03), R(.8, 1.1)]);
-    for (let c = 0; c < N; c++) for (let j = 0; j < E.cyl; j++) {
-      const t = (c * E.cyl + j + bias[j][0] + R(-1, 1) * E.rough * .25) * fire, g = bias[j][1] * R(1 - E.rough * 2, 1), w = Math.min(.45 * fire, .0045 + .4 / rpm), s = ((t * SR | 0) + L) % L, n = w * SR | 0;
-      for (let r = 0; r < 2; r++) for (let i = 0; i < n; i++) { const q = s + r * L + i; if (q < x.length) x[q] += g * Math.min(1, i / 7) * Math.exp(-4.2 * i / n) * (1 - i / n) + g * .3 * NZ[(q * 3) & NM] * (1 - i / n); }
-      if (ri < 2) for (let r = 0; r < 2; r++) { const q = s + r * L + (fire * .4 * SR | 0); if (q < x.length - 60) for (let i = 0; i < 60; i++) x[q + i] += NZ[(q + i) & NM] * .12 * (1 - i / 60) * (k === 'tractor' ? 3 : 1); }
+    const E = ENG[k], cyc = 120 / rpm, N = Math.max(8, Math.round(2 / cyc)), L = Math.round(N * cyc * SR), T = L * 2, x = new Float32Array(T), flow = new Float32Array(T), n = E.deg.length, str = E.deg.map(() => R(1 - E.rough, 1 + E.rough));
+    const w = Math.min(.0085, .34 * cyc / n + .0022), wn = w * SR | 0, tk = .0014 * SR | 0; let drift = 0;
+    for (let c = 0; c < N; c++) {
+      drift = drift * .8 + R(-1, 1) * E.rough * .25;
+      for (let j = 0; j < n; j++) {
+        const t = (c + E.deg[j] / 720) * cyc + E.prim[j] + R(-1, 1) * E.rough * .012 * cyc, g = str[j] * (1 + drift) * R(1 - E.rough, 1 + E.rough), i0 = ((t * SR | 0) % L + L) % L;
+        for (let r = 0; r < 2; r++) {
+          for (let i = 0; i < wn; i++) { const q = i0 + r * L + i; if (q >= T) break; const u = i / wn, v = g * (Math.exp(-7 * u) * Math.min(1, i / 5) - .22 * Math.sin(Math.PI * u) * u); x[q] += v; flow[q] += g * (1 - u); }
+          const m = i0 + r * L + (cyc / n * .55 * SR | 0); for (let i = 0; i < tk * 3 && m + i < T; i++) x[m + i] += NZ[(m * 5 + i) & NM] * E.tick * Math.exp(-i / tk) * (ri < 2 ? 1 : .5);
+        }
+      }
     }
-    const y = bank(x, E.res.map((f, i) => [f * (1 + ri * .05), [1, .9, .7, .4][i], [.05, .035, .02, .012][i]]), .35);
-    const pipe = SR / (E.res[0] * 1.9) | 0; for (let i = pipe; i < y.length; i++) y[i] -= y[i - pipe] * .32;   // exhaust pipe reflection
-    biq(y, 'h', 45); for (let i = y.length - 1; i > 0; i--) y[i] += (y[i] - y[i - 1]) * 2.2; finish(y, 1, 1); sat(y, 1.6 + E.gr * 2); const z = y.slice(L, L * 2);
-    const e = Math.min(64, L >> 3); for (let i = 0; i < e; i++) z[L - e + i] = z[L - e + i] * (1 - i / e) + y[L - e + i] * (i / e); return z;
+    for (let i = 0; i < T; i++) x[i] += flow[i] * NZ[(i * 3 + 11) & NM] * E.noise * (.35 + ri * .15);
+    const D = E.pipe * SR, d0 = D | 0, df = D - d0, y = new Float32Array(T); let lp = 0;
+    for (let i = 0; i < T; i++) { let b = 0; if (i > d0 + 1) b = y[i - d0] * (1 - df) + y[i - d0 - 1] * df; lp += (b - lp) * .42; y[i] = x[i] - E.fb * lp; }
+    const z0 = bank(y, E.res.map((f, i) => [f * (1 + ri * .04), [1.1, 1, .9][i], [.03, .02, .012][i]]).concat([[E.res[2] * 2.3, .7, .006], [E.res[2] * 4.1, .45, .004]]), .5);
+    biq(z0, 'l', E.cut * (1.5 + ri * .5), .6); biq(z0, 'h', 62); for (let i = T - 1; i > 0; i--) z0[i] = z0[i] * .16 + (z0[i] - z0[i - 1]) * 5; finish(z0, 1, 1); sat(z0, .8 + E.gr * .7); const z = z0.slice(L), e = Math.min(160, L >> 3);
+    for (let i = 0; i < e; i++) z[L - e + i] = z[L - e + i] * (1 - i / e) + z0[L - e + i] * (i / e); return z;
   }, { g: .25, ref: 4, loop: 1, sr: 24000 }));
   def('eng_intake', 1, () => { const o = mk(1.5); noise(o, 0, 1.5, { f: 420, q: .7, g: .7, c: .01 }); noise(o, 0, 1.5, { f: 1500, q: .5, g: .3, c: .01 }); return loopify(o, .25); }, { g: .2, ref: 4, loop: 1, sr: 24000 });
   def('road', 1, () => { const o = mk(2.2); noise(o, 0, 2.2, { f: 210, q: .6, g: 1, c: .01 }); noise(o, 0, 2.2, { f: 950, q: .5, g: .35, c: .01 }); return loopify(o, .3); }, { g: .25, ref: 3, loop: 1, sr: 24000 });
@@ -393,7 +408,7 @@ function SYNTH() {
   }, { g: .045, loop: 1, sr: 24000 });
   def('amb_rain', 1, () => { const o = mk(6.5); noise(o, 0, 6.5, { f: 4300, q: .35, g: .45, c: .01 }); noise(o, 0, 6.5, { f: 1100, q: .4, g: .3, c: .01 }); cloud(700, 6.4, 1, u => noise(o, u, R(.002, .008), { f: RL(1200, 8500), q: 1.2, g: R(.1, .9) ** 2, a: .0003 })); return loopify(o, .8); }, { g: .15, loop: 1, sr: 24000 });
   def('amb_rain_roof', 1, () => { const o = mk(6.5); noise(o, 0, 6.5, { ty: 'l', f: 620, g: .7, c: .01 }); cloud(520, 6.4, 1, u => { const g = R(.15, 1) ** 2; modal(o, u, [[RL(170, 520), g * .5, .035], [RL(600, 1500), g * .2, .015]]); }); return loopify(o, .8); }, { g: .17, loop: 1, sr: 16000 });
-  def('amb_room', 1, () => { const o = mk(5); noise(o, 0, 5, { ty: 'l', f: 170, g: 1, c: .01 }); noise(o, 0, 5, { f: 420, q: .5, g: .07, c: .01 }); return loopify(o, .8); }, { g: .035, loop: 1, sr: 16000 });
+  def('amb_room', 1, () => { const o = mk(5); noise(o, 0, 5, { ty: 'l', f: 170, g: 1, c: .01 }); noise(o, 0, 5, { f: 420, q: .5, g: .07, c: .01 }); return loopify(o, .8); }, { g: .02, loop: 1, sr: 16000 });
   def('thunder', 3, i => { const o = mk(7); if (i === 0) { noise(o, 0, .25, { f: 1700, f2: 500, q: .4, g: 1.3, a: .002 }); crackle(o, 0, .5, 40, 500, 2600, .8); } noise(o, 0, 6.6, { ty: 'l', f: i ? 260 : 700, f2: 65, g: 1.6, a: i ? .4 : .02, c: 4 }); for (let k = 0; k < 12; k++) noise(o, R(.1, 4.5), R(.5, 1.4), { ty: 'l', f: R(90, 340), g: R(.3, 1), a: .12, c: 4 }); return o; }, { g: .6, ref: 200, sr: 12000 });
   def('owl', 3, () => { const o = mk(3.4), f = J(355, .08); for (const [t, d, g] of [[0, .22, .6], [.42, .18, .7], [.68, .2, .6], [1.25, .62, 1], [2.15, .55, .8]]) { const s = t * SR | 0, L = d * SR | 0; let p = 0; for (let i = 0; i < L; i++) { const u = i / L; p += TAU * f * (1 + .05 * Math.sin(Math.PI * u) - .05 * u) / SR; o[s + i] += (Math.sin(p) + .13 * Math.sin(2 * p) + .06 * Math.sin(3 * p)) * Math.sin(Math.PI * u) ** .7 * g; } noise(o, t, d, { f: f * 2, q: 1, g: .03, a: d * .3, c: 3 }); } return o; }, { g: .09, ref: 30, sr: 16000 });
   def('dog', 4, () => { const o = mk(2.2); let t = 0; const n = 2 + rnd() * 3 | 0, b = R(320, 480); for (let k = 0; k < n; k++) { const d = R(.13, .19), x = mk(d + .06); for (let s = 0; s < d;) { const u = s / d; x[s * SR | 0] = Math.sin(Math.PI * u) ** .6 * R(.75, 1); s += 1 / (b * (.75 + .5 * Math.sin(Math.PI * Math.min(1, u * 1.3)))); } noise(x, 0, d, { f: 1500, q: .5, g: .07, a: .02 }); add(o, bank(x, [[J(720), 1, .016], [J(1250), .9, .013], [J(2400), .4, .009]], .1), t, 4); t += R(.32, .5); } return o; }, { g: .11, ref: 30, sr: 16000 });
@@ -415,6 +430,104 @@ function SYNTH() {
   def('dust_fall', 3, () => { const o = mk(2.4); noise(o, 0, 2.3, { f: 2900, f2: 1700, q: .4, g: .5, a: .25, c: 4 }); crackle(o, .05, 2, 110, 1200, 6000, .4); return o; }, { g: .22, ref: 4, sr: 24000 });
   def('collapse', 2, () => { const o = mk(4.6); chirp(o, 0, 1.4, 70, 28, 1.8, { a: .05, c: 3 }); noise(o, 0, 3.6, { ty: 'l', f: 900, f2: 130, g: 1.5, a: .15, c: 4 }); cloud(70, 2.6, 1.3, (u, a) => { const m = pick(['wood', 'wood', 'plaster', 'brick', 'concrete', 'glass']); hit(o, u, m, rnd() * 3 | 0, a * R(.12, .6), 1, R(.6, 1.3)); }); cloud(14, 1.6, 1, (u, a) => snap(o, u, a * R(.4, 1), R(.5, 1))); crackle(o, .5, 3.6, 160, 1300, 5600, .14); return sat(finish(o, 1), 2); }, { g: 1, ref: 14, sr: 24000 });
 
+  // ---- birds, insects, frogs ----
+  // a whistled or voiced line through [time, frequency, level] points. h: harmonic levels, fm/am: [rate, depth]
+  function tone(o, t, pts, g, { h = [1], fm = 0, am = 0, br = 0 } = {}) {
+    const s0 = t * SR | 0, L = Math.min(o.length - s0, pts[pts.length - 1][0] * SR | 0); let p = 0, k = 0;
+    for (let i = 0; i < L; i++) {
+      const u = i / SR; while (k < pts.length - 2 && u > pts[k + 1][0]) k++; const a = pts[k], b = pts[k + 1], x = Math.min(1, (u - a[0]) / (b[0] - a[0] || 1)), y = x * x * (3 - 2 * x);
+      let f = a[1] * Math.pow(b[1] / a[1], x), e = a[2] + (b[2] - a[2]) * y; if (fm) f *= 1 + fm[1] * Math.sin(u * TAU * fm[0]); if (am) e *= 1 - am[1] * (.5 + .5 * Math.sin(u * TAU * am[0]));
+      p += TAU * f / SR; let v = 0; for (let n = 0; n < h.length; n++) if (f * (n + 1) < SR * .46) v += h[n] * Math.sin(p * (n + 1)); if (br) v += br * NZ[(s0 + i) & NM]; o[s0 + i] += v * e * g;
+    }
+  }
+  const NOTE = (o, t, d, f1, f2, f3, g, x) => tone(o, t, [[0, f1, 0], [d * .18, f1 * Math.pow(f2 / f1, .4), 1], [d * .5, f2, .9], [d * .85, f3, .6], [d, f3, 0]], g, x);
+  // robin: rolling two and three note phrases, up and down, a breath between them
+  def('bird_robin', 7, () => { const o = mk(1.05), n = 2 + (rnd() < .6), c = R(2150, 2650); let t = .01, up = rnd() < .5; for (let i = 0; i < n; i++) { const d = R(.14, .24), a = c * R(.82, 1.12), b = a * (up ? R(1.12, 1.4) : R(.7, .88)); NOTE(o, t, d, a, b, b * R(.84, 1.1), R(.7, 1), { h: [1, .06, .02], fm: [R(26, 40), rnd() < .4 ? .03 : .008] }); t += d * R(.95, 1.25); up = !up; } return o; }, { g: 0.182, ref: 9, sr: 22050 });
+  def('bird_chickadee', 4, () => { const o = mk(1.15), f = J(3950, .04); tone(o, 0, [[0, f * 1.02, 0], [.05, f, 1], [.36, f * .985, .9], [.42, f * .98, 0]], 1, { h: [1, .02] }); const b = f * .855; tone(o, .52, [[0, b, 0], [.04, b, .95], [.19, b, .9], [.215, b * .995, .25], [.24, b, .85], [.43, b * .99, .7], [.5, b * .985, 0]], 1, { h: [1, .02] }); return o; }, { g: 0.14, ref: 9, sr: 22050 });
+  def('bird_dee', 4, () => { const o = mk(1.5); for (const t of [0, .085]) tone(o, t, [[0, 7600, 0], [.008, 7200, .7], [.035, 5200, .6], [.05, 4300, 0]], .7); const n = 2 + rnd() * 4 | 0, f = J(430, .05); for (let i = 0; i < n; i++) tone(o, .22 + i * .205, [[0, f * .96, 0], [.02, f, 1], [.13, f * .98, .85], [.17, f * .95, 0]], .22, { h: [.02, .03, .05, .1, .25, .7, .95, 1, .85, .5, .25, .1], am: [R(38, 46), .35] }); return o; }, { g: 0.126, ref: 8, sr: 22050 });
+  def('bird_sparrow', 8, () => { const o = mk(.2), f = R(2900, 4100), d = R(.07, .13); tone(o, .005, [[0, f * .75, 0], [d * .2, f * 1.15, 1], [d * .55, f, .8], [d, f * .62, 0]], 1, { h: [1, .28, .1], fm: [R(60, 120), R(0, .05)] }); return o; }, { g: 0.119, ref: 6, sr: 22050 });
+  def('bird_cardinal', 4, i => { const o = mk(2.6); let t = .01; const dn = i & 1, n = 4 + rnd() * 3 | 0, a = R(3300, 4100), b = R(1750, 2150); for (let k = 0; k < n && t < 1.9; k++) { const d = R(.24, .28); if (dn) tone(o, t, [[0, a, 0], [.02, a * .97, 1], [d * .6, b * 1.15, .9], [d, b, 0]], 1, { h: [1, .04] }); else tone(o, t, [[0, b, 0], [.04, b * 1.05, .7], [d * .7, a * .8, 1], [d, a * .86, 0]], 1, { h: [1, .04] }); t += d * 1.22; } for (let k = 0; k < 5 && t < 2.45; k++) { NOTE(o, t, .07, 2600, 2100, 1800, .8, { h: [1, .04] }); t += .095; } return o; }, { g: 0.154, ref: 10, sr: 22050 });
+  // mourning dove: ooAH, then three low coos
+  def('bird_dove', 3, () => { const o = mk(3.4), f = J(470, .05), x = { h: [1, .07, .03], br: .012 }; tone(o, 0, [[0, f * .94, 0], [.12, f, .5], [.34, f * 1.02, .5], [.46, f * 1.42, .95], [.62, f * 1.3, .5], [.75, f * 1.02, 0]], 1, x); for (const [t, d, g] of [[.98, .5, 1], [1.72, .55, .85], [2.5, .62, .75]]) tone(o, t, [[0, f * .98, 0], [.09, f * 1.05, .9], [d * .6, f * 1.02, .8], [d, f * .95, 0]], g, x); return o; }, { g: .12, ref: 11, sr: 12000 });
+  def('bird_crow', 4, () => { const n = 1 + rnd() * 3 | 0, o = mk(.1 + n * .52), b = R(480, 560); for (let k = 0; k < n; k++) { const d = R(.24, .33), x = mk(d + .05); let s = 0; while (s < d) { const u = s / d; x[s * SR | 0] = Math.sin(Math.PI * Math.min(1, u * 1.02)) ** .5 * R(.5, 1); s += 1 / (b * (.8 + .3 * Math.sin(Math.PI * u)) * R(.94, 1.06)); } noise(x, 0, d, { f: 1700, q: .6, g: .16, a: .03, c: 1.5 }); add(o, bank(x, [[J(1250), 1, .009], [J(1750), .9, .008], [J(2700), .45, .006], [560, .25, .012]], .06), k * R(.47, .53), 4); } return o; }, { g: .13, ref: 18, sr: 16000 });
+  def('bird_woodpecker', 3, () => { const o = mk(1.35), f = R(900, 1350), n = 13 + rnd() * 6 | 0; let t = .005; for (let i = 0; i < n; i++) { const g = .5 + .5 * Math.sin(Math.PI * (i + 1) / (n + 1)); modal(o, t, [[f, g, .035], [f * 1.7, g * .55, .022], [f * 2.63, g * .3, .014], [f * .52, g * .4, .04]]); noise(o, t, .004, { f: 3200, g: g * .5, a: .0002 }); t += .062 * (1 - i * .008) * R(.98, 1.02); } return o; }, { g: .2, ref: 14, sr: 22050 });
+  def('wing_flap', 3, () => { const o = mk(1); let t = 0; for (let i = 0; i < 9 && t < .85; i++) { noise(o, t, .06, { f: 1100, f2: 700, q: .7, g: 1 - i * .08, a: .012, c: 4 }); t += .085 + i * .003; } return o; }, { g: .13, ref: 3, sr: 16000 });
+  def('cicada', 2, () => { const D = 10, o = mk(D), f = R(5100, 6000), r = R(135, 170), e = s => { const u = s / D; return Math.min(1, u * 3.2) ** 1.6 * Math.min(1, (1 - u) * 5) ** 1.3 * (.82 + .18 * Math.sin(s * 1.9)); }, rat = s => Math.max(0, Math.sin(TAU * r * s)) ** 2; for (const [k, q, g] of [[1, 6, 1], [1.17, 7, .6], [.86, 7, .4]]) noise(o, 0, D, { f: f * k, f2: f * k * .97, q, g, c: .11, am: s => e(s) * (.2 + .8 * rat(s)) }); return o; }, { g: .055, ref: 14, sr: 16000 });
+  def('bees', 1, () => { const o = mk(4.4); for (let k = 0; k < 4; k++) { const f = R(195, 250), p1 = R(0, 6), p2 = R(0, 6); let p = 0, y = 0; for (let i = 0; i < o.length; i++) { const u = i / SR; p += f * (1 + .035 * Math.sin(u * 2.1 + p1) + .02 * Math.sin(u * 7.3 + p2)) / SR; const x = (p % 1) * 2 - 1; y += (x - y) * .3; o[i] += y * Math.max(0, .35 + .65 * Math.sin(u * R(.99, 1.01) * (1.1 + k * .37) + p1)) * (k ? .7 : 1); } } biq(o, 'h', 160); return loopify(o, .4); }, { g: .035, ref: 1.4, loop: 1, sr: 12000 });
+  def('frog', 4, i => { const o = mk(i < 2 ? .5 : 1); if (i < 2) { const f = R(150, 190); const x = mk(.5); modal(x, 0, [[f, 1, .22], [f * 2, .8, .16], [f * 3.02, .6, .12], [f * 4.1, .5, .09], [f * 6.2, .25, .05]]); add(o, x); } else { const b = R(95, 115), x = mk(.75); for (let s = 0; s < .72;) { x[s * SR | 0] = Math.sin(Math.PI * s / .74) ** .6; s += 1 / (b * R(.99, 1.01)); } add(o, bank(x, [[220, 1, .03], [440, .5, .02], [1250, .28, .012]], 0), 0, 5); } return o; }, { g: .13, ref: 7, sr: 12000 });
+  def('amb_frogs', 1, () => { const o = mk(6.4); for (let k = 0; k < 11; k++) { const f = R(2700, 3150), far = R(.15, 1) ** 2; for (let t = R(0, .8); t < 6; t += R(.7, 1.1)) tone(o, t, [[0, f * .97, 0], [.02, f, far], [.07, f * 1.05, far], [.1, f * 1.06, 0]], 1); } return loopify(o, .4); }, { g: .05, ref: 9, loop: 1, sr: 12000 });
+  def('amb_meadow', 1, () => { const o = mk(7.4); for (let k = 0; k < 7; k++) { const f = R(4300, 6200), r = R(16, 26), a = R(.08, .5) ** 1.5; noise(o, 0, 7.4, { f, q: 14, g: a, c: .01, am: s => Math.max(0, Math.sin(s * TAU * r / 2 + k)) ** 4 * (Math.sin(s * (.5 + k * .13) + k * 2) > -.2 ? 1 : .15) }); } return loopify(o, .5); }, { g: .018, loop: 1, sr: 16000 });
+
+  // ---- wind in leaves, water ----
+  def('amb_leaves', 1, () => { const o = mk(11.4), P = Array.from({ length: 7 }, () => [R(2, 9), R(0, 6)]); noise(o, 0, 11.4, { f: 2900, q: .42, g: .5, c: .01, am: s => { let v = 0; for (const [w, h] of P) v += Math.sin(s * w + h + Math.sin(s * w * .31)); return .55 + .11 * v; } }); noise(o, 0, 11.4, { f: 5200, q: .5, g: .32, c: .01, am: s => .5 + .5 * Math.sin(s * 5.1 + 2 * Math.sin(s * 1.3)) }); cloud(1500, 11.3, 1, u => noise(o, u, R(.002, .008), { f: RL(2200, 7200), q: 1.2, g: R(.05, .5) ** 1.5, a: .0005 })); return loopify(o, 1.2); }, { g: .13, loop: 1, sr: 16000 });
+  const bubbles = (o, D, n, f1, f2, g) => { for (let i = 0; i < n; i++) { const f = RL(f1, f2), d = Math.min(.12, 16 / f); chirp(o, R(0, D - .15), d, f, f * R(1.1, 1.7), g * R(.1, 1) ** 2, { a: .0015, c: 4, k: 1 }); } };
+  def('creek', 1, () => { const D = 6.4, o = mk(D); noise(o, 0, D, { f: 850, q: .4, g: .12, c: .01 }); noise(o, 0, D, { f: 3000, q: .4, g: .05, c: .01 }); bubbles(o, D, 1500, 380, 3000, .55); return loopify(o, .5); }, { g: .16, ref: 4, loop: 1, sr: 16000 });
+  def('lapping', 1, () => { const D = 11, o = mk(D); for (let t = .2; t < D - 2; t += R(1.3, 2.4)) { const g = R(.5, 1); noise(o, t, 1.5, { f: 620, f2: 380, q: .6, g, a: .4, c: 4 }); noise(o, t + .25, 1, { f: 2100, f2: 1200, q: .5, g: g * .22, a: .2, c: 4 }); for (let i = 0; i < 14; i++) { const f = RL(280, 1100); chirp(o, t + R(.2, 1.1), 14 / f, f, f * 1.4, g * R(.1, .5), { a: .002, c: 4, k: 1 }); } } noise(o, 0, D, { f: 420, q: .5, g: .05, c: .01 }); return loopify(o, .8); }, { g: .13, ref: 6, loop: 1, sr: 12000 });
+  def('fountain', 1, () => { const D = 5, o = mk(D); noise(o, 0, D, { f: 2300, q: .35, g: .5, c: .01 }); noise(o, 0, D, { f: 700, q: .5, g: .25, c: .01 }); bubbles(o, D, 700, 600, 3400, .3); return loopify(o, .4); }, { g: .17, ref: 3.5, loop: 1, sr: 16000 });
+  def('sprinkler', 1, () => { const o = mk(6.2); let t = 0; const go = 4.6; while (t < go) { noise(o, t, .1, { f: 4200, f2: 3000, q: .5, g: .8, a: .004, c: 4 }); modal(o, t, [[2650, .25, .02], [1450, .2, .025]]); t += .235; } while (t < 6.1) { noise(o, t, .05, { f: 3600, q: .6, g: .55, a: .002, c: 3 }); modal(o, t, [[2650, .12, .015]]); t += .062; } noise(o, 0, 6.2, { f: 5200, q: .4, g: .1, c: .01 }); return loopify(o, .1); }, { g: .1, ref: 5, loop: 1, sr: 16000 });
+  for (const [n, sz] of [['s', 0], ['l', 1]]) def('splash_' + n, 4, () => { const o = mk(.7 + sz * .9); noise(o, 0, .12 + sz * .1, { f: 1300, f2: 700, q: .45, g: 1, a: .002, c: 4 }); noise(o, .03, .45 + sz * .6, { f: 4200, f2: 2600, q: .45, g: .45, a: .03, c: 5 }); if (sz) chirp(o, 0, .2, 150, 60, 1); chirp(o, .05, .09, 330 - sz * 130, 900 - sz * 350, .7, { a: .005, c: 3, k: 1 }); for (let i = 0; i < 16 + sz * 30; i++) { const f = RL(420, 2600); chirp(o, .08 + R(0, .5 + sz * .7), 14 / f, f, f * 1.6, R(.06, .3), { a: .002, c: 4, k: 1 }); } return o; }, { g: .3 + sz * .2, ref: 3 + sz * 2 });
+
+  // ---- the neighbourhood ----
+  def('amb_town', 1, () => { const o = mk(11.5); noise(o, 0, 11.5, { ty: 'l', f: 190, g: 1, c: .01, am: s => .75 + .25 * Math.sin(s * .9) }); noise(o, 0, 11.5, { f: 480, q: .4, g: .2, c: .01, am: s => .6 + .4 * Math.sin(s * .55 + 1) }); noise(o, 0, 11.5, { f: 900, q: .4, g: .05, c: .01 }); return loopify(o, 1.4); }, { g: .034, loop: 1, sr: 8000 });
+  def('car_pass', 4, () => { const D = R(6.5, 9), o = mk(D), c = D * .5, w = R(.75, 1.15), e = s => 1 / (1 + ((s - c) / w) ** 2); noise(o, 0, D, { f: 950, f2: 760, q: .4, g: 1, c: .11, am: e }); noise(o, 0, D, { ty: 'l', f: 260, g: .8, c: .11, am: s => e(s) ** .8 }); let p = 0; const f0 = R(62, 84); for (let i = 0; i < o.length; i++) { const s = i / SR, d = 1 - .055 * Math.tanh((s - c) / w); p += TAU * f0 * d / SR; o[i] += (Math.sin(p) + .6 * Math.sin(2 * p) + .3 * Math.sin(3 * p) + .2 * Math.sin(5 * p)) * .09 * e(s) * Math.min(1, s * 2, (D - s) * 2); } return o; }, { g: .22, ref: 12, sr: 12000 });
+  def('mower', 1, () => { const f = 25, N = 60, L = Math.round(N / f * SR), x = new Float32Array(L * 2); for (let c = 0; c < N; c++) { const g = R(.8, 1.05), s = (c + R(-.03, .03)) / f * SR | 0; for (let r = 0; r < 2; r++) for (let i = 0, n = .012 * SR | 0; i < n; i++) { const q = (s + L) % L + r * L + i; if (q < x.length) x[q] += g * Math.exp(-5 * i / n) * (1 - i / n) * (1 + .5 * NZ[(q * 3) & NM]); } } const y = bank(x, [[115, 1, .03], [260, .9, .02], [610, .6, .012], [1400, .35, .008]], .3); for (let i = 0; i < y.length; i++) y[i] += (.05 * Math.sin(TAU * 100 * i / SR) + .03 * Math.sin(TAU * 200 * i / SR)); const nz = mk(y.length / SR); noise(nz, 0, y.length / SR, { f: 1500, q: .5, g: .1, c: .01 }); for (let i = y.length - 1; i > 0; i--) y[i] = y[i] * .4 + (y[i] - y[i - 1]) * 3; finish(y, 1, 1); add(y, nz); sat(y, 2); const z = y.slice(L); for (let i = 0; i < 200; i++) z[L - 200 + i] = z[L - 200 + i] * (1 - i / 200) + y[L - 200 + i] * i / 200; return z; }, { g: .2, ref: 5, loop: 1, sr: 12000 });
+  def('chimes', 6, () => { const o = mk(4.4), K = [523.25, 587.33, 659.26, 783.99, 880, 1046.5].map(f => f * 1.004); let t = 0; const n = 2 + rnd() * 5 | 0; for (let i = 0; i < n; i++) { const f = pick(K), g = R(.25, 1); BAR.slice(0, 4).forEach((r, j) => modal(o, t, [[f * r, g * [1, .5, .22, .08][j], 3.2 / (1 + j * 1.2)], [f * r * 1.0016, g * [.5, .3, .1, .04][j], 2.8 / (1 + j * 1.2)]])); noise(o, t, .003, { f: 3800, g: g * .15, a: .0002 }); t += R(.07, .5); } return o; }, { g: .07, ref: 3, sr: 22050 });
+  const BP = [[.5, .6, 7], [.502, .3, 6], [1, .55, 4.5], [1.2, .75, 4], [1.5, .25, 2.4], [2, 1, 3], [2.51, .35, 1.6], [2.66, .3, 1.4], [3.01, .4, 1.1], [4.17, .3, .7], [5.43, .2, .45], [6.8, .12, .3]];
+  def('church_bell', 1, () => { const o = mk(7.5), f = 392; modal(o, 0, BP.map(([r, a, T]) => [f * r, a, T])); modal(o, 0, BP.slice(2, 6).map(([r, a, T]) => [f * r * 1.0022, a * .5, T * .9])); noise(o, 0, .03, { f: 2400, q: .6, g: .35, a: .0004 }); return o; }, { g: .32, ref: 26, sr: 16000 });
+  def('school_bell', 1, () => { const o = mk(4.2); for (let t = 0; t < 3; t += .057 * R(.97, 1.03)) modal(o, t, [[1480, .5, .5], [1490, .3, .5], [2480, .4, .3], [3890, .35, .2], [5650, .15, .1]], R(.8, 1)); return o; }, { g: .13, ref: 22, sr: 16000 });
+  def('plane', 1, () => { const o = mk(6), f = 74, ph = []; for (let h = 1; h < 16; h++) ph.push(R(0, 6)); const wb = f => Math.round(f * 5.2) / 5.2; for (let h = 1; h < 16; h++) { const a = 1 / (1 + h * .3) * (h % 3 ? .6 : 1); for (let i = 0; i < o.length; i++) o[i] += a * Math.sin(TAU * wb(f * h) * i / SR + ph[h - 1]) * (1 + .15 * Math.sin(TAU * i / SR / 2.6)); } noise(o, 0, 6, { f: 420, q: .4, g: 1.4, c: .01 }); return loopify(o, .8); }, { g: .2, ref: 60, loop: 1, sr: 8000 });
+  def('halyard', 5, () => { const o = mk(1.1), n = 1 + rnd() * 3 | 0, f = J(870, .02); let t = 0; for (let i = 0; i < n; i++) { const g = R(.4, 1); modal(o, t, [[f, g, .5], [f * 2.76, g * .6, .28], [f * 5.4, g * .3, .12], [f * .37, g * .3, .2]]); noise(o, t, .004, { f: 4200, g: g * .4, a: .0002 }); t += R(.09, .3); } return o; }, { g: .09, ref: 5, sr: 22050 });
+  def('ball_bounce', 4, () => { const o = mk(.35); noise(o, 0, .02, { f: 1400, q: .7, g: 1, a: .0005, c: 5 }); chirp(o, 0, .1, 135, 82, 1.2, { c: 4 }); modal(o, 0, [[J(185), .6, .09], [J(410), .35, .07], [J(935, .02), .28, .13], [J(1480, .02), .12, .09]]); return o; }, { g: .26, ref: 5, sr: 22050 });
+  def('rim', 3, () => { const o = mk(.9); modal(o, 0, [[J(430), 1, .28], [J(1010), .6, .3], [J(1730), .4, .2], [96, .9, .16]]); chirp(o, 0, .1, 130, 80, .7); if (rnd() < .6) noise(o, .22, .25, { f: 3200, q: .6, g: .3, a: .05, c: 4 }); return o; }, { g: .24, ref: 6, sr: 22050 });
+  def('hammering', 3, () => { const o = mk(3.4); let t = 0; const n = 4 + rnd() * 4 | 0; for (let i = 0; i < n; i++) { hit(o, t, 'wood', 1, 1, 1.1); modal(o, t, [[2900 + i * 90, .5, .05], [4700 + i * 120, .25, .03]]); t += R(.36, .46); } return o; }, { g: .3, ref: 11, sr: 16000 });
+  def('screen_door', 3, () => { const o = mk(1.5); creak(o, 0, .7, R(150, 220), 1.6, HB()); hit(o, .8, 'wood', 1, 1); hit(o, .92, 'wood', 1, .4); hit(o, 1.01, 'wood', 1, .15); modal(o, .8, [[640, .15, .3], [905, .1, .25]]); return o; }, { g: .28, ref: 6, sr: 16000 });
+  def('bike_bell', 2, () => { const o = mk(1.3); for (let i = 0; i < 9; i++) modal(o, i * .028 + (i > 4 ? .16 : 0), [[J(2350, .003), .6, .6], [J(3980, .003), .4, .35], [6300, .2, .15]]); return o; }, { g: .13, ref: 7 });
+  def('icecream', 1, () => { const o = mk(18.3), b = .3, T = [[0, 76], [1, 79], [2, 84], [4, 81], [5, 84], [6, 79], [8, 77], [9, 81], [10, 79], [12, 76], [13, 74], [14, 72], [16, 74], [17, 76], [18, 77], [20, 79], [21, 77], [22, 74], [24, 76], [25, 79], [26, 83], [28, 84], [32, 76], [33, 79], [34, 84], [36, 86], [37, 84], [38, 81], [40, 79], [41, 81], [42, 79], [44, 77], [45, 76], [46, 74], [48, 76], [49, 72], [50, 74], [52, 71], [53, 74], [54, 72]], C = [48, 53, 55, 48, 50, 55, 48, 48, 48, 53, 48, 55, 48, 55]; const box = (t, m, g) => { const f = mf(m); modal(o, t, [[f, g, .9], [f * 2.76, g * .22, .3], [f * 5.4, g * .08, .1]]); }; for (const [x, m] of T) box(x * b, m, 1); C.forEach((r, i) => { const t = i * 4 * b; box(t, r + 12, .5); box(t + 2 * b, r + 19, .35); box(t + 3 * b, r + 16, .3); }); biq(o, 'h', 500); biq(o, 'l', 4200); finish(o, 1); return sat(o, 1.8); }, { g: .16, ref: 16, loop: 1, sr: 12000 });
+  def('amb_shop', 1, () => { const o = hum(5, [[60, .5], [120, 1], [180, .3], [240, .4], [360, .16], [58.6, .4], [480, .1]], 500, .5); noise(o, 0, 5, { f: 1900, q: .4, g: .05, c: .01 }); const e = SR * .3 | 0; for (let i = 0; i < e; i++) o[o.length - e + i] *= 1; return loopify(o, .6); }, { g: .04, loop: 1, sr: 12000 });
+
+  // ---- touching particular things ----
+  const T1 = (n, k, len, fn, o = {}) => def(n, k, () => { const x = mk(len); fn(x); return x; }, { g: .24, ref: 1.8, ...o });
+  T1('curtain', 5, .75, o => { noise(o, 0, .6, { f: 1500, f2: 1000, q: .5, g: .8, a: .16, c: 3, am: s => .6 + .4 * Math.sin(s * 34) }); cloud(7, .4, 1, (u, a) => modal(o, .04 + u, [[RL(2300, 4300), a * .13, .05]])); });
+  T1('blinds', 4, .85, o => cloud(26, .55, 1, (u, a) => { modal(o, u, [[RL(1700, 4200), a * R(.2, .8), .03], [RL(700, 1300), a * .3, .025]]); }));
+  T1('book_touch', 5, .45, o => { noise(o, 0, .2, { f: 2600, q: .7, g: .5, a: .06, c: 3 }); hit(o, .16, 'paper', 1, .7); chirp(o, .16, .05, 140, 90, .4); });
+  T1('book_fall', 5, .9, o => { crackle(o, 0, .18, 26, 1800, 6500, .35); chirp(o, .14, .09, 135, 72, 1.2); noise(o, .14, .05, { f: 900, q: .6, g: 1, c: 5 }); hit(o, .2, 'paper', 2, .5); if (rnd() < .5) chirp(o, .31, .06, 120, 80, .35); }, { g: .36, ref: 2.5 });
+  T1('cutlery', 5, .9, o => { for (let i = 0; i < 7; i++) { const t = R(0, .25), f = RL(2300, 5200), g = R(.2, .9); modal(o, t, [[f, g, .16], [f * 1.51, g * .6, .11], [f * 2.33, g * .35, .06]]); noise(o, t, .003, { f: 5200, g: g * .4, a: .0002 }); } }, { g: .16 });
+  T1('dish_clink', 5, .7, o => { const f = RL(1500, 2600); for (const [t, g] of [[0, 1], [R(.05, .1), .5], [R(.13, .2), .22]]) modal(o, t, [[f * J(1, .01), g, .16], [f * 1.63, g * .7, .12], [f * 2.5, g * .45, .08], [f * 3.4, g * .25, .05]]); }, { g: .17 });
+  T1('dish_stack', 4, 1.3, o => { let t = 0, d = .1; for (let i = 0; i < 12 && d > .008; i++) { hit(o, t, 'ceramic', 1, 1 - i * .07, .9, R(.8, 1.3)); t += d; d *= .86; } }, { g: .3, ref: 2.5 });
+  T1('bottle_clink', 5, .8, o => { const f = RL(1700, 2700); for (const [t, g] of [[0, 1], [R(.06, .12), .4]]) modal(o, t, [[f, g, .22], [f * 1.74, g * .5, .15], [f * 2.9, g * .4, .1], [f * .31, g * .25, .05]]); }, { g: .16 });
+  T1('glass_rattle', 4, .6, o => { chirp(o, 0, .06, 190, 120, .8); let t = 0; for (let i = 0; i < 7; i++) { modal(o, t, [[J(410), .5 / (1 + i * .5), .05], [J(1280), .35 / (1 + i * .5), .06], [J(2350), .2 / (1 + i * .5), .05]]); t += R(.02, .04); } }, { g: .24, ref: 2 });
+  T1('pan', 4, 1.5, o => { const f = RL(480, 820); modal(o, 0, [[f, 1, .7], [f * 1.51, .8, .8], [f * 2.27, .55, .6], [f * 3.6, .4, .4], [f * 5.1, .22, .22]]); noise(o, 0, .006, { f: 3600, g: .7, a: .0002 }); if (rnd() < .5) modal(o, .11, [[f * 1.01, .3, .4], [f * 1.5, .25, .4]]); }, { g: .24, ref: 2.5 });
+  T1('carton', 5, .4, o => { modal(o, 0, [[J(165), 1, .06], [J(290), .5, .04]]); noise(o, 0, .1, { f: 900, q: .6, g: .9, a: .004, c: 5 }); noise(o, .05, .22, { f: 2300, q: .6, g: .25, a: .06, c: 3 }); });
+  T1('frame_wobble', 4, .8, o => { let t = 0, d = .13; for (let i = 0; i < 6; i++) { hit(o, t, 'wood', 0, .8 / (1 + i), .8); noise(o, t - (i ? .04 : 0), .05, { f: 1900, q: .7, g: .16, a: .02 }); t += d; d *= .8; } }, { g: .2 });
+  T1('cushion', 5, .5, o => { chirp(o, 0, .12, 82, 48, 1); noise(o, 0, .26, { ty: 'l', f: 650, f2: 260, g: .8, a: .015, c: 4 }); noise(o, .05, .3, { f: 1800, q: .5, g: .18, a: .08, c: 3 }); if (rnd() < .4) creak(o, .08, .22, 90, .5, [[420, 1, .03], [980, .6, .02]]); }, { g: .3 });
+  T1('tree_knock', 5, .4, o => { modal(o, 0, [[J(215), 1, .06], [J(380), .6, .045], [J(720), .3, .03]]); noise(o, 0, .03, { f: 1100, q: .6, g: 1.1, a: .0006, c: 5 }); crackle(o, .01, .22, 12, 1500, 5200, .35); }, { g: .32, ref: 2.5 });
+  T1('bush_brush', 6, .9, o => { rustle(o, 0, .8, 1, R(3000, 4200)); rustle(o, .12, .5, .6, 5600); if (rnd() < .4) snap(o, R(.1, .4), .4, 1.5); }, { g: .22, core: 1 });
+  T1('fence_rattle', 4, .9, o => { hit(o, 0, 'wood', 1, 1); for (let i = 0; i < 8; i++) { const t = .03 + i * R(.028, .05); hit(o, t, 'wood', 1, .5 / (1 + i * .45), .9, R(.8, 1.4)); } modal(o, .02, [[J(1900), .1, .08]]); }, { g: .36, ref: 3.5 });
+  T1('gate_latch', 3, 1.1, o => { latch(o, 0, .9, .75); modal(o, 0, [[J(980), .35, .16], [J(2150), .25, .12]]); creak(o, .1, .7, R(95, 150), 2, modes(MAT.metal, 1, 1, 1.2).map(([f, a, T]) => [f, a, T * .18])); hit(o, .86, 'wood', 1, .5); }, { g: .3, ref: 3 });
+  T1('mailbox_flap', 4, .8, o => { creak(o, 0, .18, 260, .8, [[1100, 1, .03], [2300, .7, .02]]); hit(o, .22, 'metal', 1, 1, .9, 1.15); modal(o, .22, [[J(390), .7, .16], [J(720), .5, .14]]); hit(o, .31, 'metal', 1, .25, .9, 1.15); }, { g: .3, ref: 2.5 });
+  T1('sign_wobble', 4, 1.7, o => { const f = J(150, .15), M = [[1, 1], [1.7, .8], [2.6, .6], [3.9, .45], [5.6, .28], [8.1, .14]], w = R(6, 8), x = mk(1.7); modal(x, 0, M.map(([r, a]) => [f * r * J(1, .02), a, 1.1 / (1 + r * .12)])); for (let i = 0; i < x.length; i++) o[i] += x[i] * (.55 + .45 * Math.sin(TAU * w * i / SR)); noise(o, 0, .01, { f: 2600, g: .6, a: .0003 }); }, { g: .26, ref: 3.5, sr: 22050 });
+  T1('car_tap', 5, .6, o => { const f = J(118, .12); modal(o, 0, [[f, 1, .12], [f * 1.68, .7, .1], [f * 2.4, .5, .08], [f * 4.3, .3, .06], [f * 7.2, .16, .04]]); noise(o, 0, .012, { f: 1700, q: .7, g: .9, a: .0004 }); cloud(3, .1, 1, u => hit(o, .02 + u, 'plastic', 0, .08)); }, { g: .36, ref: 3 });
+  T1('tyre_kick', 4, .4, o => { chirp(o, 0, .16, 118, 72, 1.2, { c: 4 }); modal(o, 0, [[J(205), .4, .09], [J(330), .22, .06]]); noise(o, 0, .02, { ty: 'l', f: 900, g: .9, c: 5 }); }, { g: .4, ref: 3 });
+  T1('swing_squeak', 4, 1.7, o => { creak(o, 0, .5, R(330, 420), 1.5, [[J(1450), 1, .04], [J(2300), .8, .03], [3700, .3, .02]]); creak(o, .85, .42, R(270, 340), 1.2, [[J(1300), 1, .04], [J(2150), .8, .03]]); cloud(8, 1.2, 1, u => modal(o, u, [[RL(2600, 4600), .05, .04]])); biq(o, 'l', 3800); biq(o, 'l', 4500); }, { g: .15, ref: 4 });
+  T1('keyboard', 4, 1.1, o => { let t = 0; while (t < 1) { const g = R(.5, 1), f = R(.85, 1.2); modal(o, t, [[2300 * f, .5 * g, .012], [900 * f, .4 * g, .02], [340, .3 * g, .025]]); noise(o, t, .006, { f: 3300, q: .7, g: g * .7, a: .0003 }); noise(o, t + .06, .004, { f: 4200, g: g * .25, a: .0003 }); t += RL(.07, .2); } }, { g: .15 });
+  T1('hangers', 4, .9, o => { noise(o, 0, .4, { f: 1300, f2: 900, q: .6, g: .3, a: .12, c: 3 }); for (let i = 0; i < 6; i++) modal(o, R(0, .5), [[RL(1900, 3600), R(.1, .5), .07], [RL(4200, 6000), .1, .04]]); }, { g: .2 });
+  T1('pool_balls', 3, 1.6, o => { noise(o, 0, .01, { f: 2600, g: 1, a: .0002 }); cloud(13, .5, 2.2, (u, a) => modal(o, u, [[J(2750), a * R(.4, 1), .022], [J(4650), a * .5, .015], [J(6200), a * .3, .01]])); for (const t of [.35, .7]) chirp(o, t + R(0, .2), .08, 110, 70, .5); noise(o, .05, 1.4, { f: 520, q: .7, g: .1, a: .05, c: 3 }); }, { g: .3, ref: 2.5 });
+  T1('chair_scrape', 4, .8, o => { const x = mk(.45); for (let s = 0; s < .44;) { x[s * SR | 0] = R(.4, 1); s += 1 / (R(150, 210) * (1 + s)); } add(o, bank(x, [[330, 1, .03], [760, .8, .02], [1480, .5, .014], [2600, .25, .01]], .1), 0, 2.5); hit(o, .46, 'wood', 1, .5); }, { g: .26, ref: 2.5 });
+  T1('bin_lid', 4, .9, o => { hit(o, 0, 'plastic', 2, .7); noise(o, .05, .2, { f: 700, q: .6, g: .3, a: .08 }); hit(o, .3, 'plastic', 2, 1); chirp(o, .3, .12, 125, 75, .9); hit(o, .38, 'plastic', 1, .25); }, { g: .32, ref: 3 });
+  T1('metal_can', 4, 1.3, o => { const f = J(240, .15); modal(o, 0, [[f, 1, .4], [f * 1.9, .8, .5], [f * 2.8, .55, .4], [f * 4.4, .4, .3], [f * 6.7, .2, .18]]); noise(o, 0, .01, { f: 2900, g: .8, a: .0003 }); modal(o, .16, [[f * 1.02, .3, .25], [f * 1.92, .25, .25]]); }, { g: .28, ref: 3 });
+  T1('cooler_door', 3, 1, o => { noise(o, 0, .06, { f: 600, q: .6, g: 1, a: .005, c: 4 }); noise(o, .06, .4, { f: 420, q: .5, g: .35, a: .1, c: 3 }); cloud(8, .3, 1, u => hit(o, .1 + u, 'glass', 1, .1, .7)); hit(o, .72, 'rubber', 2, .9); hit(o, .725, 'glass', 2, .18, .6); }, { g: .32, ref: 2.5 });
+  T1('pump_nozzle', 3, 1.7, o => { latch(o, 0, .9, .6); hit(o, .02, 'metal', 1, .35); hit(o, .2, 'plastic', 1, .4); chirp(o, .5, .3, 60, 118, .5, { a: .08, c: 2 }); noise(o, .55, 1.1, { f: 900, q: .5, g: .35, a: .1, c: 1.5 }); for (let i = 0; i < 20; i++) modal(o, .7 + i * .045, [[1900, .09, .01]]); }, { g: .32, ref: 3 });
+  T1('file_cabinet', 4, 1.1, o => { latch(o, 0, .5, .6); noise(o, .03, .55, { f: 520, f2: 860, q: .6, g: .6, a: .08, c: 1.6, am: s => .6 + .4 * Math.sin(s * 170) }); modal(o, .03, [[J(260), .25, .5], [J(610), .15, .4]]); hit(o, .6, 'metal', 2, .8, .7); }, { g: .34, ref: 2.5 });
+  T1('wardrobe_open', 4, 1.3, o => { latch(o, 0, .4, .8); creak(o, .06, .7, R(60, 95), 2.6, HB()); for (let i = 0; i < 4; i++) modal(o, .7 + R(0, .35), [[RL(1900, 3300), .14, .07]]); }, { g: .28 });
+  T1('dryer', 1, 2.6, o => { noise(o, 0, 2.6, { f: 420, q: .5, g: .5, c: .01 }); for (let i = 0; i < 3; i++) { chirp(o, i * .82 + .1, .15, 92, 55, .9, { a: .01 }); hit(o, i * .82 + .34, 'metal', 0, .12, .7); } for (let i = 0; i < o.length; i++) o[i] += .12 * Math.sin(TAU * 60 * i / SR); }, { g: .15, ref: 2 });
+  T1('toy_squeak', 3, .6, o => { tone(o, 0, [[0, 900, 0], [.04, 1500, 1], [.16, 1750, .8], [.24, 1200, 0]], 1, { h: [1, .5, .3, .15], am: [90, .3] }); tone(o, .3, [[0, 1100, 0], [.05, 900, .4], [.18, 700, 0]], 1, { h: [1, .3], br: .3 }); }, { g: .13 });
+  T1('tent_flap', 3, .7, o => { for (const t of [0, .12, .27]) { noise(o, t, .09, { f: 950, f2: 600, q: .6, g: .9 - t * 2, a: .008, c: 4 }); chirp(o, t, .05, 120, 80, .4); } noise(o, 0, .5, { f: 3800, q: .5, g: .16, a: .1 }); }, { g: .28, ref: 3 });
+  T1('chain', 4, .9, o => cloud(18, .6, 1.2, (u, a) => modal(o, u, [[RL(2200, 5600), a * R(.2, .8), .05], [RL(1100, 1900), a * .3, .04]])), { g: .18, ref: 2.5 });
+  T1('floorboard', 7, .7, o => { const d = R(.16, .4); creak(o, .01, d, RL(38, 80), 2, [[J(210), 1, .05], [J(430), .8, .035], [J(880), .4, .02]]); chirp(o, 0, .06, 100, 65, .3); }, { g: .1, ref: 2, core: 1 });
+  T1('piano_smash', 2, 3.2, o => { for (let i = 0; i < 9; i++) { const f = 65.4 * 2 ** (R(0, 48) / 12); for (let n = 1; n < 9; n++) modal(o, R(0, .05), [[f * n * (1 + .0004 * n * n), .3 / n, 2.4 / (1 + n * .2)]]); } BREAK.wood(o, 2); }, { g: .7, ref: 5 });
+  T1('book_rain', 3, 1.8, o => cloud(9, 1.3, 1, (u, a) => { chirp(o, u, .08, 130, 74, a); noise(o, u, .05, { f: 1000, q: .6, g: a, c: 5 }); crackle(o, u, .1, 9, 2000, 6500, a * .3); }), { g: .4, ref: 3 });
+  T1('groceries_fall', 3, 1.7, o => cloud(14, 1.2, 1.2, (u, a) => hit(o, u, pick(['metal', 'plastic', 'paper', 'glass']), rnd() * 2 | 0, a * R(.3, .9), .9, R(.8, 1.4))), { g: .4, ref: 3 });
+
   // ---- impulse responses, two channels ----
   function impulse(kind, rate) {     // convolvers need the rate of the audio context
     SR = rate; rnd = seeded(kind === 'out' ? 5 : 9); const out = [];
@@ -428,9 +541,9 @@ function SYNTH() {
     return { sr: SR, ch: out };
   }
 
-  function render(name, i) {
+  function render(name, i, cap = 1e9) {      // cap: highest sample rate, phones use a lower one
     const r = RECIPES.get(name); if (!r) return null;
-    SR = r.sr; rnd = seeded(hash(name) + i * 7919);
+    SR = Math.min(r.sr, cap); rnd = seeded(hash(name) + i * 7919);
     return finish(r.fn(i), r.peak || .9, r.loop);
   }
   const meta = [...RECIPES.values()].map(({ name, n, sr, g, ref, loop, core }) => ({ name, n, sr, g, ref, loop: !!loop, core: !!core }));
@@ -440,11 +553,12 @@ function SYNTH() {
 function workerMain(makeSynth) {
   const S = makeSynth(); let queue = [];
   const ch = new MessageChannel(); let busy = false;
-  const send = (name, i) => { const d = S.render(name, i); self.postMessage({ name, i, d }, [d.buffer]); };
+  let cap = 1e9; const send = (name, i) => { const d = S.render(name, i, cap); self.postMessage({ name, i, d }, [d.buffer]); };
   ch.port1.onmessage = () => { const t = performance.now(); while (queue.length && performance.now() - t < 12) { const [n, i] = queue.shift(); send(n, i); } if (queue.length) ch.port2.postMessage(0); else busy = false; };
   self.onmessage = e => {
+    if (e.data.cap) cap = e.data.cap;
     if (e.data.ir) { for (const k of ['out', 'in']) { const r = S.impulse(k, e.data.rate); self.postMessage({ ir: k, sr: r.sr, ch: r.ch }, r.ch.map(c => c.buffer)); } return; }
-    if (e.data.first) { const w = new Set(e.data.first); queue = [...queue.filter(q => w.has(q[0])), ...queue.filter(q => !w.has(q[0]))]; } else queue.push(...e.data.queue);
+    if (e.data.need) queue.unshift(...e.data.need); else queue.push(...e.data.queue);
     if (!busy && queue.length) { busy = true; ch.port2.postMessage(0); }
   };
 }
@@ -454,6 +568,19 @@ const SIZE = s => typeof s === 'string' ? s : s == null ? 'm' : s < .35 ? 's' : 
 const MATERIALS = ['wood', 'glass', 'metal', 'concrete', 'brick', 'fabric', 'ceramic', 'plastic', 'paper', 'foliage', 'plaster', 'rubber', 'dirt'];
 const SURFACE = { grass_ground: 'grass', forest_floor: 'leaves', sidewalk: 'concrete', floor_wood: 'wood', tile_white: 'tile', tile_checker: 'tile', rug: 'carpet', brick: 'concrete', stone: 'concrete', barnwood: 'wood', corrugated: 'metal', fabric: 'carpet', plaster: 'wood', ceramic: 'tile', plastic: 'tile', glass: 'tile', foliage: 'leaves', rubber: 'asphalt', paper: 'leaves' };
 const MAXV = 32;
+
+const THINGS = {
+  curtain: 'curtain', blinds: 'blinds', book: 'book_touch', carton: 'carton', dish: 'dish_clink', dishes: 'dish_stack', bottle: 'bottle_clink', window: 'glass_rattle', mirror: 'glass_rattle', frame: 'frame_wobble', pan: 'pan', cutlery: 'cutlery',
+  cushion: 'cushion', sofa: 'cushion', bed: 'cushion', plant: 'bush_brush', keyboard: 'keyboard', drum: 'metal_can', barrel: 'metal_can', chair: 'chair_scrape', hangers: 'hangers', clothes: ['hangers', 'cloth'], pool: 'pool_balls', toy: 'toy_squeak',
+  tree: 'tree_knock', bush: 'bush_brush', shrub: 'bush_brush', reeds: 'bush_brush', corn: 'bush_brush', hedge: 'bush_brush', fence: 'fence_rattle', gate: 'gate_latch', chainlink: 'chain', mailbox: 'mailbox_flap', postbox: 'mailbox_flap', newsbox: 'mailbox_flap',
+  roadsign: 'sign_wobble', stopsign: 'sign_wobble', speedsign: 'sign_wobble', sign: 'sign_wobble', car: 'car_tap', tyre: 'tyre_kick', tyres: 'tyre_kick', swing: 'swing_squeak', bin: 'bin_lid', tent: 'tent_flap', ball: 'ball_bounce', hoop: 'rim',
+  bench: (s, o) => s.impact('wood', .3, { p: o.p, size: 'm' }), picnic: (s, o) => s.impact('wood', .35, { p: o.p, size: 'l' }), pole: 'tree_knock', logseat: 'tree_knock', jetty: 'floorboard', lamp: (s, o) => { s.play('halyard', { ...o, v: .8 }); s.touch('metal', o); }, flagpole: 'halyard',
+  hydrant: (s, o) => s.impact('metal', .35, { p: o.p, size: 'm' }), silo: 'sign_wobble', windmill: 'sign_wobble', birdbath: 'splash_s', water: 'splash_s', fountain: 'splash_s', haybale: 'bush_brush', campfire: 'dust_fall',
+  // use entries, by label or type
+  'Fuel pump': 'pump_nozzle', Cooler: 'cooler_door', 'Filing cabinet': 'file_cabinet', 'Tool chest': 'file_cabinet', Wardrobe: 'wardrobe_open', 'Bell rope': 'church_bell', Dryer: 'dryer'
+};
+const HITS = new Set(['window', 'mirror', 'frame', 'fence', 'mailbox', 'postbox', 'roadsign', 'stopsign', 'speedsign', 'sign', 'car', 'pan', 'drum', 'bush', 'shrub', 'plant', 'book', 'bin', 'chainlink', 'lamp', 'silo']);
+const BREAKS = { book: 'book_fall', dish: 'dish_stack', cutlery: 'cutlery', pan: 'pan', bush: 'bush_brush', shrub: 'bush_brush', plant: 'bush_brush', roadsign: 'sign_wobble', stopsign: 'sign_wobble', speedsign: 'sign_wobble', bin: 'metal_can', fence: 'fence_rattle', mailbox: 'mailbox_flap', piano: 'piano_smash', shelf: 'groceries_fall', bookshelf: 'book_rain', drum: 'metal_can' };
 
 export class Sfx {
   constructor() { this.ready = false; this.volume = .9; this.buf = new Map(); this.meta = new Map(); this.voices = []; this.loops = new Set(); this.lp = [0, 0, 0]; this.lf = [0, 0, -1]; this.indoors = 0; this.amb = {}; this.quiet = 0; this._last = {}; this._next = {}; }
@@ -481,8 +608,11 @@ export class Sfx {
     this.sendOut.connect(this.revOut); this.sendIn.connect(this.revIn); this.revOut.connect(this.out); this.revIn.connect(this.out);
     this.wet = G(1); this.wet.connect(this.sendOut); this.wet.connect(this.sendIn);
 
-    this.synth = SYNTH(); for (const m of this.synth.meta) { if (this.touchDevice && m.n > 2 && !/^(piano|thunder|step_)/.test(m.name)) m.n = m.name.startsWith('break_') || m.name.startsWith('crash_') ? 2 : 3; this.meta.set(m.name, m); this.buf.set(m.name, new Array(m.n).fill(null)); }
-    const jobs = [], late = []; for (const m of this.synth.meta) for (let i = 0; i < m.n; i++) (m.core ? jobs : late).push([m.name, i]);
+    // Only the core set is rendered up front. Everything else is made by the worker the first time it is needed (a few
+    // milliseconds) and the least recently used of those are dropped again when the memory budget is reached.
+    this.cap = this.touchDevice ? 22050 : 1e9; this.budget = (this.touchDevice ? 36 : 84) * 1e6; this.bytes = 0; this.used = new Map(); this.asked = new Set();
+    this.synth = SYNTH(); for (const m of this.synth.meta) { m.sr = Math.min(m.sr, this.cap); if (this.touchDevice && m.n > 2 && !/^(piano|thunder|step_|bird_)/.test(m.name)) m.n = m.name.startsWith('break_') || m.name.startsWith('crash_') ? 2 : 3; this.meta.set(m.name, m); this.buf.set(m.name, new Array(m.n).fill(null)); }
+    const jobs = []; for (const m of this.synth.meta) if (m.core) for (let i = 0; i < m.n; i++) jobs.push([m.name, i]);
     // one variation of everything important first, so the wait is short
     jobs.sort((a, b) => a[1] - b[1]); const firstN = jobs.filter(j => j[1] < 2).length; let got = 0, done; const core = new Promise(r => done = r);
     const count = () => { got++; if (onProgress && got <= firstN) onProgress(got / firstN); if (got === firstN) done(); };
@@ -491,27 +621,37 @@ export class Sfx {
     try {
       const url = URL.createObjectURL(new Blob([`const S=${SYNTH.toString()};(${workerMain.toString()})(S);`], { type: 'text/javascript' }));
       const w = this.worker = new Worker(url);
-      await new Promise((res, rej) => { w.onerror = rej; const to = setTimeout(rej, 6000); w.onmessage = e => { if (e.data.ir) { setIR(e.data.ir, e.data.sr, e.data.ch); if (e.data.ir === 'in') { clearTimeout(to); res(); } } }; w.postMessage({ ir: 1, rate: ctx.sampleRate }); });
+      await new Promise((res, rej) => { w.onerror = rej; const to = setTimeout(rej, 6000); w.onmessage = e => { if (e.data.ir) { setIR(e.data.ir, e.data.sr, e.data.ch); if (e.data.ir === 'in') { clearTimeout(to); res(); } } }; w.postMessage({ ir: 1, rate: ctx.sampleRate, cap: this.cap }); });
       w.onmessage = e => { this._store(e.data.name, e.data.i, e.data.d); count(); };
-      w.onerror = () => this._mainRender([...jobs, ...late], count);
-      w.postMessage({ queue: [...jobs, ...late] }); ok = true; URL.revokeObjectURL(url);
+      w.onerror = () => this._mainRender(jobs, count);
+      w.postMessage({ queue: jobs }); ok = true; URL.revokeObjectURL(url);
     } catch (e) { this.worker = null; }
-    if (!ok) { for (const k of ['out', 'in']) { const r = this.synth.impulse(k, ctx.sampleRate); setIR(k, r.sr, r.ch); } this._mainRender([...jobs, ...late], count); }
+    if (!ok) { for (const k of ['out', 'in']) { const r = this.synth.impulse(k, ctx.sampleRate); setIR(k, r.sr, r.ch); } this._mainRender(jobs, count); }
     await core; this.ready = true; if (this._amb) this.ambience(this._amb);
   }
   async _mainRender(jobs, count) {
     const ch = new MessageChannel(); let t = performance.now();
-    for (const [n, i] of jobs) { if (!this.buf.get(n)[i]) this._store(n, i, this.synth.render(n, i)); count(); if (performance.now() - t > 6) { await new Promise(r => { ch.port1.onmessage = r; ch.port2.postMessage(0); }); t = performance.now(); } }
+    for (const [n, i] of jobs) { if (!this.buf.get(n)[i]) this._store(n, i, this.synth.render(n, i, this.cap)); count(); if (performance.now() - t > 6) { await new Promise(r => { ch.port1.onmessage = r; ch.port2.postMessage(0); }); t = performance.now(); } }
   }
   _store(name, i, d) {
-    const m = this.meta.get(name), b = this.ctx.createBuffer(1, d.length, m.sr); b.copyToChannel(d, 0); this.buf.get(name)[i] = b;
+    const m = this.meta.get(name), a = this.buf.get(name); this.asked.delete(name + i); if (!a || a[i]) return; const b = this.ctx.createBuffer(1, d.length, m.sr); b.copyToChannel(d, 0); a[i] = b; this.bytes += d.length * 4; if (!this.used.has(name)) this.used.set(name, this.ctx.currentTime);
+    if (this.bytes > this.budget) this._trim(name);
     const w = this._wait && this._wait.get(name); if (w) { this._wait.delete(name); w.forEach(f => f()); }
   }
-  _get(name, idx) {
-    const a = this.buf.get(name); if (!a) return null;
-    if (idx != null) { if (!a[idx]) this._store(name, idx, this.synth.render(name, idx)); return a[idx]; }
-    const have = []; for (let i = 0; i < a.length; i++) if (a[i]) have.push(i);
-    if (!have.length) { this._store(name, 0, this.synth.render(name, 0)); return a[0]; }          // needed before the worker reached it
+  _trim(keep) {
+    const busy = new Set([...this.loops].map(L => L.name)); for (const v of this.voices) busy.add(v.m.name);
+    const old = [...this.used].filter(([n]) => !this.meta.get(n).core && n !== keep && !busy.has(n) && this.buf.get(n).some(Boolean)).sort((a, b) => a[1] - b[1]);
+    for (const [n] of old) { if (this.bytes < this.budget * .8) break; const a = this.buf.get(n); for (let i = 0; i < a.length; i++) if (a[i]) { this.bytes -= a[i].length * 4; a[i] = null; } this.used.delete(n); }
+  }
+  // have the worker make a sound; without a worker make it now
+  _need(name, i = 0) { const k = name + i; if (this.asked.has(k)) return; if (this.worker) { this.asked.add(k); this.worker.postMessage({ need: [[name, i]] }); } else this._store(name, i, this.synth.render(name, i, this.cap)); }
+  preload(names) { if (!this.ready) return; for (const n of names) { const a = this.buf.get(n); if (a && !a.some(Boolean)) this._need(n); } }
+  _get(name, idx) {        // null while the worker is still making it
+    const a = this.buf.get(name); if (!a) return null; this.used.set(name, this.ctx.currentTime);
+    if (idx != null) { if (!a[idx]) this._need(name, idx); return a[idx]; }
+    const have = [], miss = []; for (let i = 0; i < a.length; i++) (a[i] ? have : miss).push(i);
+    if (!have.length) { this._need(name, Math.random() * a.length | 0); for (const x of a) if (x) return x; return null; }
+    if (miss.length) this._need(name, miss[Math.random() * miss.length | 0]);
     let i = have[Math.random() * have.length | 0]; if (have.length > 1 && i === this._last[name]) i = have[(have.indexOf(i) + 1) % have.length]; this._last[name] = i; return a[i];
   }
 
@@ -546,7 +686,9 @@ export class Sfx {
   // play any name from Sfx.names. Without p it plays in the head (own hands, interface).
   play(name, o = {}) {
     if (!this.ready) return null; const m = this.meta.get(name); if (!m) { if (!this._bad) this._bad = new Set(); if (!this._bad.has(name)) { this._bad.add(name); console.warn('Sfx: no sound called', name); } return null; }
-    const b = this._get(name, o.variant); return this._voice(b, m, { ...o, rate: (o.rate || 1) * (o.exact ? 1 : .95 + Math.random() * .1), v: (o.v == null ? 1 : o.v) * (o.exact ? 1 : .86 + Math.random() * .2), wet: o.wet == null ? (o.p ? 1 : 0) : o.wet });
+    const b = this._get(name, o.variant);
+    if (!b) { if (!o.again) { const t = this.ctx.currentTime; this._ask(name, () => { const w = this.ctx.currentTime - t; if (w < 1.2) this.play(name, { ...o, delay: Math.max(0, (o.delay || 0) - w), again: 1 }); }, o.variant); } return null; }
+    return this._voice(b, m, { ...o, rate: (o.rate || 1) * (o.exact ? 1 : .95 + Math.random() * .1), v: (o.v == null ? 1 : o.v) * (o.exact ? 1 : .86 + Math.random() * .2), wet: o.wet == null ? (o.p ? 1 : 0) : o.wet });
   }
   _loud(v) { if (v > this.quiet) this.quiet = v; }                       // crickets fall silent after a loud noise
 
@@ -558,10 +700,12 @@ export class Sfx {
   }
   breakSnd(snd, size, { p, occl } = {}) { if (!MATERIALS.includes(snd)) snd = 'wood'; const s = SIZE(size); this._loud(.7); if (s !== 's' && Math.random() < .7) this.play(`settle_${snd}`, { p, occl, v: .8, delay: s === 'l' ? .8 : .45 }); return this.play(`break_${snd}_${s}`, { p, occl }); }
   touch(snd, { p, v = 1 } = {}) { if (!MATERIALS.includes(snd)) snd = 'wood'; return this.play(`touch_${snd}`, { p, v }); }
-  step(surface, { p, run, crouch, land, occl, self = true } = {}) {
+  // room: floor area in square metres, so boards in a small room sound tighter than in a hall
+  step(surface, { p, run, crouch, land, occl, self = true, room } = {}) {
     let s = SURFACE[surface] || surface; if (!this.meta.has('step_' + s)) s = 'dirt'; const v = land ? (typeof land === 'number' ? .5 + land * .7 : 1) : run ? 1.5 : crouch ? .3 : .85;
     if (self && Math.random() < (run ? .8 : .35)) this.play('cloth', { v: run ? 1.6 : .8 });
-    return this.play((land ? 'land_' : 'step_') + s, { p, occl, v, rate: run ? 1.06 : crouch ? .92 : 1, lp: crouch ? 3200 : 20000 });
+    const tight = s === 'wood' && room ? clamp(1.2 - room / 110, .82, 1.18) : 1; if (s === 'wood' && Math.random() < (crouch ? .05 : .11)) this.play('floorboard', { p, occl, rate: tight, v: land ? 1.6 : 1 });
+    return this.play((land ? 'land_' : 'step_') + s, { p, occl, v, rate: (run ? 1.06 : crouch ? .92 : 1) * tight, lp: crouch ? 3200 : 20000 });
   }
   gun(kind, { p, occl = 0 } = {}) {
     if (kind === 'launcher') { this._loud(1); return this.play('gun_launcher', { p, occl, wet: 1.5 }); }
@@ -595,14 +739,14 @@ export class Sfx {
     if (L.off || !this.ready) return; const m = this.meta.get(L.name), d = L.p ? this._dist(L.p) : 0, vol = L.v * m.g, heard = vol * (L.p ? m.ref / Math.max(m.ref, d) : 1) * (1 - .6 * L.occl), t = this.ctx.currentTime;
     if (L.voice && (L.voice.dead || !this.voices.includes(L.voice))) L.voice = null;
     if (heard < .0025) { if (L.voice) { this._kill(L.voice, .15); L.voice = null; } return; }
-    if (!L.voice) { const b = this.buf.get(L.name)[0]; if (!b) { this._ask(L.name, () => this._loopUpdate(L)); return; } L.voice = this._voice(b, m, { p: L.p, v: .0001, rate: L.rate, occl: L.occl, loop: true, bus: L.bus || this.world, wet: L.p ? .7 : 0 }); if (!L.voice) return; }
+    if (!L.voice) { const b = this._get(L.name, 0); if (!b) { if (!L.wait) { L.wait = 1; this._ask(L.name, () => { L.wait = 0; this._loopUpdate(L); }); } return; } L.voice = this._voice(b, m, { p: L.p, v: .0001, rate: L.rate, occl: L.occl, loop: true, bus: L.bus || this.world, wet: L.p ? .7 : 0 }); if (!L.voice) return; }
     const x = L.voice; x.heard = heard; x.g.gain.setTargetAtTime(vol * (1 - .45 * L.occl), t, .04); x.s.playbackRate.setTargetAtTime(L.rate, t, .05); x.f.frequency.setTargetAtTime(Math.min(L.lp || 20000, this._air(d, L.occl)), t, .06); if (L.p && x.pan) this._pos(x.pan, L.p, t);
   }
-  _ask(name, fn) { if (!this._wait) this._wait = new Map(); const had = this._wait.has(name); (had ? this._wait.get(name) : (this._wait.set(name, []), this._wait.get(name))).push(fn); if (!had && this.worker) this.worker.postMessage({ first: [...this._wait.keys()] }); }
+  _ask(name, fn, idx) { if (!this._wait) this._wait = new Map(); const w = this._wait.get(name); if (w) w.push(fn); else this._wait.set(name, [fn]); const a = this.buf.get(name); if (a && (idx == null ? a.some(Boolean) : a[idx])) { this._wait.delete(name); fn(); } }
 
   // vehicle: sedan wagon pickup van sport police tractor. rpm and load 0..1, speed in m/s, skid 0..1
   engine(kind) {
-    const k = { sedan: 'sedan', wagon: 'sedan', police: 'sport', sport: 'sport', van: 'van', pickup: 'van', tractor: 'tractor' }[kind] || 'sedan', R = { sedan: [780, 1900, 3600, 5800], sport: [900, 2400, 4600, 7600], van: [680, 1600, 2900, 4600], tractor: [520, 1000, 1600, 2300] }[k];
+    const k = { sedan: 'sedan', wagon: 'sedan', police: 'van', sport: 'sport', van: 'van', pickup: 'van', tractor: 'tractor' }[kind] || 'sedan', R = { sedan: [780, 1900, 3600, 5800], sport: [900, 2400, 4600, 7600], van: [680, 1600, 2900, 4600], tractor: [520, 1000, 1600, 2300] }[k];
     const L = R.map((_, i) => this.loop(`eng_${k}_${i}`, { v: 0 })), air = this.loop('eng_intake', { v: 0 }), road = this.loop('road', { v: 0 }), skid = this.loop('skid', { v: 0 }); let sm = 0, off = false, p0 = null;
     return {
       set: ({ p = p0, rpm = 0, load = 0, speed = 0, skid: sk = 0, occl = 0, inside = 0 } = {}) => {
@@ -614,25 +758,51 @@ export class Sfx {
     };
   }
 
-  // beds: each value 0..1
+  // beds: each value 0..1. day 1 is full daylight, dusk 1 is early evening, trees is how leafy the place is
   ambience(o = {}) {
-    const a = this._amb = { night: 1, rain: 0, snow: 0, wind: .4, indoors: this.indoors, ...o }; if (!this.ready) return; const inn = a.indoors, out = 1 - inn;
-    const want = { amb_wind: (.35 + a.wind) * (1 - a.snow) * (out + inn * .22), amb_winter: a.snow * (.45 + a.wind * .8) * (out + inn * .3), amb_crickets: a.night * (1 - a.rain) * (1 - a.snow) * (out + inn * .1), amb_rain: a.rain * (out + inn * .14), amb_rain_roof: a.rain * inn, amb_room: inn };
-    for (const n in want) { if (!this.amb[n]) { this.amb[n] = this.loop(n, { v: 0 }); for (const L of this.loops) if (L.name === n) L.bus = this.bed; } this.amb[n].want = want[n]; this.amb[n].set({ v: want[n], lp: inn > .5 && n !== 'amb_room' && n !== 'amb_rain_roof' ? 900 : 20000 }); }
+    const a = this._amb = { night: 0, dusk: 0, day: 1, rain: 0, snow: 0, wind: .35, trees: .4, meadow: .3, town: .6, shop: 0, indoors: this.indoors, ...o }; if (!this.ready) return; const inn = a.indoors, out = 1 - inn, dry = (1 - a.rain) * (1 - a.snow);
+    const want = {
+      amb_wind: (.18 + a.wind * .9) * (1 - a.snow) * (out + inn * .16), amb_leaves: a.wind * (.25 + 1.2 * a.trees) * (1 - a.snow) * (out + inn * .1), amb_winter: a.snow * (.3 + a.wind * .7) * (out + inn * .3),
+      amb_crickets: Math.max(a.night, a.dusk * .6) * dry * (out + inn * .1), amb_meadow: a.day * dry * a.meadow * out, amb_town: a.town * (1 - a.night * .7) * (1 - a.snow * .5) * (out + inn * .3),
+      amb_rain: a.rain * (out + inn * .14), amb_rain_roof: a.rain * inn, amb_room: inn * (1 - a.shop), amb_shop: a.shop * inn
+    };
+    for (const n in want) { const A = this.amb[n]; if (!A) { if (want[n] < .004) continue; this.amb[n] = this.loop(n, { v: 0 }); for (const L of this.loops) if (L.name === n) L.bus = this.bed; } const lp = inn > .5 && !/room|roof|shop/.test(n) ? 700 : 20000; if (A && Math.abs((A.want || 0) - want[n]) < .003 && A.lp === lp) continue; this.amb[n].want = want[n]; this.amb[n].lp = lp; this.amb[n].set({ v: want[n], lp }); }
   }
-  _tick(t) {        // driven by listener(): refresh loops, random far-off sounds, crickets coming back
+  _tick(t) {        // driven by listener(): refresh loops, crickets coming back, and night or storm sounds far off
     if (t - (this._t0 || 0) < .2) return; const dt = Math.min(1, t - (this._t0 || t)); this._t0 = t;
     for (const L of this.loops) if (L.p || !L.voice || L.voice.dead) this._loopUpdate(L);
     this.quiet = Math.max(0, this.quiet - dt / 7); const a = this._amb; if (!a) return;
     if (this.amb.amb_crickets) this.amb.amb_crickets.set({ v: this.amb.amb_crickets.want * clamp(1 - this.quiet * 2.2) });
     const far = (r1, r2, h) => { const an = Math.random() * 6.283, r = r1 + Math.random() * (r2 - r1); return [this.lp[0] + Math.cos(an) * r, this.lp[1] + h, this.lp[2] + Math.sin(an) * r]; };
     const every = (k, lo, hi, fn) => { if (this._next[k] == null) this._next[k] = t + (lo + Math.random() * (hi - lo)) * .5; else if (t > this._next[k]) { this._next[k] = t + lo + Math.random() * (hi - lo); fn(); } }, occl = a.indoors * .6;
-    if (a.night > .4 && a.rain < .5 && this.quiet < .1) { every('owl', 35, 110, () => this.play('owl', { p: far(35, 80, 8), occl })); every('dog', 60, 190, () => this.play('dog', { p: far(80, 150, 1), occl })); }
-    if (a.rain > .5) every('thunder', 18, 60, () => { const near = Math.random() < .3; this.play('thunder', { p: far(150, 400, 80), occl, variant: near ? 0 : 1 + (Math.random() * 2 | 0) }); if (near && this.onThunder) this.onThunder(); });
-    if (a.indoors > .6) every('house', 14, 55, () => this.play('house_creak', { p: far(3, 7, 1.5) })); else if (a.wind > .2) every('twig', 25, 80, () => this.play(Math.random() < .5 ? 'branch_snap' : 'rustle', { p: far(14, 35, 0), v: .7 }));
+    if (a.night > .7 && a.rain < .5 && this.quiet < .1) every('owl', 70, 200, () => this.play('owl', { p: far(45, 90, 8), occl }));
+    if (a.rain > .5) every('thunder', 25, 80, () => { const near = Math.random() < .25; this.play('thunder', { p: far(150, 400, 80), occl, variant: near ? 0 : 1 + (Math.random() * 2 | 0) }); if (near && this.onThunder) this.onThunder(); });
+    if (a.night > .7 && a.indoors > .6) every('house', 50, 160, () => this.play('house_creak', { p: far(3, 7, 1.5), v: .6 }));
   }
+
+  // ---- things: a sound for the object, not just its material ----
+  // thing(kind, {p, v}): curtain, fence, mailbox, car ... (see THINGS). Returns false if the kind is unknown.
+  thing(kind, o = {}) { const t = THINGS[kind]; if (!t) return false; const n = Array.isArray(t) ? t[Math.random() * t.length | 0] : t; if (typeof n === 'function') n(this, o); else this.play(n, o); return true; }
+  // pc is a building or prop piece {k,s,m,snd,sup,g,mir,pic,leaf}, or anything with th: 'thing name'
+  touchPiece(pc, o = {}) { const k = Sfx.kindOf(pc); if (k && this.thing(k, o)) return; this.touch(pc && pc.snd, o); }
+  hitPiece(pc, energy, o = {}) { const k = Sfx.kindOf(pc); this.impact(pc && pc.snd, energy, { size: pc && pc.s ? Math.max(...pc.s) : undefined, ...o }); if (k && HITS.has(k) && energy < .85) this.thing(k, { ...o, v: .5 + energy }); }
+  breakPiece(pc, o = {}) {
+    const k = Sfx.kindOf(pc), size = pc && pc.s ? Math.max(...pc.s) : 1; this.breakSnd(pc && pc.snd, o.size || size, o); const x = BREAKS[k]; if (x) this.play(x, { ...o, size: undefined });
+  }
+  splash(big, o = {}) { return this.play(big ? 'splash_l' : 'splash_s', o); }
   setVolume(v) { this.volume = v; if (this.out) this.out.gain.setTargetAtTime(v, this.ctx.currentTime, .05); }
+  // which thing a piece is, worked out from its texture, shape and role
+  static kindOf(q) {
+    if (!q) return null; if (q.th && THINGS[q.th]) return q.th; if (!q.s) return null; const s = [...q.s].sort((a, b) => a - b), big = s[2], thin = s[0], m = q.m, n = q.snd;
+    if (q.leaf || m === 'moss') return 'plant'; if (q.mir) return 'mirror'; if (q.pic != null) return 'frame';
+    if (m === 'books' || m === 'leather' && n === 'paper') return 'book'; if (m === 'cardboard') return 'carton';
+    if (n === 'fabric') { if (q.flat || m === 'rug' || m === 'carpet') return null; if (thin < .05 && big > .7 && q.s[1] > .5) return 'curtain'; return big > .3 ? 'cushion' : null; }
+    if (n === 'glass') return q.g && big > .45 ? 'window' : big < .45 ? 'bottle' : null;
+    if (n === 'ceramic') return big < .4 ? 'dish' : null; if (n === 'plastic') { if (big < .5 && thin < .05 && s[1] > .1 && s[1] < .22) return 'keyboard'; return null; }
+    if (n === 'metal' && !q.sup) { if (q.k === 'cyl' && big < .45 && s[0] > .02) return big > .16 ? 'pan' : null; if (big < .26 && s[1] < .04) return 'cutlery'; if (q.k === 'cyl' && s[0] > .3) return 'drum'; }
+    return null;
+  }
   suspend() { if (this.ctx) this.ctx.suspend(); } resume() { if (this.ctx) this.ctx.resume(); }
 }
-Sfx.materials = MATERIALS;
+Sfx.materials = MATERIALS; Sfx.things = THINGS;
 Sfx.synth = SYNTH;       // for the offline check
