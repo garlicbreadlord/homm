@@ -13,7 +13,7 @@ import {leafMips} from './scatter.js';
 const rng=s=>()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 const h2=(x,z)=>{const s=Math.sin(x*12.9898+z*78.233)*43758.5453;return s-Math.floor(s);},sm=t=>t*t*(3-2*t);
 const vn=(x,z)=>{const i=Math.floor(x),j=Math.floor(z),a=sm(x-i),b=sm(z-j);return(h2(i,j)*(1-a)+h2(i+1,j)*a)*(1-b)+(h2(i,j+1)*(1-a)+h2(i+1,j+1)*a)*b;};
-const C=.2,TILE=90,FAR=170;
+const C=.2,TILE=130,FAR=125;
 // how likely a plan carries ivy, and how high it gets
 const AGE={row_brown:.95,row_greek:.7,row_ital:.9,row_federal:.9,vic_ell:.8,vic_gable:.8,vic_tower:1,tudor:.9,col_brick:.85,foursq:.55,barn:.7,farm_classic:.6,farm_gable:.6,farm_long:.5,log_cabin:.6,church:.7,library:1,townhall:.6,school:.8,police:.7,bank:.8,workshop:.9,folk:.5,cot_story:.6,cot_tiny:.45,cape:.4,dutch:.4,craft_bung:.4};
 const SIDES=[[0,1],[0,-1],[1,1],[-1,1]]; // front +z, back -z, right +x, left -x
@@ -43,7 +43,7 @@ function spray(){const S=512,c=document.createElement('canvas');c.width=S*2;c.he
 export class Worn{
   constructor(scene,W){this.W=W;this.cards=[];this.by=new Map();this.mesh=[];this.pic=spray();this.scene=scene;}
   *grow(){const S=this.W.stream,xs={},lots=S.lots;let k=0;
-    for(const L of lots){const p=AGE[L.plan]??(L.l.kind==='house'?.22:.6),r=rng(L.i*7919+13);if(r()>p)continue;const old=p*(.6+.6*r()),x=xs[L.plan]||(xs[L.plan]={g:expand(S.lods.at(L.hd.m)),f:[]});
+    const sp=this.W.town.spawn;for(const L of lots){let p=AGE[L.plan]??(L.l.kind==='house'?.24:.6);if(Math.hypot(L.x-sp.x,L.z-sp.z)<110)p=Math.max(p,.75);const r=rng(L.i*7919+13);if(r()>p)continue;const old=p*(.6+.6*r()),x=xs[L.plan]||(xs[L.plan]={g:expand(S.lods.at(L.hd.m)),f:[]});
       for(const s of[1,2,3,0]){const chance=[.10,.75,.6,.6][s]*(.55+old*.6);if(r()>chance)continue;const f=x.f[s]||(x.f[s]=face(x.g,s)),n=s?1+(r()<.45)+(r()<.25):1;for(let i=0;i<n;i++)this.climb(L,f,r,s?old:old*.45);}
       if(++k%4===0)yield;}
     yield*this.props();this.build();}
@@ -64,7 +64,7 @@ export class Worn{
   // p middle, N away from the wall, T along it, z size
   card(own,p,N,T,z,r,roll,tilt,out,low){const c=Math.cos(roll),s=Math.sin(roll),U=[0,1,0],a=[],b=[];for(let i=0;i<3;i++){a[i]=T[i]*c+U[i]*s;b[i]=-T[i]*s+U[i]*c;}const yw=(r()-.5)*.36;for(let i=0;i<3;i++){a[i]+=N[i]*yw;b[i]+=N[i]*tilt*(b[1]>0?-1:1);}
     this.cards.push({own,p,a,b,z:z*1.12,N,t:r(),ao:low?.62:.72+.28*Math.min(1,out*8),v:low||z>.72?0:1});}
-  *props(){const S=this.W.stream;let k=0;for(const q of S.props){const src=q.p.src;if(++k%900===0)yield;if(!src)continue;if(src.k==='fence'&&src.sty!=='iron'){const v=vn(q.x*.045+7,q.z*.045+3)*.65+vn(q.x*.21,q.z*.21)*.35,y=src.sty==='board'?1.6:.95;if(v<.60)continue;const r=rng(q.i*31+5),w=src.w||2.2,c=Math.cos(q.yaw),s=Math.sin(q.yaw),n=Math.round((v-.55)*46*y/1.2);
+  *props(){const S=this.W.stream;let k=0;for(const q of S.props){const src=q.p.src;if(++k%900===0)yield;if(!src)continue;if(src.k==='fence'&&src.sty!=='iron'){const v=vn(q.x*.045+7,q.z*.045+3)*.65+vn(q.x*.21,q.z*.21)*.35,y=src.sty==='board'?1.6:.95;if(v<.57)continue;const r=rng(q.i*31+5),w=src.w||2.2,c=Math.cos(q.yaw),s=Math.sin(q.yaw),n=Math.round((v-.55)*46*y/1.2);
         for(let i=0;i<n;i++){const u=(r()-.5)*w,h=Math.pow(r(),1.25)*y+.02,sd=r()<.5?1:-1,o=.05+r()*.05;this.card(q,[q.x+u*c+s*o*sd,q.y+h+Math.tan(src.tilt||0)*u,q.z-u*s+c*o*sd],[s*sd,0,c*sd],[c*sd,0,-s*sd],.34+r()*.42,r,(r()-.5)*3,.25*r(),.05+r()*.08,h<.3);}}
       else if(src.k==='pole'){const r=rng(q.i*17+3);if(r()>.34)continue;const H=1.6+r()*r()*4.4;for(let y=.1;y<H;y+=.17){const a=r()*6.283,n=[Math.sin(a),0,Math.cos(a)],o=.15;this.card(q,[q.x+n[0]*o,q.y+y,q.z+n[2]*o],n,[n[2],0,-n[0]],(.62-.26*y/H)*(.8+.4*r()),r,(r()-.5)*1.6,.3*r(),.08,y<.4);}}}}
   build(){const by=new Map();for(const c of this.cards){const k=Math.floor(c.p[0]/TILE)+','+Math.floor(c.p[2]/TILE);(by.get(k)||by.set(k,[]).get(k)).push(c);}
@@ -85,7 +85,7 @@ export class Worn{
 // Tall grass, seedlings and low wild shrubs where nobody mows: along fences, round poles and behind old buildings
 export function tufts(town,models){const out=[],r=rng(4242),A=models?'weeds':'tallGrass',add=(k,x,z,s)=>{if(town.waterD(x,z)<.5)return;out.push({k,v:r()*97|0,x,z,y:town.heightAt(x,z),s,yaw:r()*6.28});};
   for(const p of town.PROPS){const q=p.src;if(!q)continue;const c=Math.cos(p.yaw),s=Math.sin(p.yaw);
-    if(q.k==='fence'){const v=vn(p.x*.045+7,p.z*.045+3)*.65+vn(p.x*.21,p.z*.21)*.35,w=q.w||2.2,n=v>.62?3:v>.5?2:r()<.35?1:0;for(let i=0;i<n;i++){const u=(r()-.5)*w,o=(r()-.5)*.36;add(A,p.x+u*c+o*s,p.z-u*s+o*c,.22+r()*.30+(v>.62?.12:0));}if(v>.66&&r()<.10)add(models?'wild':'bush',p.x+s*.5,p.z+c*.5,.45+r()*.35);}
+    if(q.k==='fence'){const v=vn(p.x*.045+7,p.z*.045+3)*.65+vn(p.x*.21,p.z*.21)*.35,w=q.w||2.2,n=v>.62?3:v>.5?2:r()<.35?1:0;for(let i=0;i<n;i++){const u=(r()-.5)*w,o=(r()-.5)*.36;add(A,p.x+u*c+o*s,p.z-u*s+o*c,.22+r()*.30+(v>.62?.12:0));}if(v>.66&&r()<.04)add(models?'wild':'bush',p.x+s*.5,p.z+c*.5,.45+r()*.35);}
     else if(q.k==='pole'||q.k==='hydrant'||q.k==='mailbox'){for(let i=0,n=q.k==='pole'?4:2;i<n;i++){const a=r()*6.28,o=.12+r()*.22;add(A,p.x+Math.cos(a)*o,p.z+Math.sin(a)*o,.20+r()*.24);}}}
-  for(const l of town.LOTS){if(!l.e)continue;const c=Math.cos(l.yaw),n=Math.sin(l.yaw),e=l.e,old=AGE[l.plan]??(l.kind==='house'?.22:.6);if(r()>old*.9)continue;for(let k=0,m=4+old*8*r()|0;k<m;k++){const sd=r()<.5,X=sd?(r()<.5?e.x0-.3:e.x1+.3):e.x0+(e.x1-e.x0)*r(),Z=sd?e.z0+(e.z1-e.z0)*.75*r():e.z0-.3,j=r()*.3,x=l.x+X*c+Z*n,z=l.z-X*n+Z*c;add(A,x+j,z-j,.24+r()*.34);if(!sd&&r()<.10&&old>.5)add(models?'wild':'bush',l.x+X*c+(Z-.5)*n,l.z-X*n+(Z-.5)*c,.4+r()*.4);}}
+  for(const l of town.LOTS){if(!l.e)continue;const c=Math.cos(l.yaw),n=Math.sin(l.yaw),e=l.e,old=AGE[l.plan]??(l.kind==='house'?.22:.6);if(r()>old*.9)continue;for(let k=0,m=4+old*8*r()|0;k<m;k++){const sd=r()<.5,X=sd?(r()<.5?e.x0-.3:e.x1+.3):e.x0+(e.x1-e.x0)*r(),Z=sd?e.z0+(e.z1-e.z0)*.75*r():e.z0-.3,j=r()*.3,x=l.x+X*c+Z*n,z=l.z-X*n+Z*c;add(A,x+j,z-j,.24+r()*.34);if(!sd&&r()<.03&&old>.5)add(models?'wild':'bush',l.x+X*c+(Z-.5)*n,l.z-X*n+(Z-.5)*c,.4+r()*.4);}}
   return out;}

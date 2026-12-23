@@ -1,0 +1,3 @@
+// What a picture costs at a few places: triangles (thousands) and draw calls, mean and worst of 40 frames of walking. Compare two versions with it.
+const o={},s=W.town.spawn;for(const[n,x,z,y]of[['start',s.x,s.z,s.yaw],['main',-60,-4,-1.45],['main2',27,3.5,2.2],['alley',36,29,1.35]]){GAME.teleport(x,z,y);await GAME.settleWorld();step(30);let t=0,c=0,mt=0;for(let i=0;i<40;i++){P.p.x-=Math.sin(y)*.06;P.p.z-=Math.cos(y)*.06;GAME.step(1/60,1,true);const q=GAME.stats();t+=q.tris;c+=q.calls;mt=Math.max(mt,q.tris);}o[n]=[Math.round(t/4e4),Math.round(mt/1e3),Math.round(c/40)];}
+o.worn=W.worn?.mesh.filter(m=>m.visible).length+' tiles, '+W.worn?.mesh.reduce((a,m)=>a+(m.visible?m.geometry.index.count/3:0),0)+' triangles in reach';return o;
