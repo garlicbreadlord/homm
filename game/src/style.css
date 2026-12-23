@@ -176,3 +176,28 @@
   .is-touch .slots:not(.big) .slot:nth-child(n+6):not(.on){display:none}.is-touch .belt{left:calc(50% - 6px)}.title{padding-inline:calc(20px + var(--sl)) calc(20px + var(--sr))}.how{width:220px}.how div{grid-template-columns:76px minmax(0,1fr);font-size:13px}.title p{font-size:14px}.tin{gap:9px}.ui .title .seg button{padding:0 11px}.is-touch .ammo{left:0;top:-26px}
 }
 @media (prefers-reduced-motion:reduce){.ui *{transition:none!important}.toasts div{animation:none}}
+
+/* Flashlight battery, pockets, small map, town map */
+.belt [data-r=bat],.belt .bar:first-child{visibility:hidden!important}
+.batt{right:24px;bottom:calc(26px + var(--sb));display:flex;align-items:center;gap:9px;text-shadow:0 1px 2px #000}
+.batt span{display:flex;gap:2px;padding:3px;border:1.5px solid rgba(238,241,243,.75);border-radius:3px;position:relative;background:rgba(8,10,12,.4)}
+.batt span::after{content:"";position:absolute;right:-5px;top:5px;bottom:5px;width:3px;background:rgba(238,241,243,.75)}
+.batt i{width:6px;height:12px;background:rgba(238,241,243,.14)}.batt i.on{background:var(--w)}.batt.low i.on{background:var(--red)}.batt.low span{border-color:var(--red)}
+.batt em{font:400 13px/1 inherit;font-family:inherit;font-style:normal;color:var(--dim)}
+.pocket{right:24px;top:calc(238px + var(--st));min-width:170px;padding:10px 13px 11px;background:rgba(11,13,15,.62);font-size:14px;opacity:0;transition:opacity .3s}
+.pocket.on{opacity:1}.pocket b{display:block;font-weight:600;margin-bottom:4px}.pocket div{display:flex;justify-content:space-between;gap:18px;color:#d5dade}.pocket span{color:var(--w);font-variant-numeric:tabular-nums}
+.mini{right:24px;top:calc(24px + var(--st));width:188px;height:188px}
+.mini canvas{width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 2px rgba(247,241,224,.92),0 0 0 3.5px rgba(30,26,18,.55),0 3px 14px rgba(0,0,0,.35)}
+.mini i{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;border-radius:50%;background:#f7f1e0;color:#b23a28;font:700 12px/18px inherit;font-family:inherit;font-style:normal;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.mini svg,.way svg{fill:#1e5caa;stroke:#fff;stroke-width:1.6}
+.mini svg{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px}
+.way{left:50%;top:calc(22px + var(--st));transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:5px 12px 5px 9px;background:rgba(11,13,15,.55);font-weight:600;font-variant-numeric:tabular-nums}
+.way svg{fill:#d8322a;width:20px;height:20px}
+.town{position:absolute;inset:0;pointer-events:auto;color:#3a352c}
+.town canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+.town .tkey{position:absolute;left:22px;bottom:22px;padding:10px 14px;background:rgba(247,241,224,.94);border:1px solid #6d5f43;font-size:13px;line-height:1.55;pointer-events:none}
+.tkey div{display:flex;align-items:center;gap:8px}.tkey i{width:13px;height:10px;border:1px solid}
+.town p{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);padding:6px 14px;background:rgba(247,241,224,.94);font-size:13px;white-space:nowrap;pointer-events:none}
+.ui .town button{position:absolute;right:22px;top:20px;padding:7px 10px 7px 14px;background:rgba(247,241,224,.96);border:1px solid #6d5f43;font-size:14px;font-weight:600}
+.town kbd{font:600 12px/1 inherit;font-family:inherit;border:1px solid #6d5f43;padding:3px 6px;margin-left:6px}
+.ui.in-map .hud{visibility:hidden}
