@@ -48,7 +48,7 @@ const IMPF=`{ lodFade(); float tl=fract(ignz()*7.31+.37)<smoothstep(.15,.85,vTil
 
 // Smaller copies of a leaf picture that keep as much leaf as the full one, so crowns neither thin out nor turn solid with distance.
 const CUT=.42;
-function leafMips(t){const im=t.image;if(!im?.data||t.mipmaps.length)return t;let w=im.width,h=im.height,d=im.data;const n=w*h,cov=(a,k)=>{let c=0;for(let i=3;i<a.length;i+=4)if(a[i]*k>CUT*255)c++;return c/(a.length/4);},want=cov(d,1);
+export function leafMips(t){const im=t.image;if(!im?.data||t.mipmaps.length)return t;let w=im.width,h=im.height,d=im.data;const n=w*h,cov=(a,k)=>{let c=0;for(let i=3;i<a.length;i+=4)if(a[i]*k>CUT*255)c++;return c/(a.length/4);},want=cov(d,1);
   // spread leaf colour under the clear parts, so edges never pick up a dark rim
   {let r=0,g=0,b=0,k=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>200){r+=d[i];g+=d[i+1];b+=d[i+2];k++;}k=k||1;for(let i=0;i<d.length;i+=4){const a=d[i+3]/255;if(a<.5){const q=a*2;d[i]=d[i]*q+r/k*(1-q);d[i+1]=d[i+1]*q+g/k*(1-q);d[i+2]=d[i+2]*q+b/k*(1-q);}}}
   const out=[{data:d,width:w,height:h}];let raw=d;while(w>1||h>1){const W=Math.max(1,w>>1),H=Math.max(1,h>>1),o=new Uint8Array(W*H*4);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let q=[0,0,0],a=0;for(const[i,j]of[[0,0],[1,0],[0,1],[1,1]]){const k=(Math.min(h-1,y*2+j)*w+Math.min(w-1,x*2+i))*4,v=raw[k+3]+1;for(let c=0;c<3;c++)q[c]+=raw[k+c]*v;a+=v;}const k=(y*W+x)*4;for(let c=0;c<3;c++)o[k+c]=q[c]/a;o[k+3]=Math.max(0,a/4-1);}
@@ -105,7 +105,7 @@ export class Scatter{
    
     for(const{d,name,l}of by.values()){const S={list:l,M:this.matrices(l)};this.grid(l,S);const solid=/rocks|logs|stumps/.test(name),big=/hedge|boxwood|yew|shrub|burgundy|hydrangea|bush|reeds|rocks/.test(name),end=big?D.end:D.tiny,has=!!d.lod,near=has?this.lod(null,D.small):this.lod(null,end),far=this.lod(D.small,end),cap=Math.min(l.length,name==='corn'?(low?900:3200):(low?400:1500));
       const mk=(P,ld,key,cast)=>P.map(p=>this.mesh(ren(p.geo),p.leaf?this.leaf(p.leaf,p.tint,ld,name+key):this.bark(p.layer,p.tint,solid?1:0,ld,name+key),cap,{cast,leaf:p.leaf,layers:cast||0}));
-      const small=/mushroom|flowers|corn/.test(name);S.near=has&&low?null:mk(d.parts,near,'n',!low&&!small?(has?3:7):0);S.mid=has?mk(d.lod,low?this.lod(null,end):far,'m',!low&&!small&&!/fern/.test(name)?5:0):null;S.nd=low&&has?0:has?D.small[1]:end[1];S.fd=end[1];S.md=has&&!low?D.small[0]:0;this.sets.push(S);}
+      const small=/mushroom|flowers|corn/.test(name);S.near=has&&low?null:mk(d.parts,near,'n',!low&&!small?(has||/weeds/.test(name)?3:7):0);S.mid=has?mk(d.lod,low?this.lod(null,end):far,'m',!low&&!small&&!/fern/.test(name)?5:0):null;S.nd=low&&has?0:has?D.small[1]:end[1];S.fd=end[1];S.md=has&&!low?D.small[0]:0;this.sets.push(S);}
     return this;}
   // ---- each frame: rewrite the instance lists when the view has moved enough. Trees at once, low plants over the next few frames.
   update(c,fx,fz,fov,force){

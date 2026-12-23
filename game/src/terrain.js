@@ -23,7 +23,7 @@ float fleck(vec2 w,float c){ float f=gvn(w*2.3+11.)*.55+gvn(w*5.3)*.45; return s
 vec3 grassCol(vec2 p,float mown,float wheat){
   float a=gvn(p*.017+3.),b=gvn(p*.09+7.),c=gvn(p*.55+13.);
   vec3 lawn=mix(vec3(.088,.150,.030),vec3(.150,.205,.050),b*.55+c*.45); lawn=mix(lawn,vec3(.215,.205,.082),smoothstep(.62,.95,a*.5+c*.5)*.55);
-  float st=sin(dot(p,vec2(.955,.296))*5.7); lawn*=1.+.05*clamp(st*3.,-1.,1.); float cv=gvn(p*.31+51.)*.65+gvn(p*2.3+17.)*.35; lawn=mix(lawn,vec3(.070,.140,.040),smoothstep(.55,.78,cv)*.6); lawn*=.80+.40*gvn(p*3.1+5.);
+  float st=sin(dot(p,vec2(.955,.296))*5.7); lawn*=1.+.05*clamp(st*3.,-1.,1.); float cv=gvn(p*.31+51.)*.65+gvn(p*2.3+17.)*.35; lawn=mix(lawn,vec3(.070,.140,.040),smoothstep(.55,.78,cv)*.6); lawn*=.74+.52*gvn(p*3.1+5.); float un=gvn(p*.12+91.)*.6+gvn(p*.43+23.)*.4; lawn=mix(lawn,vec3(.200,.170,.080),smoothstep(.58,.80,un)*.55); lawn=mix(lawn,lawn*vec3(.62,.80,.70),smoothstep(.45,.25,un)*.6);
   float d=gvn(p*1.7+29.); vec3 wild=mix(vec3(.070,.118,.026),vec3(.135,.165,.045),d*.6+b*.4); wild=mix(wild,vec3(.235,.200,.095),smoothstep(.45,.9,a*.4+b*.25+c*.35)*.6);
   return mix(mix(wild,lawn,mown),vec3(.46,.34,.135)*(.85+.3*c),wheat);
 }`;
@@ -60,7 +60,7 @@ const TMAP=`
   // concrete: slab joints come from the texture, each area a slightly different grey
   float ws=smoothstep(-aa,aa,H.b+nz*.03)*step(H.r,.02);
   float lip=smoothstep(.10,.0,abs(H.b+.03))*step(H.r,-.05)*(1.-smoothstep(12.,30.,dist)); C*=1.-.45*lip; // soil line along the slab
-  if(ws>.001){ SMP(float(L_CONC),cc,nn) cc=mix(vec3(dot(cc,LW)),cc,.6); cc=cc/max(dot(cc,LW),.02)*mix(.30,dot(cc,LW),.7)*vec3(1.05,1.01,.94)*(.52+.16*n1)*(.90+.2*n2); cc*=1.-.35*smoothstep(.16,.0,H.b)*n2; cc*=1.-.16*smoothstep(.52,.78,vn(p*.8+61.)*.7+n3*.3); C=mix(C,cc,ws); N_=mix(N_,nn,ws); }
+  if(ws>.001){ SMP(float(L_CONC),cc,nn) cc=mix(vec3(dot(cc,LW)),cc,.6); cc=cc/max(dot(cc,LW),.02)*mix(.30,dot(cc,LW),.7)*vec3(1.05,1.01,.94)*(.52+.16*n1)*(.90+.2*n2); cc*=1.-.35*smoothstep(.16,.0,H.b)*n2; cc*=1.-.30*smoothstep(.48,.78,vn(p*.8+61.)*.7+n3*.3); cc*=mix(1.,.80,smoothstep(.45,.7,vn(p*.31+160.)*.65+n2*.35)); cc=mix(cc,vec3(.120,.098,.062)*(.6+.8*n3),smoothstep(.30,.0,H.b+n2*.10)*(.35+.4*n2)); cc=mix(cc,vec3(.060,.085,.028)*(.7+.6*n3),smoothstep(.17,.02,H.b)*smoothstep(.46,.70,vn(p*.63+210.)*.7+n3*.3)*.85); C=mix(C,cc,ws); N_=mix(N_,nn,ws); }
   // asphalt: sun-bleached, darker where it was patched, polished along the wheel tracks, dusty at the edge
   float wa=smoothstep(-aa,aa,rd+nz*mix(.16,.02,kerb)*step(H.g,H.r+.01)+nz*.05);
   if(wa>.001){ SMP(float(L_ASPH),cc,nn) float l=dot(cc,LW)/.036; float old=smoothstep(.25,.8,n0*.7+vn(p*.12+33.)*.3);
@@ -70,7 +70,8 @@ const TMAP=`
     // weather cracks: a net of thin broken lines in worn stretches, some of them sealed with tar
     if(dist<55.){ float wk=smoothstep(.50,.72,vn(p*.055+80.)*.75+n1*.25),fa=1.-smoothstep(28.,55.,dist); if(wk>.01){ vec2 cp=p*.42+vec2(vn(p*1.3),vn(p*1.3+40.))*.30+vec2(n3,vn(p*7.+9.))*.05; vec2 ce=crk(cp); float w_=(.0016+.0032*n2)*step(.32,ce.y+n2*.25),q_=px*.42;
       float ln=clamp((w_-ce.x)/max(q_,.0006)+.5,0.,1.)*min(1.,2.4*w_/max(q_,.0006)); float tar=step(.80,ce.y); cc=mix(cc,cc*.30,ln*wk*fa*(1.-tar)); float tl=clamp((.011+.006*n3-ce.x)/max(q_,.0012)+.5,0.,1.)*min(1.,.035/max(q_,.0012)); cc=mix(cc,vec3(.030,.030,.032),tl*tar*wk*fa*.8); } }
-    float edge=smoothstep(.55,.0,rd)*(.45+.55*n2); cc=mix(cc,vec3(.20,.17,.125)*(.6+.6*n3),edge*.5);
+    float dst=vn(p*.38+17.)*.6+vn(p*1.7+3.)*.4; cc*=mix(1.,.70,smoothstep(.55,.75,vn(p*.27+140.)*.7+n2*.3)); cc=mix(cc,vec3(.165,.142,.108)*(.75+.5*n3),smoothstep(.42,.80,dst)*.34*(1.-.5*trk)); float edge=smoothstep(.95,.0,rd)*(.45+.75*n2); cc=mix(cc,vec3(.150,.118,.075)*(.55+.75*n3),clamp(edge,0.,1.)*.72);
+    float mos=smoothstep(.34,.02,rd)*smoothstep(.50,.72,vn(p*.7+200.)*.7+n3*.3); cc=mix(cc,vec3(.070,.090,.030)*(.7+.6*n3),mos*.75);
     C=mix(C,cc,wa); N_=mix(N_,nn,wa); gRough=mix(N_.b,.8,.3); }
   // kerb stone: a pale band just outside the road edge, its face darker, with a grey gutter inside
   float kn=0.; { float kz=kerb*step(H.g,-.18)*step(H.b,.0+step(H.r,-.02)); float top=smoothstep(-.155-aa,-.155+aa,H.r)*smoothstep(-.03+aa,-.03-aa,H.r),face=smoothstep(-.03-aa,-.03+aa,H.r)*smoothstep(.01+aa,.01-aa,H.r),gut=smoothstep(.42,.36,H.r)*smoothstep(.0,.02,H.r);
@@ -84,7 +85,7 @@ const TMAP=`
   diffuseColor.rgb=C; gNm=N_.xy*2.-1.; gRough=N_.b; gUv=p; gSpec=mix(.10,1.,hard);
   gShade=max(gShade,smoothstep(.1,.85,texture2D(tCan,vSt).r)); // crowns overhead take away part of the sky
   // fallen leaves and grit, thickest in the gutter and along the foot of a kerb
-  if(dist<26.){ float near_=max(smoothstep(1.1,.05,abs(H.r-.12))*step(-.5,H.r),smoothstep(.5,.0,abs(H.b))*ws*.45),dr=smoothstep(.38,.75,vn(p*.31+90.)*.7+n2*.3)*near_; if(dr>.02)for(int k=0;k<2;k++){ vec2 u=(k==0?p:rt*p+7.3)/.115,id=floor(u); float a=gvh(id+3.),b=gvh(id+19.),c=gvh(id+41.); if(a>dr*.62+.03*near_)continue;
+  if(dist<26.){ float near_=max(smoothstep(1.5,.05,abs(H.r-.12))*step(-.5,H.r),smoothstep(.6,.0,abs(H.b))*.55),cn_=texture2D(tCan,vSt).r; near_=max(near_,max(.12*hard,.38*smoothstep(.15,.7,cn_))); float dr=smoothstep(.34,.72,vn(p*.31+90.)*.7+n2*.3)*near_; if(dr>.02)for(int k=0;k<2;k++){ vec2 u=(k==0?p:rt*p+7.3)/.115,id=floor(u); float a=gvh(id+3.),b=gvh(id+19.),c=gvh(id+41.); if(a>dr*.62+.03*near_)continue;
       float t=b*6.283; vec2 q=fract(u)-.5-(vec2(b,c)-.5)*.35; q=mat2(cos(t),sin(t),-sin(t),cos(t))*q*mix(1.15,2.,c); float d=length(q*vec2(1.,1.7+1.2*abs(q.x)))*1.-.36+.05*sin(atan(q.y,q.x)*5.),w_=max(px/.115,.03),m=smoothstep(w_,-w_,d)*smoothstep(26.,14.,dist);
       vec3 lc=c<.4?vec3(.21,.125,.035):c<.7?vec3(.13,.075,.030):c<.9?vec3(.235,.17,.045):vec3(.10,.125,.030); C=mix(C,lc*(.75+.5*b)*(1.-.35*smoothstep(.04,.0,abs(q.y))),m*.92); N_=mix(N_,vec4(.5,.5,.8,1.),m); diffuseColor.rgb=C; gRough=N_.b; gNm*=1.-m; } }
   float pn_=vn(p*.45)*.65+vn(p*1.3)*.35,pw_=smoothstep(.25,.9,uWet); float pud=max(smoothstep(.56,.66,pn_),smoothstep(.75,.15,H.r)*step(.0,H.r)*kerb*smoothstep(.36,.52,pn_))*hard*pw_;
@@ -104,7 +105,7 @@ const VGR=`
   float fade=smoothstep(uFade.x,uFade.x*.72,dc)*(uFade.y>0.?smoothstep(uFade.y*.8,uFade.y*1.02,dc):1.);
   float cl=gvn(gp*.7+3.),cl2=gvn(gp*.13+8.);
   float tus=smoothstep(.35,.8,gvn(gp*1.15+77.)); float wild=(.16+.30*cl*cl2+.12*r2+.34*tus*(.4+.6*cl2))*mix(.45,1.,smoothstep(.2,2.2,edge)); float hgt=mix(mix(wild,mix(.055,.088,cl)+.03*step(.93,r2)*r1+.05*smoothstep(.12,.0,edge),mown),.80+.12*r2,wheat);
-  float gs=step(r1,dens*1.2*(1.-uSnow*.72))*fade*smoothstep(-.02,.10,edge);
+  float crp=smoothstep(.50,.74,gvn(gp*.55+31.)*.7+gvn(gp*2.1)*.3); hgt=mix(hgt,hgt*(1.+1.1*smoothstep(.55,.8,gvn(gp*.23+44.))*mown)+.10*mown*crp*smoothstep(.45,.0,edge),1.-wheat); float gs=step(r1,max(dens*1.2,.75*crp*step(edge,.1)*step(-.16,edge))*(1.-uSnow*.72))*fade*smoothstep(-.02-.12*crp,.10-.12*crp,edge);
   float a=r1*18.85; mat2 rm=mat2(cos(a),sin(a),-sin(a),cos(a)); transformed.xz=rm*transformed.xz; objectNormal.xz=rm*objectNormal.xz;
   vH=uv.y; float h2=color2.g; vec3 q0=transformed;
   // the tuft is modelled 1 m tall and spreads over one cell; blades keep their width however short they are

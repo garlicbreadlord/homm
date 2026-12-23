@@ -20,6 +20,7 @@
 - `post.js` also draws the glow and shafts of a low sun (`uShaft`, set in sky.js) and mirrors on wet ground (terrain writes 1 + wetness to alpha).
 - `storage.js`: fronts marked `st`/`sk` in furniture.js open (`FR`, `PT` helpers); insides and things are built only while open, state is kept in `lot.sv.box`. Also pockets and the flashlight battery (`W.bat`, never drains while `W.creative`).
 - `map.js`: small map and full map (M), painted from `TOWN`; people come from `W.people` ({pos|p|x,z}), the marker is `W.map.mark`. Test: `node tools/play.mjs storage`.
+- `worn.js`: ivy on walls, fences and poles (merged meshes, not on phones; `AGE` says how likely each plan carries it), and tufts along fences and old walls. `broke(e)` drops the ivy of a broken piece, `reset()` brings it back. Peeling paint, moss and streaks are in `shaders.js` (FMAP), stains and leaves on the ground in `terrain.js` (TMAP). `node tools/play.mjs worn plants` tests growth and counts triangles.
 - `extras.js`: sign lettering (pieces with `txt`, `tc`), power lines, pond.
 - `destruct.js`: `hit`, `break`, `loose` (whole object), `collapse` (support graph), `blast`. Fresh debris ignores cars for .8 s.
 - `src/stub/` holds old stand-ins that nothing uses now that the real modules exist.
