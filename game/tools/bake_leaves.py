@@ -11,7 +11,7 @@ def G(*c): return [(i / (len(c) - 1), h) for i, h in enumerate(c)]
 bt.LEAFPAL.update(maple=G('#22370f', '#3f5f1e', '#5f7f2c', '#93a94a'), oak=G('#1f3410', '#3a571c', '#587528', '#8a9c46'), elm=G('#263d13', '#456522', '#668630', '#9cb04f'), birch=G('#2f4a15', '#557627', '#789538', '#aebd5e'),
   plum=G('#1c0f14', '#3f1d26', '#612f36', '#8f5550'), blossom=G('#4c6a2a', '#e3b9c4', '#fbeef0'), pine=G('#1f3216', '#3c5a2b', '#6b8a48'), spruce=G('#223316', '#41572e', '#6f894e'),
   bush=G('#1c330c', '#38561c', '#56762a', '#8ba24c'), box=G('#182e0c', '#304e18', '#4c6d27', '#86a045'), ivy=G('#1b3412', '#335423', '#5d7f3c'), fern=G('#2c4c12', '#4d7424', '#84a647'),
-  corn=G('#435a1e', '#6d8232', '#aaa958'), reed=G('#43521f', '#76823a', '#b7ab66'), hosta=G('#2b4d1c', '#4d7a34', '#a4bb76'), hydr=G('#213a10', '#436424', '#618232', '#93a955'))
+  corn=G('#435a1e', '#6d8232', '#aaa958'), reed=G('#43521f', '#76823a', '#b7ab66'), hosta=G('#2b4d1c', '#4d7a34', '#a4bb76'), mophead=G('#59624f', '#878c82', '#b4b5ae'), hydr=G('#213a10', '#436424', '#618232', '#93a955'))
 for k in bt.LEAFPAL: bt.STEM.setdefault(k, '#5d4c3a')
 bt.STEM.update(plum='#3d2a28', blossom='#4a3a34', birch='#6a5a4c', reed='#7a7c40', hosta='#5e7c3a')
 
@@ -95,6 +95,11 @@ def b_blossom(P, meta):
         a, q = rnd() * 2 * PI, np.sqrt(rnd()); x, y = 512 + np.cos(a) * 440 * q, 500 + np.sin(a) * 455 * q
         if not inn(x, y): continue
         for _ in range(7): P.drop(x + bt.R.normal() * 22, y + bt.R.normal() * 22, rnd() * 6.3, 13 + 5 * rnd(), 13 + 4 * rnd(), lambda u, v: (petal5(u, v)[0] * 4, petal5(u, v)[1]), 74 + rnd() * 14, 0); meta_add(P, meta, .62 + .38 * rnd(), 3); k += 1
+def b_mophead(P, meta): # a round head of small four-petalled florets, almost white so the bush can colour it
+    def f4(u, v): t = np.arctan2(v, u); q = np.hypot(u, v); return .6 - q * .4 + .5 * (q < .16), (q < .5 + .45 * np.abs(np.cos(t * 2))).astype(np.float32)
+    for k in range(230):
+        q = np.sqrt((k + .5) / 230) * 440; a = k * 2.39996; x, y = 512 + np.cos(a) * q + bt.R.normal() * 12, 512 + np.sin(a) * q * .92 + bt.R.normal() * 12; s = 40 + 14 * rnd()
+        P.drop(x, y, rnd() * 6.3, s, s * (.75 + .25 * rnd()), lambda u, v: (f4(u, v)[0] * 6, f4(u, v)[1]), 60 + 22 * (1 - (q / 450) ** 2) + rnd() * 12, 0); meta_add(P, meta, np.clip(.75 - .45 * (q / 450) ** 2 + .3 * rnd(), 0, 1), 3)
 def b_ivy(P, meta):
     f = mapleleaf(.3)
     for k in range(9): limb(P, meta, 512 + (k - 4) * 95, 1015, 512 + (k - 4) * 100 + bt.R.normal() * 60, 60 + 120 * rnd(), 4, 2, bt.R.normal() * .08, 1)
@@ -119,7 +124,7 @@ def b_hosta(P, meta): # one broad ribbed leaf with a pale edge
 
 CARDS = dict(maple=lambda P, m: spray(P, m, 620, 35, .9, mapleleaf()), oak=lambda P, m: spray(P, m, 760, 34, .54, lob=4, sharp=.75), elm=lambda P, m: spray(P, m, 1000, 26, .56), birch=lambda P, m: spray(P, m, 760, 25, .66, droop=.45),
   plum=lambda P, m: spray(P, m, 900, 27, .55), blossom=b_blossom, pine=b_pine, spruce=b_spruce, bush=lambda P, m: spray(P, m, 760, 32, .5), box=lambda P, m: spray(P, m, 2100, 17, .62), hydr=lambda P, m: spray(P, m, 260, 62, .62),
-  ivy=b_ivy, fern=bt.b_fern, corn=b_corn, reed=b_reed, hosta=b_hosta)
+  ivy=b_ivy, fern=bt.b_fern, corn=b_corn, reed=b_reed, mophead=b_mophead, hosta=b_hosta)
 
 def bark_birch():
     pe = noise(1.3, 4, 120, ax=5); base = ramp(.55 + .12 * noise(2.2, 2, 100, ax=3) + .06 * pe, [(0, '#a39b8e'), (.5, '#cfc9bd'), (1, '#e8e4db')]); lent = np.zeros((S, S), np.float32)

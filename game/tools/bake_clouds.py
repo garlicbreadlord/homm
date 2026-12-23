@@ -31,7 +31,7 @@ def field():
             iz = np.arange(max(0, cz - m), min(NZ, cz + m + 1)); ix = np.arange(cx - m, cx + m + 1); iy = np.arange(cy - m, cy + m + 1)
             d = np.sqrt(((iz * DX - pz) ** 2)[:, None, None] * 1.15 + ((iy * DX - py) ** 2)[None, :, None] + ((ix * DX - px) ** 2)[None, None, :]); g = np.ix_(iz, iy % N, ix % N); s[g] = np.maximum(s[g], (r - d).astype(np.float32))
     print('clouds', len(clouds)); far = s < -400
-    for cell, amp in ((16, 120), (8, 95), (4, 58), (2, 24)): s += amp * (1.05 - 2.4 * np.abs(tile_noise(cell)))
+    for cell, amp in ((16, 150), (8, 170), (4, 120), (2, 55)): s += amp * (1.0 - 3.1 * np.abs(tile_noise(cell)))
     s[far] = -1e3; z = np.arange(NZ)[:, None, None] * DX; s = np.minimum(s, (z - 70) * 1.2)          # flat undersides
     d = np.clip(s / 50, 0, 1); d[0] = d[-1] = 0; return d.astype(np.float32)
 

@@ -118,7 +118,7 @@ varying vec2 vSt; uniform sampler2D tSpA; uniform sampler2D tSpB;
 #endif
 float gIn=0.; float gRough=.8; float gMetal=0.; vec2 gNm=vec2(0.); vec2 gUv=vec2(0.); float gEm=0.; float gAO=1.; float gShade=0.; float gSpec=1.; float gFleck=0.;
 float mTile(float l){return TILES;}
-mat3 tbnOf(vec3 p,vec3 N,vec2 uv){vec3 q0=dFdx(p),q1=dFdy(p);vec2 s0=dFdx(uv),s1=dFdy(uv);vec3 a=cross(q1,N),b=cross(N,q0);vec3 T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y;float d=max(dot(T,T),dot(B,B));float s=d==0.?0.:inversesqrt(d);return mat3(T*s,B*s,N);}
+mat3 tbnOf(vec3 p,vec3 N,vec2 uv){vec3 q0=dFdx(p),q1=dFdy(p);vec2 s0=dFdx(uv),s1=dFdy(uv);vec3 a=cross(q1,N),b=cross(N,q0);vec3 T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y;float d=max(dot(T,T),dot(B,B));float s=d<1e-18?0.:inversesqrt(d);return mat3(T*s,B*s,N);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1,0),vec2(127.1,311.7)),dot(i+vec2(0,1),vec2(127.1,311.7)),dot(i+vec2(1,1),vec2(127.1,311.7))))*43758.5453);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
 `;
 // Runs in place of map_fragment: sets diffuseColor, gRough, gNm, gUv, gIn.
@@ -252,8 +252,11 @@ const FLIGHTS=`
   float sunV=0.; vec3 sunIn=uSunC;
   #ifndef NOSUN
   { float nl=dot(wN,uSunD),ng=dot(gN,uSunD);
-    #if defined(M_GRASS)||defined(M_LEAF)
-    sunV=sunSh(wp,uSunD)*cloudSh(wp);
+    #ifdef M_LEAF
+    // looked up a little nearer the sun: the outer leaves share the light evenly instead of whole sprays going dark or bright
+    sunV=sunSh(wp+uSunD*uLayer,uSunD)*cloudSh(wp);
+    #elif defined(M_GRASS)
+    sunV=max(sunSh(wp,uSunD),gFleck)*cloudSh(wp);
     #else
     if(max(nl,ng)>0.) sunV=max(sunSh(wp,gN),gFleck)*cloudSh(wp)*smoothstep(-.02,.06,ng);
     #endif
@@ -276,7 +279,7 @@ const FLIGHTS=`
       float A=uW0[i].w,d2=dot(lv,lv); vec3 l=lv*inversesqrt(d2+1e-4); float cw=saturate(dot(-l,uW1[i].xyz)*.92+.08),ct=saturate(dot(wN,l)*.78+.22);
       vec3 E=uWinC*(A*cw*ct/(3.1416*d2+A)*in_*wt); am+=E;
       // the same light keeps bouncing round the room
-      am+=uWinC*(A*in_*wt)*vec3(.0070,.0065,.0057)/(1.+d2*.03);
+      am+=uWinC*(A*in_*wt)*vec3(.0098,.0092,.0082)/(1.+d2*.03);
       vec3 hv=normalize(l+V_); float sp=pow(saturate(dot(wN,hv)),mix(90.,6.,gRough)); reflectedLight.directSpecular+=uWinC*(A/(d2+A)*sp*in_*wt*(1.-gRough)*(.10+fr));
     }
     irradiance+=am*3.14159;
@@ -397,7 +400,7 @@ export function patch(mat,mode,defs={},uni={},ext={}){
       #ifdef IS_GLASS
       { float a=clamp(.07+.93*pow(1.-abs(dot(normal,normalize(vViewPosition))),5.),0.,1.)*1.6; vec3 sp=reflectedLight.indirectSpecular*1.9+reflectedLight.directSpecular; a=min(1.,max(a,.10)); gl_FragColor=vec4(sp/a+reflectedLight.indirectDiffuse*.02,a); }
       #endif
-      vec3 fv=vWP-cameraPosition;float fd=length(fv);float ff=exp(-uFogD*fd*fd/(fd+40.));float fs=pow(max(dot(fv/fd,uSunD),0.),6.);gl_FragColor.rgb=mix(uFogC+uFogS*fs,gl_FragColor.rgb,ff);}`);
+      vec3 fv=vWP-cameraPosition;float fd=length(fv);float ff=exp(-uFogD*fd*fd/(fd+40.));float fs=pow(max(dot(fv/fd,uSunD),0.),6.);gl_FragColor.rgb=mix(uFogC+uFogS*fs,min(gl_FragColor.rgb,vec3(48.)),ff);}`);
   };
   return mat;
 }

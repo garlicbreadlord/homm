@@ -15,6 +15,7 @@ const NEAR=160;                            // side of the close-up map in metres
 const GREEN=`
 float gvh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float gvn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gvh(i),gvh(i+vec2(1,0)),f.x),mix(gvh(i+vec2(0,1)),gvh(i+vec2(1,1)),f.x),f.y);}
+float fleck(vec2 w,float c){ float f=gvn(w*2.3+11.)*.55+gvn(w*5.3)*.45; return smoothstep(.60,.76,f)*mix(.0,.62,smoothstep(.1,.5,c))*(1.-.35*smoothstep(.6,.9,c)); }
 vec3 grassCol(vec2 p,float mown,float wheat){
   float a=gvn(p*.017+3.),b=gvn(p*.09+7.),c=gvn(p*.55+13.);
   vec3 lawn=mix(vec3(.088,.150,.030),vec3(.150,.205,.050),b*.55+c*.45); lawn=mix(lawn,vec3(.215,.205,.082),smoothstep(.62,.95,a*.5+c*.5)*.55);
@@ -70,7 +71,7 @@ const TMAP=`
   // far away the shadows of the trees are painted on, because the sun's shadow maps stop earlier
   gAO*=mix(1.,.42,smoothstep(.15,.8,texture2D(tCan,vSt+uCanO).r)*smoothstep(uCanD.x,uCanD.y,dist)); gShade=max(wf*.6,0.);
   // small round spots of sun that find their way through the leaves; the shadow map is too coarse to show them
-  float cs_=texture2D(tCan,vSt+uCanO).r; if(cs_>.1){ vec2 w=p+vec2(sin(uTime*.7+p.y*.4),cos(uTime*.6+p.x*.5))*.05; float f=vn(w*2.3+11.)*.55+vn(w*5.3)*.45; gFleck=smoothstep(.60,.76,f)*mix(.0,.62,smoothstep(.1,.5,cs_))*(1.-.35*smoothstep(.6,.9,cs_))*smoothstep(70.,25.,dist); }
+  float cs_=texture2D(tCan,vSt+uCanO).r; if(cs_>.1){ vec2 w=p+vec2(sin(uTime*.7+p.y*.4),cos(uTime*.6+p.x*.5))*.05; gFleck=fleck(w,cs_)*smoothstep(70.,25.,dist); }
   diffuseColor.rgb=C; gNm=N_.xy*2.-1.; gRough=N_.b; gUv=p; gSpec=mix(.10,1.,hard);
   gShade=max(gShade,smoothstep(.1,.85,texture2D(tCan,vSt).r)); // crowns overhead take away part of the sky
   float pud=smoothstep(.62,.78,vn(p*.45)*.65+vn(p*1.3)*.35)*hard*smoothstep(.25,.9,uWet);
@@ -104,7 +105,7 @@ const VGR=`
   float shd=mix(mix(.30,.62,mown),1.18,smoothstep(0.,.85,vH)); vCol=gc*mix(shd,1.,smoothstep(uFade.x*.45,uFade.x*.95,dc));
   // clover heads, dandelions and daisies
   float fl=gvh(floor(gp*.5)+61.)*gvn(gp*.11+40.); float bloom=step(.965,fract(br*7.3+r2*3.1))*step(.30,fl)*(1.-wheat); vCol=mix(vCol,mix(vec3(.75,.74,.66),vec3(.78,.55,.03),step(.62,fract(r1*9.7))),bloom*smoothstep(.72,.8,vH)*(1.-uSnow));
-  vWh=wheat;
+  vWh=wheat; float cs_=texture2D(tCan,tuv+uCanO).r; vFl=cs_>.1?fleck(gp+vec2(sin(uTime*.7+gp.y*.4),cos(uTime*.6+gp.x*.5))*.05,cs_):0.;
 `;
 
 // Strips, rectangles and discs with a distance to their edge in every fragment
@@ -199,7 +200,7 @@ export class Terrain{
       const src=flora.grassBlades({...o,h:1,spread:cell*.7,seed:7+o.blades}),g=new THREE.InstancedBufferGeometry();g.index=src.index;for(const k of['position','normal','uv'])g.setAttribute(k,src.attributes[k]);g.setAttribute('color2',src.attributes.color);g.setAttribute('aRoot',src.attributes.aRoot);g.setAttribute('aBend',src.attributes.aBend);
       const N=Math.ceil(rad/cell),cap=(2*N+1)**2,a=new THREE.InstancedBufferAttribute(new Int8Array(cap*2),2);a.gpuType=THREE.FloatType;a.setUsage(THREE.DynamicDrawUsage);g.setAttribute('aCell',a);g.instanceCount=0;
       const u={...this.uni,tHgt:{value:this.W.tH},uGrid:{value:new THREE.Vector4(0,0,cell,1)},uFade:{value:new THREE.Vector2(rad,inner)},uWid:{value:wid},uPush:{value:push}};
-      const m=new THREE.Mesh(g,patch(new THREE.MeshStandardMaterial({side:THREE.DoubleSide}),'grass',{TH:this.W.n+'.'},u,{key:'v2',vp:HARD+GREEN+'attribute vec2 aRoot;attribute vec2 aBend;uniform float uWid;varying float vWh;\n',grass:VGR,fp:'varying float vWh;\n',map:'diffuseColor.rgb=vCol;gRough=mix(.5,.7,vWh);gAO=mix(.55,1.,vH);gUv=vWP.xz;'}));
+      const m=new THREE.Mesh(g,patch(new THREE.MeshStandardMaterial({side:THREE.DoubleSide}),'grass',{TH:this.W.n+'.'},u,{key:'v2',vp:HARD+GREEN+'attribute vec2 aRoot;attribute vec2 aBend;uniform float uWid;varying float vWh;varying float vFl;uniform sampler2D tCan;uniform vec2 uCanO;\n',grass:VGR,fp:'varying float vWh;varying float vFl;\n',map:'gFleck=vFl;diffuseColor.rgb=vCol;gRough=mix(.5,.7,vWh);gAO=mix(.55,1.,vH);gUv=vWP.xz;'}));
       m.frustumCulled=false;m.receiveShadow=true;m.castShadow=false;scene.add(m);this.rings.push({m,g,a,u,cell,N,rad,inner});};
     if(q.low){ring({blades:20,segs:2,w:.012},.5,9,0,.05);ring({blades:14,segs:1,w:.017},1,24,8,.05);}else{ring({blades:28,segs:3,w:.0095},.42,12,0,.045);ring({blades:20,segs:2,w:.013},.95,44,11,.038);}
   }

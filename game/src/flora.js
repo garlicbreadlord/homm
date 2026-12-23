@@ -364,18 +364,26 @@ function makeBush(seed, h, w, n) {
 // Garden shrub: a dense shell of small cards over a dark core, so no light shows through the middle.
 // shape(o) scales the outline per direction; far version uses fewer, larger cards on the same shell.
 function makeShrub({ seed, h, w, d = w, n, size, leaf, boxy = 0, bloom, up = .35, core = 1 }) {
+  const L5 = Array.from({ length: 7 }, (_, i) => { const a = seed + i * 2.39996, y = [.95, .55, .35, .6, .15, .3, .05][i], c = Math.sqrt(1 - y * y); return V(Math.cos(a) * c, y, Math.sin(a) * c) });
+  // a bush is several rounded masses grown together, with dark folds between them
+  const lobe = o => { let q = 0; for (const l of L5) q = Math.max(q, o.dot(l)); return Math.pow(Math.max(0, q), 5) };
   const mk = lod => {
     const r = rng(seed), F = new Mesh(), K = new Mesh(), N = noise3(seed), m = lod ? Math.max(8, Math.round(n / 6)) : n, z0 = size * (lod ? 2.15 : 1);
     const sq = v => Math.sign(v) * Math.pow(Math.abs(v), lerp(1, .32, boxy)), at = (o, q) => V(sq(o.x) * w / 2 * q, h * .5 + sq(o.y) * h * .5 * q, sq(o.z) * d / 2 * q);
     for (let k = 0; k < m; k++) {
-      const y = 1 - 1.72 * (k + r()) / m, f = k * 2.39996, c = Math.sqrt(Math.max(0, 1 - y * y)), o = V(Math.cos(f) * c, y, Math.sin(f) * c), bump = boxy ? 1 : 1 + .34 * N(o.x * 1.7, o.y * 1.7, o.z * 1.7), shoot = !boxy && r() < .16 ? r.range(1.05, 1.24) : r.range(.7, 1), p = at(o, shoot * bump), nn = o.clone();
+      const y = 1 - 1.72 * (k + r()) / m, f = k * 2.39996, c = Math.sqrt(Math.max(0, 1 - y * y)), o = V(Math.cos(f) * c, y, Math.sin(f) * c), lb = lobe(o), bump = boxy ? 1 : .64 + .46 * lb + .12 * N(o.x * 3, o.y * 3, o.z * 3), shoot = !boxy && r() < .16 ? r.range(1.05, 1.24) : r.range(.7, 1), p = at(o, shoot * bump), nn = o.clone();
       if (boxy) { const e = V(sq(o.x), sq(o.y), sq(o.z)), g = Math.max(Math.abs(e.x), Math.abs(e.y), Math.abs(e.z)); nn.set(Math.abs(e.x) > g * .94 ? e.x : e.x * .15, Math.abs(e.y) > g * .94 ? e.y : e.y * .15, Math.abs(e.z) > g * .94 ? e.z : e.z * .15).normalize() }
       const lay = boxy ? .95 : .55, t = V(r.range(-1, 1), r.range(-.2, 1), r.range(-1, 1)); t.addScaledVector(nn, -t.dot(nn) * lay); const dir = t.addScaledVector(nn, up * r.range(.2, 1)).normalize(), side = dir.clone().cross(nn.clone().add(V(r.range(-.5, .5), r.range(-.5, .5), r.range(-.5, .5)))).normalize(), z = z0 * r.range(.75, 1.2), H = clamp(p.y / h);
-      card(F, p.addScaledVector(dir, -z * .5), dir, side, z, z, () => nn.clone().add(V(0, .3, 0)).normalize(), lerp(.4, 1, Math.pow(H, .7)) * r.range(.8, 1), .08 + .2 * H, r(), lod ? 0 : .8);
+      card(F, p.addScaledVector(dir, -z * .5), dir, side, z, z, () => nn.clone().add(V(0, .3, 0)).normalize(), lerp(.4, 1, Math.pow(H, .7)) * r.range(.8, 1) * (boxy ? 1 : lerp(.5, 1, clamp(lb * 1.4))), .08 + .2 * H, r(), lod ? 0 : .8);
     }
-    if (core) { const g = new THREE.IcosahedronGeometry(1, lod ? 1 : 2).attributes.position; for (let i = 0; i < g.count; i += 3) { const v = [0, 1, 2].map(j => { const o = V().fromBufferAttribute(g, i + j), p = at(o, boxy ? .8 : .66 * (1 + .34 * N(o.x * 1.7, o.y * 1.7, o.z * 1.7))); p.y = Math.max(-.05, p.y); return K.vert(p, o, .5 + .08 * o.x, .5 + .08 * o.z, .3, .05, .2) }); K.tri(...v) } }
+    if (core) { const g = new THREE.IcosahedronGeometry(1, lod ? 1 : 2).attributes.position; for (let i = 0; i < g.count; i += 3) { const v = [0, 1, 2].map(j => { const o = V().fromBufferAttribute(g, i + j), p = at(o, boxy ? .8 : .7 * (.62 + .46 * lobe(o))); p.y = Math.max(-.05, p.y); return K.vert(p, o, .5 + .08 * o.x, .5 + .08 * o.z, .3, .05, .2) }); K.tri(...v) } }
     const P = [{ geo: F.geo(), leaf }]; if (core) P.push({ geo: K.geo(), layer: 'moss', tint: '#8fa07a', cast: true });
-    if (bloom) { const B = new Mesh(); for (let k = 0; k < bloom.n; k++) { const y = r.range(-.15, .95), f = k * 2.39996, c = Math.sqrt(1 - y * y), o = V(Math.cos(f) * c, y, Math.sin(f) * c), p = at(o, .97 * (1 + .34 * N(o.x * 1.7, o.y * 1.7, o.z * 1.7))), R = bloom.r * r.range(.75, 1.15), g = new THREE.IcosahedronGeometry(1, lod ? 0 : 1).attributes.position; for (let i = 0; i < g.count; i += 3) { const v = [0, 1, 2].map(j => { const q = V().fromBufferAttribute(g, i + j); return B.vert(p.clone().addScaledVector(q, R * (1 + .2 * N(q.x * 3 + k, q.y * 3, q.z * 3))), q.clone().add(o).normalize(), q.x * .5 + .5, q.y * .5 + .5, .6 + .4 * q.y, .2, 0) }); B.tri(...v) } } P.push({ geo: B.geo(), layer: 'fabric', tint: bloom.c }) }
+    if (bloom) { // flower heads: a domed picture of florets facing out, crossed by a second one for depth
+      const B = new Mesh(); for (let k = 0; k < bloom.n; k++) { const y = r.range(-.1, .95), f = k * 2.39996, c = Math.sqrt(1 - y * y), o = V(Math.cos(f) * c, y, Math.sin(f) * c), p = at(o, (.64 + .46 * lobe(o)) * 1.06), R = bloom.r * r.range(1.5, 2.4), t = r();
+        const up2 = V(r.range(-.3, .3), 1, r.range(-.3, .3)); up2.addScaledVector(o, -up2.dot(o) * .8).normalize(); const side = up2.clone().cross(o).normalize(), nn = x => x.clone().sub(p).normalize().multiplyScalar(.7).add(o).normalize();
+        card(B, p.clone().addScaledVector(up2, -R / 2).addScaledVector(o, R * .1), up2, side, R, R, nn, 1, .2, t, lod ? 0 : 1);
+        if (!lod) card(B, p.clone().addScaledVector(o, -R * .45).addScaledVector(up2, R * .06), o, side, R * .95, R, nn, .85, .2, t, 0) }
+      P.push({ geo: B.geo(), leaf: 'mophead', tint: bloom.c }) }
     return P;
   };
   return { parts: mk(0), lod: mk(1), h, w, d, r: Math.max(w, d) / 2, snd: 'foliage' };
@@ -475,7 +483,7 @@ export function floraKit() {
     bush: makeBush(4, 1.15, 1.7, 150), bushLow: makeBush(8, .55, 1.2, 80),
     boxwood: makeShrub({ seed: 61, h: .8, w: .95, n: 190, size: .3, leaf: 'box' }), yew: makeShrub({ seed: 62, h: 1.25, w: 1.5, d: 1.2, n: 280, size: .4, leaf: 'box', up: .6 }),
     shrub: makeShrub({ seed: 63, h: 1.2, w: 1.5, n: 230, size: .46, leaf: 'bush', up: .8 }), burgundy: makeShrub({ seed: 64, h: 1, w: 1.25, n: 200, size: .36, leaf: 'plum', up: .8 }),
-    hydrangea: makeShrub({ seed: 65, h: 1.05, w: 1.35, n: 170, size: .44, leaf: 'hydr', up: .5, bloom: { n: 24, r: .095, c: '#b9c4e6' } }), hydrangeaPink: makeShrub({ seed: 66, h: 1, w: 1.3, n: 165, size: .44, leaf: 'hydr', up: .5, bloom: { n: 26, r: .09, c: '#e2a9bd' } }),
+    hydrangea: makeShrub({ seed: 65, h: 1.05, w: 1.35, n: 170, size: .44, leaf: 'hydr', up: .5, bloom: { n: 34, r: .1, c: '#b9c4e6' } }), hydrangeaPink: makeShrub({ seed: 66, h: 1, w: 1.3, n: 165, size: .44, leaf: 'hydr', up: .5, bloom: { n: 34, r: .095, c: '#e2a9bd' } }),
     hedge: makeShrub({ seed: 67, h: 1.15, w: 2.1, d: .72, n: 340, size: .36, leaf: 'box', boxy: 1, up: .25 }), hedgeTall: makeShrub({ seed: 68, h: 2, w: 2.1, d: .85, n: 470, size: .42, leaf: 'box', boxy: 1, up: .3 }),
     hosta: makeHosta(71), reeds: makeReeds(72, 1.7, 1.5, 7), tallGrass: makeReeds(73, 1, 1, 6), ivyWall: makeIvyWall(74, 2, 3),
     rocks: [
@@ -490,6 +498,6 @@ export function floraKit() {
 }
 
 // Every leaf card the kit uses, and the small plants by the names the town uses (index = variant).
-export const LEAVES = ['pine', 'spruce', 'oak', 'maple', 'birch', 'elm', 'ivy', 'plum', 'blossom', 'box', 'bush', 'hydr', 'fern', 'corn', 'reed', 'hosta'];
+export const LEAVES = ['pine', 'spruce', 'oak', 'maple', 'birch', 'elm', 'ivy', 'plum', 'blossom', 'box', 'bush', 'hydr', 'fern', 'corn', 'reed', 'hosta', 'mophead'];
 export const UNDER = { fern: ['fern', 'fern2'], bush: ['bush', 'bushLow'], shrub: ['shrub', 'yew', 'hydrangea', 'burgundy', 'hydrangeaPink'], boxwood: ['boxwood'], hydrangea: ['hydrangea', 'hydrangeaPink'], hedge: ['hedge'], hedgeTall: ['hedgeTall'], hosta: ['hosta'], reeds: ['reeds'], tallGrass: ['tallGrass'], ivy: ['ivyWall'],
   rock: ['rocks', 3], log: ['logs', 2], stump: ['stumps', 2], mushroom: ['mushroom'], corn: ['corn'], flower: ['flowers', 5], deadBranch: ['deadBranches', 2] };
