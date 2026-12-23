@@ -36,7 +36,7 @@ vec3 wN=normalize(`)
   float turb=1.-exp(-path*.85); vec3 body=mix(vec3(.105,.085,.045),vec3(.016,.030,.022),smoothstep(.1,2.2,dp))*day;
   vec3 sky=skyR(r,.05); vec2 u=(vWP.xz-uLk.xy)/uLk.zw,dv=r.xz/uLk.zw; float A=dot(dv,dv),B=dot(u,dv),C=dot(u,u)-1.25,T=C<0.?(-B+sqrt(max(0.,B*B-A*C)))/max(A,1e-5):9.;
   vec2 hp=vWP.xz+r.xz*T; float top=12.+9.*vn(hp*.07)+6.*vn(hp*.31),y=r.y/max(length(r.xz),.05)*T; float tr=1.-smoothstep(top-2.5,top+1.5,y); vec3 leaf=mix(vec3(.030,.044,.016),vec3(.075,.098,.036),vn(vec2((hp.x+hp.y)*.4,y*.35)))*day*.55;
-  sky=mix(sky,leaf,tr*(C<0.?.93:.82)); float fo=smoothstep(.05,.0,dp)*.0; float a=1.-(1.-turb)*(1.-F); a=mix(a,min(1.,a+.12),smoothstep(.0,.03,dp)); vec3 col=body*turb*(1.-F)+sky*F+reflectedLight.directSpecular*.8; a*=smoothstep(.0,.05,dp); gl_FragColor=vec4(col/max(a,.02)*smoothstep(.0,.05,dp),a); }
+  sky=mix(sky,leaf,tr*(C<0.?.93:.95)); float fo=smoothstep(.05,.0,dp)*.0; float a=1.-(1.-turb)*(1.-F); a=mix(a,min(1.,a+.12),smoothstep(.0,.03,dp)); vec3 col=body*turb*(1.-F)+sky*F+reflectedLight.directSpecular*.8; a*=smoothstep(.0,.05,dp); gl_FragColor=vec4(col/max(a,.02)*smoothstep(.0,.05,dp),a); }
       vec3 fv=vWP-cameraPosition;float fd=length(fv);float ff=`);};return m;}
 const plainMesh=(scene,P,I,m)=>{const g=new THREE.BufferGeometry(),n=P.length/3,N=new Float32Array(P.length);for(let i=0;i<n;i++)N[i*3+1]=1;g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));g.setIndex(I);const o=new THREE.Mesh(g,m);o.receiveShadow=true;scene.add(o);return o;};
 // The lake is a grid cut to its shore, the creeks are ribbons. Both run a little under the bank, which hides their edge.
@@ -44,7 +44,7 @@ export function water(scene,W,ter){
   const m=waterMat(W,ter),out=[],L=W.lake,S=6,P=[],I=[],id=new Map(),v=(i,j)=>{const k=i*4096+j;let n=id.get(k);if(n===undefined){id.set(k,n=P.length/3);P.push(L.x+(i-64)*S,L.y,L.z+(j-64)*S);}return n;};
   for(let i=0;i<128;i++)for(let j=0;j<128;j++)if(L.d(L.x+(i-63.5)*S,L.z+(j-63.5)*S)<8){const a=v(i,j),b=v(i+1,j),c=v(i,j+1),d=v(i+1,j+1);I.push(a,c,b,b,c,d);}
   out.push(plainMesh(scene,P,I,m));
-  for(const c of W.creeks){const P=[],I=[],n=c.pts.length;for(let i=0;i<n;i++){const a=c.pts[Math.max(0,i-1)],b=c.pts[Math.min(n-1,i+1)],p=c.pts[i],l=Math.hypot(b[0]-a[0],b[2]-a[2])||1,w=c.w[i]/2+1.6,nx=-(b[2]-a[2])/l*w,nz=(b[0]-a[0])/l*w;P.push(p[0]-nx,p[1],p[2]-nz,p[0]+nx,p[1],p[2]+nz);if(i<n-1){const k=i*2;I.push(k,k+1,k+2,k+1,k+3,k+2);}}
+  for(const c of W.creeks){const P=[],I=[],n=c.pts.length;for(let i=0;i<n;i++){const a=c.pts[Math.max(0,i-1)],b=c.pts[Math.min(n-1,i+1)],p=c.pts[i],l=Math.hypot(b[0]-a[0],b[2]-a[2])||1,w=c.w[i]/2+3.4,nx=-(b[2]-a[2])/l*w,nz=(b[0]-a[0])/l*w;P.push(p[0]-nx,p[1],p[2]-nz,p[0]+nx,p[1],p[2]+nz);if(i<n-1){const k=i*2;I.push(k,k+1,k+2,k+1,k+3,k+2);}}
     out.push(plainMesh(scene,P,I,m));}
   m.side=THREE.DoubleSide;for(const o of out)o.renderOrder=1;return out;}
 // Concrete kerbs along the streets, in 120 m tiles so only nearby ones are drawn, let down where a drive or a crossing meets
