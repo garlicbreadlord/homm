@@ -10,7 +10,7 @@ let cv=null,cg=null;const cut=(im,w,h)=>{if(!cv){cv=document.createElement('canv
 async function open(b){try{return await createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'});}catch{ // old browsers know no options
     const i=new Image();i.src=URL.createObjectURL(b);await i.decode();URL.revokeObjectURL(i.src);return i;}}
 export async function pixels(path,w,h){const r=await fetch(url(path));if(!r.ok)throw new Error(`could not load ${path} (${r.status})`);const im=await open(await r.blob()),d=cut(im,w||im.width,h||im.height);im.close?.();return d;}
-const LEAF=['birch','blossom','box','bush','corn','elm','fern','hosta','hydr','ivy','maple','mophead','oak','pine','plum','reed','spruce'],W5=5;let sheet=null; // order of tools/bake_low.py
+const LEAF=['birch','blossom','box','bush','corn','elm','fern','hosta','hydr','ivy','maple','mophead','oak','pine','plum','reed','sprig','spruce','weeds'],W5=5;let sheet=null; // order of tools/bake_low.py
 export const small=p=>have.has(p);
 function tile(d,i,cols,S,out,at){const W=d.width,x=i%cols*S,y=(i/cols|0)*S;for(let r=0;r<S;r++){const o=((y+r)*W+x)*4;out.set(d.data.subarray(o,o+S*4),at+r*S*4);}}
 // Placeholder used only while a texture file is missing.

@@ -22,7 +22,7 @@ const K=()=>{const ps=[],L=[],use=[];const add=(k,m,c,s,p,o={})=>{ps.push({k,m,c
   return{ps,L,use,b:(m,c,s,p,o)=>add('box',m,c,s,p,o),y:(m,c,d,h,p,o)=>add('cyl',m,c,[d,h,d],p,o),n:(m,c,d,h,p,o)=>add('cone',m,c,[d,h,d],p,o),s:(m,c,s,p,o)=>add('sph',m,c,s,p,o)}};
 const M={snd:'metal',hp:90},CN={snd:'concrete',hp:160};
 const P={
-  pole(k,p){const h=p.h||8.4;k.y('wood_worn','#6a5846',.27,h+.6,[0,h/2-.3,0],{hp:240});k.b('wood_worn','#6a5846',[2.1,.11,.1],[0,h-.55,.1],{hp:90});for(const x of[-.95,-.35,.35,.95])k.y('plastic','#5f7a72',.07,.12,[x,h-.43,.1],{snd:'ceramic',nocol:1});k.y('metal_painted','#6d7472',.4,.75,[.05,h-1.7,.32],{...M,nocol:1});},
+  pole(k,p){const h=p.h||8.4;k.y('wood_worn','#6a5846',.27,h+.6,[0,h/2-.3,0],{hp:240});k.b('wood_worn','#6a5846',[2.1,.11,.1],[0,h-.55,.165],{hp:90});for(const x of[-.95,-.35,.35,.95])k.y('plastic','#6a3a2c',.08,.14,[x,h-.44,.165],{snd:'ceramic',nocol:1});k.y('metal_painted','#6d7472',.4,.75,[.05,h-1.7,.32],{...M,nocol:1});},
   bench(k){for(const x of[-.72,.72]){k.b('metal_painted','#26302c',[.06,.42,.44],[x,.21,0],M);k.b('metal_painted','#26302c',[.06,.46,.05],[x,.66,-.24],{...M,r:[-.2,0,0]});}for(let i=0;i<4;i++)k.b('wood_worn','#8a6440',[1.7,.035,.095],[0,.44,-.16+i*.112]);for(let i=0;i<3;i++)k.b('wood_worn','#8a6440',[1.7,.095,.03],[0,.58+i*.13,-.215-i*.026],{r:[-.2,0,0]});},
   bin(k,p){if(p.wheelie){k.b('plastic',p.c||'#3a3f4a',[.56,.86,.6],[0,.5,0],{snd:'plastic',b:.04});k.b('plastic',p.c||'#3a3f4a',[.6,.06,.68],[0,.97,.02],{snd:'plastic',b:.02});k.b('plastic',p.c||'#3a3f4a',[.5,.04,.05],[0,.93,-.36],{snd:'plastic',nocol:1});for(const x of[-.24,.24])k.y('rubber','#222',.2,.05,[x,.1,-.26],{r:[0,0,H2],snd:'rubber',nocol:1});}
     else{k.y('metal_painted','#24382c',.54,.86,[0,.45,0],M);k.y('metal_painted','#1c2a22',.6,.05,[0,.9,0],M);k.y('rubber','#0c0c0c',.42,.02,[0,.925,0],{snd:'metal',nocol:1});for(let i=0;i<10;i++){const a=i/10*2*PI;k.b('metal_painted','#2e4638',[.05,.8,.02],[Math.sin(a)*.275,.46,Math.cos(a)*.275],{...M,r:[0,a,0],nocol:1});}}},
@@ -126,7 +126,7 @@ export const PROP_KINDS=Object.keys(P);
 // Props that look the same share geometry: same key, same pieces
 export const propKey=p=>p.k==='fence'?'fence|'+p.sty+'|'+p.c+'|'+(p.w||2.2).toFixed(1):[p.k,p.c,p.v,p.u,p.sty,p.txt,p.txt2,p.wheelie,p.h,p.l,p.w,p.g,p.arm&&Math.round(p.arm)].filter(v=>v!=null).join('|');
 // Three wires between each pair of poles: [[x,y,z],[x,y,z]]
-export function wireLines(){const e=(p,o)=>[p.p[0]+Math.cos(p.yaw)*o,p.p[1]+p.h-.38,p.p[2]-Math.sin(p.yaw)*o],out=[];for(const{a,b}of TOWN.wires){const f=Math.cos(a.yaw-b.yaw)<0?-1:1;for(const o of[-.95,.35,.95])out.push([e(a,o),e(b,o*f)])}return out}
+export function wireLines(){const e=(p,o)=>[p.p[0]+Math.cos(p.yaw)*o+Math.sin(p.yaw)*.165,p.p[1]+p.h*8.02/8.4,p.p[2]-Math.sin(p.yaw)*o+Math.cos(p.yaw)*.165],out=[];for(const{a,b}of TOWN.wires){const f=Math.cos(a.yaw-b.yaw)<0?-1:1;for(const o of[-.95,.35,.95])out.push([e(a,o),e(b,o*f)])}return out}
 
 // Everything within r metres of the spawn in the shape the first engine used. For quick tests only.
 export function makeTown(R=130){const s=TOWN.spawn,[sx,,sz]=s.p;let n=0;const props=T.propsNear(sx,sz,R).filter(p=>P[p.k]).map(p=>({x:p.p[0],y:p.p[1],z:p.p[2],yaw:p.yaw,...propPieces(p,'o'+n++)})),lamps=T.lampsNear(sx,sz,R).map(l=>{const q=lampPieces(l);props.push({x:l.p[0],y:l.p[1],z:l.p[2],yaw:l.yaw,...q});return{p:q.head,base:l.p,yaw:l.yaw,c:l.c,i:l.i*2.3,r:l.r*1.35,on:l.on,B:props.length-1}});
