@@ -152,4 +152,27 @@
   .card footer{padding-block:7px 3px}.slot em{line-height:14px}.picked{margin-bottom:4px}
   .is-touch .belt{bottom:calc(6px + var(--sb))}.is-touch .dash{bottom:calc(14px + var(--sb))}.is-touch .spd b{font-size:40px}
 }
+/* Fingers: slots and the hint lie above the drag area, no slot numbers, tabs and choices fit a narrow screen */
+.is-touch .hud{z-index:1}.is-touch .slot em{display:none}.ui.is-touch .slot{padding-bottom:0}.is-touch.driving .prompt{display:none}
+.is-touch .title,.is-touch .seg{touch-action:pan-y}.is-touch .bar{position:absolute;bottom:0;left:-22px}.is-touch .bar.loud{left:auto;right:-22px}
+@media (max-width:760px) and (orientation:portrait){
+  .title{justify-content:safe flex-end}.title h1 br{display:none}.title h1{font-size:clamp(34px,10.4vw,60px);white-space:nowrap}
+  .card nav .wide{display:none}.ui .card nav button{flex:1 0 auto;padding:0 6px}.card nav [aria-selected=true]::after{left:6px;right:6px}
+  .form .seg{display:flex;width:100%}.ui .seg button{flex:1 1 auto;padding:0 6px;min-width:46px}
+  .is-touch .slots:not(.big){gap:2px}.is-touch .bar,.is-touch .bar.loud{bottom:52px;left:4px}.is-touch .bar.loud{left:auto;right:4px}.is-touch .ammo{left:auto;right:4px;top:-26px}
+}
+@media (max-width:365px) and (orientation:portrait){
+  .is-touch .slots:not(.big) .slot:nth-child(n+7):not(.on){display:none}.ui .slots.big{grid-template-columns:repeat(5,minmax(0,1fr))}.slots.big .slot .ico{aspect-ratio:auto;height:44px}
+  .ui .card nav button{padding:0 4px;font-size:13px}.card nav [aria-selected=true]::after{left:4px;right:4px}
+  .title{gap:14px}.tin{gap:12px}.how{gap:4px}.title p{font-size:15px}
+  .car .gas{width:70px!important;right:calc(10px + var(--sr))}.car .brake{width:58px!important;right:calc(88px + var(--sr))}.car .hand{right:calc(92px + var(--sr))}.car .exit{right:calc(18px + var(--sr))}.car .left{left:calc(8px + var(--sl))}.car .right{left:calc(84px + var(--sl))}
+}
+@media (max-height:480px) and (orientation:landscape){
+  .title{flex-direction:row;justify-content:safe space-between;align-items:safe center;gap:24px;background:linear-gradient(90deg,rgba(16,34,48,.72),rgba(16,34,48,.35))}.title h1{font-size:clamp(30px,6vw,46px);white-space:nowrap}
+  .card footer{flex-direction:row;align-items:center;padding-bottom:calc(5px + var(--sb))}.ui .slots.big{display:flex;gap:4px}.ui .slots.big .slot{width:44px}.slots.big .slot .ico{width:44px;height:44px}.picked{margin:0;min-height:0}
+  .is-touch .belt{left:calc(50% - 14px)}
+}
+@media (max-height:480px) and (max-width:700px) and (orientation:landscape){
+  .is-touch .slots:not(.big) .slot:nth-child(n+6):not(.on){display:none}.is-touch .belt{left:calc(50% - 6px)}.title{padding-inline:calc(20px + var(--sl)) calc(20px + var(--sr))}.how{width:220px}.how div{grid-template-columns:76px minmax(0,1fr);font-size:13px}.title p{font-size:14px}.tin{gap:9px}.ui .title .seg button{padding:0 11px}.is-touch .ammo{left:0;top:-26px}
+}
 @media (prefers-reduced-motion:reduce){.ui *{transition:none!important}.toasts div{animation:none}}
