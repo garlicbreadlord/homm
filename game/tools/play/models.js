@@ -6,5 +6,6 @@ await GAME.go(-196,-114,0);step(5);o.poles=S.pole.count;const B=W.buildings.filt
 for(let i=0;i<5&&!B.dead;i++)W.des.hit(B.ent(0),500,B.world([0,1,0]),new (W.cam.position.constructor)(1,0,0),2);step(5);o.brokenShown=S.poles.slice(0,S.pole.count).includes(B)?'model still there':'model gone';o.debris=W.des.live.length;
 W.stream.repair();step(5);await GAME.go(-196,-114,0);step(5);o.polesAfterRepair=S.pole.count;
 await GAME.go(-161.2,-122.6,2);step(30);o.wagons=S.body.count;const v=W.cars.find(v=>v.rec.bl);o.dy=v&&+(S.body.instanceMatrix.array[13]-W.ter.h(v.pos.x,v.pos.z)).toFixed(3);o.hidden=v&&!v.group.visible;
-if(v){GAME.enterCar(v);step(3);o.whenDriven=[v.group.visible,S.body.count];let m=0;const x=v.pos.x,z=v.pos.z;for(const d of[1,-1]){input({my:d});for(let i=0;i<30;i++){step(5);m=Math.max(m,Math.abs(v.fs));}}input({my:0});o.topSpeed=+m.toFixed(1);o.moved=+hyp(v.pos.x-x,v.pos.z-z).toFixed(1);GAME.exitCar();}
+if(v){GAME.enterCar(v);step(3);o.whenDriven=[v.group.visible,S.body.count];o.paintKept=[v.rec.tint,v.rec.hex,'#'+v.meshes.paint.material.color.getHexString()];let m=0;const x=v.pos.x,z=v.pos.z;for(const d of[1,-1]){input({my:d});for(let i=0;i<30;i++){step(5);m=Math.max(m,Math.abs(v.fs));}}input({my:0});o.topSpeed=+m.toFixed(1);o.moved=+hyp(v.pos.x-x,v.pos.z-z).toFixed(1);GAME.exitCar();}
+{const n={};for(const r of W.fleet.recs)if(r.bl)n[r.tint]=(n[r.tint]||0)+1;o.parkedByPaint=n;}
 return o;
