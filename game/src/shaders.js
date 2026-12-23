@@ -301,7 +301,7 @@ const FLIGHTS=`
 }
 #if defined(M_GRASS)||defined(M_LEAF)
 { // Light passing through leaves when the lamp or flashlight is behind them.
-  reflectedLight.directSpecular*=.35; reflectedLight.indirectSpecular*=.12; }
+  reflectedLight.directSpecular*=.07; reflectedLight.indirectSpecular*=.12; }
 #endif
 `;
 const LOW=NL<10;
@@ -359,10 +359,12 @@ const float TILE_M[${LAYERS.length}]=float[${LAYERS.length}](${LAYERS.map(l=>l.m
 `;
 
 // mode: prim | layer | leaf | grass | terrain | plain. defs: extra #defines. uni: extra uniforms.
-export function patch(mat,mode,defs={},uni={}){
+// ext swaps in a module's own GLSL: vp/fp extra declarations, vert after the vertex code, grass or map in place of ours,
+// nrm just before the shared normal code. key must be unique per variant.
+export function patch(mat,mode,defs={},uni={},ext={}){
   const D=`#define M_${mode.toUpperCase()}\n`+Object.entries({NSCALE:'1.0',INFLAG:'0.0',...defs}).map(([k,v])=>`#define ${k} ${v}`).join('\n')+'\n';
   mat.shadowSide=mat.side===THREE.DoubleSide?THREE.DoubleSide:THREE.FrontSide; // back faces let light through at corners
-  mat.customProgramCacheKey=()=>mode+JSON.stringify(defs);
+  mat.customProgramCacheKey=()=>mode+(ext.key||'')+JSON.stringify(defs);
   mat.userData.uni=uni;
   mat.onBeforeCompile=s=>{
     Object.assign(s.uniforms,U,uni);
@@ -370,9 +372,9 @@ export function patch(mat,mode,defs={},uni={}){
     s.fragmentShader=s.fragmentShader.replace('#include <shadowmap_pars_fragment>',SF+SHADOW);
     const c2=/layer|leaf|grass/.test(mode);
     s.vertexShader=s.vertexShader
-      .replace('#include <common>','#include <common>\n'+D+HEAD+VPARS+(mode==='grass'?'attribute vec4 color2;':''))
-      .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>'+(mode==='grass'?'\n#include <begin_vertex>\n'+VGRASS:''))
-      .replace(/#include <begin_vertex>(?![\s\S]*#include <begin_vertex>)/,mode==='grass'?'':'#include <begin_vertex>\n'+VMAIN)
+      .replace('#include <common>','#include <common>\n'+D+HEAD+VPARS+(ext.vp||'')+(mode==='grass'?'attribute vec4 color2;':''))
+      .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>'+(mode==='grass'?'\n#include <begin_vertex>\n'+(ext.grass||VGRASS):''))
+      .replace(/#include <begin_vertex>(?![\s\S]*#include <begin_vertex>)/,mode==='grass'?'':'#include <begin_vertex>\n'+VMAIN+(ext.vert||''))
       .replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
       { vec4 w=vec4(transformed,1.);
       #ifdef USE_INSTANCING
@@ -383,11 +385,11 @@ export function patch(mat,mode,defs={},uni={}){
       vSt=vWP.xz/uSize+.5;
       #endif`);
     s.fragmentShader=s.fragmentShader
-      .replace('#include <common>','#include <common>\n'+D+HEAD+FPARS.replace('TILES',TILES()))
-      .replace('#include <map_fragment>',mode==='plain'?'#include <map_fragment>\n'+FMAP:FMAP)
+      .replace('#include <common>','#include <common>\n'+D+HEAD+FPARS.replace('TILES',TILES())+(ext.fp||''))
+      .replace('#include <map_fragment>',mode==='plain'?'#include <map_fragment>\n'+FMAP:ext.map||FMAP)
       .replace('#include <roughnessmap_fragment>',mode==='plain'?'#include <roughnessmap_fragment>\ngRough=roughnessFactor;':'float roughnessFactor=gRough;')
       .replace('#include <metalnessmap_fragment>',mode==='plain'?'#include <metalnessmap_fragment>\ngMetal=metalnessFactor;':'float metalnessFactor=gMetal;')
-      .replace('#include <normal_fragment_maps>',(mode==='plain'?'#include <normal_fragment_maps>\n':'')+FNORM+'roughnessFactor=gRough; metalnessFactor=gMetal;')
+      .replace('#include <normal_fragment_maps>',(mode==='plain'?'#include <normal_fragment_maps>\n':'')+(ext.nrm||'')+FNORM+'roughnessFactor=gRough; metalnessFactor=gMetal;')
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n#ifdef M_PRIM\ntotalEmissiveRadiance+=diffuseColor.rgb*gEm*mix(uLampK,1.,.12);\n#endif')
       .replace('#include <lights_fragment_begin>',LB+'\n'+FLIGHTS)
       .replace('#include <aomap_fragment>','reflectedLight.directDiffuse*=mix(1.,gAO,.8);reflectedLight.indirectDiffuse*=gAO;reflectedLight.directSpecular*=gAO;')
