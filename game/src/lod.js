@@ -14,6 +14,7 @@ const PL=lin('#b4b4b4')[0];
 export const shapeOf=p=>p.g?'glass':p.k==='box'||!p.k?((p.b??.008)<=.0005?'panel':'box'):p.k;
 export function rot(r){if(!r||(!r[0]&&!r[1]&&!r[2]))return[1,0,0,0,1,0,0,0,1];const a=Math.cos(r[0]),b=Math.sin(r[0]),c=Math.cos(r[1]),d=Math.sin(r[1]),e=Math.cos(r[2]),f=Math.sin(r[2]);
   return[c*e+d*f*b,a*f,c*f*b-d*e, d*e*b-c*f,a*e,d*f+c*e*b, a*d,-b,a*c];} // column vectors x,y,z of YXZ
+export const LAYERS_=LAYERS.map(l=>l.n);
 const layer=m=>LI[m]??LI.plastic;
 const GRP=p=>p.in?2:p.sm?1:0; // outside, small outside parts, inside
 const SH=['panel','box','cyl','cone','wedge','sph','glass'];

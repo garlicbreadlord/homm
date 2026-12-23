@@ -11,7 +11,7 @@ import {LEAVES,UNDER} from './flora.js';
 
 const V3=THREE.Vector3,SQ=50,hash=(x,z)=>{const s=Math.sin(x*12.9898+z*78.233)*43758.5453;return s-Math.floor(s);};
 const KIND={pine:['pine_tall','pine_bent'],spruce:['spruce'],oak:['oak'],maple:['maple'],elm:['elm'],birch:['birch'],fruit:['plum','myrtle'],plum:['plum'],myrtle:['myrtle'],young:['young'],street:['maple','elm','young'],columnar:['columnar'],snag:['snag']};
-const ren=g=>{g=g.clone();const c=g.attributes.color,n=g.attributes.position.count,a=new Float32Array(n*4);for(let i=0;i<n;i++){a[i*4]=c?c.getX(i):1;a[i*4+1]=c?c.getY(i):0;a[i*4+2]=c?c.getZ(i):0;a[i*4+3]=1;}g.deleteAttribute('color');g.setAttribute('color2',new THREE.BufferAttribute(a,4));if(!g.attributes.uv)g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));return g;};
+export const ren=g=>{g=g.clone();const c=g.attributes.color,n=g.attributes.position.count,a=new Float32Array(n*4);for(let i=0;i<n;i++){a[i*4]=c?c.getX(i):1;a[i*4+1]=c?c.getY(i):0;a[i*4+2]=c?c.getZ(i):0;a[i*4+3]=1;}g.deleteAttribute('color');g.setAttribute('color2',new THREE.BufferAttribute(a,4));if(!g.attributes.uv)g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));return g;};
 // ---- shader pieces
 const put16=(a,i,b,j)=>{for(let k=0;k<16;k++)a[i+k]=b[j+k];};
 const VP='varying float vLod;\n';

@@ -20,7 +20,9 @@ import {floraSteps} from './flora.js';
 import {makeWeapon,makeHands,VIEW_POSES} from './weapons.js';
 import {Sfx} from './audio.js';
 import {UI} from './ui.js';
-import {propItems} from './catalog.js';
+import {carPic} from './toolbox.js';
+import {Creative} from './creative.js';
+import {Console} from './console.js';
 import {Signs,wires,water,kerbs,beyond} from './extras.js';
 
 const V3=THREE.Vector3,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,damp=(a,b,k,dt)=>lerp(a,b,1-Math.exp(-k*dt)),A=p=>p&&p.isVector3?[p.x,p.y,p.z]:p,arr=(x,y,z)=>new V3(x,y,z);
@@ -29,7 +31,7 @@ const TEST=location.hash==='#test'||globalThis.__TEST;
 const touch=matchMedia('(pointer: coarse)').matches&&navigator.maxTouchPoints>0;
 const canvas=document.getElementById('view');
 
-const W={t:0,q:{low:touch,name:touch?'low':'high'},buildings:[],doors:[],cars:[],lights:[],uses:[],lamps:[],flashes:[],projs:[],shakeV:0,time:'day',weather:'clear',fog:0,snow:0,rain:0,slow:1,dynG:null};
+const W={size:town.SIZE,t:0,q:{low:touch,name:touch?'low':'high'},buildings:[],doors:[],cars:[],lights:[],uses:[],lamps:[],flashes:[],projs:[],shakeV:0,time:'day',weather:'clear',fog:0,snow:0,rain:0,slow:1,dynG:null};
 globalThis.W_=W;
 
 // ------------------------------------------------------------------ weapons
@@ -169,12 +171,12 @@ function exitCar(){const v=W.drive;if(!v)return;W.drive=null;const P=W.player,t=
 // ------------------------------------------------------------------ player
 W.in={mx:0,my:0,lx:0,ly:0};
 W.shake=(k,p)=>{const d=p?Math.hypot(p.x-cam.position.x,p.z-cam.position.z):0;W.shakeV=Math.min(1.4,W.shakeV+k/(1+d*.12));};
-W.hurt=v=>{const P=W.player;P.hp-=v;P.hurtT=0;ui.damage(v);sfx.play('body_fall',{v:.5});if(P.hp<=0){P.hp=1;ui.toast('Knocked out. Back at the start.');const s=W.town.spawn;teleport(s.x,s.z,s.yaw);P.black=1;}};
+W.hurt=v=>{if(W.god)return;const P=W.player;P.hp-=v;P.hurtT=0;ui.damage(v);sfx.play('body_fall',{v:.5});if(P.hp<=0){P.hp=1;ui.toast('Knocked out. Back at the start.');const s=W.town.spawn;teleport(s.x,s.z,s.yaw);P.black=1;}};
 function teleport(x,z,yaw,y){if(W.drive)exitCar();const P=W.player;P.p.set(x,y??W.ter.h(x,z)+.05,z);P.pp.copy(P.p);P.v.set(0,0,0);if(yaw!=null)P.yaw=yaw;P.body.setTranslation({x:P.p.x,y:P.p.y+.9,z:P.p.z},true);P.body.setNextKinematicTranslation({x:P.p.x,y:P.p.y+.9,z:P.p.z});cam.position.set(P.p.x,P.p.y+1.66,P.p.z);P.ey=P.p.y;W.phys.ground([P.p],1);W.jumped=1;}
-function stepPlayer(dt){
+function stepPlayer(dt){if(W.creative?.step(dt))return;
   const P=W.player,I=W.in;P.pp.copy(P.p);const cr=I.crouch||P.stuck;P.eye=damp(P.eye,cr?1.02:1.66,10,dt);const run=I.sprint&&!cr&&I.my>.2,deep=P.wet=wet(P.p.x,P.p.y,P.p.z),swim=P.swim=deep>1.22||P.swim&&deep>1.05,wade=clamp(deep/1.2),sp=swim?run?2.3:1.5:(cr?1.35:run?5.2:2.7)*(1-.62*wade);let mx=I.mx,mz=-I.my;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l;}
   const c=Math.cos(P.yaw),s=Math.sin(P.yaw),wx=(mx*c+mz*s)*sp,wz=(-mx*s+mz*c)*sp,k=P.gr?12:2;P.v.x=damp(P.v.x,wx,k,dt);P.v.z=damp(P.v.z,wz,k,dt);
-  if(I.jump&&P.gr&&!P.jl){P.v.y=4.4;P.gr=false;P.jl=1;sfx.play('jump');}if(!I.jump)P.jl=0;if(swim){if(!P.sw0&&P.v.y<-2.5)W.splash(arr(P.p.x,P.p.y+deep,P.p.z),clamp(-P.v.y*.13));const up=(deep-1.32)*2.6+Math.sin(W.t*1.7)*.05;P.v.y=damp(P.v.y,clamp(up,-1.6,1.9)+(I.jump?.9:0),5,dt);P.gr=false;P.air=0;}else P.v.y-=(P.v.y>0?11.5:15)*dt;P.sw0=swim;if(P.gr&&P.v.y<-1.2)P.v.y=-1.2;
+  if(I.jump&&P.gr&&!P.jl){P.v.y=4.4;P.gr=false;P.jl=1;sfx.play('jump');}if(!I.jump)P.jl=0;if(swim){if(!P.sw0&&P.v.y<-2.5)W.splash(arr(P.p.x,P.p.y+deep,P.p.z),clamp(-P.v.y*.13));const up=(deep-1.32)*2.6+Math.sin(W.t*1.7)*.05;P.v.y=damp(P.v.y,clamp(up,-1.6,1.9)+(I.jump?.9:0),5,dt);P.gr=false;P.air=0;}else P.v.y-=(P.v.y>0?11.5:15)*(W.grav??1)*dt;P.sw0=swim;if(P.gr&&P.v.y<-1.2)P.v.y=-1.2;
   const mv={x:P.v.x*dt,y:P.v.y*dt,z:P.v.z*dt};if(P.gr&&P.nm&&P.v.y<=0)mv.y=-(P.nm.x*mv.x+P.nm.z*mv.z)/P.nm.y-.012;P.nm=null;const cc=W.phys.cc,F=((G.PLAYER<<16)|(G.ALL&~G.PLAYER))>>>0;cc.computeColliderMovement(P.col,mv,undefined,F);let m=cc.computedMovement(),g=cc.computedGrounded();
   // The controller now and then refuses a step where a wall or door meets the floor: ask again without the push downwards
   if(g&&Math.hypot(m.x,m.z)<Math.hypot(mv.x,mv.z)*.3){cc.computeColliderMovement(P.col,{x:mv.x,y:0,z:mv.z},undefined,F);const q=cc.computedMovement();if(Math.hypot(q.x,q.z)>Math.hypot(m.x,m.z))m=q;}
@@ -260,7 +262,7 @@ function spawn(it){const P=W.player;if(it.tab==='vehicles'){if(W.inB){ui.toast('
 
 // ------------------------------------------------------------------ what is near: visibility and colliders
 const ahead=[],spots=[];
-function nearby(dt){const v=W.drive,P=v?v.pos:W.player.p;ahead.length=spots.length=0;const lv=v&&v.body3.linvel(),sp=v?Math.hypot(lv.x,lv.z):0;if(sp>7)for(const k of[.8,1.7])ahead.push({x:P.x+lv.x*k,z:P.z+lv.z*k});
+function nearby(dt){const v=W.drive,P=v?v.pos:W.player.p;ahead.length=spots.length=0;const lv=v?v.body3.linvel():W.creative?.aloft?W.creative.vel:null,sp=lv?Math.hypot(lv.x,lv.z):0;if(sp>7)for(const k of[.8,1.7])ahead.push({x:P.x+lv.x*k,z:P.z+lv.z*k});W.stream.budget=!v&&sp>14?4.5:W.q.low?1.6:2;
   if(W.jumped){W.jumped=0;W.phys.ground([P],1);}
   tick('stream',()=>W.stream.update(cam,P,W.fx_,W.fz_,W.hf,dt,ahead));
   tick('fleet',()=>W.fleet.update(cam.position,W.fx_,W.fz_,W.stream.cone,ahead));
@@ -271,7 +273,7 @@ function nearby(dt){const v=W.drive,P=v?v.pos:W.player.p;ahead.length=spots.leng
 // Trunks, rocks and stumps block the way too
 function trunks(P,ah){const cx=P.x>>4,cz=P.z>>4,a0=ah[0],k0=cx+','+cz+(a0?'|'+(a0.x>>4)+','+(a0.z>>4):'');if(W.tcell===k0)return;W.tcell=k0;const want=new Set();for(const[x,z,r]of[[cx,cz,1],...ah.map(a=>[a.x>>4,a.z>>4,1])])for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)want.add((x+a)+','+(z+b));
   for(const[k,cs]of W.tcols)if(!want.has(k)){for(const c of cs)W.phys.drop(c);W.tcols.delete(k);}
-  for(const k of want){if(W.tcols.has(k))continue;const cs=[];for(const t of W.solidGrid.get(k)||[])cs.push(W.phys.fixed(t.shape||'cyl',t.sz,[t.x,t.y+t.sz[1]/2,t.z],null,{t:'tree',k:t.k||'tree',snd:t.snd||'wood',wp:arr(t.x,t.y+1,t.z)},t.yaw));W.tcols.set(k,cs);}}
+  for(const k of want){if(W.tcols.has(k))continue;const cs=[];for(const t of W.solidGrid.get(k)||[])cs.push(W.phys.fixed(t.shape||'cyl',t.sz,[t.x,t.y+t.sz[1]/2,t.z],null,{t:'tree',src:t,k:t.k||'tree',snd:t.snd||'wood',wp:arr(t.x,t.y+1,t.z)},t.yaw));W.tcols.set(k,cs);}}
 
 // ------------------------------------------------------------------ weather and time of day
 function mood(dt,snap){const k=snap?1:1-Math.exp(-dt*.7),sn=W.weather==='snow'?1:0,ra=W.weather==='rain'?1:0;W.snow=lerp(W.snow,sn,snap?1:k*.35);W.rain=lerp(W.rain,ra,k);
@@ -286,7 +288,7 @@ function around(dt){const c=cam.position;if((earT-=dt)<0){earT=.5;const n=ear={}
     if(W.inB&&W.inB.L)n.shop=/house|row|barn/.test(W.inB.L.l.kind)?0:1;}
   scape.update(dt,{pos:[c.x,c.y,c.z],indoors:W.indoor,time:W.time,weather:W.weather,near:ear,ownRoom:true});}
 function setWorld(k,v){if(k==='time'){W.want=v;(v==='night'?nightReady():Promise.resolve()).then(()=>{if(W.want===v){W.time=v;relight();}});}else if(k==='weather')W.weather=v;else if(k==='fog')W.fog=v;else if(k==='slowmo')W.slow=v?.25:1;else if(k==='repair'){ui.toast('Putting the town back together');setTimeout(repair,50);}}
-function repair(){while(W.des.live.length)W.des.drop(0);for(const v of W.cars)if(v.fire>0){v.fire=0;v.fl.on=0;v.fl.gone=1;const i=W.lights.indexOf(v.fl);if(i>=0)W.lights.splice(i,1);v.floop?.stop();v.floop=null;}W.fleet.repair();W.stream.repair();W.signs.all(1);W.hot.length=0;relight();W.sfx.play('ui_place');}
+function repair(){W.creative?.stash();while(W.des.live.length)W.des.drop(0);for(const v of W.cars)if(v.fire>0){v.fire=0;v.fl.on=0;v.fl.gone=1;const i=W.lights.indexOf(v.fl);if(i>=0)W.lights.splice(i,1);v.floop?.stop();v.floop=null;}W.fleet.repair();W.stream.repair();W.signs.all(1);W.hot.length=0;W.creative?.restore();relight();W.sfx.play('ui_place');}
 
 // ------------------------------------------------------------------ frame
 const FD=W.fdir=new V3(0,0,-1);let acc=0,last=0,scale=1;const cpu={};const tick=(n,f)=>{const t=performance.now();f();cpu[n]=lerp(cpu[n]||0,W.cpuT=performance.now()-t,.1);if(W.rec)W.rec[n]=(W.rec[n]||0)+W.cpuT;};
@@ -329,7 +331,7 @@ function frame(dt,render=true){
   const P=W.player;f0=performance.now();if(W.play&&!W.paused){acc=Math.min(acc+dt*W.slow,.09);while(acc>=1/60){fixed(1/60);acc-=1/60;}}const a=acc*60;
   tick('view',()=>view(a,dt));tick('cars',()=>{for(const v of W.cars)drawCar(v,a,dt);});tick('inside',()=>{W.inB=insideOf(cam.position);});W.indoor=damp(W.indoor||0,W.inB?1:0,5,dt);U.uIndoor.value=W.indoor;U.uTime.value=W.t;
   nearby(dt);tick('plants',()=>{W.scat.update(cam.position,W.fx_,W.fz_,W.hf);W.ter.update(cam.position,W.fx_,W.fz_,W.hf);W.kerbs?.update(cam.position,W.q.low?90:190);});tick('upload',()=>{W.prims.step=W.drive?2:.75;W.prims.flush(cam,dl.isDay?0:26);});shades();
-  const pu=W.ter.push;pu[0].set(P.p.x,P.p.z,.75,W.drive?0:1);W.cars.filter(c=>c.near).slice(0,3).forEach((c,i)=>pu[i+1].set(c.pos.x,c.pos.z,2.2,2));
+  W.creative?.tick(dt);W.console?.tick(dt);const pu=W.ter.push;pu[0].set(P.p.x,P.p.z,.75,W.drive?0:1);W.cars.filter(c=>c.near).slice(0,3).forEach((c,i)=>pu[i+1].set(c.pos.x,c.pos.z,2.2,2));
   tick('lights',()=>lightsUpdate(dt));tick('fx',()=>W.fx.update(dt*(W.paused?0:W.slow),(x,z)=>W.ter.h(x,z)));tick('sun',()=>mood(dt));
   P.noise=Math.max(0,P.noise-dt*1.1);P.hurtT+=dt;if(P.hurtT>4)P.hp=Math.min(1,P.hp+dt*.2);P.black=Math.max(0,(P.black||0)-dt*.8);post.fu.uFade.value=1-(P.black||0);post.fu.uHurt.value=damp(post.fu.uHurt.value,(1-P.hp)*.55,5,dt);post.fu.uFlash.value=damp(post.fu.uFlash.value,0,5,dt);
   if(ui){ui.setNoise(P.noise);W.bat=clamp((W.bat??1)+(W.torch?-dt/600:dt/60),.12,1);ui.setBattery(W.bat,!!W.torch);if(W.drive){const v=W.drive;ui.setSpeed(Math.abs(v.fs||0)*2.237,v.gear,v.rpm);ui.setPrompt(Math.abs(v.fs||0)<4?{key:'E',label:'Get out'}:null);W.cand=null;}else if((W.uf=(W.uf||0)+1)%4===0){tick('use',()=>{W.cand=W.play?findUse():null;});ui.setPrompt(W.cand?.label?{key:'E',label:W.cand.label}:null);}}
@@ -367,7 +369,7 @@ async function nightReady(){if(W.nightOK||TEST)return;ui.toast('Night is falling
 let ui=null;
 function pieceAt(o,p){te.set(...(p.r||[0,0,0]),'YXZ');const m=new THREE.Matrix4().makeRotationFromEuler(te).setPosition(...p.p);return m.premultiply(tm.makeRotationY(o.yaw).setPosition(o.x,o.y,o.z));}
 async function boot(){
-  ui=W.ui=new UI(document.getElementById('ui'),{canvas,touch,onPlay(){W.play=true;W.paused=false;sfx.init().then(()=>{sfx.setVolume(ui.settings.volume);}).catch(()=>{});},onPause(p){W.paused=p;if(p)sfx.suspend?.();else sfx.resume?.();},onMenu(o){sfx.play(o?'ui_open':'ui_close');},onSelect(it){W.trig=0;setView(it);sfx.play('ui_tick');},onSpawn:spawn,onWorld:setWorld,
+  ui=W.ui=new UI(document.getElementById('ui'),{canvas,touch,onPlay(){W.play=true;W.paused=false;sfx.init().then(()=>{sfx.setVolume(ui.settings.volume);}).catch(()=>{});},onPause(p){W.paused=p;if(p)sfx.suspend?.();else sfx.resume?.();},onMenu(o){sfx.play(o?'ui_open':'ui_close');},onKey:e=>W.console?.key(e)||W.creative?.key(e),onBtn:(n,d)=>W.creative?.btn(n,d),onWheel:e=>W.creative?.wheel(e),onSelect(it){W.trig=0;setView(W.creative?.spec?null:it);W.creative?.select(it);sfx.play('ui_tick');},onSpawn:it=>W.creative?.held?W.creative.place():W.creative?.spawn(it),onWorld:setWorld,
     onSetting(k,v){if(k==='quality')quality(v);if(k==='volume')sfx.setVolume(v);if(k==='fov')W.fov=v;},onMove(x,y){W.in.mx=x;W.in.my=y;if(ui.touch)W.in.sprint=Math.hypot(x,y)>.93;},onLook(x,y){W.in.lx-=x;W.in.ly-=y;},
     onButton(n,d){const I=W.in;if(n==='use'){if(d){if(W.drive)exitCar();else(W.cand=findUse())?.act();}}else if(n==='fire'){W.trig=d?1:0;}else if(n==='light'){if(d){if(W.drive){W.drive.on=!W.drive.on;sfx.play('light_switch');}else{W.torch=!W.torch;sfx.play('flashlight');}}}else if(n==='reload'){if(d)reload();}else if(n==='horn'){const v=W.drive;if(v){if(d&&!v.hn)v.hn=sfx.loop('horn',{p:A(v.pos)});if(!d&&v.hn){v.hn.stop();v.hn=null;}}}else if(n==='camera'){if(d)W.camMode=!W.camMode;}else I[n]=d;}});
   const S=touch?256:512;ui.setProgress(.03,'Loading textures');const tex=loadArrays(R,S,p=>ui.setProgress(.03+p*.5));const[ta,w,lods]=await Promise.all([tex,loadWorld(),loadLods()]);U.tC.value=ta.tC;U.tN.value=ta.tN;W.missing=ta.missing;
@@ -389,7 +391,7 @@ async function boot(){
   await nap();W.signs.build();wires(scene,W.town.wires);await nap();if(W.town.water)W.water=water(scene,W.town.water,W.ter);await nap();if(W.town.kerbs)W.kerbs=kerbs(scene,W.town.kerbs,W.ter);await nap();W.ter.slabs(scene);await nap();if(W.town.exits){beyond(scene,W.town,W.ter);W.phys.walls(town.SIZE/2+34);}ui.setProgress(.84,'Planting trees');await nap();await plant(fk);
   const P=W.player={p:arr(0,0,0),pp:arr(0,0,0),v:arr(0,0,0),yaw:0,pitch:0,eye:1.66,gr:true,air:0,dist:0,bob:0,noise:0,hp:1,hurtT:9,dip:0,sp:0};const pb=W.phys.makePlayer(P.p);P.body=pb.b;P.col=pb.c;W.fx_=0;W.fz_=-1;W.hf=1.5;
   const s=W.town.spawn;teleport(s.x,s.z,s.yaw,s.y);view(0,.016);{let k=0;for(const _ of S2.warm())if(++k%8===0){ui.setProgress(.9+Math.min(.03,k*.0004));await nap();}}await S2.settle(cam,P.p,9000);W.phys.w.step();
-  const items=[{id:'hands',name:'Empty hands',tab:'weapons',icon:HAND},...Object.entries(GUNS).map(([id,g])=>({id,name:g.n,tab:'weapons',icon:makeWeapon(id)?.icon?.()||''})),...Object.entries(CARS).map(([id,name])=>({id,name,tab:'vehicles',icon:carIcon(id)})),...propItems()];ui.setItems(items,['hands','hammer','axe','flashlight','pistol','shotgun','sport','crate']);W.items=items;
+  const items=[{id:'hands',name:'Empty hands',tab:'weapons',icon:HAND},...Object.entries(GUNS).map(([id,g])=>({id,name:g.n,tab:'weapons',icon:makeWeapon(id)?.icon?.()||''})),...Object.entries(CARS).map(([id,name])=>({id,name,tab:'vehicles',icon:carIcon(id)})),...(W.creative=new Creative(W,{addCar,exitCar,setView,carName:k=>CARS[k]||'Car'})).items];W.creative.items=items;for(const it of items)if(it.tab==='vehicles'&&W.fleet.kinds[it.id]){const g=W.fleet.kinds[it.id].m[1].geometry;let c;Object.defineProperty(it,'icon',{get:()=>c||(c=carPic(g))});}ui.setItems(items,['hands','hammer','axe','flashlight','pistol','shotgun','sport','crate']);W.items=items;W.console=new Console(W,{addCar,enterCar,exitCar,teleport,setView,repair,relight,reload,GUNS,sfx,vmOf,strike:()=>{W.next=0;fire();}});
   W.torch=false;W.time=TEST?'day':ui.world.time;W.weather=ui.world.weather;W.fog=ui.world.fog;W.fov=ui.settings.fov;quality(ui.settings.quality);mood(0,true);relight();addEventListener('resize',resize);
   W.snapF=1;frame(.016,false);dl.jump=1;ui.setProgress(.93,'Warming up');await nap();if(!globalThis.__LITE&&R.info.programs)await warmUp(p=>ui.setProgress(.93+p*.06));dl.jump=1;frame(.016);await nap();ui.setProgress(1,'Ready');ui.showTitle();sfx.onThunder=()=>{post.fu.uFlash.value=.05;};W.ready=true;if(!TEST){last=performance.now();requestAnimationFrame(loop);}
 }
@@ -400,7 +402,7 @@ function carIcon(k){const s={sedan:'M3 15v-3l3-1 3-4h6l3 4 3 1v3',wagon:'M3 15v-
 async function plant(fk){
   const sc=W.scat=new Scatter(scene,W.q,R);sc.late=late;const h=(x,z)=>W.ter.h(x,z);await sc.load(fk,n=>loadLeaf(n,R));ui.setProgress(.86);await nap();
   sc.trees(W.town.trees,h);ui.setProgress(.87);await nap();sc.under(W.town.under,h);ui.setProgress(.88);await nap();sc.bake();ui.setProgress(.89);await nap();W.ter.setCanopy(sc.canopy(town.SIZE),U.uSunD.value);await nap();plantCells(sc,W.solidGrid,W.underGrid);W.town.under=null;}
-globalThis.GAME={W,SIZE:town.SIZE,roads:town.ROADS,step(dt=1/60,n=1,render=false){for(let i=0;i<n;i++)frame(dt,render&&i===n-1);},start(){ui.start?.();W.play=true;},teleport,look(y,p=0){dl.jump=2;W.player.yaw=y;W.player.pitch=p;W.snapF=1;},setTime(t){W.time=t;mood(0,true);relight();},settleWorld:ms=>W.stream.settle(cam,W.player.p,ms),async go(x,z,yaw=0,y){teleport(x,z,yaw,y);view(0,.016);W.phys.w.step();const t=await W.stream.settle(cam,W.player.p,20000);for(let i=0;i<40;i++)W.fleet.update(cam.position,W.fx_,W.fz_,W.stream.cone,[]);W.phys.w.step();return t;},addCar,setWeather(t){W.weather=t;mood(0,true);U.uWet.value=t==='rain'?1:(W.time==='night'?.24:.02)*(1-W.snow);},torch(b){W.torch=b;W.fi=b?1:0;},spawn(id){return spawn(W.items.find(i=>i.id===id));},select(id){setView(W.items.find(i=>i.id===id));W.draw=0;},fire(){W.next=0;fire();},enterCar,exitCar,setDoor,toggleLight,useIt,repair,findUse,strike,quality,
+globalThis.GAME={W,SIZE:town.SIZE,roads:town.ROADS,step(dt=1/60,n=1,render=false){for(let i=0;i<n;i++)frame(dt,render&&i===n-1);},start(){ui.start?.();W.play=true;},teleport,look(y,p=0){dl.jump=2;W.player.yaw=y;W.player.pitch=p;W.snapF=1;},setTime(t){W.time=t;mood(0,true);relight();},settleWorld:ms=>W.stream.settle(cam,W.player.p,ms),async go(x,z,yaw=0,y){teleport(x,z,yaw,y);view(0,.016);W.phys.w.step();const t=await W.stream.settle(cam,W.player.p,20000);for(let i=0;i<40;i++)W.fleet.update(cam.position,W.fx_,W.fz_,W.stream.cone,[]);W.phys.w.step();return t;},addCar,setWeather(t){W.weather=t;mood(0,true);U.uWet.value=t==='rain'?1:(W.time==='night'?.24:.02)*(1-W.snow);},torch(b){W.torch=b;W.fi=b?1:0;},spawn(id){return spawn(W.items.find(i=>i.id===id));},make(id,n){return W.creative.spawn(W.items.find(i=>i.id===id),n);},select(id){setView(W.items.find(i=>i.id===id));W.draw=0;},fire(){W.next=0;fire();},enterCar,exitCar,setDoor,toggleLight,useIt,repair,findUse,strike,quality,
   settle(n=40){for(const l of W.lights)if(l.on)l.f=Math.max(l.f,0);for(let i=0;i<n;i++)lightsUpdate(.1);},render(){frame(.0001,true);},stats(){return{calls:post.info?.calls,tris:post.info?.tris,cpu:Object.fromEntries(Object.entries(cpu).map(([k,v])=>[k,+v.toFixed(2)])),pieces:W.prims.stats(),near:W.buildings.filter(b=>!b.isProp).length,rooms:W.buildings.filter(b=>b.gI.vis).length,props:W.buildings.filter(b=>b.isProp).length,mid:W.stream.stat.midN,far:W.stream.stat.farN,cars:W.cars.length,jobs:W.stream.jobs.length,colliders:W.phys.w.colliders.len(),bodies:W.phys.w.bodies.len(),debris:W.des.live.length,lights:slots.filter(Boolean).length,scale,size:[post.w,post.h],missing:W.missing};}};
 const stop=t=>{W.hold=1;W.error=W.error||t;try{sfx.suspend?.();}catch{/* no sound yet */}globalThis.__fail?.(t);};
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!W.hold)stop('The phone took back its graphics memory, so the picture is gone.');});

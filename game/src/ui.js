@@ -26,10 +26,10 @@ const ICON = {
   close: ic('<path d="M5 5l14 14M19 5 5 19"/>'),
   search: ic('<circle cx="10.500" cy="10.500" r="6"/><path d="m15 15 5 5"/>'),
 };
-const TABS = [['weapons', 'Tools'], ['vehicles', 'Vehicles'], ['props', 'Furniture'], ['world', 'Weather<span class="wide"> and time</span>'], ['settings', 'Settings']];
+const TABS = [['weapons', 'Tools'], ['vehicles', 'Vehicles'], ['props', 'Furniture'], ['street', 'Street'], ['plants', 'Plants'], ['build', 'Building'], ['houses', 'Houses'], ['people', 'People'], ['world', 'Weather'], ['settings', 'Settings']];
 const QUALITY = [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']];
 const KEYS = [['W A S D', 'Move, drive'], ['Mouse', 'Look'], ['Left click', 'Use tool, knock, place'], ['Right click', 'Aim'], ['E', 'Use, open, get in or out'],
-  ['Shift', 'Run'], ['Space', 'Jump, swim up, handbrake'], ['C', 'Crouch'], ['R', 'Reload'], ['F', 'Flashlight, headlights'], ['H, V', 'Horn, change car view'], ['1 to 9', 'Pick a slot'], ['Q or Tab', 'Item menu']];
+  ['Shift', 'Run'], ['Space', 'Jump, swim up, handbrake'], ['C', 'Crouch'], ['R', 'Reload'], ['F', 'Flashlight, headlights'], ['H, V', 'Horn, change car view'], ['1 to 9', 'Pick a slot'], ['Q or Tab', 'Toolbox'], ['G, B', 'Creative mode, spectator mode'], ['T', 'Tinker: change what you look at'], ['/', 'Command line']];
 const TOUCH = [['Left side', 'Drag to move, push far to run'], ['Right side', 'Drag to look'], ['Hand button', 'Use, open, get in'], ['Grid button', 'Item menu'], ['Slots', 'Tap to switch']];
 const CODES = { Space: 'jump', KeyC: 'crouch', ControlLeft: 'crouch', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyE: 'use', KeyF: 'light', KeyR: 'reload', KeyH: 'horn', KeyV: 'camera', KeyZ: 'aim' };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -85,6 +85,7 @@ export class UI {
     <div class="bar loud"><i><b data-r="noise"></b></i>${ICON.sound}</div>
     <div class="ammo" data-r="ammo" hidden></div>
   </div>
+  <div class="cmode" data-r="cmode" hidden></div><div class="chold" data-r="chold" hidden></div>
   <div class="dash" data-r="dash" hidden><div class="spd"><b data-r="spd">0</b><span>mph</span></div><div class="rev"><b data-r="rev"></b></div><div class="gear" data-r="gear">P</div></div>
 </div>
 <div class="toasts" data-r="toasts" role="status"></div>
@@ -102,7 +103,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     <header><nav role="tablist">${TABS.map(([k, n]) => `<button role="tab" data-tab="${k}">${n}</button>`).join('')}</nav>
       <button class="x" data-r="mclose" aria-label="Close menu">${ICON.close}</button></header>
     <div class="body">
-      <section data-r="pick"><label class="find">${ICON.search}<input data-r="q" type="search" placeholder="Search items" aria-label="Search items" autocomplete="off" spellcheck="false"></label>
+      <section data-r="pick"><label class="find">${ICON.search}<input data-r="q" type="search" placeholder="Search everything" aria-label="Search items" autocomplete="off" spellcheck="false"></label>
         <div class="grid" data-r="grid"></div></section>
       <section data-p="world" class="form" hidden>
         <h3>Time</h3>${seg('time', 'world', [['day', 'Day'], ['morning', 'Morning'], ['dusk', 'Dusk'], ['night', 'Night'], ['dawn', 'Dawn']])}
@@ -115,7 +116,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
         ${sw('invert', 'settings', 'Flip up and down look')}</section>
     </div>
     <footer><div class="slots big" data-r="mslots"></div>
-      <div class="picked"><span data-r="pname"></span><button class="btn main" data-r="place" hidden>Place now</button></div></footer>
+      <div class="picked"><span data-r="pname"></span><button class="btn main" data-r="place" hidden>Take it out</button></div></footer>
   </div>
 </div>
 <div class="title" data-r="title" hidden>
@@ -217,6 +218,12 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     this.h.onSelect?.(this.slots[i], i);
     if (!quiet && this.slots[i] && !this.menuOpen) this.toast(this.slots[i].name, 900);
   }
+  /** What the creative mode shows: a word at the top, and the keys for the thing in hand */
+  setCreative(mode, held) {
+    this.$.cmode.textContent = mode; this.$.cmode.hidden = !mode; this.$.chold.hidden = !held;
+    if (held) this.$.chold.innerHTML = `<b>${esc(held[0])}</b>${held[1].map(([k, t]) => `<span><kbd>${esc(k)}</kbd>${esc(t)}</span>`).join('')}`;
+  }
+  setMode(m) { this.root.classList.toggle('spectating', m === 'spectator'); }
   cycle(d) { const f = this.slots.map((s, i) => (s ? i : -1)).filter(i => i >= 0); if (f.length) this.selectSlot(f[(Math.max(0, f.indexOf(this.sel)) + d + f.length) % f.length]); }
   putInSlot(it, i) {
     const old = this.slots.findIndex(s => s?.id === it.id); if (old >= 0) this.slots[old] = old === i ? it : this.slots[i];
@@ -235,7 +242,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     this.$.q.oninput = () => this.drawGrid();
     this.$.mclose.onclick = () => this.closeMenu();
     this.$.menu.onclick = e => { if (e.target === this.$.menu) this.closeMenu(); };
-    this.$.place.onclick = () => { const it = this.held_; if (it) { this.h.onSpawn?.(it); this.closeMenu(); } };
+    this.$.place.onclick = () => { const it = this.held_; if (it) { this.closeMenu(); this.selectSlot(this.sel, true); } };
     this.$.repair.onclick = () => { this.h.onWorld?.('repair', true); this.toast('Town repaired'); };
     r.querySelectorAll('[data-set]').forEach(b => { b.onclick = () => this.setVal(b.dataset.set, b.dataset.v); });
     r.querySelectorAll('[data-range]').forEach(e => { e.oninput = () => this.setVal(e.dataset.range, +e.value); });
@@ -264,7 +271,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     const list = this.items.filter(i => (q ? i.name.toLowerCase().includes(q) : i.tab === this.tab));
     this.$.grid.replaceChildren(...list.map(it => {
       const b = document.createElement('button'); b.className = 'item'; b.append(this.icon(it)); const n = document.createElement('span'); n.textContent = it.name; b.append(n);
-      b.onpointerdown = e => this.dragStart(e, it, -1); b.onclick = () => { if (!this._dragged) this.tapItem(it); }; return b;
+      b.onpointerdown = e => this.dragStart(e, it, -1); b.onclick = () => { if (!this._dragged) this.tapItem(it); }; b.ondblclick = () => this.closeMenu(); return b;
     }));
     if (!list.length) { const p = document.createElement('p'); p.textContent = q ? `Nothing called "${this.$.q.value.trim()}"` : 'Nothing here yet'; this.$.grid.append(p); }
   }
@@ -295,10 +302,11 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   }
 
   // ---------- input shared by keyboard, mouse and touch
-  get live() { return this.playing && !this.menuOpen && !this.paused; }
+  get live() { return this.playing && !this.menuOpen && !this.paused && !this.over; }
   btn(name, down) {
     if (down === this.held.has(name) || (down && !this.live)) return;
     down ? this.held.add(name) : this.held.delete(name);
+    if (this.h.onBtn?.(name, down)) return;
     if (name === 'next') { if (down) this.cycle(1); return; }
     if (name === 'menu') { if (down) { this.held.delete(name); this.openMenu(); } return; }
     const it = this.held_;
@@ -320,7 +328,9 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     addEventListener('keydown', e => {
       if (!this.playing) { if (e.code === 'Enter' && !this.$.title.hidden && document.activeElement?.tagName !== 'BUTTON') this.start(); return; }
       const typing = e.target.matches?.('input[type=search]');
-      if (e.code === 'Tab' || (e.code === 'KeyQ' && !typing)) { e.preventDefault(); if (e.repeat || this.paused) return; this.menuOpen ? this.closeMenu() : this.openMenu(); return; }
+      if (!typing && !this.menuOpen && !this.paused && !e.metaKey && this.h.onKey?.(e)) { e.preventDefault(); return; }
+      if (this.over) return;
+      if (e.code === 'Tab' || (e.code === 'KeyQ' && !typing)) { e.preventDefault(); if (e.repeat || this.paused || this.over) return; this.menuOpen ? this.closeMenu() : this.openMenu(); return; }
       if (e.code === 'Escape') { if (this.menuOpen) this.closeMenu(); else if (this.lookMode !== 'lock') this.setPaused(!this.paused); return; }
       const n = /^Digit([1-9])$/.exec(e.code); if (n && !typing && !this.paused) { this.selectSlot(n[1] - 1); return; }
       if (!this.live || e.metaKey) return;
@@ -359,7 +369,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       else if (d) { const x = e.clientX - d.x, y = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; d.far += Math.abs(x) + Math.abs(y); this.look(x * 1.6, y * 1.6); }
     });
     document.addEventListener('mousedown', e => {
-      if (!this.live || e.target.closest?.('button,.menu,.pause,.title')) return;
+      if (!this.live || e.target.closest?.('button,.panel,.menu,.pause,.title')) return;
       if (document.pointerLockElement) return this.btn(B[e.button], true);
       if (this.lookMode === 'lock') return this.lock();
       if (d && d.b === 2 && e.button === 0) return this.btn('fire', true);
@@ -370,7 +380,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       if (d && d.b === e.button) { if (e.button === 0 && d.far < 6 && performance.now() - d.t < 300) { this.btn('fire', true); setTimeout(() => this.btn('fire', false), 60); } d = null; }
     });
     document.addEventListener('contextmenu', e => { if (this.playing) e.preventDefault(); });
-    addEventListener('wheel', e => { if (this.live && !this.driving && Math.abs(e.deltaY) > 3 && performance.now() - (this._w || 0) > 70) { this._w = performance.now(); this.cycle(Math.sign(e.deltaY)); } }, { passive: true });
+    addEventListener('wheel', e => { if (this.live && this.h.onWheel?.(e)) return; if (this.live && !this.driving && Math.abs(e.deltaY) > 3 && performance.now() - (this._w || 0) > 70) { this._w = performance.now(); this.cycle(Math.sign(e.deltaY)); } }, { passive: true });
   }
 
   // ---------- touch

@@ -53,7 +53,7 @@ export class Destruct{
     for(const m of ms){this.gone(m,2);const o=inv.clone().multiply(m.wm);o.decompose(V,Q,S);const mh=m.h;if(mh){parts.push({h:w.prims.copy(mh),s:m.p.s,o});w.prims.remove(mh);}if(!m.p.nocol&&shapes.length<14)shapes.push({k:m.p.k,s:m.p.s,p:V.toArray(),q:Q.clone()});w.fx.undecal(m);}
     if(!shapes.length)shapes.push({k:'box',s:[.1,.1,.1]});for(const l of B.lights)if(l.d.grp===e.p.grp&&l.d.grp)l.on=0,l.dead=1;for(const u of B.uses)if(u.grp&&u.grp===e.p.grp)u.dead=1;
     const d={t:'debris',p:e.p,parts,mass,snd:e.p.snd||'wood',age:0,size:1,obj:1,hp:80,B},k=power,dr=dir||{x:0,y:0,z:0},sc=Math.min(1,14/mass+.25);
-    base.decompose(V,Q,S);d.body=w.phys.dynamic(V.clone(),Q.clone(),shapes,mass,d,{vel:{x:dr.x*k*2.6*sc,y:dr.y*k*2*sc+k*.7*sc,z:dr.z*k*2.6*sc},ang:{x:dr.z*k*1.6*sc,y:(Math.random()-.5)*k,z:-dr.x*k*1.6*sc}});this.live.push(d);this.sync(d);return d;
+    base.decompose(V,Q,S);d.body=w.phys.dynamic(V.clone(),Q.clone(),shapes,mass,d,{vel:{x:dr.x*k*2.6*sc,y:dr.y*k*2*sc+k*.7*sc,z:dr.z*k*2.6*sc},ang:{x:dr.z*k*1.6*sc,y:(Math.random()-.5)*k,z:-dr.x*k*1.6*sc}});this.live.push(d);this.sync(d);if(B.thing)w.creative?.loosed(d,inv.multiply(B.xf));return d;
   }
   shatter(e,point,dir){const s=e.p.s,w=this.w;e.wm.decompose(V,Q,S);const o=V.clone(),n=w.q.low?14:34;for(let i=0;i<n;i++){const q=new THREE.Vector3((Math.random()-.5)*s[0],(Math.random()-.5)*s[1],(Math.random()-.5)*s[2]).applyQuaternion(Q).add(o);w.fx.chips(q,1,CHIP.glass,.045,1.6,dir);}}
   // Mark a piece as gone, for good: its site remembers
@@ -89,7 +89,7 @@ export class Destruct{
       if(e.t!=='piece'||e.dead)continue;const d=e.wp.clone().sub(p),l=d.length(),f=Math.max(0,1-l/r);if(f<=0)continue;d.y+=.35;d.normalize();this.hit(e,f*f*420*power,e.wp,d,1+f*3.5*power);}
     const pl=w.player,dl=Math.hypot(pl.p.x-p.x,pl.p.y+1-p.y,pl.p.z-p.z);if(dl<r*1.6)w.hurt((1-dl/(r*1.6))*.9);
   }
-  reclaim(){let k=-1,b=-1;this.live.forEach((d,i)=>{const s=(d.body?.isSleeping()?20:0)+d.age-(d.obj?8:0)-d.size*2;if(d.age>1.2&&s>b){b=s;k=i;}});if(k<0)return false;this.drop(k);return true;}
+  reclaim(){let k=-1,b=-1;this.live.forEach((d,i)=>{if(d.keep)return;const s=(d.body?.isSleeping()?20:0)+d.age-(d.obj?8:0)-d.size*2;if(d.age>1.2&&s>b){b=s;k=i;}});if(k<0)return false;this.drop(k);return true;}
   drop(i){const d=this.live[i];this.w.phys.kill(d);for(const q of d.parts)this.w.prims.remove(q.h);this.live.splice(i,1);}
   sync(d){const t=d.body.translation(),r=d.body.rotation();M.compose(V.set(t.x,t.y,t.z),Q.set(r.x,r.y,r.z,r.w),S.set(1,1,1));for(const q of d.parts){const m=q.m||(q.m=new THREE.Matrix4());m.multiplyMatrices(M,q.o).scale(S.set(...q.s));this.w.prims.setMatrix(q.h,m);S.set(1,1,1);}}
   // Debris hits cars from the start, except the bits born inside one: those wait until they are clear of it
@@ -97,11 +97,11 @@ export class Destruct{
   update(dt){
     const P=this.w.drive?this.w.drive.pos:this.w.player.p;
     this.t+=dt;for(const B of[...this.pend])if(this.t>B.when){this.pend.delete(B);this.collapse(B);}
-    let loud=0;for(let i=this.live.length-1;i>=0;i--){const d=this.live[i];d.age+=dt;const b=d.body;if(b.isSleeping()){d.sl=(d.sl||0)+dt;if(d.sl>2&&Math.hypot(d.body.translation().x-P.x,d.body.translation().z-P.z)>110){this.drop(i);continue;}if(d.sl>45&&!d.obj&&d.size<.7)this.drop(i);continue;}d.sl=0;
+    let loud=0;for(let i=this.live.length-1;i>=0;i--){const d=this.live[i];d.age+=dt;const b=d.body;if(b.isSleeping()){d.sl=(d.sl||0)+dt;if(d.keep)continue;if(d.sl>2&&Math.hypot(d.body.translation().x-P.x,d.body.translation().z-P.z)>110){this.drop(i);continue;}if(d.sl>45&&!d.obj&&d.size<.7)this.drop(i);continue;}d.sl=0;
       if(!d.cr&&!this.inCar(d)){d.cr=1;this.w.phys.carHits(d);}
       const t=b.translation(),dw=this.w.wet(t.x,t.y,t.z);if(dw>0){if(!d.wet){d.wet=1;if((d.sp||0)>1.2)this.w.splash({x:t.x,y:t.y+dw,z:t.z},Math.min(1,d.size*.5));b.setLinearDamping(2.2);b.setAngularDamping(2.5);}
         if(FLOAT.test(d.snd))b.applyImpulse({x:0,y:d.mass*9.81*dt*Math.min(1.7,1+(dw-.05)*3),z:0},true);}else if(d.wet&&dw<-.4){d.wet=0;b.setLinearDamping(.12);b.setAngularDamping(.35);}
-      if(t.y<-60||Math.hypot(t.x-P.x,t.z-P.z)>110){this.drop(i);continue;}const v=b.linvel(),sp=Math.hypot(v.x,v.y,v.z),dv=(d.sp||0)-sp;
+      if(d.wait)continue;if(t.y<-60||Math.hypot(t.x-P.x,t.z-P.z)>110){this.drop(i);continue;}const v=b.linvel(),sp=Math.hypot(v.x,v.y,v.z),dv=(d.sp||0)-sp;
       if(d.sp>1.1&&dv>.9&&d.age>.06&&loud<4&&this.t-(d.ls||0)>.09){loud++;d.ls=this.t;this.w.sfx.impact(d.snd,Math.min(1,dv*.09*Math.min(2,Math.cbrt(d.mass))),{p:V.set(t.x,t.y,t.z).clone(),size:d.size});if(dv>4&&d.mass>8)this.w.fx.dust(V,2,.4);}
       d.sp=sp;this.sync(d);}
   }
