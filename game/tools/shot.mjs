@@ -2,12 +2,22 @@
 import{createRequire}from'node:module';import http from'node:http';import fs from'node:fs';import path from'node:path';import{fileURLToPath}from'node:url';
 const require=createRequire(import.meta.url);let pw;try{pw=require('playwright');}catch{pw=createRequire('/opt/node22/lib/node_modules/')('playwright');}
 const root=path.join(path.dirname(fileURLToPath(import.meta.url)),'..'),dist=path.join(root,process.env.DIST||'dist');
-const MT={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png'};
+const MT={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.json':'application/json'};
+// Adds up what the page allocates on the graphics card: GPUMEM() -> MB by kind
+function memTrack(){const P=WebGL2RenderingContext.prototype,M=new Map(),bnd={},add=(o,k,b,add)=>{if(!o)return;const e=M.get(o)||{k,b:0};e.k=k;e.b=add?e.b+b:b;M.set(o,e);},wrap=(n,f)=>{const o=P[n];P[n]=function(...a){const r=o.apply(this,a);try{f.call(this,a,r);}catch{}return r;};};
+  const BPP={0x8058:4,0x8C43:4,0x8051:3,0x8229:1,0x822B:2,0x822D:2,0x822F:4,0x881A:8,0x8814:16,0x81A6:4,0x81A5:2,0x8CAC:4,0x88F0:4,0x822E:4,0x8C3A:4},bpp=f=>BPP[f]||4,B={0x0DE1:0x8069,0x8C1A:0x8C1D,0x8513:0x8514,0x806F:0x806A},tx=(g,t)=>g.getParameter(B[t]||(t>=0x8515&&t<=0x851A?0x8514:0x8069));
+  wrap('texStorage2D',function([t,l,f,w,h]){let b=0;for(let i=0;i<l;i++)b+=Math.max(1,w>>i)*Math.max(1,h>>i);add(tx(this,t),'textures',b*bpp(f)*(t===0x8513?6:1));});wrap('texStorage3D',function([t,l,f,w,h,d]){let b=0;for(let i=0;i<l;i++)b+=Math.max(1,w>>i)*Math.max(1,h>>i)*d;add(tx(this,t),'texture arrays',b*bpp(f));});
+  wrap('texImage2D',function(a){if(a.length>=9&&a[1]===0)add(tx(this,a[0]),'textures',a[3]*a[4]*bpp(a[2]));});wrap('generateMipmap',function([t]){const e=M.get(tx(this,t));if(e&&!e.m&&e.k==='textures'){e.m=1;}});
+  wrap('renderbufferStorageMultisample',function([t,s,f,w,h]){add(this.getParameter(0x8CA7),'antialias buffers',w*h*s*bpp(f));});wrap('renderbufferStorage',function([t,f,w,h]){add(this.getParameter(0x8CA7),'antialias buffers',w*h*bpp(f));});
+  wrap('bufferData',function([t,d]){add(this.getParameter(t===0x8893?0x8895:t===0x8892?0x8894:0x8A28),'geometry',typeof d==='number'?d:d?.byteLength||0);});for(const n of['deleteTexture','deleteBuffer','deleteRenderbuffer'])wrap(n,([o])=>M.delete(o));
+  globalThis.GPUMEM=()=>{const o={};let s=0;for(const e of M.values()){o[e.k]=(o[e.k]||0)+e.b/1048576;s+=e.b/1048576;}o.total=s;for(const k in o)o[k]=+o[k].toFixed(1);return o;};}
 export async function open({w=960,h=540,mobile=false}={}){
+  // NODE=1: no browser at all (tools/node_game.mjs). For counting and timing, not for pictures.
+  if(process.env.NODE){const{boot}=await import('./node_game.mjs');await boot({low:mobile});return{p:{evaluate:async(f,a)=>f(a)},log:[],shot:async()=>{},close:async()=>process.exit(0)};}
   const srv=http.createServer((q,r)=>{const f=path.join(dist,decodeURIComponent(q.url.split(/[?#]/)[0]).replace(/\/$/,'/index.html'));if(!f.startsWith(dist)||!fs.existsSync(f)){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':MT[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r);});await new Promise(r=>srv.listen(0,r));
-  const b=await pw.chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),c=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:1,hasTouch:mobile,isMobile:mobile}),p=await c.newPage(),log=[];
+  const b=await pw.chromium.launch({args:['--use-gl=angle','--use-angle='+(process.env.GL||'swiftshader'),'--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),c=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:1,hasTouch:mobile,isMobile:mobile}),p=await c.newPage(),log=[];
   p.on('console',m=>{const t=m.text();if(!/GPU stall|GL Driver/.test(t))log.push(m.type()+': '+t.slice(0,1500));});p.on('pageerror',e=>log.push('pageerror: '+e.stack));
-  await p.goto(`http://localhost:${srv.address().port}/index.html#test`);const t0=Date.now();
+  await p.addInitScript(memTrack);await p.goto(`http://localhost:${srv.address().port}/index.html#test`,{timeout:300000});const t0=Date.now();
   while(Date.now()-t0<240000){const s=await p.evaluate(()=>globalThis.W_?.ready?1:globalThis.W_?.error||0);if(s===1)break;if(s){log.push('boot failed: '+s);break;}await new Promise(r=>setTimeout(r,400));}
   console.error('ready in',((Date.now()-t0)/1000).toFixed(1),'s');await p.evaluate(()=>{GAME.start();document.getElementById('ui').style.visibility=globalThis.SHOWUI?'':'hidden';}).catch(()=>{});
   const shot=async f=>{const d=await p.evaluate(()=>{GAME.render();return document.getElementById('view').toDataURL('image/jpeg',.93);});fs.writeFileSync(f,Buffer.from(d.split(',')[1],'base64'));};

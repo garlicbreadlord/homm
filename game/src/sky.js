@@ -59,7 +59,7 @@ export class Daylight{
   constructor(R,scene,{low=false,post=null}={}){
     this.R=R;this.scene=scene;this.low=low;this.post=post;this.now=null;this.frame=0;this.wx={snow:0,rain:0,fog:0};
     // half extent, refresh interval in frames
-    this.cas=(low?[[15,1],[75,4]]:[[13,1],[48,2],[210,9]]).map(([r,every],i)=>{const l=new THREE.DirectionalLight(0xffffff,1),c=l.shadow.camera;l.castShadow=true;l.shadow.mapSize.setScalar(low?1024:2048);c.left=c.bottom=-r;c.right=c.top=r;c.near=1;c.far=460;l.shadow.autoUpdate=false;l.shadow.needsUpdate=true;l.shadow.bias=0;scene.add(l,l.target);U.uCsm.value[i]=l.shadow.matrix;return{l,r,every,tx:r*2/(low?1024:2048),c:V(1e9)};});
+    this.cas=(low?[[15,1],[75,4]]:[[13,1],[48,2],[210,9]]).map(([r,every],i)=>{const l=new THREE.DirectionalLight(0xffffff,1),c=l.shadow.camera;l.castShadow=true;l.shadow.mapSize.setScalar(low?1024:2048);c.left=c.bottom=-r;c.right=c.top=r;c.near=1;c.far=460;l.shadow.autoUpdate=false;l.shadow.needsUpdate=true;l.shadow.bias=0;scene.add(l,l.target);c.layers.set(i+1);U.uCsm.value[i]=l.shadow.matrix;const k={l,r,every,tx:r*2/(low?1024:2048),c:V(1e9),o:V(),rt:V(1),up:V(0,0,1),age:99,x:1e9,y:1e9,hit:(x,y,z,q)=>{x-=k.o.x;y-=k.o.y;z-=k.o.z;const a=x*k.rt.x+y*k.rt.y+z*k.rt.z,b=x*k.up.x+y*k.up.y+z*k.up.z;return Math.abs(a)<r+q&&Math.abs(b)<r+q;}};return k;});this.moving=0;
     U.uCsmR.value.set(...[0,1,2].map(i=>this.cas[Math.min(i,this.cas.length-1)].tx));
     this.px=new Uint16Array(NU*NV*4);const t=this.tex=new THREE.DataTexture(this.px,NU,NV,THREE.RGBAFormat,THREE.HalfFloatType);t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;U.uSkyT.value=t;U.uNoiT.value=noiseTex();
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));
@@ -110,10 +110,15 @@ export class Daylight{
     this.wins.set(B,J);return J;}
   windows(cam,near){const c=[];const p=cam.position;for(const B of near||[]){if(B.isProp)continue;for(const w of this.windowsOf(B))c.push([w.a/(w.w.distanceToSquared(p)+4),w]);}
     c.sort((a,b)=>b[0]-a[0]);const cut=c[NW]?.[0]||0;for(let i=0;i<NW;i++){const e=c[i],a=U.uW0.value[i],b=U.uW1.value[i],m=U.uW2.value[i],x=U.uW3.value[i];if(!e){b.w=0;continue;}const w=e[1];a.set(w.w.x,w.w.y,w.w.z,w.a);b.set(w.nw.x,w.nw.y,w.nw.z,cut?cl((1-cut/e[0])*3):1);m.set(w.lo.x,w.lo.y,w.lo.z,w.c);x.set(w.hi.x,w.hi.y,w.hi.z,w.s);}}
+  set stale(v){for(const k of this.cas)k.stale=v;}
+  // Each cascade is drawn again only when the view has moved away from where it was drawn, or when something that
+  // throws a shadow into it moves (moving: 1 near, 2 wide) or changed (stale). At most one wide cascade a frame.
+  // cast(i,cascade) is told before a cascade is drawn, so that every module can list what belongs in it.
   cascades(cam){
-    const S=U.uSunD.value,f=V();cam.getWorldDirection(f);f.y*=.3;f.normalize();const rt=V(0,1,0).cross(S).normalize(),up=S.clone().cross(rt),turned=this.sd?.distanceToSquared(S)>1e-7||!this.sd;this.sd=(this.sd||V()).copy(S);
-    this.cas.forEach((k,i)=>{const due=this.jump||turned||(this.frame+i)%k.every===0,ce=cam.position.clone().addScaledVector(f,k.r*(i?.55:.62));if(!due&&ce.distanceTo(k.c)<k.r*.25)return;k.c.copy(ce);
-      const a=Math.round(ce.dot(rt)/k.tx)*k.tx,b=Math.round(ce.dot(up)/k.tx)*k.tx,z=Math.round(ce.dot(S)/4)*4;k.l.target.position.set(0,0,0).addScaledVector(rt,a).addScaledVector(up,b).addScaledVector(S,z);k.l.position.copy(k.l.target.position).addScaledVector(S,230);k.l.updateMatrixWorld();k.l.target.updateMatrixWorld();k.l.shadow.needsUpdate=true;});}
+    const S=U.uSunD.value,f=V();cam.getWorldDirection(f);f.y*=.3;f.normalize();const turned=!this.sd||this.sd.distanceToSquared(S)>1e-7;if(turned){this.sd=(this.sd||V()).copy(S);const rt=V(0,1,0).cross(S).normalize(),up=S.clone().cross(rt);for(const k of this.cas){k.rt.copy(rt);k.up.copy(up);k.turn=1;if(k.x<1e8){k.x=k.o.dot(rt);k.y=k.o.dot(up);}}}
+    let busy=0;this.cas.forEach((k,i)=>{k.age++;const ce=cam.position.clone().addScaledVector(f,k.r*(i?.55:.62)),x=ce.dot(k.rt),y=ce.dot(k.up),off=Math.max(Math.abs(x-k.x),Math.abs(y-k.y)),lim=k.r*(i?.045:.05);
+      let due=this.jump||k.turn&&k.age>=k.every&&!busy||off>lim*3||!i&&off>lim||i&&off>lim&&k.age>=k.every&&!busy;if(!due&&this.moving>i&&k.age>=k.every&&!(i&&busy))due=1;if(!due&&k.stale&&k.age>[3,14,45][i]&&!busy)due=1;if(!due)return;if(i)busy=1;k.age=0;k.x=x;k.y=y;k.stale=k.turn=0;
+      const a=Math.round(x/k.tx)*k.tx,b=Math.round(y/k.tx)*k.tx,z=Math.round(ce.dot(S)/4)*4,o=k.o.set(0,0,0).addScaledVector(k.rt,a).addScaledVector(k.up,b).addScaledVector(S,z);k.l.target.position.copy(o);k.l.position.copy(o).addScaledVector(S,230);k.l.updateMatrixWorld();k.l.target.updateMatrixWorld();k.eye=cam.position;this.cast?.(i,k);k.l.shadow.needsUpdate=true;});}
   // wx: {snow, rain, fog} 0..1; near: buildings whose windows matter
   update(dt,cam,indoors,near,wx){
     if(!this.now)this.set('day','clear',1);const n=this.now,t=this.to,k=this.jump===1&&this.dirty?1:1-Math.exp(-dt*.8);let ch=0;for(const q in t){if(q==='tint'){n.tint=n.tint.map((v,i)=>lerp(v,t.tint[i],k));continue;}if(q==='moon'){const v=t.el<-8?(n.el<-4?1:n.moon):(n.el>-6?0:n.moon);if(v!==n.moon)ch=1;n.moon=v;continue;}const v=Math.abs(t[q]-n[q])<1e-4*(1+Math.abs(t[q]))?t[q]:lerp(n[q],t[q],k);if(v!==n[q])ch=1;n[q]=v;}
