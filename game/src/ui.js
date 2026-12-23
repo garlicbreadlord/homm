@@ -29,7 +29,7 @@ const ICON = {
 const TABS = [['weapons', 'Tools'], ['vehicles', 'Vehicles'], ['props', 'Furniture'], ['street', 'Street'], ['plants', 'Plants'], ['build', 'Building'], ['houses', 'Houses'], ['people', 'People'], ['world', 'Weather'], ['settings', 'Settings']];
 const QUALITY = [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']];
 const KEYS = [['W A S D', 'Move, drive'], ['Mouse', 'Look'], ['Left click', 'Use tool, punch (hold for a hard one), place'], ['Right click', 'Aim'], ['Hold C', 'Zoom, wheel changes it'], ['E', 'Use, open, get in or out, say hello'],
-  ['Shift', 'Run'], ['Space', 'Jump, swim up, handbrake'], ['Z or Ctrl', 'Crouch, fly down'], ['R', 'Reload'], ['F', 'Flashlight, headlights'], ['H, V', 'Horn, next car view'], ['M', 'Town map'], ['I', 'Pockets'], ['1 to 9', 'Pick a slot'], ['Q or Tab', 'Toolbox'], ['G, B', 'Creative mode, spectator mode'], ['T', 'Tinker: change what you look at'], ['/', 'Command line'], ['F3', 'Frame counter']];
+  ['Shift', 'Run'], ['Space', 'Jump, swim up, handbrake'], ['Z or Ctrl', 'Crouch, fly down'], ['R', 'Reload'], ['F', 'Flashlight, headlights'], ['H, V', 'Horn, next car view'], ['M', 'Town map'], ['I', 'Pockets'], ['1 to 9', 'Pick a slot'], ['Q or Tab', 'Toolbox'], ['G, B', 'Creative mode, spectator mode'], ['Space twice', 'Fly, in creative mode'], ['X, U', 'Delete what you look at, undo (creative)'], ['T', 'Tinker: change what you look at'], ['/', 'Command line'], ['F3', 'Frame counter']];
 const TOUCH = [['Left side', 'Drag to move, push far to run'], ['Right side', 'Drag to look'], ['Hand button', 'Use, open, get in'], ['Grid button', 'Item menu'], ['Slots', 'Tap to switch']];
 const CODES = { Space: 'jump', KeyC: 'zoom', ControlLeft: 'crouch', ControlRight: 'crouch', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyE: 'use', KeyF: 'light', KeyR: 'reload', KeyH: 'horn', KeyV: 'camera', KeyZ: 'crouch' };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -59,12 +59,13 @@ export class UI {
       const s = JSON.parse(localStorage.getItem(SAVE) || '{}');
       for (const k of ['settings', 'world']) for (const i in this[k]) if (typeof s[k]?.[i] === typeof this[k][i]) this[k][i] = s[k][i];
       if (Array.isArray(s.slots)) this.savedSlots = s.slots.slice(0, 9);
+      if (s.seen && typeof s.seen === 'object') this.seen = s.seen;
       if (s.sel >= 0 && s.sel < 9) this.sel = s.sel | 0;
     } catch { /* storage may be blocked */ }
     this.world.slowmo = false;
   }
   save() {
-    try { localStorage.setItem(SAVE, JSON.stringify({ settings: this.settings, world: this.world, slots: this.slots.map(i => i && i.id), sel: this.sel })); } catch { /* storage may be blocked */ }
+    try { localStorage.setItem(SAVE, JSON.stringify({ settings: this.settings, world: this.world, slots: this.slots.map(i => i && i.id), sel: this.sel, seen: this.seen })); } catch { /* storage may be blocked */ }
   }
 
   // ---------- markup
@@ -85,7 +86,7 @@ export class UI {
     <div class="bar loud"><i><b data-r="noise"></b></i>${ICON.sound}</div>
     <div class="ammo" data-r="ammo" hidden></div>
   </div>
-  <div class="cmode" data-r="cmode" hidden></div><div class="chold" data-r="chold" hidden></div>
+  <div class="cmode" data-r="cmode" hidden></div><div class="chold" data-r="chold" hidden></div><div class="chold tip" data-r="tip" hidden></div>
   <div class="dash" data-r="dash" hidden><div class="spd"><b data-r="spd">0</b><span>mph</span></div><div class="rev"><b data-r="rev"></b></div><div class="gear" data-r="gear">P</div></div>
 </div>
 <div class="toasts" data-r="toasts" role="status"></div>
@@ -125,7 +126,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     <div class="q"><span>Picture quality</span>${seg('quality', 'settings', QUALITY)}</div></div>
   <dl class="how">${(this.touch ? TOUCH : KEYS).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
 </div>
-<div class="pause" data-r="pause" hidden><div><h2>Paused</h2><button class="play" data-r="resume">Keep playing</button><button class="btn" data-r="opts">Settings</button></div></div>
+<div class="pause" data-r="pause" hidden><div><h2>Paused</h2><button class="play" data-r="resume">Keep playing</button><button class="btn" data-r="opts">Settings</button></div>${this.touch ? '' : `<dl class="how">${KEYS.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`}</div>
 <div class="load" data-r="load"><h1>HŌMM TOWN</h1><div class="lbar"><i data-r="lbar"></i></div><p data-r="ltext">Starting</p></div>
 <div class="ghost" data-r="ghost" hidden></div>`;
   }
@@ -146,9 +147,10 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     if (this.touch) this.$.touch.hidden = false;
     this.h.onPlay?.();
     const it = this.slots[this.sel]; if (it) this.h.onSelect?.(it, this.sel);
+    this.tip('start', [['W A S D', 'walk'], ['Shift', 'run'], ['E', 'open, use, drive'], ['Q', 'toolbox'], ['F', 'flashlight'], ['Esc', 'all keys']]);
     this.lock();
   }
-  setPaused(on) { this.paused = on; this.$.pause.hidden = !on; this.root.classList.toggle('is-paused', on); if (on) this.releaseAll(); this.h.onPause?.(on); }
+  setPaused(on) { this.paused = on; this._pt = performance.now(); this.$.pause.hidden = !on; this.root.classList.toggle('is-paused', on); if (on) this.releaseAll(); this.h.onPause?.(on); }
   resume() { this.setPaused(false); this.lock(); }
 
   // ---------- HUD setters
@@ -167,7 +169,8 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   }
   setDriving(on) {
     if (on === this.driving) return; this.driving = on; this.releaseAll();
-    this.root.classList.toggle('driving', on); this.$.dash.hidden = !on; this.$.belt.hidden = on;
+    this.root.classList.toggle('driving', on); this.$.dash.hidden = !on; this.$.belt.hidden = on; if (!on && this.$.tip.dataset.for === 'drive') this.$.tip.hidden = true;
+    if (on && this.tip('drive', [['W A S D', 'drive'], ['Space', 'handbrake'], ['V', 'next view'], ['H', 'horn'], ['F', 'lights'], ['E', 'get out']])) { /* shown */ } else if (on) this.endTip();
   }
   setSpeed(mph, gear = 'D', rpm = 0) {
     const s = Math.round(Math.abs(mph)); if (s !== this._spd) this.$.spd.textContent = this._spd = s;
@@ -236,6 +239,13 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     this.$.cmode.textContent = mode; this.$.cmode.hidden = !mode; this.$.chold.hidden = !held;
     if (held) this.$.chold.innerHTML = `<b>${esc(held[0])}</b>${held[1].map(([k, t]) => `<span><kbd>${esc(k)}</kbd>${esc(t)}</span>`).join('')}`;
   }
+  /** One line of keys, shown the first time something new begins. True when it was shown */
+  tip(id, keys) {
+    if (this.touch || this.seen?.[id]) return false; (this.seen ||= {})[id] = 1; this.save();
+    const e = this.$.tip; e.innerHTML = keys.map(([k, t]) => `<span><kbd>${esc(k)}</kbd>${esc(t)}</span>`).join(''); e.hidden = false; e.dataset.for = id;
+    clearTimeout(this._tip); this._tip = setTimeout(() => { e.hidden = true; }, 9000); return true;
+  }
+  endTip() { this.$.tip.hidden = true; }
   setMode(m) { this.root.classList.toggle('spectating', m === 'spectator'); }
   cycle(d) { const f = this.slots.map((s, i) => (s ? i : -1)).filter(i => i >= 0); if (f.length) this.selectSlot(f[(Math.max(0, f.indexOf(this.sel)) + d + f.length) % f.length]); }
   putInSlot(it, i) {
@@ -323,7 +333,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     if (name === 'next') { if (down) this.cycle(1); return; }
     if (name === 'menu') { if (down) { this.held.delete(name); this.openMenu(); } return; }
     const it = this.held_;
-    if (name === 'fire' && !this.driving && it && it.tab !== 'weapons') { if (down) this.h.onSpawn?.(it); return; }
+    if (name === 'fire' && !this.driving && it && it.tab !== 'weapons') { if (down) { this.h.onSpawn?.(it); return; } }
     this.h.onButton?.(name, down);
   }
   setMove(x, y) { if (x !== this.move[0] || y !== this.move[1]) { this.move = [x, y]; this.h.onMove?.(x, y); } }
@@ -347,13 +357,14 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       if (!typing && !this.menuOpen && !this.paused && !e.metaKey && this.h.onKey?.(e)) { e.preventDefault(); return; }
       if (this.over) return;
       if (e.code === 'Tab' || (e.code === 'KeyQ' && !typing)) { e.preventDefault(); if (e.repeat || this.paused || this.over) return; this.menuOpen ? this.closeMenu() : this.openMenu(); return; }
-      if (e.code === 'Escape') { if (this.menuOpen) this.closeMenu(); else if (this.lookMode !== 'lock') this.setPaused(!this.paused); return; }
-      const n = /^Digit([1-9])$/.exec(e.code); if (n && !typing && !this.paused) { this.selectSlot(n[1] - 1); return; }
+      if (e.code === 'Escape') { if (this.menuOpen) this.closeMenu(); else if (this.paused) { if (!e.repeat && performance.now() - this._pt > 400) this.resume(); } else this.setPaused(true); return; }
+      const n = /^Digit([1-9])$/.exec(e.code); if (n && !typing && !this.paused) { e.preventDefault(); this.selectSlot(n[1] - 1); return; }
       if (!this.live || e.metaKey) return;
       if (/^(Key[WASD]|Arrow)/.test(e.code)) { this.keys[e.code] = 1; axis(); e.preventDefault(); return; }
       const b = CODES[e.code]; if (b) { e.preventDefault(); if (!e.repeat) this.btn(b === 'jump' && this.driving ? 'handbrake' : b, true); }
     });
     addEventListener('keyup', e => {
+      if (/^Alt/.test(e.code) && this.live) e.preventDefault(); // Alt with the wheel changes a size and must not open the browser's menu
       if (this.keys[e.code]) { this.keys[e.code] = 0; axis(); }
       const b = CODES[e.code]; if (b) { this.btn(b, false); if (b === 'jump') this.btn('handbrake', false); }
     });
@@ -368,18 +379,22 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   target() { return this.h.canvas || this.root; }
   lock() {
     if (this.lookMode !== 'lock') return;
-    const no = this._no = () => { if (this.lookMode === 'lock' && !document.pointerLockElement && this.live) { this.lookMode = 'drag'; this.root.classList.add('drag-look'); this.target().style.cursor = 'grab'; this.toast('Drag to look around, click to fire', 4000); } };
+    const no = this._no = () => { if (this._locked) { this.click(); return; } if (this.lookMode === 'lock' && !document.pointerLockElement && this.live) { this.lookMode = 'drag'; this.root.classList.add('drag-look'); this.target().style.cursor = 'grab'; this.toast('Drag to look around, click to fire', 4000); } };
     try {
       const t = this.target(); if (!t.requestPointerLock) return no();
       if (!this._locked) setTimeout(() => { if (!this._locked) no(); }, 900); // some frames neither allow nor refuse
-      const p = t.requestPointerLock(); p?.catch?.(err => { if (err?.name !== 'SecurityError' || !this._locked) no(); });
+      const p = t.requestPointerLock(); p?.catch?.(() => no());
       // After Escape the browser refuses a new lock for about a second, so a player who had one before is never moved to drag.
     } catch { no(); }
+  }
+  // The mouse is free although the game runs: say what brings it back, and try once more by itself
+  click() {
+    if (this._again) return; this._again = setTimeout(() => { this._again = 0; if (!this.live || document.pointerLockElement) return; if (!this._asked) { this._asked = 1; this.toast('Click to look around', 3000); } try { this.target().requestPointerLock()?.catch?.(() => {}); } catch { /* the next click does it */ } }, 1300);
   }
   bindMouse() {
     const B = ['fire', 'camera', 'aim']; let d = null;
     document.addEventListener('pointerlockchange', () => {
-      if (document.pointerLockElement) { this._locked = true; if (this.paused) this.setPaused(false); } else if (this.live) this.setPaused(true);
+      if (document.pointerLockElement) { this._locked = true; this._asked = 0; if (this.paused) this.setPaused(false); else if (!this.live) document.exitPointerLock(); } else if (this.live) this.setPaused(true);
     });
     document.addEventListener('pointerlockerror', () => { if (!this._locked) this._no?.(); });
     document.addEventListener('mousemove', e => {
@@ -398,7 +413,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       if (d && d.b === e.button) { if (e.button === 0 && d.far < 6 && performance.now() - d.t < 300) { this.btn('fire', true); setTimeout(() => this.btn('fire', false), 60); } d = null; }
     });
     document.addEventListener('contextmenu', e => { if (this.playing) e.preventDefault(); });
-    addEventListener('wheel', e => { if (this.live && this.held.has('zoom')) { if (e.deltaY) this.h.onZoom?.(-Math.sign(e.deltaY)); return; } if (this.live && this.h.onWheel?.(e)) return; if (this.live && !this.driving && Math.abs(e.deltaY) > 3 && performance.now() - (this._w || 0) > 70) { this._w = performance.now(); this.cycle(Math.sign(e.deltaY)); } }, { passive: true });
+    addEventListener('wheel', e => { if (e.ctrlKey && this.playing) e.preventDefault(); /* Ctrl is crouch: the page must not zoom */ const dy = e.deltaY || e.deltaX; /* with Shift held the browser turns the wheel sideways */ if (this.live && this.held.has('zoom')) { if (dy) this.h.onZoom?.(-Math.sign(dy)); return; } if (this.live && this.h.onWheel?.(e)) return; if (this.live && !this.driving && Math.abs(dy) > 3 && performance.now() - (this._w || 0) > 70) { this._w = performance.now(); this.cycle(Math.sign(dy)); } }, { passive: false });
   }
 
   // ---------- touch

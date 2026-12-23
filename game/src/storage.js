@@ -8,7 +8,7 @@ import {GONE} from './prims.js';
 const V3=THREE.Vector3,M4=THREE.Matrix4,PI=Math.PI,H2=PI/2,UP=new V3(0,1,0),AX=new V3(1,0,0),v0=new V3(),v1=new V3(),v2=new V3(),q0=new THREE.Quaternion(),e0=new THREE.Euler(),m0=new M4(),m1=new M4(),m2=new M4();
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ease=t=>t<.5?4*t*t*t:1-(2-2*t)**3/2;
 const dice=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);h>>>=0;return()=>{h=Math.imul(h^h>>>15,1|h)+0x6D2B79F5|0;return((h^h>>>14)>>>0)/4294967296;};};
-const pick=(r,a)=>a[r()*a.length|0];
+let nth=0;const pick=(r,a)=>a[r()*a.length|0];
 
 // ---- small things. n name, s size, g(r) its pieces [shape, material, colour, w,h,d, x,y,z, extra] with y the underside
 const CLOTH=['#3c4c62','#7a3f34','#e4e0d4','#5e6b5a','#8a5a70','#b8a070','#2c2f36','#5c7a84','#a8583c','#d0d4d8'],LAY=[0,0,H2],box=(m,c,w,h,d,x=0,y=0,z=0,o)=>['box',m,c,w,h,d,x,y,z,o],rod=(m,c,dia,l,x,y,z)=>['cyl',m,c,dia,l,dia,x,y+dia/2-l/2,z,{r:LAY}],can=(c,dia,h,lb=2)=>[['cyl','metal_painted',c,dia,h,dia,0,0,0,{lb}],['cyl','metal_brushed','#c8cacb',dia*.96,.004,dia*.96,0,h,0]];
@@ -121,11 +121,13 @@ export class Storage{
     return keep.fronts=out;}
   has(B,grp){return this.fronts(B).some(a=>a.grp===grp);}
   // What the lot remembers: {key:{o open, t:{index:1} taken, x emptied}}
-  mem(B,k){const S=B.L?B.L.sv:B.rec||B,m=S.box||(S.box={});return k?m[k]||(m[k]={o:0,t:{},x:0}):m;}
+  // A thing from the toolbox gets a new site each time it is changed, so its drawers belong to the thing itself
+  id(B,a){const T=B.thing;return T?(T.bk||(T.bk='t'+(++nth)))+'|'+a.st:a.k;}
+  mem(B,k){const S=B.L?B.L.sv:B.thing||B.rec||B,m=S.box||(S.box={});return k?m[k]||(m[k]={o:0,t:{},x:0}):m;}
   opened(B){return B.sto||(B.sto=new Map());}
 
   // ---- what lies in it: [{id,x,y,z,yaw}] in the front's own frame, y the underside
-  things(B,a){const r=dice((B.key||'')+a.k),H=HOLD[a.kd],[w,h]=a.s,out=[],sum=Object.values(H.w).reduce((x,y)=>x+y,0),draw=()=>{let q=r()*sum;for(const k in H.w)if((q-=H.w[k])<0)return k;return Object.keys(H.w)[0];};const cnt={};let n=H.n[0]+r()*(H.n[1]-H.n[0]+1)|0;
+  things(B,a){const r=dice((B.thing?'':B.key||'')+this.id(B,a)),H=HOLD[a.kd],[w,h]=a.s,out=[],sum=Object.values(H.w).reduce((x,y)=>x+y,0),draw=()=>{let q=r()*sum;for(const k in H.w)if((q-=H.w[k])<0)return k;return Object.keys(H.w)[0];};const cnt={};let n=H.n[0]+r()*(H.n[1]-H.n[0]+1)|0;
     const row=(y,z0,z1,x0,x1,hm,max)=>{let x=x0,c=0;for(let k=0;k<max*7&&c<max;k++){const id=draw(),I_=I[id];if((cnt[id]||0)>=(H.w[id]>=3?4:H.w[id]>=2?2:1))continue;let[sx,sy,sz]=I_.s,yaw=(r()-.5)*.3;const turn=sx>z1-z0&&sz<=z1-z0?0:sz>z1-z0&&sx<=z1-z0;if(turn){[sx,sz]=[sz,sx];yaw+=H2;}if(sy>hm||sz>z1-z0||x+sx>x1)continue;const gap=r()*.03+.006,sl=Math.max(0,z1-z0-sz);out.push({id,x:x+sx/2,y,z:z1-sz/2-sl*r(),yaw:sz>(z1-z0)*.8?yaw-(yaw>1?yaw-H2:yaw)*.8:yaw,r:r()});x+=sx+gap;c++;cnt[id]=(cnt[id]||0)+1;}return c;};
     if(a.mv==='drawer'){const W=w-.07,D=a.D-.05,y=-h/2+.02,zf=a.zf-.02,hm=Math.max(.05,h*.9),rows=D>.3?2:1,d=D/rows;for(let i=0;i<rows&&n>0;i++)n-=row(y,zf-d*(i+1)+.004,zf-d*i-.004,-W/2,W/2,hm,Math.ceil(n/(rows-i)));}
     else{const S=this.shelves(a),thin=a.D<.15,W=w-(thin?.05:.08),zf=a.zf-(thin?.002:.03),D=a.D-(thin?.004:.06);S.forEach((s,i)=>{const m=Math.ceil(n/(S.length-i)),d=Math.min(D,.34);n-=row(s.y,zf-d,zf,-W/2,W/2,s.h-.01,m);});}
@@ -136,7 +138,7 @@ export class Storage{
   // ---- building an inside. A thing is {h, L place in the front's frame, s}
   piece(u,q,rides,o={}){const[k,m,c,sx,sy,sz,x,y,z,e]=q,L=new M4();if(e?.r)L.makeRotationFromEuler(e0.set(...e.r,'YXZ'));L.setPosition(x,y+sy/2,z);if(o.at)L.premultiply(o.at);const p={k,m,c,s:[sx,sy,sz],in:u.B.isProp?0:1,b:Math.min(.004,sx*.2,sy*.3,sz*.2),...e};if(m==='glass')p.m='metal_brushed';
     const w=m0.multiplyMatrices(u.a.L,L);p.p=[w.elements[12],w.elements[13],w.elements[14]];p.r=u.B.ps[u.a.f].r;const t={h:this.W.prims.one(p),L,s:p.s,rides,p};this.n++;u.list.push(t);return t;}
-  open(B,a,now){const W=this.W,m=this.mem(B,a.k),U=this.opened(B);let u=U.get(a.k);if(!u){const fe=B.ent(a.f);u={B,a,m,list:[],items:[],t:0,to:1,M0:fe.wm,inv:fe.wm.clone().invert(),M:new M4(),IM:new M4(),orig:a.parts.map(i=>({e:B.ent(i),d:this.raw(B.ent(i))}))};U.set(a.k,u);this.live.push(u);this.fill(u);}
+  open(B,a,now){const W=this.W,m=this.mem(B,this.id(B,a)),U=this.opened(B);let u=U.get(a.k);if(!u){const fe=B.ent(a.f);u={B,a,m,list:[],items:[],t:0,to:1,M0:fe.wm,inv:fe.wm.clone().invert(),M:new M4(),IM:new M4(),orig:a.parts.map(i=>({e:B.ent(i),d:this.raw(B.ent(i))}))};U.set(a.k,u);this.live.push(u);this.fill(u);}
     u.to=1;m.o=1;if(now)u.t=1;this.pose(u);W.prims.fresh=1;return u;}
   raw(e){const h=e.h;return h?h.b.d.slice(h.i*F,h.i*F+16):null;}
   fill(u){const{a,B}=u,[w,h,t]=a.s,body=B.ps[a.body],zf=a.zf,D=a.D,P=(...q)=>this.piece(u,q,1),S=(...q)=>this.piece(u,q,0);
@@ -173,7 +175,7 @@ export class Storage{
   // ---- every frame
   update(dt){const W=this.W;for(let i=this.live.length-1;i>=0;i--){const u=this.live[i],B=u.B;if(B.out||!B.isProp&&B.inner!==2){this.shut(u);if(!B.sto?.size)B.look=0;continue;}
       const go=u.to?1:0;if(u.t===go)continue;const sp=u.a.mv==='drawer'?2.1:1.7;u.t=u.t<go?Math.min(1,u.t+dt*sp):Math.max(0,u.t-dt*sp*1.15);this.pose(u);if(!u.to&&u.t===0){this.sound(u,0);this.shut(u);}else if(u.t===1)W.prims.fresh=1;}
-    if((this.t-=dt)<0){this.t=.3;for(const B of W.near||[]){if(!B.isProp&&B.inner!==2||B.isProp&&!B.ps.length){B.look=0;continue;}if(B.look)continue;B.look=1;const S=B.L?B.L.sv.box:B.rec?.box;if(!S)continue;for(const a of this.fronts(B))if(S[a.k]?.o&&!this.dead(B,a))this.open(B,a,1);}}
+    if((this.t-=dt)<0){this.t=.3;for(const B of W.near||[]){if(!B.isProp&&B.inner!==2||B.isProp&&!B.ps.length){B.look=0;continue;}if(B.look)continue;B.look=1;const S=B.L?B.L.sv.box:(B.thing||B.rec)?.box;if(!S)continue;for(const a of this.fronts(B))if(S[this.id(B,a)]?.o&&!this.dead(B,a))this.open(B,a,1);}}
     this.gauge(dt);}
   dead(B,a){return B.isDead(a.f)||B.isDead(a.body);}
   sound(u,on){const W=this.W,a=u.a,c=v0.setFromMatrixPosition(u.M0),p=[c.x,c.y,c.z],S=W.sfxRaw,play=(n,o)=>S.play(n,{p,...o}),metal=/metal/.test(u.B.ps[a.f].m);W.log.push(['storage',on?'open':'close',a.kd]);
@@ -191,7 +193,11 @@ export class Storage{
     for(const B of this.W.near||[]){if(!B.isProp&&B.inner!==2)continue;const q=B.local(o);for(const a of this.fronts(B)){const e=a.L.elements,x=e[12]-q[0],y=e[13]-q[1],z=e[14]-q[2];if(x*x+y*y+z*z>7||this.dead(B,a))continue;const u=B.sto?.get(a.k),own=h?.e?.B===B&&h.e.p?.grp===a.grp;let R;if(u)R=m1.copy(u.IM);else R=m1.copy(a.V||(a.V=a.L.clone().invert())).multiply(m2.copy(B.xf).invert());
         let t=hit(R,o,d,a.s,.02);if(u&&u.to){const D=a.D,s=a.mv==='drawer'?[a.s[0],a.s[1],D]:null,c=s?hit(m1.premultiply(m2.makeTranslation(0,0,D/2)),o,d,s,.01):hit(m1.copy(u.inv).premultiply(m2.makeTranslation(0,0,D/2)),o,d,[a.s[0],a.s[1],D],0);if(c!=null&&(t==null||c<t))t=c;}
         if(t!=null&&t<lim+(own?.3:.03)&&(!b||t<b.t))b={t,label:(u&&u.to?'Close ':'Open ')+(WHAT[a.kd]||'drawer'),act:()=>this.toggle(B,a),a,B};}}
+    if(!b&&h?.e?.t==='piece'&&h.e.p.grp&&h.t<2.3){ // on the edge or the frame between two fronts: the nearest one is meant
+      const B=h.e.B;let bd=.22;if(B.isProp||B.inner===2)for(const a of this.fronts(B)){if(a.grp!==h.e.p.grp||this.dead(B,a))continue;const R=m1.copy(a.V||(a.V=a.L.clone().invert())).multiply(m2.copy(B.xf).invert());if(v1.copy(o).applyMatrix4(R).z<.1)continue;v1.copy(h.p).applyMatrix4(R);const D=Math.hypot(Math.max(0,Math.abs(v1.x)-a.s[0]/2),Math.max(0,Math.abs(v1.y)-a.s[1]/2),Math.max(0,Math.abs(v1.z)-.05));if(D<bd){bd=D;const u=B.sto?.get(a.k);b={t:h.t,label:(u&&u.to?'Close ':'Open ')+(WHAT[a.kd]||'drawer'),act:()=>this.toggle(B,a),a,B};}}}
     return b;}
+  // Furniture from the toolbox that was set loose and has come to rest: it is stood still again and opened
+  still(h){const T=h.e.thing,W=this.W;if(!T?.ps||h.t>2.3)return null;const p=T.ps.find(p=>p.sk);if(!p)return null;const v=h.e.body?.linvel();if(!v||Math.abs(v.x)+Math.abs(v.y)+Math.abs(v.z)>.4)return null;return{label:'Open '+(WHAT[p.fk]||'drawer'),act:()=>{const o=W.cam.getWorldPosition(new V3()),d=W.cam.getWorldDirection(new V3());W.creative.free(T,0);if(!T.B)return;if(!W.near.includes(T.B))W.near.push(T.B);const F_=this.fronts(T.B),r=this.find(o,d,W.phys.ray(o,d,2.6,null));if(r?.B===T.B)r.act();else if(F_[0])this.toggle(T.B,F_[0]);}};}
   loose(e){return{label:'Take '+NAME(e.item).toLowerCase(),act:()=>{const D=this.W.des,i=D.live.indexOf(e);if(i>=0)D.drop(i);this.give(e.item,e.p0);}};}
   take(u,it){const i=u.items.indexOf(it);if(i<0)return;u.items.splice(i,1);u.m.t[it.i]=1;const c=v0.setFromMatrixPosition(it.parts[0].h?m1.multiplyMatrices(it.rides?u.M:u.M0,it.at):u.M).toArray();for(const q of it.parts){this.W.prims.remove(q.h);this.n--;u.list.splice(u.list.indexOf(q),1);}this.W.prims.fresh=1;this.give(it.id,c);}
   give(id,p){const W=this.W,S=W.sfxRaw,x=I[id];W.log.push(['take',id]);S.play('cloth',{p,v:2.2});S.play('pickup',{p});if(x.snd==='metal'||x.snd==='glass'||x.snd==='paper'||x.snd==='ceramic')S.touch(x.snd,{p,v:.6});
@@ -204,8 +210,8 @@ export class Storage{
   add(id,n=1){const c=(this.pocket.get(id)||0)+n;c>0?this.pocket.set(id,c):this.pocket.delete(id);}
 
   // ---- breaking: the front is put back, and what was inside falls out
-  broke(e){const B=e.B,g=e.p.grp;if(!g||!B.ps.some)return;const F_=this.fronts(B);if(!F_.length)return;for(const a of F_){if(a.grp!==g)continue;const m=this.mem(B)[a.k];if(m?.x)continue;const M=this.mem(B,a.k),u=B.sto?.get(a.k),k=u?.k||0;const rest=this.things(B,a).filter((o,i)=>!M.t[i]);
-      const at=u?u.M.clone():m1.multiplyMatrices(B.xf,a.L).clone();if(u)this.shut(u);M.x=1;M.o=0;this.spill(rest,at,k,a);}}
+  broke(e){const B=e.B,g=e.p.grp;if(!g||!B.ps.some)return;const F_=this.fronts(B);if(!F_.length)return;for(const a of F_){if(a.grp!==g)continue;const id=this.id(B,a),m=this.mem(B)[id];if(m?.x)continue;const M=this.mem(B,id),u=B.sto?.get(a.k),k=u?.k||0;const rest=this.things(B,a).filter((o,i)=>!M.t[i]);
+      const at=u?u.M.clone():m1.multiplyMatrices(B.xf,a.L).clone();if(u)this.shut(u);if(this.quiet){M.o=0;continue;}M.x=1;M.o=0;this.spill(rest,at,k,a);}}
   spill(rest,at,k,a){const W=this.W,D=W.des;if(W.t-(this.st||0)>1){this.st=W.t;this.sn=0;}for(const o of rest){if((this.sn=(this.sn||0)+1)>14||D.live.length>D.max*.8)return;const s=I[o.id].s,L=new M4().makeRotationY(o.yaw).setPosition(o.x*.8,o.y+s[1]/2,.05+(o.z-a.zf)*.3+Math.random()*.1),w=at.clone().multiply(L),pos=new V3(),q=new THREE.Quaternion();w.decompose(pos,q,v2);
       const parts=this.shapeOf(o).map(([kk,m,c,sx,sy,sz,x,y,z,e])=>{const O=new M4();if(e?.r)O.makeRotationFromEuler(e0.set(...e.r,'YXZ'));O.setPosition(x,y+sy/2-s[1]/2,z);const p={k:kk,m:m==='glass'?'metal_brushed':m,c,s:[sx,sy,sz],p:[x,y,z],in:1,b:Math.min(.004,sx*.2,sy*.3,sz*.2),...e};return{h:W.prims.one(p),s:p.s,o:O};});
       const mass=Math.max(.08,s[0]*s[1]*s[2]*500),d={t:'debris',p:{snd:I[o.id].snd||'plastic',s,k:'box'},parts,mass,snd:I[o.id].snd||'plastic',age:0,quiet:0,size:Math.max(...s),item:o.id};const f=v0.set(0,0,1).transformDirection(at);d.body=W.phys.dynamic(pos,q,[{k:'box',s:s.map(v=>Math.max(.02,v))}],mass,d,{vel:{x:f.x*(.6+Math.random()),y:.6+Math.random(),z:f.z*(.6+Math.random())},ang:{x:Math.random()*4-2,y:Math.random()*4-2,z:Math.random()*4-2}});D.live.push(d);D.sync(d);}}
@@ -213,11 +219,12 @@ export class Storage{
 
   // ---- flashlight battery: twelve minutes, dim for the last one and a half
   reload(q){const W=this.W;if(!this.pocket.get('battery'))return false;this.add('battery',-1);W.bat=1;if(!q)this.o.say('New batteries in the flashlight');W.sfxRaw.play('drawer_close',{v:.25,rate:2});W.log.push(['battery']);return true;}
-  torch(){const W=this.W;if(!W.torch&&!W.creative&&(W.bat??1)<=0&&!this.reload()){W.sfxRaw.play('light_switch');this.o.say('The batteries are empty. Look for more in drawers.');return false;}return true;}
-  light(){const b=this.W.creative?1:this.W.bat??1;if(b>.125)return 1;const k=.22+.78*(b/.125);return b<.04&&Math.sin(this.W.t*23)*Math.sin(this.W.t*7.1)>.55?k*.35:k;}
-  gauge(dt){const W=this.W;W.bat??=1;if(W.creative)W.bat=Math.max(W.bat,1);else if(W.torch&&!W.drive&&W.play&&!W.paused){W.bat=Math.max(0,W.bat-dt/720);if(W.bat<=0&&!this.reload()){W.torch=false;W.sfxRaw.play('flashlight');this.o.say('The flashlight went out: the batteries are empty.');}}
+  torch(){const W=this.W;if(!W.torch&&!this.free&&(W.bat??1)<=0&&!this.reload()){W.sfxRaw.play('light_switch');this.o.say('The batteries are empty. Look for more in drawers.');return false;}return true;}
+  get free(){const C=this.W.creative;return!!(C===1||C?.on||C?.spec);} // batteries last for ever in creative mode
+  light(){const b=this.free?1:this.W.bat??1;if(b>.125)return 1;const k=.22+.78*(b/.125);return b<.04&&Math.sin(this.W.t*23)*Math.sin(this.W.t*7.1)>.55?k*.35:k;}
+  gauge(dt){const W=this.W;W.bat??=1;if(this.free)W.bat=Math.max(W.bat,1);else if(W.torch&&!W.drive&&W.play&&!W.paused){W.bat=Math.max(0,W.bat-dt/720);if(W.bat<=0&&!this.reload()){W.torch=false;W.sfxRaw.play('flashlight');this.o.say('The flashlight went out: the batteries are empty.');}}
     if(W.player.hp<.45&&W.player.hp>0&&this.pocket.get('bandage')){this.add('bandage',-1);W.player.hp=1;this.o.say('Used a bandage');}
-    const E=this.el;if(!E)return;const on=!!W.torch&&!W.drive,n=Math.ceil(W.bat*5-.02),s=on?n+'|'+(this.pocket.get('battery')||0)+(W.creative?'c':''):'';if(s!==this.gs){this.gs=s;E.g.hidden=!on;if(on){E.c.forEach((c,i)=>c.className=i<n?'on':'');E.g.classList.toggle('low',n<=1);E.x.textContent=W.creative?'∞':'×'+(this.pocket.get('battery')||0);}}
+    const E=this.el;if(!E)return;const on=!!W.torch&&!W.drive,n=Math.ceil(W.bat*5-.02),s=on?n+'|'+(this.pocket.get('battery')||0)+(this.free?'c':''):'';if(s!==this.gs){this.gs=s;E.g.hidden=!on;if(on){E.c.forEach((c,i)=>c.className=i<n?'on':'');E.g.classList.toggle('low',n<=1);E.x.textContent=this.free?'∞':'×'+(this.pocket.get('battery')||0);}}
     if(E.till&&performance.now()>E.till){E.till=0;E.l.classList.remove('on');}}
   hud(){const root=this.W.ui?.root;if(!root?.nodeType)return;const g=document.createElement('div');g.className='batt';g.hidden=true;g.innerHTML='<span><i></i><i></i><i></i><i></i><i></i></span><em></em>';const l=document.createElement('div');l.className='pocket';(this.W.ui.$.hud||root).append(g,l);this.el={g,c:[...g.querySelectorAll('i')],x:g.querySelector('em'),l,till:0};}
   // The pocket: shown for a moment after taking something, or with the I key

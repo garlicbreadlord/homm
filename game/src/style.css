@@ -181,6 +181,7 @@
 .cmode{left:50%;top:calc(14px + var(--st));transform:translateX(-50%);font-size:14px;padding:5px 12px;background:rgba(8,10,12,.42);text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums}
 .chold{left:50%;bottom:calc(104px + var(--sb));transform:translateX(-50%);display:flex;gap:16px;align-items:center;white-space:nowrap;font-size:14px;padding:7px 14px;background:rgba(8,10,12,.5);color:#dfe4e7}
 .chold b{font-weight:600;color:#fff}.chold kbd{font:600 12px/1 inherit;font-family:inherit;border:1px solid var(--line);padding:3px 6px;margin-right:6px;border-radius:2px}
+.chold:not([hidden])~.tip{display:none}.pause .how{margin:18px 0 0;width:auto;grid-template-columns:repeat(2,330px);gap:7px 30px}@media (max-height:640px){.pause .how{display:none}}@media (max-width:900px){.pause .how{grid-template-columns:330px}.tip{white-space:normal;flex-wrap:wrap;justify-content:center;width:88vw}}
 .hud:has(.chold:not([hidden]))~.toasts{bottom:calc(150px + var(--sb))}.spectating .belt,.spectating .prompt{visibility:hidden}
 .card{width:min(1040px,100%)}.ui .card nav button{padding:0 14px}.card nav [aria-selected=true]::after{left:14px;right:14px}
 .item .ico canvas{width:64px;height:58px}.item .ico{width:68px;height:58px}
