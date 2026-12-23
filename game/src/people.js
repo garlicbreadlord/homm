@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import {RAPIER,G} from './physics.js';
 import {TOWN,along,roadsAt,lotAt,waterD,bridgeAt,deckAt} from './town.js';
-import {Crowd,Pose,lookOf,HITS,JOINT,PART,PARENT,NB,HIPS,CHEST,HEAD,UAL,UAR,FAL,FAR,HAL,HAR,THL,THR,SHL,SHR,FTL,FTR} from './body.js';
+import {Crowd,Pose,lookOf,HITS,JOINT,PART,PARENT,NB,TW,HIPS,CHEST,HEAD,UAL,UAR,FAL,FAR,HAL,HAR,THL,THR,SHL,SHR,FTL,FTR} from './body.js';
 const {sin,cos,abs,min,max,PI,exp,hypot,sqrt,floor,atan2,random}=Math,V3=THREE.Vector3,cl=(v,a=0,b=1)=>min(b,max(a,v)),wrap=a=>atan2(sin(a),cos(a)),pick=a=>a[floor(random()*a.length)],R=(a,b)=>a+random()*(b-a);
 const HELLO=['Morning!','Hello there.','Nice day, isn\'t it?','Hey, how are you?','Afternoon.','Lovely weather today.','Hi! Lost?','Good to see you.','The bakery is worth a visit.','Mind the traffic.','Hey, neighbor.','Have a good one.'],EVENING=['Good evening.','Getting dark, isn\'t it?','Evening. Off home?'],ANGRY=['Hey! Watch it!','Ow! What was that for?','Leave me alone!','Stop that!'];
 const CELL=20,ck=(x,z)=>floor(x/CELL)*4096+floor(z/CELL),put=(m,x,z,o)=>{const k=ck(x,z),a=m.get(k);a?a.push(o):m.set(k,[o]);};
@@ -33,10 +33,10 @@ export function walkways(){
   return{N,grid,near};}
 
 const RAD={lamp:.16,pole:.2,hydrant:.24,bin:.34,meter:.14,planter:.55,postbox:.38,phonebox:.62,newsbox:.36,busstop:0,trafficlight:.2,streetsign:.1,speedsign:.1,bikerack:.7,bike:.5,table:.6,cafetable:.6,aboard:.4,crate:.45,flag:.2,fence:0,hedge:0,bridge:0};
-const ragShape=[[HIPS,-1,'cap',.05,.115,[0,0,0],9],[CHEST,HIPS,'cap',.09,.125,[0,.13,.004],22],[HEAD,CHEST,'ball',0,.098,[0,.142,-.02],5],[UAL,CHEST,'cap',.10,.045,[-.009,-.135,0],2.2],[UAR,CHEST,'cap',.10,.045,[.009,-.135,0],2.2],[FAL,UAL,'cap',.14,.038,[-.003,-.19,-.005],1.8],[FAR,UAR,'cap',.14,.038,[.003,-.19,-.005],1.8],[THL,HIPS,'cap',.15,.068,[-.002,-.21,0],8],[THR,HIPS,'cap',.15,.068,[.002,-.21,0],8],[SHL,THL,'cap',.15,.048,[-.002,-.21,.003],4.2],[SHR,THR,'cap',.15,.048,[.002,-.21,.003],4.2]];
+const ragShape=[[HIPS,-1,'cap',.05,.115,[0,0,0],9],[CHEST,HIPS,'cap',.09,.125,[0,.15,.004],22],[HEAD,CHEST,'ball',0,.098,[0,.17,-.02],5],[UAL,CHEST,'cap',.10,.045,[0,-.135,0],2.2],[UAR,CHEST,'cap',.10,.045,[0,-.135,0],2.2],[FAL,UAL,'cap',.14,.038,[0,-.19,-.005],1.8],[FAR,UAR,'cap',.14,.038,[0,-.19,-.005],1.8],[THL,HIPS,'cap',.15,.068,[0,-.21,0],8],[THR,HIPS,'cap',.15,.068,[0,-.21,0],8],[SHL,THL,'cap',.15,.048,[0,-.21,.006],4.2],[SHR,THR,'cap',.15,.048,[0,-.21,.006],4.2]];
 const q0=new THREE.Quaternion(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),q3=new THREE.Quaternion(),a0=new V3(),a1=new V3(),a2=new V3(),a3=new V3(),EU=new THREE.Euler();
 // how far shoulders, hips, neck and waist may turn: centre of the range (turn about x) and its width
-const LIMIT={[CHEST]:[.12,.55],[HEAD]:[.05,.6],[UAL]:[.7,1.5],[UAR]:[.7,1.5],[THL]:[.5,.85],[THR]:[.5,.85]};
+const LIMIT={[CHEST]:[-.08,.34],[HEAD]:[0,.45],[UAL]:[.7,1.5],[UAR]:[.7,1.5],[THL]:[.5,.85],[THR]:[.5,.85]};
 
 let ID=0;
 class Person{
@@ -58,24 +58,24 @@ class Person{
   // dmg as for pieces of a wall: pistol 26, rifle 95, fist about 8
   hurt(dmg,point,dir,part=CHEST,o={}){if(this.gone)return;const M=this.M,W=M.W,p=point||this.pos;if(part&&part.isVector3===undefined&&typeof part==='string')part=PART.indexOf(part);const k=part===HEAD?2.6:part===CHEST||part===HIPS?1:.5,was=this.hp;this.hp-=dmg*k;
     if(point){W.fx.dust(point,3,.12,[.62,.58,.5],.5);W.sfx.impact('fabric',cl(.3+dmg*.008),{p:point});}
-    const d=dir?a0.copy(dir):a0.set(0,0,1);if(this.rag){this.push(part,d,min(5,dmg*.05),point);return;}
+    if(point&&dmg>=12&&o.mark!==0)M.crowd.mark(this.slot,part===HAL||part===HAR?part-2:part,point,this.pose.P,this.pose.R,this.s,this.L,dmg>60?.0055:.0042);const d=dir?a0.copy(dir):a0.set(0,0,1);if(this.rag){this.push(part,d,min(5,dmg*.05),point);return;}
     // flinch: bend away from the blow
     const c=cos(this.yaw),s=sin(this.yaw),lx=d.x*c-d.z*s,lz=d.x*s+d.z*c,f=cl(dmg/55,.15,.7);const up=part===HEAD||part===CHEST||part>=UAL&&part<=HAR?1:-.6;this.pose.fx+=lz*f*up;this.pose.fz+=-lx*f*up;this.pose.fr+=(part%2?1:-1)*lz*f*.6*(part>=UAL&&part<=HAR?1:.2);
     this.vx+=d.x*f*1.4;this.vz+=d.z*f*1.4;
-    if(this.hp<=0||o.fall||dmg>=60||(part>=THL&&dmg>30))this.fall({x:d.x*cl(dmg*.03,.6,4),y:.4,z:d.z*cl(dmg*.03,.6,4)},part,point);
+    if(this.hp<=0||o.fall||dmg>=60||(part>=THL&&dmg>30))this.fall({x:d.x*cl(dmg*.011,.35,2.4),y:0,z:d.z*cl(dmg*.011,.35,2.4)},part,point,1.1);
     if(this.hp>0){if(was-this.hp>1)M.voice(this,'voice_ouch');if(dmg<20&&random()<.5)M.say(this,pick(ANGRY));this.scare(o.from||W.player.p,R(9,15));}else if(was>0)M.voice(this,'voice_ouch',.7);
     M.alarm(p,18,this);}
   // ---- falling: every part becomes a body, joined at the joints
-  fall(vel={x:0,y:0,z:0},part,point){if(this.rag)return;const M=this.M,w=M.W.phys.w,S=this.s,P=this.pose;this.leave();M.room(this);if(M.W.phys.ground)M.W.phys.ground([{x:this.x,z:this.z}],1);M.W.hot.push({x:this.x,y:this.y,z:this.z,r:3.5,till:M.W.t+8});const B=this.rag={b:[],j:[],t:0,still:0,hit:0};this.state='down';this.pose.sit=0;
-    for(const[i,pa,kind,h,r,off,mass]of ragShape){const q=P.R[i],p=P.P[i],b=w.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(p.x,p.y+.01,p.z).setRotation({x:q.x,y:q.y,z:q.z,w:q.w}).setLinvel(vel.x+this.vx,vel.y,vel.z+this.vz).setLinearDamping(.12).setAngularDamping(2.2).setCcdEnabled(true));
+  fall(vel={x:0,y:0,z:0},part,point,kick=2.4){if(this.rag)return;const M=this.M,w=M.W.phys.w,S=this.s,P=this.pose;this.leave();M.room(this);if(M.W.phys.ground)M.W.phys.ground([{x:this.x,z:this.z}],1);M.W.hot.push({x:this.x,y:this.y,z:this.z,r:3.5,till:M.W.t+8});const B=this.rag={b:[],j:[],t:0,still:0,hit:0};this.state='down';this.pose.sit=0;
+    for(const[i,pa,kind,h,r,off,mass]of ragShape){const q=P.R[i],p=P.P[i],b=w.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(p.x,p.y+.01,p.z).setRotation({x:q.x,y:q.y,z:q.z,w:q.w}).setLinvel(vel.x+this.vx,vel.y,vel.z+this.vz).setLinearDamping(.12).setAngularDamping(kick<2?3.4:2.2).setCcdEnabled(true));
       const D=(kind==='ball'?RAPIER.ColliderDesc.ball(r*S):RAPIER.ColliderDesc.capsule(h*S,r*S)).setTranslation(off[0]*S,off[1]*S,off[2]*S).setMass(mass).setFriction(.95).setRestitution(.02).setCollisionGroups(((G.DEBRIS<<16)|(G.STATIC|G.CAR|G.DOOR|G.LOW))>>>0);if(i===HIPS||i===CHEST)D.setRotation(q1.setFromAxisAngle(a1.set(0,0,1),i===HIPS?PI/2:0).clone());
       const c=w.createCollider(D,b);M.W.phys.map.set(c.handle,this.ent(i));B.b[i]={b,c,i};
       if(pa>=0){const a=B.b[pa].b,ja=JOINT[i],jp=JOINT[pa],an={x:(ja[0]-jp[0])*S,y:(ja[1]-jp[1])*S,z:(ja[2]-jp[2])*S},o={x:0,y:0,z:0};let J;if(i===FAL||i===FAR||i===SHL||i===SHR){const d=RAPIER.JointData.revolute(an,o,{x:1,y:0,z:0});d.limitsEnabled=true;d.limits=i<HAL?[0,2.4]:[-2.3,0];J=w.createImpulseJoint(d,a,b,true);}else J=w.createImpulseJoint(RAPIER.JointData.spherical(an,o),a,b,true);J.setContactsEnabled?.(false);B.j.push([i,pa,J]);}}
-    if(part!=null)this.push(part,a3.set(vel.x,vel.y,vel.z).normalize(),2.4,point);}
+    if(part!=null)this.push(part,a3.set(vel.x,vel.y,vel.z).normalize(),kick,point);}
   push(part,dir,k,point){const m={[HAL]:FAL,[HAR]:FAR,[FTL]:SHL,[FTR]:SHR}[part]??part,b=this.rag?.b?.[m]?.b;if(!b)return;const n=b.mass()*.35+5;b.applyImpulseAtPoint({x:dir.x*k*n,y:dir.y*k*n+k*2,z:dir.z*k*n},point||b.translation(),true);this.rag.still=0;}
   stepRag(dt){const B=this.rag,P=this.pose,M=this.M;B.t+=dt;if(!B.b)return;let sp=0;
     for(const[i,pa]of B.j){const L=LIMIT[i];if(!L)continue;const a=B.b[pa].b,b=B.b[i].b,A=a.rotation(),C=b.rotation();q0.set(A.x,A.y,A.z,A.w);q1.setFromAxisAngle(a1.set(1,0,0),L[0]);q0.multiply(q1);q1.copy(q0).invert().multiply(q2.set(C.x,C.y,C.z,C.w));if(q1.w<0)q1.set(-q1.x,-q1.y,-q1.z,-q1.w);const an=2*Math.acos(min(1,q1.w)),ex=an-L[1];if(ex<=0)continue;const l=hypot(q1.x,q1.y,q1.z)||1;a1.set(q1.x/l,q1.y/l,q1.z/l).applyQuaternion(q0);
-      const wa=a.angvel(),wb=b.angvel(),rel=(wb.x-wa.x)*a1.x+(wb.y-wa.y)*a1.y+(wb.z-wa.z)*a1.z,k=-min(6,ex*9)-max(0,rel)*.5,ma=a.mass(),mb=b.mass(),f=ma/(ma+mb),g=1-f;b.setAngvel({x:wb.x+a1.x*k*f,y:wb.y+a1.y*k*f,z:wb.z+a1.z*k*f},true);a.setAngvel({x:wa.x-a1.x*k*g,y:wa.y-a1.y*k*g,z:wa.z-a1.z*k*g},true);}
+      const wa=a.angvel(),wb=b.angvel(),rel=(wb.x-wa.x)*a1.x+(wb.y-wa.y)*a1.y+(wb.z-wa.z)*a1.z,k=-min(8,ex*(i===CHEST?18:11))-max(0,rel)*.5,ma=a.mass(),mb=b.mass(),f=ma/(ma+mb),g=1-f;b.setAngvel({x:wb.x+a1.x*k*f,y:wb.y+a1.y*k*f,z:wb.z+a1.z*k*f},true);a.setAngvel({x:wa.x-a1.x*k*g,y:wa.y-a1.y*k*g,z:wa.z-a1.z*k*g},true);}
     for(const e of B.b){if(!e)continue;const v=e.b.linvel(),l=hypot(v.x,v.y,v.z);if(l>16)e.b.setLinvel({x:v.x/l*16,y:v.y/l*16,z:v.z/l*16},true);sp=max(sp,l);const t=e.b.translation(),r=e.b.rotation();P.P[e.i].set(t.x,t.y,t.z);P.R[e.i].set(r.x,r.y,r.z,r.w);}
     const h=B.b[HIPS].b.translation(),c=B.b[CHEST].b,hv=c.linvel().y;if((B.vy||0)<-1.2&&hv-B.vy>.9&&M.W.t-(B.snd||0)>.4){B.snd=M.W.t;M.W.sfx.play('body_fall',{p:this.pos,v:cl(-B.vy*.22,.3,1)});}B.vy=hv;
     if(!Number.isFinite(h.x+h.y+h.z)||h.y<this.y-60){this.gone=1;return;}const fl=M.floor(h.x,h.z);if(h.y<fl-.6)for(const e of B.b){if(e){const t=e.b.translation();e.b.setTranslation({x:t.x,y:t.y+fl+.25-h.y,z:t.z},true);}}
@@ -140,7 +140,7 @@ export class People{
   seat(p,r,now){if(p.L.bits&16)return false; /* skirts do not fold well on a bench */let b=null,bd=r;for(const s of this.seats){const d=hypot(s.x-p.x,s.z-p.z);if(s.by||d>bd)continue;const x=s.x-sin(s.yaw+PI)*.62,z=s.z-cos(s.yaw+PI)*.62;if(roadE(x,z)<.02||lotAt(x,z,.2))continue;bd=d;b=s;}if(!b)return false;p.seat=b;b.by=p;p.sx=b.x-sin(b.yaw+PI)*.62;p.sz=b.z-cos(b.yaw+PI)*.62;p.sy=b.yaw+PI;p.state=now?'sit':'toSeat';p.till=W_t(this)+R(25,80);if(now){p.x=p.sx;p.z=p.sz;p.yaw=p.sy;p.y=this.floor(p.x,p.z);p.pose.sit=1;p.anim.sit=1;}return true;}
   // ---- one person
   step(q,dt,P,cars,i){const W=this.W,T=W.t;q.age+=dt;if(q.late){for(let k=q.late.length-1;k>=0;k--)if((q.late[k][0]-=dt)<0){const[,p]=q.late.splice(k,1)[0];q.scare(p);}if(!q.late.length)q.late=null;}
-    if(q.rag){const d=this.dist(q);if(q.rag.b)q.stepRag(dt);else{q.rag.t+=dt;if(q.rag.t>40){q.fade=(q.fade||0)+dt*.5;}if(q.fade>=1||q.rag.t>12&&d>35&&!this.seen(q.x,q.z,W.cam.position)){q.gone=1;return;}}if(!q.rag)return; /* just got up */if(q.rag.b||!q.rag.wrote||q.fade){q.rag.wrote=!q.rag.b;q.pose.write(this.crowd.d,q.slot,q.s);if(q.fade)this.sink(q);}return;}
+    if(q.rag){const d=this.dist(q);if(q.rag.b){q.stepRag(dt);if(!q.rag)return;}else{q.rag.t+=dt;if(q.rag.t>40){q.fade=(q.fade||0)+dt*.5;}if(q.fade>=1||q.rag.t>12&&d>35&&!this.seen(q.x,q.z,W.cam.position)){q.gone=1;return;}}if(!q.rag)return; /* just got up */if(q.rag.b||!q.rag.wrote||q.fade){q.rag.wrote=!q.rag.b;q.pose.write(this.crowd.d,q.slot,q.s);if(q.fade)this.sink(q);}return;}
     const dx=q.x-P.x,dz=q.z-P.z,dp=hypot(dx,dz),far=dp>55;
     // thinking happens five times a second, each at their own moment
     if((q.think-=dt)<0){q.think+=.2;this.mind(q,P,dp,cars);}
@@ -193,7 +193,7 @@ export class People{
   // keep the parts joined while one pose melts into another
   join(q){const P=q.pose,s=q.s;for(let i=1;i<NB;i++){const a=JOINT[i],b=JOINT[PARENT[i]];P.P[i].set((a[0]-b[0])*s,(a[1]-b[1])*s,(a[2]-b[2])*s).applyQuaternion(P.R[PARENT[i]]).add(P.P[PARENT[i]]);}}
   under(x,z){return this.W.ter.surface?.(x,z,this.W.snow)||'concrete';}
-  sink(q){const d=this.crowd.d,k=1-cl(q.fade),w=q.slot*(NB*3+6)*4;for(let i=0;i<NB;i++)for(let j=0;j<3;j++)for(let c=0;c<3;c++)d[w+(i*3+j)*4+c]*=1;for(let i=0;i<NB;i++)d[w+(i*3+1)*4+3]-=(1-k)*.55;}
+  sink(q){const d=this.crowd.d,k=1-cl(q.fade),w=q.slot*TW*4;for(let i=0;i<NB;i++)for(let j=0;j<3;j++)for(let c=0;c<3;c++)d[w+(i*3+j)*4+c]*=1;for(let i=0;i<NB;i++)d[w+(i*3+1)*4+3]-=(1-k)*.55;}
   mind(q,P,dp,cars){const W=this.W,T=W.t;q.cool-=.2;
     // a fast car coming this way: jump aside, then run
     for(const c of cars){if(c.s<2.2)continue;const ex=q.x-c.x,ez=q.z-c.z,d=hypot(ex,ez);if(d>c.s*1.8+4)continue;const ux=c.vx/c.s,uz=c.vz/c.s,al=ex*ux+ez*uz,la=ex*uz-ez*ux;if(al<-c.l||al>c.s*1.5+c.l||abs(la)>c.w+1.1)continue;const sd=la>=0?1:-1;let gx=uz*sd,gz=-ux*sd;if(lotAt(q.x+gx*1.1,q.z+gz*1.1,.2)&&!lotAt(q.x-gx*1.6,q.z-gz*1.6,.2)&&abs(la)<c.w){gx=-gx;gz=-gz;}if(q.state==='sit'&&c.s<5)continue;if(q.state==='sit'||q.state==='chat'){q.leave();q.state='walk';}q.dodge=.55;q.dx=gx;q.dz=gz;if(c.s>8)q.scare({x:c.x,z:c.z},R(3,6));}
