@@ -138,9 +138,9 @@ function shapes(list){const P=[],A=[],C=[],I=[];const v=(x,z,a,b,hu,hv,c)=>{P.pu
 
 // Reads the town plan (roads, drives, lots, areas) into shapes. Missing parts are skipped, so older plans still work.
 export function groundPlan(T){const hard=[],zone=[],mt={asphalt:1,sidewalk:2,concrete:2,gravel:3,dirt:3,brick:2};
-  for(const r of T.roads||[]){const tr=r.kind==='track';const ds=r.disc,rp=ds?r.pts.filter(p=>Math.hypot(p[0]-ds.x,p[1]-ds.z)>ds.R-1.5):r.pts;hard.push({pts:rp,w:r.w,ch:tr?3:0});if(ds)hard.push({x:ds.x,z:ds.z,r:ds.R,ri:3.1,ch:0});
-    if(r.walk){const[g,w]=r.walk;for(const s of[-1,1])hard.push({pts:offset(rp,s*(r.w/2+g+w/2)),w:w+(g?0:.3),ch:2,joint:1});if(ds){const c=[];for(let i=0;i<=40;i++){const a=i/40*Math.PI*2,R=ds.R+g+w/2;c.push([ds.x+Math.cos(a)*R,ds.z+Math.sin(a)*R]);}hard.push({pts:c,w,ch:2,joint:1});}zone.push({pts:r.pts,w:r.w+10,ch:0});}
-    if(r.kerb??(r.kind==='main')){zone.push({pts:r.pts,w:r.w+5,ch:2});if(r.disc)zone.push({x:r.disc.x,z:r.disc.z,r:r.disc.R+2.5,ch:2});}}
+  for(const r of T.roads||[]){const tr=r.kind==='track';const ds=r.disc,rp=ds?r.pts.filter(p=>Math.hypot(p[0]-ds.x,p[1]-ds.z)>ds.R-1.5):r.pts,wp=r.built?rp.filter(p=>p[0]>r.built[0]&&p[0]<r.built[1]):rp;hard.push({pts:rp,w:r.w,ch:tr?3:0});if(ds)hard.push({x:ds.x,z:ds.z,r:ds.R,ri:3.1,ch:0});
+    if(r.walk){const[g,w]=r.walk;for(const s of[-1,1])hard.push({pts:offset(wp,s*(r.w/2+g+w/2)),w:w+(g?0:.3),ch:2,joint:1});if(ds){const c=[];for(let i=0;i<=40;i++){const a=i/40*Math.PI*2,R=ds.R+g+w/2;c.push([ds.x+Math.cos(a)*R,ds.z+Math.sin(a)*R]);}hard.push({pts:c,w,ch:2,joint:1});}zone.push({pts:wp,w:r.w+10,ch:0});}
+    if(r.kerb??(r.kind==='main')){zone.push({pts:wp,w:r.w+5,ch:2});if(r.disc)zone.push({x:r.disc.x,z:r.disc.z,r:r.disc.R+2.5,ch:2});}}
   for(const d of T.drives||[])hard.push({pts:d.pts,w:d.w,ch:mt[d.m]??1,...(d.ap||(mt[d.m]!==2)?{}:{joint:d.path?2:3})});
   for(const l of T.lots||[]){if(l.e)hard.push({x:l.x,z:l.z,yaw:l.yaw,x0:l.e.x0-.45,x1:l.e.x1+.45,z0:l.e.z0-.45,z1:l.e.z1+.45,ch:3});const p=l.pz||(l.e&&{x0:l.e.x0-7,x1:l.e.x1+7,z0:l.e.z0-12,z1:l.e.z1+9});if(p&&l.kind!=='barn')zone.push({x:l.x,z:l.z,yaw:l.yaw,...p,ch:0});}
   for(const a of T.areas||T._areas||[]){const b={x:a.x,z:a.z,yaw:a.yaw,...a.e};if(a.k==='parking'){hard.push({...b,ch:1});zone.push({...b,x0:b.x0-3,x1:b.x1+3,z0:b.z0-7,z1:b.z1+4,ch:0});}else if(a.k==='playground')hard.push({...b,ch:3});else if(a.k==='field'){if(a.crop==='wheat')zone.push({...b,ch:1});}else zone.push({...b,ch:0});}
@@ -184,7 +184,8 @@ export class Terrain{
       for(let z=0;z<=nz;z++)for(let x=0;x<=nx;x++)put(x,z,0);for(let x=0;x<=nx;x++)put(x,0,1.5);for(let x=0;x<=nx;x++)put(x,nz,1.5);for(let z=0;z<=nz;z++)put(0,z,1.5);for(let z=0;z<=nz;z++)put(nx,z,1.5);
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(M,4,true));const L=index(nx,nz);g.setIndex(L[3]);g.computeBoundingSphere();const m=new THREE.Mesh(g,this.mat);m.receiveShadow=true;m.castShadow=false;scene.add(m);this.chunks.push({m,L,x:(x0+nx/2)*k-this.half,z:(z0+nz/2)*k-this.half,r:PER*k*.71,l:3});}
   }
-  h(x,z){const n=this.W.n,H=this.W.H,f=(x/this.SIZE+.5)*(n-1),g=(z/this.SIZE+.5)*(n-1),i=Math.max(0,Math.min(n-2,f|0)),j=Math.max(0,Math.min(n-2,g|0)),u=Math.min(1,Math.max(0,f-i)),v=Math.min(1,Math.max(0,g-j)),o=j*n+i;return(H[o]*(1-u)+H[o+1]*u)*(1-v)+(H[o+n]*(1-u)+H[o+n+1]*u)*v;}
+  h(x,z){const b=Math.max(Math.abs(x),Math.abs(z))-this.half;if(b>75){const t=Math.min(1,(b-75)/90);return this.h0(x,z)+t*t*(3-2*t)*14;}return this.h0(x,z);}
+  h0(x,z){const n=this.W.n,H=this.W.H,f=(x/this.SIZE+.5)*(n-1),g=(z/this.SIZE+.5)*(n-1),i=Math.max(0,Math.min(n-2,f|0)),j=Math.max(0,Math.min(n-2,g|0)),u=Math.min(1,Math.max(0,f-i)),v=Math.min(1,Math.max(0,g-j)),o=j*n+i;return(H[o]*(1-u)+H[o+1]*u)*(1-v)+(H[o+n]*(1-u)+H[o+n+1]*u)*v;}
   px(im,x,z){const n=im.width,i=Math.max(0,Math.min(n-1,((x/this.SIZE+.5)*n)|0)),j=Math.max(0,Math.min(n-1,((z/this.SIZE+.5)*n)|0)),o=(j*n+i)*4;return im.data.subarray(o,o+3);}
   // Same shapes on the processor, for footsteps and tyres
   index(plan){const g=this.grid=new Map(),C=12,put=(x0,x1,z0,z1,o)=>{for(let i=Math.floor(x0/C);i<=Math.floor(x1/C);i++)for(let j=Math.floor(z0/C);j<=Math.floor(z1/C);j++){const k=i*4096+j;let a=g.get(k);if(!a)g.set(k,a=[]);a.push(o);}};

@@ -63,6 +63,7 @@ road('pine','PINE LN','lane',[[-420,414],[-440,470],[-420,540],[-350,572],[-270,
 road('dairy','DAIRY RD','road',[[-604,102],[-616,0],[-606,-110],[-625,-240],[-600,-380],[-520,-480],[-400,-520],[-250,-560],[-90,-596],[108,-620]],{a:'main',b:'north'});
 road('county','COUNTY RD','road',[[676,30],[690,130],[684,260],[700,400],[660,540],[560,610],[400,640],[200,660],[-60,660]],{a:'main',b:'mill'});
 
+byId.main.built=[-598,692]; // x range with pavements and kerbs
 export function along(r,s){s=min(r.len,max(0,s));const n=r.pts.length-1;let i=min(n,floor(s/r.len*n)+1);while(i<n&&r.cum[i]<s)i++;while(i>1&&r.cum[i-1]>s)i--;const a=r.pts[i-1],b=r.pts[i],t=(s-r.cum[i-1])/(r.cum[i]-r.cum[i-1]||1),L=hypot(b[0]-a[0],b[1]-a[1])||1;return{x:a[0]+(b[0]-a[0])*t,z:a[1]+(b[1]-a[1])*t,dx:(b[0]-a[0])/L,dz:(b[1]-a[1])/L}}
 const rg=new Map();
 for(const r of roads){for(let i=1;i<r.pts.length;i++){const a=r.pts[i-1],b=r.pts[i],m=CELL;r.idx=roads.indexOf(r);const vx=b[0]-a[0],vz=b[1]-a[1];gridAdd(rg,min(a[0],b[0])-m,max(a[0],b[0])+m,min(a[1],b[1])-m,max(a[1],b[1])+m,{r,ax:a[0],az:a[1],vx,vz,q:1/(vx*vx+vz*vz||1),i})}if(r.disc){const d=r.disc,m=d.R+CELL;gridAdd(rg,d.x-m,d.x+m,d.z-m,d.z+m,{r,disc:d})}}
@@ -93,7 +94,13 @@ export const waterD=(x,z)=>{const c=creekAt(x,z);return min(lakeD(x,z),c?c.d:99)
 // ------------------------------------------------------------------ land
 // smooth land that roads can follow, with a rise to the north-east and hills round the rim
 const land=(x,z)=>{const r=max(abs(x),abs(z))*.6+hypot(x,z)*.4,q=(x-430)/300,p=(z+440)/210;return(vn(x/210+4.2,z/210+9.1)-.5)*7+(vn(x/115+31,z/115+3)-.5)*2.6+17*Math.exp(-q*q-p*p)-4.5*Math.exp(-((x-lake.x)**2+(z-lake.z)**2)/62000)+sm(520,760,r)*8};
-const rough=(x,z)=>{const r=max(abs(x),abs(z))*.65+hypot(x,z)*.35;return(noise(x/38+40,z/38+2)-.5)*1.3+sm(600,800,r)*34*(.35+noise(x/120+8,z/120+21))};
+// coarse map of the distance to the nearest road, so the hills at the rim open into valleys where a road runs through
+const RN=161,RD=new Float32Array(RN*RN).fill(400),RS=(SIZE+100)/(RN-1);
+{for(const r of roads)for(let i=0;i<r.pts.length;i++){const u=(r.pts[i][0]+HALF+50)/RS,v=(r.pts[i][1]+HALF+50)/RS;for(let a=max(0,floor(u)-1);a<=min(RN-1,floor(u)+2);a++)for(let b=max(0,floor(v)-1);b<=min(RN-1,floor(v)+2);b++){const o=b*RN+a;RD[o]=min(RD[o],hypot(a-u,b-v)*RS)}}
+ const D2=RS*1.414;for(let j=0;j<RN;j++)for(let i=0;i<RN;i++){const o=j*RN+i;if(i)RD[o]=min(RD[o],RD[o-1]+RS);if(j)RD[o]=min(RD[o],RD[o-RN]+RS,i?RD[o-RN-1]+D2:400,i<RN-1?RD[o-RN+1]+D2:400)}
+ for(let j=RN-1;j>=0;j--)for(let i=RN-1;i>=0;i--){const o=j*RN+i;if(i<RN-1)RD[o]=min(RD[o],RD[o+1]+RS);if(j<RN-1)RD[o]=min(RD[o],RD[o+RN]+RS,i<RN-1?RD[o+RN+1]+D2:400,i?RD[o+RN-1]+D2:400)}}
+const roadD=(x,z)=>{const f=min(RN-1.001,max(0,(x+HALF+50)/RS)),g=min(RN-1.001,max(0,(z+HALF+50)/RS)),i=floor(f),j=floor(g),u=f-i,v=g-j,o=j*RN+i;return(RD[o]*(1-u)+RD[o+1]*u)*(1-v)+(RD[o+RN]*(1-u)+RD[o+RN+1]*u)*v};
+const rough=(x,z)=>{const r=max(abs(x),abs(z))*.65+hypot(x,z)*.35,a=sm(600,800,r);return(noise(x/38+40,z/38+2)-.5)*1.3+(a>0?a*34*(.35+noise(x/120+8,z/120+21))*(.04+.96*sm(8,115,roadD(x,z))):0)};
 let LY=1e9;for(let i=0;i<48;i++){const a=i/48*2*PI;LY=min(LY,land(lake.x+cos(a)*lake.rx*1.12,lake.z+sin(a)*lake.rz*1.12))}LY-=.35;
 export const waterY=LY;
 // creek surface: always downhill, meeting the lake level
@@ -211,7 +218,7 @@ for(const l of lots){const at=x=>z=>toW(l,x,z),q=(x,z)=>toW(l,x,z),go=(x,z0,d)=>
   else if(l.kind==='gas'){for(const x of[-6.4,6.4])go(x,5,{w:4.6,m:'asphalt'});addDrive({lot:l.id,w:9.4,m:'asphalt',pts:[q(-8.8,9.7),q(8.8,9.7)]})}
   else if(l.kind==='barn')go(0,l.e.z1,{w:4,m:'dirt'});
   else if(l.setback<20)go(l.front,l.e.z1-.3,{w:home||l.kind==='row'?1.25:2.6,m:l.tag==='lake'?'gravel':'sidewalk',path:1})}
-for(const a of parking){if(a.rear){for(const k of[-1,1]){let x=k*(a.w/2-2),n=0;const[u,v]=toW(a,x,-3);while(n++<60&&(roadsAt(...toW(a,x+k*n,-3))[0]?.e??9)>.1);if(n<60){let ok=1;for(let i=0;i<=n;i++){const q=toW(a,x+k*i,-3);if(lotAt(q[0],q[1],1.6)){ok=0;break}}if(ok)outTo(z=>toW(a,x+k*z,-3),0,n+4,{w:5,m:'asphalt'})}}continue}for(const x of[-a.w/2+4,a.w/2-4])outTo(z=>toW(a,x,z),a.d/2-1,9,{w:5.4,m:'asphalt'});addDrive({w:2.6,m:'sidewalk',path:1,pts:[toW(a,-a.w/2,-a.d/2-1.2),toW(a,a.w/2,-a.d/2-1.2)]})}
+for(const a of parking){if(a.rear){const f=a.z>0?-1:1,z=f*(a.d/2+3);addDrive({w:7,m:'asphalt',pts:[toW(a,-a.w/2,z),toW(a,a.w/2,z)]});for(const k of[-1,1]){let x=k*(a.w/2-2),n=0;const[u,v]=toW(a,x,-3);while(n++<60&&(roadsAt(...toW(a,x+k*n,-3))[0]?.e??9)>.1);if(n<60){let ok=1;for(let i=0;i<=n;i++){const q=toW(a,x+k*i,-3);if(lotAt(q[0],q[1],1.6)){ok=0;break}}if(ok)outTo(z=>toW(a,x+k*z,-3),0,n+4,{w:5,m:'asphalt'})}}continue}for(const x of[-a.w/2+4,a.w/2-4])outTo(z=>toW(a,x,z),a.d/2-1,9,{w:5.4,m:'asphalt'});addDrive({w:2.6,m:'sidewalk',path:1,pts:[toW(a,-a.w/2,-a.d/2-1.2),toW(a,a.w/2,-a.d/2-1.2)]})}
 // paths across the green, the park and the cemetery
 const paths=(a,list,w=1.8,m='sidewalk')=>{for(const[p,q]of list)addDrive({w,m,path:1,pts:[toW(a,...p),toW(a,...q)]})};
 paths(green,[[[-54.6,-39],[-6,-4]],[[54.6,-39],[6,-4]],[[-54,40],[-6,4]],[[54,38.5],[6,4]],[[0,-43],[0,-6]],[[0,6],[0,40.6]]],2);
@@ -220,7 +227,7 @@ export const driveAt=(x,z,m=0)=>{let best=null;for(const d of dg.get(cellOf(x,z)
 
 // ------------------------------------------------------------------ ground
 // Exactly flat under every building, level across every road. Under a bridge this is the creek bed.
-export function heightAt(x,z){const b0=land(x,z);let h=b0+rough(x,z),n=1;const L=lg.get(cellOf(x,z)),br=bridgeAt(x,z,-.3),o=br?null:roadAt(x,z);
+export function heightAt(x,z){const b0=land(x,z);let h=b0+rough(x,z),n=1;const L=lg.get(cellOf(x,z)),br=bridgeAt(x,z,-.3),o=br?null:roadAt(x,z);if(br&&abs((x-br.x)*sin(br.yaw)+(z-br.z)*cos(br.yaw))>br.l/2-1.7)return deckAt(x,z)-.07;
   let nl=null,nq=1.1;if(L){for(const l of L){const q=rectD(l,l.e,x,z);if(q<nq){nq=q;nl=l}}if(nl)return nl.y;for(const l of L){const q=rectD(l,l.e,x,z);if(q<6.5){const w=1-sm(1.1,6.5,q),k=w/(1-w+1e-6);n+=k;h+=k*l.y}}}
   let onRoad=0;if(o){const w=1-sm(.8,10,o.e);if(w>0){onRoad=w;const k=w>=.9999?1e6:w/(1-w)*1.6;n+=k;h+=k*(o.e<=0&&o.d<o.r.w?b0:land(o.x,o.z))}}
   const a=areaAt(x,z,6);if(a&&a.k!=='field'){const w=1-sm(0,6,rectD(a,a.e,x,z)),k=w>=.9999?40:w/(1-w)*1.5;n+=k;h+=k*b0}
@@ -292,7 +299,7 @@ for(const[x,side,k]of[[-30,1,'phonebox'],[40,1,'postbox'],[-48,-1,'newsbox'],[52
   if(/hardware|thrift|toys/.test(l.tag)){put('bike',L+.2,{c:BK[floor(rm()*3)]},.6,.04,.32);if(l.tag==='hardware'){put('wheelbarrow',Rr,{},.6,PI/2,.6);put('mower',Rr-1.4,{},.55,.4,.7)}}
   if(/books|laundry|barber|pharmacy/.test(l.tag)&&rm()<.7)put('bench',rm()<.5?L+.2:Rr-.2,{},.9,0,.45);
   // out at the back: bins, pallets
-  const bk=(k,x,o,rad)=>{const[u,v]=toW(l,x,l.e.z0-1.1);return prop(k,u,v,l.yaw+PI,o,rad)};if(rm()<.62)bk('dumpster',(L+Rr)/2+(rm()-.5)*2,{c:rm()<.5?'#2f5140':'#4a4f56'},1.1);if(rm()<.4)bk('pallets',Rr,{},.75)}
+  const bk=(k,x,o,rad)=>{const[u,v]=toW(l,x,l.e.z0-1.1);return!lotAt(u,v,.55)&&!busy(u,v,rad)&&!((roadsAt(u,v)[0]?.e??9)<1)&&prop(k,u,v,l.yaw+PI,{force:1,...o},rad)};if(rm()<.62)bk('dumpster',(L+Rr)/2+(rm()-.5)*2,{c:rm()<.5?'#2f5140':'#4a4f56'},1.1);if(rm()<.4)bk('pallets',Rr,{},.75)}
  for(let s=mx(-205)+3.3;s<mx(300);s+=6.6)for(const side of[-1,1]){const q=sideAt(byId.main,s,side,.42);if(!other(byId.main,q,5)&&inShops(q.x+(q.x-along(byId.main,s).x)*.35,q.z+(q.z-along(byId.main,s).z)*.35))prop('meter',q.x,q.z,q.yaw+PI,{},.2)}
  for(let s=mx(-175),k=0;s<mx(250);s+=31,k++)for(const side of[-1,1]){const q=sideAt(byId.main,s+side*4,side,.8);if(other(byId.main,q,3))continue;if(k%3===2){const b=prop('bikerack',q.x,q.z,q.yaw+PI/2,{},.95);if(b)for(const o of[-.6,.2])if(rm()<.75){const u=sideAt(byId.main,s+side*4+o,side,.8);props.push(mk('bike',u.x,u.z,q.yaw+PI/2,{c:BK[floor(rm()*4)]}))}}else prop('planter',q.x,q.z,q.yaw,{v:floor(rm()*3)},.6)}
  for(const l of lots)if(l.kind==='gas'){for(const o of[3,-3,5,-5]){const z=reach(z=>toW(l,l.e.x1+o,z),2,1.6,30);if(z){const[u,v]=toW(l,l.e.x1+o,z.z-.8);if(prop('pricesign',u,v,l.yaw+PI/2,{},1))break}}}}
@@ -407,6 +414,16 @@ export const chunkCorn=memo((i,j)=>{const out=[],r=mul(i*77+j*13+1);for(const a 
 const near=(f,pos)=>(x,z,r)=>{const out=[];for(let i=max(0,floor((x-r+HALF)/CH));i<=min(N-1,floor((x+r+HALF)/CH));i++)for(let j=max(0,floor((z-r+HALF)/CH));j<=min(N-1,floor((z+r+HALF)/CH));j++)for(const o of f(i,j)){const[a,b]=pos(o);if((a-x)**2+(b-z)**2<=r*r)out.push(o)}return out},pp=p=>[p.p[0],p.p[2]],px=t=>[t.x,t.z],of=m=>(i,j)=>m.get(i*100+j)||NONE;
 export const lotsNear=near(of(LQ),px),propsNear=near(chunkProps,pp),lampsNear=near(of(MQ),pp),carsNear=near(of(CQ),pp),treesNear=near(chunkTrees,px),underNear=near(chunkUnder,px);
 
+// ------------------------------------------------------------------ beyond the edge. The ground there is the edge of the map drawn on
+export const exits=[['main',0],['main',1],['north',1],['mill',1]].map(([id,e])=>{const r=byId[id],p=e?r.pts.at(-1):r.pts[0],q=e?r.pts.at(-5):r.pts[4],l=hypot(p[0]-q[0],p[1]-q[1]);return{w:r.w,mark:r.mark,x:p[0],z:p[1],dx:(p[0]-q[0])/l,dz:(p[1]-q[1])/l,bend:id==='mill'?-1:1}});
+// a point on the road d metres past the edge; the road curves away behind the trees
+export const beyond=(e,d)=>{const o=e.bend*90*(max(0,d-12)/150)**2;return[e.x+e.dx*d-e.dz*o,e.z+e.dz*d+e.dx*o]};
+export function outerTrees(){const out=[],r=mul(8181),add=(x,z)=>{if(max(abs(x),abs(z))<HALF+1.5)return;const c=r();out.push({k:c<.7?floor(c/.7*2.99):3+floor((c-.7)/.3*2.99),x:f3(x),z:f3(z),s:f3(.8+r()*.5),yaw:f3(r()*6.28),y:0})};
+  for(let s=-HALF-36;s<HALF+36;s+=7.5)for(let d=4;d<34;d+=8)for(const k of[0,1,2,3]){const a=s+r()*6,b=HALF+d+r()*6,[x,z]=k===0?[a,-b]:k===1?[a,b]:k===2?[-b,a]:[b,a];if(exits.some(e=>hypot(e.x-x,e.z-z)<95))continue;add(x,z)}
+  for(const e of exits)for(let d=3;d<172;d+=7.5)for(let o=-120;o<120;o+=7.5){const a=d+r()*6,b=o+r()*6,x=e.x+e.dx*a-e.dz*b,z=e.z+e.dz*a+e.dx*b;let m=99;for(let t=0;t<200;t+=8){const p=beyond(e,t);m=min(m,hypot(p[0]-x,p[1]-z))}if(m<e.w/2+3.5)continue;add(x,z)}return out}
+for(const e of exits){const h=(x,z)=>heightAt(min(HALF,max(-HALF,x)),min(HALF,max(-HALF,z))),yaw=atan2(e.dx,e.dz)+PI,at=(o,d)=>[e.x+e.dx*d-e.dz*o,e.z+e.dz*d+e.dx*o],put=(k,o,d,q={},t=0)=>{const[x,z]=at(o,d);props.push({k,p:[f3(x),f3(h(x,z)),f3(z)],yaw:f3(yaw+t),...q})};
+  for(let o=-e.w/2+.6;o<e.w/2;o+=2.05)put('barrier',o,34,{},(o*7%1)*.12);put('townsign',0,36.5,{txt:'ROAD CLOSED'});for(const o of[-3.2,-1,1.2,3.4])put('cone',o,30+abs(o)*.4)}
+
 // ------------------------------------------------------------------ paint and kerbs, worked out on first use
 // lane paint: {c:'yellow'|'white', w, pts:[[x,y,z]..]} strips, ready to lay on the road
 let _marks,_kerbs;
@@ -423,7 +440,7 @@ export function marks(){if(_marks)return _marks;const M=[];const Y=(x,z)=>f3(dec
 // stone kerbs: strips that follow the road edge round every corner. y is the road surface; drop:1 where a drive crosses
 export function kerbs(){if(_kerbs)return _kerbs;const K=[],seen=new Set(),id=(x,z)=>Math.round(x/1.1)*100000+Math.round(z/1.1),E=(x,z)=>{const o=roadAt(x,z);return o?o.e:9};
   const snap=(x,z)=>{for(let k=0;k<4;k++){const e=E(x,z),h=.15,gx=(E(x+h,z)-E(x-h,z))/(2*h),gz=(E(x,z+h)-E(x,z-h))/(2*h),g=gx*gx+gz*gz||1;x-=gx*e/g;z-=gz*e/g}return[x,z]};
-  for(const r of roads)if(r.kerb)for(const side of[-1,1])for(let s=6;s<r.len-4;s+=18){const q=sideAt(r,s,side,0);let[x,z]=snap(q.x,q.z);if(seen.has(id(x,z)))continue;const own=(x,z)=>roadsAt(x,z).some(o=>o.r.kerb&&o.e<4)&&!bridgeAt(x,z)&&max(abs(x),abs(z))<HALF-2;
+  for(const r of roads)if(r.kerb)for(const side of[-1,1])for(let s=6;s<r.len-4;s+=18){const q=sideAt(r,s,side,0);let[x,z]=snap(q.x,q.z);if(seen.has(id(x,z)))continue;const own=(x,z)=>roadsAt(x,z).some(o=>o.r.kerb&&o.e<4&&!(o.r.built&&(x<o.r.built[0]||x>o.r.built[1])))&&!bridgeAt(x,z)&&max(abs(x),abs(z))<HALF-2;
     let P=[];const end=()=>{if(P.length>2)K.push({pts:P});P=[]};for(let i=0;i<4000;i++){if(!own(x,z)||seen.has(id(x,z)))break;seen.add(id(x,z));const h=.15,gx=E(x+h,z)-E(x-h,z),gz=E(x,z+h)-E(x,z-h),g=hypot(gx,gz)||1,dv=driveAt(x+gx/g*.7,z+gz/g*.7);P.push([f3(x),f3(heightAt(x,z)),f3(z),dv&&!dv.path||ramps.some(c=>abs(c.x-x)<2&&abs(c.z-z)<2&&hypot(c.x-x,c.z-z)<1.1)?1:0]);[x,z]=snap(x-gz/g*1.25,z+gx/g*1.25)}end()}
   return _kerbs=K}
 

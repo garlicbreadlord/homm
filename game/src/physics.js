@@ -13,6 +13,8 @@ export class Physics{
     this.ter=terrain;this.tiles=new Map();
     this.cc=this.w.createCharacterController(.02);this.cc.enableAutostep(.44,.18,true);this.cc.enableSnapToGround(.32);this.cc.setMaxSlopeClimbAngle(.95);this.cc.setApplyImpulsesToDynamicBodies(true);this.cc.setCharacterMass(70);
   }
+  // Nobody walks or drives further than r from the middle
+  walls(r){for(const[x,z]of[[1,0],[-1,0],[0,1],[0,-1]])this.w.createCollider(RAPIER.ColliderDesc.cuboid(x?2:r+4,300,z?2:r+4).setTranslation(x*(r+2),0,z*(r+2)).setCollisionGroups(grp(G.STATIC,G.ALL)));}
   // Ground in 80 m tiles, kept only near things that move. spots [{x,z}]
   ground(spots,all){const S=80,N=54,k=S/N,H=this.ter,half=H.SIZE/2;let made=0;const want=new Set();
     for(const p of spots)for(let a=Math.floor((p.x-28)/S);a<=Math.floor((p.x+28)/S);a++)for(let b=Math.floor((p.z-28)/S);b<=Math.floor((p.z+28)/S);b++)want.add(a*4096+b);

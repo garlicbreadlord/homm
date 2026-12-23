@@ -20,8 +20,8 @@ export function propPieces(p){if(!ok)return synth.propPieces(p);const o=p.lamp?w
 export const forestAt=ok?world.forestAt:()=>.5,waterD=ok?world.waterD:()=>99,areaAt=ok?world.areaAt:()=>null,roadAt=ok?world.roadAt:()=>null,lotsNear=ok?world.lotsNear:()=>[];
 function whole(){
   const trees=[],under=[],n=world.CHUNKS;for(let i=0;i<n;i++)for(let j=0;j<n;j++){trees.push(...world.chunkTrees(i,j));under.push(...world.chunkUnder(i,j),...world.chunkCorn(i,j));}
-  const s=T.spawn;
-  return{trees,under,wires:world.wireLines(),kerbs:world.kerbs(),water:T.water,spawn:{x:s.p[0],y:s.p[1]+.05,z:s.p[2],yaw:s.yaw},
+  trees.push(...world.outerTrees());const s=T.spawn;
+  return{trees,under,wires:world.wireLines(),kerbs:world.kerbs(),water:T.water,exits:world.exits.map(e=>({w:e.w,pts:Array.from({length:43},(_,i)=>world.beyond(e,i*4.5-1))})),spawn:{x:s.p[0],y:s.p[1]+.05,z:s.p[2],yaw:s.yaw},
     lamps:T.lamps.map((l,i)=>({p:world.lampPieces(l).head,c:l.c,i:l.i*2.3,r:l.r*1.35,on:l.on,B:real.length+i})),
     vehicles:T.cars.map(c=>({kind:c.kind,color:c.color,x:c.p[0],y:c.p[1]+.12,z:c.p[2],yaw:c.yaw,wreck:c.wreck}))};}
 let all=null;export const town=()=>all||(all=ok?whole():{trees:synth.trees,under:synth.under,lamps:synth.lamps,wires:synth.wires,vehicles:synth.vehicles,spawn:synth.spawn});
