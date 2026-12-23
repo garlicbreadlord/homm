@@ -9,10 +9,10 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=(a,b,t)=>a+(b-a)*t,cl=(v,a=
 // el: sun height, az: direction it stands in (0 = south, 90 = west). cover: cloud amount. d: haze per metre.
 // key: brightness the exposure aims for; lo, hi: its limits. k: strength of lamps against the sun.
 const T={
-  day:    {el:38,az:52,cover:.40,d:.00055,turb:1,  key:.235,lo:.16,hi:5,lamp:.10,moon:0,sat:1.0,tint:[1,1,1],vig:0,grain:.006},
-  morning:{el:22,az:-68,cover:.34,d:.0009,turb:1.3,key:.23,lo:.2,hi:5,lamp:.12,moon:0,sat:1.0,tint:[1.01,1,.985],vig:0,grain:.006},
+  day:    {el:38,az:52,cover:.40,d:.00055,turb:1,  key:.235,lo:.16,hi:9,lamp:.10,moon:0,sat:1.0,tint:[1,1,1],vig:0,grain:.006},
+  morning:{el:22,az:-68,cover:.34,d:.0009,turb:1.3,key:.23,lo:.2,hi:9,lamp:.12,moon:0,sat:1.0,tint:[1.01,1,.985],vig:0,grain:.006},
   dusk:   {el:4,az:78,cover:.46,d:.0016,turb:1.6,key:.17,lo:.4,hi:2.6,lamp:.7,moon:0,sat:1.02,tint:[1.01,1,1.01],vig:.15,grain:.012},
-  dawn:   {el:5,az:-82,cover:.30,d:.0050,turb:2.2,key:.19,lo:.4,hi:2.6,lamp:.6,moon:0,sat:.96,tint:[1.01,1,1],vig:.12,grain:.012},
+  dawn:   {el:5,az:-82,cover:.30,d:.0032,turb:2.2,key:.19,lo:.4,hi:2.6,lamp:.6,moon:0,sat:.96,tint:[1.01,1,1],vig:.12,grain:.012},
   night:  {el:-14,az:60,cover:.35,d:.0085,turb:1,  key:.1, lo:1,hi:1,lamp:1,moon:1,sat:.95,tint:[.98,1,1.05],vig:.5,grain:.026}
 };
 const SUN=20,NU=96,NV=64;
@@ -81,7 +81,7 @@ export class Daylight{
     const nb=[.0022,.0030,.0046];const grey=Math.max(.04,Math.sin(Math.max(n.el,1)*D2R))*SUN*.105*(1-.35*w.rain)*fade+.004*night;
     const HZ=[0,0,0];
     for(let j=NV/2;j<NV;j++){const v=(j+.5)/NV*2-1,y=v*v,c=Math.sqrt(1-y*y);for(let i=0;i<NU;i++){const a=((i+.5)/NU-.5)*2*Math.PI;d.set(Math.cos(a)*c,y,Math.sin(a)*c);if(n.el>-13){scatter(d,sun,tb,o);const L=o[0]*.21+o[1]*.72+o[2]*.07,lw=cl((n.el-2)/16),sa=lerp(.72,1.3,lw);for(let q=0;q<3;q++)o[q]=Math.max(0,L+(o[q]-L)*sa)*1.12+(1-lw)*L*[.02,-.02,.16][q];}else o[0]=o[1]=o[2]=0;
-      const gr=grey*(.62+.5*y);for(let q=0;q<3;q++){o[q]=lerp(o[q],gr*[.93,.985,1.06][q],ov*.96)+nb[q]*(.7+.5*(1-y))*(1+ov*.9);}
+      const gr=grey*(.62+.5*y);for(let q=0;q<3;q++){o[q]=lerp(o[q],gr*[.955,1.,1.035][q],ov*.96)+nb[q]*(.7+.5*(1-y))*(1+ov*.9);}
       const dw=2*v*(2/NV)*(2*Math.PI/NU);for(let q=0;q<3;q++){up[q]+=o[q]*y*dw;side[q]+=o[q]*c*dw*.5;}if(j===NV/2+4)for(let q=0;q<3;q++)HZ[q]+=o[q]/NU;row.push([j*NU+i,...o]);}}
     // clouds add some white to the light from above
     const cv=n.cover*(1-ov);const cm=sc.map((v,q)=>(v*.09*Math.max(.12,sun.y)+up[q]/Math.PI*.55)*fade);for(let q=0;q<3;q++){up[q]=lerp(up[q],cm[q]*Math.PI,cv*.38);side[q]=lerp(side[q],cm[q]*Math.PI*.5,cv*.2);}
@@ -121,6 +121,6 @@ export class Daylight{
     this.pend=this.pend||ch;if(this.dirty||this.pend&&this.frame%5===0){this.build();this.dirty=0;this.pend=0;}
     const cz=U.uCld.value;cz.x=(cz.x+dt*.00062*(1+this.wx.rain*2))%1;cz.y=(cz.y+dt*.00027)%1;
     this.cascades(cam);this.windows(cam,near);const s=this.su;s.uCam.value.copy(cam.position);s.uPI.value.copy(cam.projectionMatrixInverse);s.uCW.value.copy(cam.matrixWorld);
-    const P=this.post;if(P){const F=P.fu;F.uTint.value.set(...n.tint);F.uSat.value=n.sat*(1-this.wx.snow*.12);F.uVig.value=n.vig;F.uGrain.value=n.grain;F.uDay.value=1-n.moon;P.ex.key=n.key*(1+this.wx.snow*.35);P.ex.lo=n.lo;P.ex.hi=n.hi;P.ex.dt=dt;if(this.jump)P.ex.snap=1;const w=this.wx;P.volU.uHaze.value=n.moon>.5?(.0026+w.snow*.003+w.rain*.002)*(.3+w.fog*1.4):0;P.volU.uHazeIn.value=n.moon>.5?.0035*(.4+w.fog*1.2):0;P.day=n.moon<.5;}
+    const P=this.post;if(P){const F=P.fu;F.uTint.value.set(...n.tint);F.uSat.value=n.sat*(1-this.wx.snow*.12);F.uVig.value=n.vig;F.uGrain.value=n.grain;F.uDay.value=1-n.moon;P.ex.key=n.key*(1+this.wx.snow*.7);P.ex.lo=n.lo;P.ex.hi=n.hi;P.ex.dt=dt;if(this.jump)P.ex.snap=1;const w=this.wx;P.volU.uHaze.value=n.moon>.5?(.0026+w.snow*.003+w.rain*.002)*(.3+w.fog*1.4):0;P.volU.uHazeIn.value=n.moon>.5?.0035*(.4+w.fog*1.2):0;P.day=n.moon<.5;}
     this.jump=0;this.frame++;}
 }

@@ -31,10 +31,10 @@ export const U={
 };
 
 const VPARS=`
-varying vec3 vWP;
+centroid varying vec3 vWP;
 #ifdef M_PRIM
 attribute vec3 bev; attribute vec4 aO; attribute vec4 aT; attribute vec4 aI; attribute vec4 aL;
-varying vec3 vOP; varying vec3 vON; varying vec3 vOS; varying vec2 vQ;
+centroid varying vec3 vOP; varying vec3 vON; varying vec3 vOS; varying vec2 vQ;
 flat varying vec4 fT; flat varying vec4 fI; flat varying vec4 fL; flat varying vec4 fO;
 #endif
 #if defined(M_LAYER)||defined(M_LEAF)
@@ -55,6 +55,7 @@ const VMAIN=`
   vec3 sc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
   float bv=min(aO.w,.45*min(sc.x,min(sc.y,sc.z)));
   transformed-=sign(position)*bev*bv/sc;
+  if(aO.w<.0005)transformed+=sign(position)*.0012/sc; // neighbours overlap a hair, so no light shows through the seams
   vOP=aO.xyz+transformed*sc; vON=normal; vOS=sc; fT=aT; fI=aI; fL=aL; fO=aO;
   #ifdef PRIM_ROUND
   vQ=abs(normal.y)>.95?position.xz*sc.xz:vec2(uv.x*3.1416*max(sc.x,sc.z),position.y*sc.y);
@@ -93,14 +94,14 @@ const VGRASS=`
 #endif
 `;
 const FPARS=`
-varying vec3 vWP;
+centroid varying vec3 vWP;
 uniform highp sampler2DArray tC; uniform highp sampler2DArray tN;
 uniform vec4 uL0[NL]; uniform vec4 uL1[NL]; uniform vec4 uL2[NL]; uniform vec4 uL3[NL]; uniform vec4 uL4[NL];
 uniform vec3 uFogC; uniform float uFogD; uniform float uSnow; uniform float uWet; uniform vec3 uAmb; uniform vec3 uAmbIn; uniform float uIndoor;
 uniform vec3 uSunD; uniform vec3 uSunC; uniform vec3 uSkyU; uniform vec3 uSkyS; uniform vec3 uGnd; uniform vec3 uFogS; uniform sampler2D uSkyT; uniform sampler2D uNoiT; uniform mat4 uCsm[3]; uniform vec3 uCsmR; uniform vec4 uCld; uniform float uCsh; uniform float uLampK; uniform float uDay; uniform vec3 uWinC;
 uniform vec4 uW0[NW]; uniform vec4 uW1[NW]; uniform vec4 uW2[NW]; uniform vec4 uW3[NW]; uniform vec4 uTorP; uniform vec4 uTorD;
 #ifdef M_PRIM
-varying vec3 vOP; varying vec3 vON; varying vec3 vOS; varying vec2 vQ;
+centroid varying vec3 vOP; varying vec3 vON; varying vec3 vOS; varying vec2 vQ;
 flat varying vec4 fT; flat varying vec4 fI; flat varying vec4 fL; flat varying vec4 fO;
 #endif
 #if defined(M_LAYER)||defined(M_LEAF)
@@ -127,6 +128,7 @@ const FMAP=`
   vec3 an=abs(vON); vec4 tnt=vec4(fT.rgb,fL.x); gIn=fL.y; gEm=fT.w;
   bool back=vON.z<-.5&&fI.w>=0.;
   if(back){tnt=vec4(fI.rgb,fI.w);gIn=1.;}
+  else if(fI.w>=0.&&an.z<.5&&vOP.z-fO.z<0.)gIn=1.; // the room half of a wall's end faces belongs to the room
   else if(fL.z>.5&&an.z<.5&&fO.w<.0005) tnt=vec4(vec3(1.),float(L_BROKEN));
   #ifdef PRIM_ROUND
   vec2 q=vQ;

@@ -39,7 +39,7 @@ void main(){
     vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(u.z)<abs(d.z)?u:d)); float a0=dj*6.2832; ao=1.;
     // two reaches: small for contact under furniture and trim, wide for eaves, porches and cars
     for(int k=0;k<2;k++){ float rad=k==0?.42:1.9,occ=0.; int N=k==0?8:9; float pr=min(rad/z*uP[1][1]*.5,.22); if(pr*uRes.y<1.5)continue;
-      for(int i=0;i<N;i++){ float fi=(float(i)+.5)/float(N),a=a0+float(i)*2.39996+float(k)*1.3,rr=pr*sqrt(fi); vec2 uv=vUv+vec2(cos(a)*uRes.y/uRes.x,sin(a))*rr; float sd=texture2D(tDepth,uv).r; vec3 v=vpos(uv,sd)-vp; float vv=dot(v,v); occ+=max(0.,dot(v,n)*inversesqrt(vv+1e-4)-.09-z*.0008)*smoothstep(rad*rad*1.7,rad*rad*.2,vv); }
+      for(int i=0;i<N;i++){ float fi=(float(i)+.5)/float(N),a=a0+float(i)*2.39996+float(k)*1.3,rr=pr*sqrt(fi); vec2 uv=vUv+vec2(cos(a)*uRes.y/uRes.x,sin(a))*rr; float sd=texture2D(tDepth,uv).r; vec3 v=vpos(uv,sd)-vp; float vv=dot(v,v); if(uv.y>0.&&uv.y<1.&&uv.x>0.&&uv.x<1.)occ+=max(0.,dot(v,n)*inversesqrt(vv+1e-4)-.09-z*.0008)*smoothstep(rad*rad*1.7,rad*rad*.2,vv); }
       ao*=1.-min(.8,occ/float(N)*(k==0?1.5:1.25)); } } }
   #endif
   gl_FragColor=vec4(sum,ao);
@@ -61,7 +61,7 @@ uniform sampler2D tS; uniform sampler2D tV; uniform sampler2D tB; uniform vec2 u
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 aces(vec3 v){ v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*v; vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.4329510)+.238081; return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.); }
 // Neutral film curve: straight middle, soft shoulder, toe that keeps detail in the shadows.
-vec3 film(vec3 x){ const float P=1.,a=1.02,m=.20,l=.38,c=1.18,b=0.; float l0=(P-m)*l/a,S0=m+l0,S1=m+a*l0,C2=a*P/(P-S1),CP=-C2/P; vec3 w0=1.-smoothstep(vec3(0.),vec3(m),x),w2=step(vec3(m+l0),x),w1=1.-w0-w2; return m*pow(max(x,0.)/m,vec3(c))*w0+(m+a*(x-m))*w1+(P-(P-S1)*exp(CP*(x-S0)))*w2; }
+vec3 film(vec3 x){ const float P=1.,a=1.02,m=.20,l=.38,c=1.32,b=0.; float l0=(P-m)*l/a,S0=m+l0,S1=m+a*l0,C2=a*P/(P-S1),CP=-C2/P; vec3 w0=1.-smoothstep(vec3(0.),vec3(m),x),w2=step(vec3(m+l0),x),w1=1.-w0-w2; return m*pow(max(x,0.)/m,vec3(c))*w0+(m+a*(x-m))*w1+(P-(P-S1)*exp(CP*(x-S0)))*w2; }
 void main(){
   vec2 c=vUv-.5; float r2=dot(c,c); vec2 ca=c*r2*.004*(1.-uDay);
   vec3 s=vec3(texture2D(tS,vUv+ca).r,texture2D(tS,vUv).g,texture2D(tS,vUv-ca).b);
