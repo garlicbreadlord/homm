@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import {patch} from './shaders.js';
 import {LI} from './texlist.js';
+import {GroundMesh,tiles} from './groundmesh.js';
 
 // Blend sharpness, reach outside and reach inside in metres: roads round their corners widely, slabs meet square.
 // The road pair is repeated in town.js (RK, RF), so that kerbs follow the painted edge.
@@ -176,18 +177,7 @@ export class Terrain{
   draw(m,rt,x,z,size){const R=this.R,n=rt.width,t=this.tmp[n]||(this.tmp[n]=new THREE.WebGLRenderTarget(n,n,{type:THREE.HalfFloatType,depthBuffer:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter})),o=R.getRenderTarget(),c=R.getClearColor(new THREE.Color()),a=R.getClearAlpha(),sh=R.shadowMap.autoUpdate,ac=R.autoClear;
     R.shadowMap.autoUpdate=false;R.autoClear=false;this.sum.uniforms.uV.value.set(x,z,2/size,0);R.setClearColor(0,0);R.setRenderTarget(t);R.clear(true,false,false);R.render(m,this.cam0);this.res.uniforms.t.value=t.texture;R.setRenderTarget(rt);R.render(this.quad,this.cam0);R.setRenderTarget(o);R.setClearColor(c,a);R.shadowMap.autoUpdate=sh;R.autoClear=ac;}
   // ---- height mesh: chunks at four levels of detail, with skirts to hide the joints
-  mesh(scene,W,q){
-    const n=W.n,k=this.SIZE/(n-1),PER=48,cells=n-1,CH=Math.ceil(cells/PER),at=(a,b)=>W.H[Math.min(n-1,Math.max(0,b))*n+Math.min(n-1,Math.max(0,a))];this.chunks=[];const idx={};
-    const index=(nx,nz)=>{const key=nx+'_'+nz;if(idx[key])return idx[key];const L=[1,2,4,8].map(s=>{const I=[],X=[],Z=[];for(let x=0;x<nx;x+=s)X.push(x);X.push(nx);for(let z=0;z<nz;z+=s)Z.push(z);Z.push(nz);const id=(x,z)=>z*(nx+1)+x,sk=(nx+1)*(nz+1),S=(x,z)=>z===0?sk+x:z===nz?sk+nx+1+x:x===0?sk+2*(nx+1)+z:sk+2*(nx+1)+nz+1+z;
-        for(let j=0;j<Z.length-1;j++)for(let i=0;i<X.length-1;i++){const a=id(X[i],Z[j]),b=id(X[i],Z[j+1]),c=id(X[i+1],Z[j]),d=id(X[i+1],Z[j+1]);if((i+j)&1)I.push(a,b,c,c,b,d);else I.push(a,b,d,a,d,c);}
-        for(let i=0;i<X.length-1;i++)for(const[z,f]of[[0,1],[nz,0]]){const a=id(X[i],z),b=id(X[i+1],z),c=sk+(z?nx+1:0)+X[i],d=sk+(z?nx+1:0)+X[i+1];f?I.push(a,b,c,b,d,c):I.push(a,c,b,b,c,d);}
-        for(let j=0;j<Z.length-1;j++)for(const[x,f]of[[0,0],[nx,1]]){const o=sk+2*(nx+1)+(x?nz+1:0),a=id(x,Z[j]),b=id(x,Z[j+1]),c=o+Z[j],d=o+Z[j+1];f?I.push(a,b,c,b,d,c):I.push(a,c,b,b,c,d);}
-        return new THREE.BufferAttribute(new Uint16Array(I),1);});return idx[key]=L;};
-    for(let cx=0;cx<CH;cx++)for(let cz=0;cz<CH;cz++){const x0=cx*PER,z0=cz*PER,nx=Math.min(PER,cells-x0),nz=Math.min(PER,cells-z0);if(nx<1||nz<1)continue;const N=(nx+1)*(nz+1),T=N+2*(nx+1)+2*(nz+1),P=new Float32Array(T*3),M=new Int8Array(T*4);let i=0;
-      const put=(x,z,d)=>{const gx=x0+x,gz=z0+z;P[i*3]=gx*k-this.half;P[i*3+1]=at(gx,gz)-d;P[i*3+2]=gz*k-this.half;const a=at(gx-1,gz)-at(gx+1,gz),b=at(gx,gz-1)-at(gx,gz+1),l=Math.hypot(a,2*k,b);M[i*4]=a/l*127;M[i*4+1]=2*k/l*127;M[i*4+2]=b/l*127;i++;};
-      for(let z=0;z<=nz;z++)for(let x=0;x<=nx;x++)put(x,z,0);for(let x=0;x<=nx;x++)put(x,0,1.5);for(let x=0;x<=nx;x++)put(x,nz,1.5);for(let z=0;z<=nz;z++)put(0,z,1.5);for(let z=0;z<=nz;z++)put(nx,z,1.5);
-      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(M,4,true));const L=index(nx,nz);g.setIndex(L[3]);g.computeBoundingSphere();const m=new THREE.Mesh(g,this.mat);m.receiveShadow=true;m.castShadow=false;scene.add(m);this.chunks.push({m,L,x:(x0+nx/2)*k-this.half,z:(z0+nz/2)*k-this.half,r:PER*k*.71,l:3});}
-  }
+  mesh(scene,W,q){this.gm=new GroundMesh(scene,W,this.SIZE,this.mat,q.low);}
   h(x,z){const b=Math.max(Math.abs(x),Math.abs(z))-this.half;if(b>75){const t=Math.min(1,(b-75)/90);return this.h0(x,z)+t*t*(3-2*t)*14;}return this.h0(x,z);}
   h0(x,z){const n=this.W.n,H=this.W.H,f=(x/this.SIZE+.5)*(n-1),g=(z/this.SIZE+.5)*(n-1),i=Math.max(0,Math.min(n-2,f|0)),j=Math.max(0,Math.min(n-2,g|0)),u=Math.min(1,Math.max(0,f-i)),v=Math.min(1,Math.max(0,g-j)),o=j*n+i;return(H[o]*(1-u)+H[o+1]*u)*(1-v)+(H[o+n]*(1-u)+H[o+n+1]*u)*v;}
   px(im,x,z){const n=im.width,i=Math.max(0,Math.min(n-1,((x/this.SIZE+.5)*n)|0)),j=Math.max(0,Math.min(n-1,((z/this.SIZE+.5)*n)|0)),o=(j*n+i)*4;return im.data.subarray(o,o+3);}
@@ -211,7 +201,7 @@ export class Terrain{
       let was=false;for(let i=1;i<p.length;i++)was=bad[i];}
     if(!P.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(P.map((_,i)=>i%3===1?1:0),3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);
     const m=patch(new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:1,roughness:.7,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,depthWrite:false,side:THREE.DoubleSide}),'plain',{ROADLINE:1},{},{key:'line',nrm:'gIn=0.;{float fd=length(vWP-cameraPosition);diffuseColor.a*=mix(smoothstep(.12,.45,vn(vWP.xz*2.2)*.45+vn(vWP.xz*17.)*.55),.8,smoothstep(12.,45.,fd))*.88;}'});
-    const me=new THREE.Mesh(g,m);me.receiveShadow=true;me.renderOrder=1;scene.add(me);this.paint=me;
+    const me=new THREE.Mesh(g,m);me.receiveShadow=true;me.renderOrder=1;m.forceSinglePass=true;const joint=a=>C[a*3+1]<.09;this.paint=[...tiles(me,190,a=>!joint(a)),...tiles(me,60,joint,42)];for(const o of this.paint)scene.add(o);g.dispose();
   }
   // How much a kerb raises the ground right behind it (only drawn: feet and tyres stay on the plain ground)
   lift(x,z){const G=this.kg;if(!G)return 0;let b=9,h=0;for(const[a,c]of G.get(Math.floor(x/4)*4096+Math.floor(z/4))||[]){const vx=c[0]-a[0],vz=c[2]-a[2],t=Math.min(1,Math.max(0,((x-a[0])*vx+(z-a[2])*vz)/(vx*vx+vz*vz||1))),d=Math.hypot(x-a[0]-vx*t,z-a[2]-vz*t);if(d<b){b=d;h=a[4]+(c[4]-a[4])*t;}}return b<LIFTW?h*Math.min(1,(LIFTW-b)/(LIFTW-.15)):0;}
@@ -243,8 +233,8 @@ export class Terrain{
   // Keep only the tufts in front of the camera, refresh the close-up map and pick chunk detail.
   update(cam,fx,fz,fov){
     const u=this.uni.uNear.value;if(!u.w||Math.max(Math.abs(cam.x-u.x),Math.abs(cam.z-u.y))>14){const s=NEAR/this.nN,x=Math.round(cam.x/s)*s,z=Math.round(cam.z/s)*s;this.draw(this.mH,this.rtN,x,z,NEAR);u.set(x,z,NEAR,1);}
-    const lo=this.q.low?.6:1;for(const c of this.chunks){const d=Math.max(0,Math.hypot(cam.x-c.x,cam.z-c.z)-c.r)+Math.max(0,cam.y-this.h(cam.x,cam.z)-20)*.5,l=d<55*lo?0:d<170*lo?1:d<420*lo?2:3;if(l!==c.l){c.l=l;c.m.geometry.setIndex(c.L[l]);}}
-    const up=cam.y-this.h(cam.x,cam.z);for(const r of this.rings||[]){r.m.visible=up<r.rad;if(!r.m.visible)continue;const cx=Math.floor(cam.x/r.cell),cz=Math.floor(cam.z/r.cell);r.u.uGrid.value.x=cx;r.u.uGrid.value.y=cz;const A=r.a.array,N=r.N,c=Math.cos(Math.min(3.1,fov*.5+.12));let j=0;const R2=(r.rad/r.cell+1)**2,I2=Math.max(0,r.inner*.75/r.cell)**2;
+    for(const o of this.paint||[])if(o.far<1e9){const s=o.geometry.boundingSphere;o.visible=Math.hypot(s.center.x-cam.x,s.center.z-cam.z)<o.far+s.radius;}
+    const up=cam.y-this.h(cam.x,cam.z);this.gm.update(cam.x,cam.z,up);for(const r of this.rings||[]){r.m.visible=up<r.rad;if(!r.m.visible)continue;const cx=Math.floor(cam.x/r.cell),cz=Math.floor(cam.z/r.cell);if(r.g.instanceCount&&cx===r.u.uGrid.value.x&&cz===r.u.uGrid.value.y&&fx*r.fx+fz*r.fz>.99985&&Math.abs(fov-r.fv)<.02)continue;r.fx=fx;r.fz=fz;r.fv=fov;r.u.uGrid.value.x=cx;r.u.uGrid.value.y=cz;const A=r.a.array,N=r.N,c=Math.cos(Math.min(3.1,fov*.5+.14));let j=0;const R2=(r.rad/r.cell+1)**2,I2=Math.max(0,r.inner*.75/r.cell)**2;
       for(let z=-N;z<=N;z++)for(let x=-N;x<=N;x++){const d2=x*x+z*z;if(d2>R2||d2<I2)continue;if(d2>9){const d=Math.sqrt(d2);if((x*fx+z*fz)/d<c-1.6/d)continue;}A[j++]=x;A[j++]=z;}
       r.g.instanceCount=j/2;r.a.clearUpdateRanges();r.a.addUpdateRange(0,j);r.a.needsUpdate=true;}
   }

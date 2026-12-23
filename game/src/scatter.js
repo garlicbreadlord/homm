@@ -13,6 +13,7 @@ const V3=THREE.Vector3,SQ=50,hash=(x,z)=>{const s=Math.sin(x*12.9898+z*78.233)*4
 const KIND={pine:['pine_tall','pine_bent'],spruce:['spruce'],oak:['oak'],maple:['maple'],elm:['elm'],birch:['birch'],fruit:['plum','myrtle'],plum:['plum'],myrtle:['myrtle'],young:['young'],street:['maple','elm','young'],columnar:['columnar'],snag:['snag']};
 const ren=g=>{g=g.clone();const c=g.attributes.color,n=g.attributes.position.count,a=new Float32Array(n*4);for(let i=0;i<n;i++){a[i*4]=c?c.getX(i):1;a[i*4+1]=c?c.getY(i):0;a[i*4+2]=c?c.getZ(i):0;a[i*4+3]=1;}g.deleteAttribute('color');g.setAttribute('color2',new THREE.BufferAttribute(a,4));if(!g.attributes.uv)g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));return g;};
 // ---- shader pieces
+const put16=(a,i,b,j)=>{for(let k=0;k<16;k++)a[i+k]=b[j+k];};
 const VP='varying float vLod;\n';
 const VERT=`
 #ifdef USE_INSTANCING
@@ -68,39 +69,42 @@ export class Scatter{
   leaf(name,tint,lod,key,inn=.08){const k='l'+name+(tint||'')+key;let m=this.mats.get(k);if(!m){m=patch(new THREE.MeshStandardMaterial({side:THREE.DoubleSide,alphaToCoverage:true}),'leaf',{},{tLeaf:{value:this.tex[name]||this.tex.bush},uLayer:{value:inn},uTint:{value:new THREE.Color(tint||'#ffffff')},uLod:lod},{key:'lod',vp:VP,vert:VERT,fp:FP,map:'lodFade();\n'+LEAF});this.mats.set(k,m);}return m;}
   depth(name){this.dm=this.dm||{};return this.dm[name]||(this.dm[name]=new THREE.MeshDepthMaterial({map:this.tex[name]||this.tex.bush,alphaTest:.4,side:THREE.DoubleSide}));}
   async load(fk,get){this.fk=fk;this.tex={};await Promise.all(LEAVES.map(async n=>{const t=await get(n);if(FARLEAF.has(n))this.tex[n+'_far']=leafMips(bunch(t,this.q.low?256:512));this.tex[n]=leafMips(t);}));return this;}
-  mesh(geo,mat,cap,{cast=false,main=true,leaf=null}={}){const m=new THREE.InstancedMesh(geo,mat,1);m.instanceMatrix=new THREE.InstancedBufferAttribute(new Float32Array(cap*16),16);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.count=0;m.frustumCulled=false;m.castShadow=cast;m.receiveShadow=true;m.cap=cap;if(cast&&leaf)m.customDepthMaterial=this.depth(leaf);
-    if(!main){m.nS=[0,0,0];m.onBeforeRender=()=>{m.count=0;};m.onBeforeShadow=(r,o,c,sc)=>{const e=sc.right||99;m.count=e<20?m.nS[0]:e<60?m.nS[1]:m.nS[2];};m.onAfterShadow=()=>{m.count=0;};m.visible=true;}
+  mesh(geo,mat,cap,{cast=false,leaf=null,layers=0}={}){const m=new THREE.InstancedMesh(geo,mat,1);m.instanceMatrix=new THREE.InstancedBufferAttribute(new Float32Array(cap*16),16);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.count=0;m.frustumCulled=false;m.castShadow=cast;m.receiveShadow=true;m.cap=cap;if(layers)m.layers.mask=layers;if(cast&&leaf)m.customDepthMaterial=this.depth(leaf);
     this.scene.add(m);return m;}
   // ---- filling
   grid(list,set){const g=new Map();list.forEach((t,i)=>{const k=Math.floor(t.x/SQ)*4096+Math.floor(t.z/SQ);let c=g.get(k);if(!c)g.set(k,c={x:(Math.floor(t.x/SQ)+.5)*SQ,z:(Math.floor(t.z/SQ)+.5)*SQ,i:[]});c.i.push(i);});set.cells=[...g.values()];}
   matrices(list){const M=new Float32Array(list.length*16),m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),p=new V3(),s=new V3();list.forEach((t,i)=>{e.set(t.tx||0,t.yaw||0,t.tz||0,'YXZ');m.compose(p.set(t.x,t.y,t.z),q.setFromEuler(e),s.set(t.s,t.s*(t.sy||1),t.s));m.toArray(M,i*16);});return M;}
   kindOf(t){const T=this.fk.trees;if(typeof t.k==='number'){const r=hash(t.x,t.z);if(t.yard&&r<.34)return 8+Math.floor(r*8.7);if(t.k===3&&r>.7)return 7;return t.k%T.length;}const n=KIND[t.k]||[t.k],w=n[(t.v??Math.floor(hash(t.x,t.z)*97))%n.length],i=T.findIndex(k=>k.name===w);return i<0?4:i;}
   trees(src,h){const T=this.fk.trees,list=src.map(t=>({...t,y:(h?h(t.x,t.z):t.y)-.05,k:this.kindOf(t),s:t.s||1})),low=this.q.low,D=this.D,S=this.T={list,M:this.matrices(list),K:new Uint8Array(list.map(t=>t.k))};this.grid(list,S);
-    const nl=this.lod(null,D.near),ml=this.lod(D.near,D.mid),wide=this.lod(null,[1e6,1e6+1]);S.kinds=T.map((k,i)=>{const n=list.reduce((a,t)=>a+(t.k===i),0),fl=this.tex[k.leaf+'_far']?k.leaf+'_far':k.leaf;if(!n)return null;const cn=Math.min(n,low?60:160),cm=Math.min(n,low?260:900),cs=Math.min(n,low?300:1100),L=k.leaves?.attributes.position.count,tg=ren(k.trunk),tl=ren(k.trunkLod),lg=L&&ren(k.leaves),ll=L&&ren(k.leavesLod),lm=L&&ren(k.leavesMid||k.leavesLod);
-      const o={near:[this.mesh(low?tl:tg,this.bark(k.layer,null,.8,nl,'n'),cn)],mid:[this.mesh(tl,this.bark(k.layer,null,.8,ml,'m'),cm)],sh:[this.mesh(tl,this.bark(k.layer,null,.8,wide,'s'),cs,{cast:true,main:false})]};
-      if(L){o.near.push(this.mesh(low?lm:lg,this.leaf(low?fl:k.leaf,null,nl,'n',.5),cn));o.mid.push(this.mesh(low?ll:lm,this.leaf(fl,null,ml,'m',.5),cm));for(const g of low?[ll]:[lm,ll])o.sh.push(this.mesh(g,this.leaf(fl,null,wide,'s'),cs,{cast:true,main:false,leaf:fl}));}o.r=k.spread||3;o.h=k.h||9;return o;});
+    const nl=this.lod(null,D.near),ml=this.lod(D.near,D.mid),wide=this.lod(null,[1e6,1e6+1]);S.kinds=T.map((k,i)=>{const n=list.reduce((a,t)=>a+(t.k===i),0),fl=this.tex[k.leaf+'_far']?k.leaf+'_far':k.leaf;if(!n)return null;const cn=Math.min(n,low?60:160),cm=Math.min(n,low?260:900),L=k.leaves?.attributes.position.count,tg=ren(k.trunk),tl=ren(k.trunkLod),lg=L&&ren(k.leaves),ll=L&&ren(k.leavesLod),lm=L&&ren(k.leavesMid||k.leavesLod);
+      const o={near:[this.mesh(low?tl:tg,this.bark(k.layer,null,.8,nl,'n'),cn)],mid:[this.mesh(tl,this.bark(k.layer,null,.8,ml,'m'),cm)],sh:[]};
+      if(L){o.near.push(this.mesh(low?lm:lg,this.leaf(low?fl:k.leaf,null,nl,'n',.5),cn));o.mid.push(this.mesh(low?ll:lm,this.leaf(fl,null,ml,'m',.5),cm));}
+      // shadows: a list of its own for each sun cascade, simpler leaves for the widest
+      for(let c=0;c<(low?2:3);c++){const p={cast:true,layers:2<<c},cs=Math.min(n,c?low?220:c<2?300:1100:60),a=[this.mesh(tl,this.bark(k.layer,null,.8,wide,'s'),cs,p)];if(L)a.push(this.mesh(low||c>1?ll:lm,this.leaf(fl,null,wide,'s'),cs,{...p,leaf:fl}));o.sh.push(a);}o.r=k.spread||3;o.h=k.h||9;return o;});
     return list;}
   under(src,h){const by=new Map(),fk=this.fk,low=this.q.low,D=this.D;for(const u of src){const a=UNDER[u.k==='reed'?'reeds':u.k];if(!a)continue;let name=a[0],i=0;if(typeof a[1]==='number')i=(u.v||0)%a[1];else name=a[(u.v||0)%a.length];const d=Array.isArray(fk[name])?fk[name][i]:fk[name];if(!d)continue;const k=name+i;let g=by.get(k);if(!g)by.set(k,g={d,k,name,l:[]});g.l.push({...u,y:(h?h(u.x,u.z):u.y)-(name==='rocks'?.12*u.s:.02),s:u.s||1});}
     for(const{d,name,l}of by.values()){const S={list:l,M:this.matrices(l)};this.grid(l,S);const solid=/rocks|logs|stumps/.test(name),big=/hedge|boxwood|yew|shrub|burgundy|hydrangea|bush|reeds|rocks/.test(name),end=big?D.end:D.tiny,has=!!d.lod,near=has?this.lod(null,D.small):this.lod(null,end),far=this.lod(D.small,end),cap=Math.min(l.length,name==='corn'?(low?900:3200):(low?400:1500));
-      const mk=(P,ld,key,cast)=>P.map(p=>this.mesh(ren(p.geo),p.leaf?this.leaf(p.leaf,p.tint,ld,name+key):this.bark(p.layer,p.tint,solid?1:0,ld,name+key),cap,{cast,leaf:p.leaf}));
-      const small=/mushroom|flowers|corn/.test(name);S.near=has&&low?null:mk(d.parts,near,'n',!low&&!small);S.mid=has?mk(d.lod,low?this.lod(null,end):far,'m',!low&&!small&&!/fern/.test(name)):null;S.nd=low&&has?0:has?D.small[1]:end[1];S.fd=end[1];S.md=has&&!low?D.small[0]:0;this.sets.push(S);}
+      const mk=(P,ld,key,cast)=>P.map(p=>this.mesh(ren(p.geo),p.leaf?this.leaf(p.leaf,p.tint,ld,name+key):this.bark(p.layer,p.tint,solid?1:0,ld,name+key),cap,{cast,leaf:p.leaf,layers:cast||0}));
+      const small=/mushroom|flowers|corn/.test(name);S.near=has&&low?null:mk(d.parts,near,'n',!low&&!small?(has?3:7):0);S.mid=has?mk(d.lod,low?this.lod(null,end):far,'m',!low&&!small&&!/fern/.test(name)?5:0):null;S.nd=low&&has?0:has?D.small[1]:end[1];S.fd=end[1];S.md=has&&!low?D.small[0]:0;this.sets.push(S);}
     return this;}
-  // ---- each frame: rewrite the instance lists when the view has moved enough
+  // ---- each frame: rewrite the instance lists when the view has moved enough. Trees at once, low plants over the next few frames.
   update(c,fx,fz,fov,force){
-    const l=this.last;if(!force&&Math.hypot(c.x-l[0],c.z-l[1])<1.2&&fx*l[2]+fz*l[3]>.9962)return;this.last=[c.x,c.z,fx,fz];const cs=Math.cos(Math.min(3.1,fov*.5+.2)),D=this.D;
-    const vis=(dx,dz,d,r)=>d<r*1.5||(dx*fx+dz*fz)/d>cs-r*1.2/d;
-    const flush=(a,n)=>{for(const m of a){m.count=n;m.visible=n>0;m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,n*16);m.instanceMatrix.needsUpdate=n>0;}};
-    if(this.T){const S=this.T,K=S.kinds,cy=c.y;for(const k of K)if(k){k.a=k.b=0;k.s=[[],[],[]];}const F=Math.max(D.mid[1],D.cast)+3;
-      for(const ce of S.cells){const cd=Math.hypot(ce.x-c.x,ce.z-c.z)-36;if(cd>F)continue;for(const i of ce.i){if(this.gone.has(i))continue;const o=i*16,dx=S.M[o+12]-c.x,dz=S.M[o+14]-c.z,h=Math.hypot(dx,dz),d=Math.hypot(h,S.M[o+13]-cy),k=K[S.K[i]],v=vis(dx,dz,h,k.r+1);
-        if(v&&d<D.near[1]+1.5&&k.a<k.near[0].cap){for(const m of k.near)m.instanceMatrix.array.set(S.M.subarray(o,o+16),k.a*16);k.a++;}
-        if(v&&d>D.near[0]-1.5&&d<D.mid[1]+1.5&&k.b<k.mid[0].cap){for(const m of k.mid)m.instanceMatrix.array.set(S.M.subarray(o,o+16),k.b*16);k.b++;}
-        if(h<D.cast)k.s[h<32?0:h<(this.q.low?100:92)?1:2].push(o);}}
-      for(const k of K)if(k){flush(k.near,k.a);flush(k.mid,k.b);let j=0;const e=[0,0,0];for(let b=0;b<3;b++){for(const o of k.s[b]){if(j>=k.sh[0].cap)break;for(const m of k.sh)m.instanceMatrix.array.set(S.M.subarray(o,o+16),j*16);j++;}e[b]=j;}flush(k.sh,j);k.sh.forEach((m,t)=>{m.nS=k.sh.length<3?(t?e:[e[0],e[1],e[1]]):t===0?[e[0],e[1],e[1]]:t===1?[e[0],e[1],0]:[0,0,e[2]];m.count=0;});}
-    }
-    for(const S of this.sets){let a=0,b=0;const F=S.fd+2,cn=S.near?.[0].cap||0,cm=S.mid?.[0].cap||0;for(const ce of S.cells){if(Math.hypot(ce.x-c.x,ce.z-c.z)-36>F)continue;for(const i of ce.i){const o=i*16,dx=S.M[o+12]-c.x,dz=S.M[o+14]-c.z,d=Math.hypot(dx,S.M[o+13]-c.y,dz);if(d>F||!vis(dx,dz,Math.hypot(dx,dz)+.01,4))continue;
-        if(S.near&&d<S.nd+1.5&&a<cn){for(const m of S.near)m.instanceMatrix.array.set(S.M.subarray(o,o+16),a*16);a++;}if(S.mid&&d>S.md-1.5&&b<cm){for(const m of S.mid)m.instanceMatrix.array.set(S.M.subarray(o,o+16),b*16);b++;}}}
-      if(S.near)flush(S.near,a);if(S.mid)flush(S.mid,b);}
-  }
+    const l=this.last,go=force||Math.hypot(c.x-l[0],c.z-l[1])>1.2||fx*l[2]+fz*l[3]<.9962;if(!go&&!(this.todo>0))return;let far=0;const cs=Math.cos(Math.min(3.1,fov*.5+.2)),D=this.D;
+    if(go){far=force||Math.hypot(c.x-l[0],c.z-l[1])>12||fx*l[2]+fz*l[3]<.95;l[0]=c.x;l[1]=c.z;l[2]=fx;l[3]=fz;this.near(c,fx,fz,cs);this.todo=this.sets.length;this.at=this.at||0;}
+    let k=far?this.todo:Math.ceil(this.sets.length/4);while(k-->0&&this.todo>0){this.todo--;this.plants(this.sets[this.at=(this.at+1)%this.sets.length],c,fx,fz,cs);}}
+  near(c,fx,fz,cs){const S=this.T,D=this.D;if(!S)return;const K=S.kinds,M=S.M,cy=c.y,n0=D.near[0]-1.5,n1=(D.near[1]+1.5)**2,m0=n0*n0,m1=(D.mid[1]+1.5)**2;for(const k of K)if(k)k.a=k.b=0;const F=(D.mid[1]+39)**2;
+    for(const ce of S.cells){const ex=ce.x-c.x,ez=ce.z-c.z;if(ex*ex+ez*ez>F)continue;for(const i of ce.i){const o=i*16,dx=M[o+12]-c.x,dz=M[o+14]-c.z,h2=dx*dx+dz*dz,dy=M[o+13]-cy,d2=h2+dy*dy;if(d2>m1)continue;const k=K[S.K[i]],r=k.r+1,h=Math.sqrt(h2);if(h>=r*1.5&&(dx*fx+dz*fz)<cs*h-r*1.2||this.gone.has(i))continue;
+      if(d2<n1&&k.a<k.near[0].cap){for(const m of k.near)put16(m.instanceMatrix.array,k.a*16,M,o);k.a++;}
+      if(d2>m0&&k.b<k.mid[0].cap){for(const m of k.mid)put16(m.instanceMatrix.array,k.b*16,M,o);k.b++;}}}
+    for(const k of K)if(k){this.flush(k.near,k.a);this.flush(k.mid,k.b);}}
+  plants(S,c,fx,fz,cs){let a=0,b=0;const M=S.M,F=S.fd+2,F2=F*F,C2=(F+36)**2,N2=(S.nd+1.5)**2,m0=Math.max(0,S.md-1.5)**2,cn=S.near?.[0].cap||0,cm=S.mid?.[0].cap||0;for(const ce of S.cells){const ex=ce.x-c.x,ez=ce.z-c.z;if(ex*ex+ez*ez>C2)continue;for(const i of ce.i){const o=i*16,dx=M[o+12]-c.x,dz=M[o+14]-c.z,dy=M[o+13]-c.y,h2=dx*dx+dz*dz,d2=h2+dy*dy;if(d2>F2)continue;const h=Math.sqrt(h2)+.01;if(h>=6&&dx*fx+dz*fz<=cs*h-4.8)continue;
+        if(a<cn&&d2<N2){for(const m of S.near)put16(m.instanceMatrix.array,a*16,M,o);a++;}if(b<cm&&d2>=m0){for(const m of S.mid)put16(m.instanceMatrix.array,b*16,M,o);b++;}}}
+    if(S.near)this.flush(S.near,a);if(S.mid)this.flush(S.mid,b);}
+  flush(a,n){for(const m of a){if(!n&&!m.count)continue;m.count=n;m.visible=n>0;m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,n*16);m.instanceMatrix.needsUpdate=n>0;}}
+  // Trees that shade sun cascade i (see Daylight.cascades)
+  cascade(i,c){const S=this.T;if(!S)return;const K=S.kinds,M=S.M,R=this.D.cast;for(const k of K)if(k)k.n=0;const p=c.eye;
+    for(const ce of S.cells){if(Math.hypot(ce.x-p.x,ce.z-p.z)-36>R||!c.hit(ce.x,p.y,ce.z,75))continue;for(const t of ce.i){if(this.gone.has(t))continue;const k=K[S.K[t]],o=t*16,s=Math.hypot(M[o],M[o+1],M[o+2]),h=k.h*s;if(!c.hit(M[o+12],M[o+13]+h*.5,M[o+14],Math.max(h*.55,k.r*s)))continue;const A=k.sh[i],n=k.n;if(n>=A[0].cap)continue;for(const e of A)put16(e.instanceMatrix.array,n*16,M,o);k.n++;}}
+    for(const k of K)if(k)this.flush(k.sh[i],k.n);}
   remove(i){this.gone.add(i);if(this.imp){const a=this.imp.instanceMatrix;a.array.fill(0,i*16,i*16+16);a.needsUpdate=true;}this.last[0]=1e9;}
   // ---- pictures of every tree from eight sides: colour + cover, and direction + shade
   bake(){
