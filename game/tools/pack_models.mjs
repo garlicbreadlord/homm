@@ -24,7 +24,6 @@ for(const t of['maple','oak','elm'])for(const l of['near','mid','far']){const m=
 {const m=rd('shrub'),b=pieces(m.stems).sort((a,b)=>size(m.stems,b)-size(m.stems,a)),c=pieces(m.leaves);parts['shrub.leaves']=m.leaves;parts['shrub.stems']=join(uvBy(m.stems,.6),b.slice(0,26));parts['shrub.far']=join(m.leaves,every(c,74),1.75,1);info.shrub={h:m.h,r:m.r};}
 for(const n of['grass_clump','grass_wide']){const m=rd(n);parts[n+'.leaves']=m.leaves;info[n]={h:m.h,r:m.r};}
 {const m=rd('pole');parts['pole.body']=m.body;info.pole={h:m.h,wires:m.wires};}
-{const m=rd('wagon');parts['wagon.body']=m.body;parts['wagon.glass']=m.glass;parts['wagon.far']=rd('wagon_far').body;info.wagon={size:m.size,wheelR:m.wheelR,wheelPos:m.wheelPos};}
 // ---- write
 const H={info,parts:{}},bl=[];let at=0;const put=(b,sz)=>{const n=b.length/sz,o=Buffer.alloc(b.length);for(let c=0,k=0;c<sz;c++){let p=0;for(let i=0;i<n;i++){const v=b[i*sz+c];o[k++]=v-p;p=v;}}bl.push(o);const s=at;at+=o.length;return s;};
 for(const[k,p]of Object.entries(parts)){const n=p.position.length/3,b=Buffer.alloc(n*16),r=a=>Math.max(1e-6,a.reduce((m,v)=>Math.max(m,Math.abs(v)),0)),ps=r(p.position),us=r(p.uv);

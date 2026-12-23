@@ -28,7 +28,7 @@ export class Destruct{
     w.fx.undecal(e);
     if(!quiet||this.t-this.snd>.06){w.sfx.breakPiece(p,{p:point||e.wp,size});this.snd=this.t;}
     if(p.g||p.snd==='glass'){this.shatter(e,point||e.wp,dir);this.remove(e);this.after(e);return;}
-    if(p.grp&&!STRUCT[p.sup]){this.loose(e,point||e.wp,dir,power,true);this.after(e);return;}
+    if(p.grp&&!STRUCT[p.sup]){this.loose(e,point||e.wp,dir,power,!B.mdl);this.after(e);return;}
     const c=CHIP[p.snd]||CHIP.wood,few=this.fxn++>5;w.fx.chips(point||e.wp,few?2:Math.min(14,5+size*5|0),c,.05,3,dir);if(!few&&size>.4&&p.snd==='wood')w.fx.splinters(e.wp,Math.min(9,3+size*3|0),c,size*.6,2+power*1.6,dir);
     if(size>.5&&!few)w.fx.dust(e.wp,Math.min(8,3+size*3|0),Math.min(1,size*.6),/plaster|wood/.test(p.snd)?[.55,.5,.43]:[.5,.48,.46],1.1);
     this.remove(e);
@@ -93,7 +93,7 @@ export class Destruct{
     if(this.live.length>=this.max&&!this.reclaim()){for(const m of ms){this.gone(m,2);if(m.h)w.prims.remove(m.h);}w.fx.dust(point,4,.6);return;}
     let mass=0;const c=new THREE.Vector3();for(const m of ms){const k=this.massOf(m.p);mass+=k;c.addScaledVector(m.wp,k);}c.multiplyScalar(1/mass);
     const base=new THREE.Matrix4().makeRotationY(B.yaw).setPosition(c),inv=base.clone().invert(),shapes=[],parts=[];
-    for(const m of ms){this.gone(m,2);const o=inv.clone().multiply(m.wm);o.decompose(V,Q,S);const mh=m.h;if(mh){parts.push({h:w.prims.copy(mh),s:m.p.s,o});w.prims.remove(mh);}if(!m.p.nocol)shapes.push({k:m.p.k,s:m.p.s,p:V.toArray(),q:Q.clone(),v:m.p.s[0]*m.p.s[1]*m.p.s[2]+Math.max(...m.p.s)*.004});w.fx.undecal(m);}
+    for(const m of ms){this.gone(m,2);const o=inv.clone().multiply(m.wm);o.decompose(V,Q,S);const mh=m.h;if(mh){parts.push({h:w.prims.copy(mh),s:m.p.s,o,p:m.p});w.prims.remove(mh);}if(!m.p.nocol)shapes.push({k:m.p.k,s:m.p.s,p:V.toArray(),q:Q.clone(),v:m.p.s[0]*m.p.s[1]*m.p.s[2]+Math.max(...m.p.s)*.004});w.fx.undecal(m);}
     if(shapes.length>6){shapes.sort((a,b)=>b.v-a.v);shapes.length=6;}if(!shapes.length)shapes.push({k:'box',s:[.1,.1,.1]});for(const l of B.lights)if(l.d.grp===e.p.grp&&l.d.grp)l.on=0,l.dead=1;for(const u of B.uses)if(u.grp&&u.grp===e.p.grp)u.dead=1;
     const d={t:'debris',p:e.p,parts,mass,snd:e.p.snd||'wood',age:0,size:1,obj:1,hp:80,B},k=power,dr=dir||{x:0,y:0,z:0},sc=Math.min(1,14/mass+.25);
     base.decompose(V,Q,S);d.body=w.phys.dynamic(V.clone(),Q.clone(),shapes,mass,d,{vel:{x:dr.x*k*2.6*sc,y:dr.y*k*2*sc+k*.7*sc,z:dr.z*k*2.6*sc},ang:{x:dr.z*k*1.6*sc,y:(Math.random()-.5)*k,z:-dr.x*k*1.6*sc}});this.live.push(d);this.sync(d);if(B.thing)w.creative?.loosed(d,inv.multiply(B.xf));return d;
