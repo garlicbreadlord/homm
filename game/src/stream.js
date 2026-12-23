@@ -8,7 +8,7 @@ import {patch} from './shaders.js';
 import {F,lin,pack,packOne,expand,shapeOf,boxes,rot} from './lod.js';
 import {GONE} from './prims.js';
 import {LOTS,PROPS,propPieces} from './townapi.js';
-const V3=THREE.Vector3,now=()=>performance.now(),hyp=Math.hypot,ONE=new V3(1,1,1),UP=new V3(0,1,0);
+const V3=THREE.Vector3,now=()=>performance.now(),hyp=(x,y,z=0)=>Math.sqrt(x*x+y*y+z*z),ONE=new V3(1,1,1),UP=new V3(0,1,0);
 const url=p=>(globalThis.__EMBED&&globalThis.__EMBED[p])||p;
 const STRUCT={found:1,wall:1,floor:1,roof:1};
 
@@ -83,6 +83,7 @@ const tileMesh=(g,mat)=>{const m=new THREE.InstancedMesh(g,mat,1);m.setMatrixAt(
 export async function loadLods(){const b=await(await fetch(url('lod.bin'))).arrayBuffer(),n=new DataView(b).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));h.at=([o,l])=>new Uint8Array(b,h.off+o,l);// from a blob, because a hosted page may not start a worker from its own files
   h.worker=URL.createObjectURL(new Blob([await(await fetch(url('worker.js'))).text()],{type:'text/javascript'}));return h;}
 
+const NOP=[];
 export class Stream{
   // hooks: door(B,d,i) makes a door, light(B,l,ext) a lamp, undoor(D), unlight(L)
   constructor(W,scene,lods,hooks){
@@ -93,9 +94,9 @@ export class Stream{
     this.mat=lodMat(low);this.plans={};
     this.lots=LOTS.map((l,i)=>this.lot(l,i));
     this.props=PROPS.map((p,i)=>({i,p,x:p.x,y:p.y,z:p.z,yaw:p.yaw||0,B:null,sh:lods.props[i]>=0?lods.shapes[lods.props[i]]:null,hurt:0}));
-    this.pg=new Map();for(const p of this.props){const k=(p.x>>4)+','+(p.z>>4);let a=this.pg.get(k);if(!a)this.pg.set(k,a=[]);a.push(p);}
+    this.pg=new Map();for(const p of this.props){const k=(p.x>>4)*4096+(p.z>>4);let a=this.pg.get(k);if(!a)this.pg.set(k,a=[]);a.push(p);}
     this.ptile=new Map();for(const p of this.props){if(!p.sh)continue;const q=p.sh.tall?1:0,S=q?260:100,k=q+':'+Math.floor(p.x/S)+','+Math.floor(p.z/S);let t=this.ptile.get(k);if(!t)this.ptile.set(k,t={k,q,x:(Math.floor(p.x/S)+.5)*S,z:(Math.floor(p.z/S)+.5)*S,l:[],m:[],st:0});p.tile=t;t.l.push(p);}
-    this.propMat=[lodMat(low,{value:new V3(this.R.prop-12,this.R.prop-7,this.R.propM)}),lodMat(low,{value:new V3(this.R.prop-12,this.R.prop-7,this.R.tall)})];this.propDepth=tileDepth();
+    this.propMat=[lodMat(low,{value:new V3(this.R.prop-12,this.R.prop-7,this.R.propM)}),lodMat(low,{value:new V3(this.R.prop-12,this.R.prop-7,this.R.tall)})];this.propDepth=tileDepth();this.goneProps=[];
   }
   lot(l,i){const h=this.lods.plans[l.plan],c=Math.cos(l.yaw),s=Math.sin(l.yaw);return{i,l,x:l.x,y:l.y,z:l.z,yaw:l.yaw,r:h.r,h:h.h,plan:l.plan,hd:h,B:null,up:0,mf:0,ff:0,sv:{doors:{},lt:{}},mat:[c,0,-s,0,0,1,0,0,s,0,c,0,l.x,l.y,l.z,1],pk:[0,1,2,3].map(k=>num(l.pal?.[PAL[k]])),pk4:num(l.pal?.accent)};}
   plan(k){let p=this.plans[k];if(!p){const h=this.lods.plans[k];p=this.plans[k]={mid:new Copies(this.scene,geo(this.lods.at(h.m)),this.mat,false),ml:[]};}return p;}
@@ -133,7 +134,7 @@ export class Stream{
   *rooms(L){const W=this.W,B=L.B,m=B.b;B.inner=1;const bl=yield*this.fill(B,[2],L.l.pal);if(L.B!==B||!B.ready)return;for(const[i,b]of bl){B.blocks[i]=b;}
     for(let i=0;i<(m.doors||[]).length;i++)if(!m.doors[i].ext&&!L.sv.doors[i]){this.hooks.door(B,m.doors[i],i);yield;if(L.B!==B)return;}
     for(const u of m.use||[])B.uses.push({...u,wp:B.world(u.p),B,dead:u.grp&&B.dead&&(B.grp[u.grp]||[]).some(i=>B.dead[i])?1:0});yield;if(L.B!==B)return;
-    (m.lights||[]).forEach((l,i)=>this.hooks.light(B,l,0,i));this.wipe(B,bl);for(const[,b]of bl)W.prims.show(b,1);for(const D of B.doors)D.show(1);B.gI.vis=1;B.inner=2;}
+    (m.lights||[]).forEach((l,i)=>this.hooks.light(B,l,0,i));this.wipe(B,bl);for(const[,b]of bl)W.prims.show(b,1);for(const D of B.doors)D.show(1);B.gI.vis=1;B.inner=2;B.seen=null;}
   empty(L){const B=L.B,W=this.W;if(!B||B.inner!==2)return;B.P.blocks.forEach((q,i)=>{if(q.g===2&&B.blocks[i]){W.prims.show(B.blocks[i],0);B.blocks[i]=null;}});for(const D of B.doors.filter(D=>!D.d.ext))this.hooks.undoor(D);B.doors=B.doors.filter(D=>D.d.ext);for(const l of B.lights.filter(l=>!l.ext))this.hooks.unlight(l);B.lights=B.lights.filter(l=>l.ext);for(const u of B.uses){u.dead=1;}B.uses=[];B.inner=0;B.gI.vis=0;
     for(const i of B.cols)if(B.ps[i].in)this.uncol(B,i);}
   save(L){const B=L.B,S=L.sv;if(B.dead)S.dead=B.dead;if(B.hurts){S.v=(S.v||0)+1;B.hurts=0;}}
@@ -167,8 +168,8 @@ export class Stream{
     if(ch)this.table.needsUpdate=true;let up=0;for(const k in this.plans){const p=this.plans[k];up+=p.mid.set(p.ml,'mf');}
     for(const L of this.lots)if(L.own){const vis=l=>l.length?[L]:[];up+=L.own.mid.set(vis(L.own.ml),'mf')+L.own.far.set(vis(L.own.fl),'ff');L.own.ml.length=L.own.fl.length=0;}
     // street furniture near the player, and ahead of a fast car
-    const c=[P,...ahead];this.pn=(this.pn||0)+1;let made=0;const rr=R.prop;for(let j=0;j<c.length;j++){const r=j?16:rr,o=c[j];for(let a=(o.x-r)>>4;a<=(o.x+r)>>4;a++)for(let b=(o.z-r)>>4;b<=(o.z+r)>>4;b++)for(const p of this.pg.get(a+','+b)||[]){if(p.B)continue;const d=hyp(p.x-o.x,p.z-o.z);if(d<r){const pr=d+(p.sh?.tall?0:4);if(!p.q){p.q=1;const S=this;this.jobs.push({p:()=>pr,g:(function*(){yield;if(!p.B)S.prop(p,propPieces(p.p));})(),end:()=>{p.q=0;}});}}}}
-    if(this.pn%8===0)for(const p of this.props)if(p.B&&c.every((o,j)=>hyp(p.x-o.x,p.z-o.z)>(j?26:rr+8)))this.unprop(p);
+    const c=[P,...ahead];this.pn=(this.pn||0)+1;let made=0;const rr=R.prop;for(let j=0;j<c.length;j++){const r=j?16:rr,o=c[j];for(let a=(o.x-r)>>4;a<=(o.x+r)>>4;a++)for(let b=(o.z-r)>>4;b<=(o.z+r)>>4;b++)for(const p of this.pg.get(a*4096+b)||NOP){if(p.B)continue;const d=hyp(p.x-o.x,p.z-o.z);if(d<r){const pr=d+(p.sh?.tall?0:4);if(!p.q){p.q=1;const S=this;this.jobs.push({p:()=>pr,g:(function*(){yield;if(!p.B)S.prop(p,propPieces(p.p));})(),end:()=>{p.q=0;}});}}}}
+    if(this.pn%4===0){let k=0;for(const B of W.buildings){const p=B.rec;if(!p||!p.B||!p.p||k>5)continue;if(c.every((o,j)=>hyp(p.x-o.x,p.z-o.z)>(j?26:rr+8))){this.goneProps.push(p);k++;}}for(const p of this.goneProps)this.unprop(p);this.goneProps.length=0;}
     for(const B of W.buildings)if(B.isProp&&hyp(B.x-P.x,B.z-P.z)-B.r<7)near.push(B);
     for(const t of this.ptile.values()){const d=hyp(t.x-cx,t.z-cz),lim=t.q?R.tall+185:R.propM+72;if(d<lim+40&&!t.st){t.st=1;this.jobs.push({p:()=>t.q?20:40,g:this.tile(t)});}const m=t.m[0];if(m)m.visible=d<lim;}
     this.stat.midN=midN;this.stat.farN=farN;this.work(this.budget);}
@@ -179,14 +180,15 @@ export class Stream{
 
   // ---- colliders: only around the player, cars on the move and blasts. spots [{x,y,z,r}]
   uncol(B,i){const e=B.ents[i];B.cols.delete(i);if(e)this.W.phys.dropCol(e);}
-  solid(spots,max=260){const W=this.W;let n=0;for(const B of W.buildings){let hot=0;for(const s of spots)if(hyp(B.x-s.x,B.z-s.z)<B.r+s.r+1){hot=1;break;}
-      if(!hot){if(B.cols.size&&spots.every(s=>hyp(B.x-s.x,B.z-s.z)>B.r+s.r+6)){for(const i of B.cols)this.uncol(B,i);for(const r of B.ramps)if(r.c){W.phys.drop(r.c);r.c=null;}for(const D of B.doors)D.solid(0);}continue;}
-      const q=spots.map(s=>[...B.local(s),s.r]),b=B.G.bb;
+  solid(spots,max=260){const W=this.W,t0=now();let n=0;for(const B of W.buildings){let hot=0;for(const s of spots)if(hyp(B.x-s.x,B.z-s.z)<B.r+s.r+1){hot=1;break;}
+      if(!hot){if(B.cols.size&&spots.every(s=>hyp(B.x-s.x,B.z-s.z)>B.r+s.r+6)){for(const i of B.cols)this.uncol(B,i);for(const r of B.ramps)if(r.c){W.phys.drop(r.c);r.c=null;}for(const D of B.doors)D.solid(0);}B.seen=null;continue;}
+      if(max<1e4&&!B.more&&B.seen&&B.seen.length===spots.length&&B.deadN===(B.hurts||0)&&spots.every((s,i)=>{const a=B.seen[i];return a[3]===s.r&&hyp(s.x-a[0],s.y-a[1],s.z-a[2])<.35;}))continue;B.seen=spots.map(s=>[s.x,s.y,s.z,s.r]);B.deadN=B.hurts||0;B.more=0;
+      const q=spots.map(s=>[...B.local(s),s.r+.4]),b=B.G.bb;
       for(const D of B.doors)D.solid(q.some(s=>hyp(D.d.p[0]-s[0],D.d.p[2]-s[2])<s[3]+2)?1:0);
       for(const r of B.ramps)if(!r.c&&!r.off)r.c=W.phys.fixed('box',r.s.s,B.world(r.s.p).toArray(),r.s.r,{t:'ramp',m:r.s.m||'floor_wood',snd:'wood'},B.yaw,32);
       for(let i=0;i<B.n;i++){const o=i*6;let best=1e9;for(const s of q){const dx=Math.max(b[o]-s[0],0,s[0]-b[o+3]),dy=Math.max(b[o+1]-s[1],0,s[1]-b[o+4]),dz=Math.max(b[o+2]-s[2],0,s[2]-b[o+5]),d=dx*dx+dy*dy*.6+dz*dz-s[3]*s[3];if(d<best)best=d;}
-        const has=B.cols.has(i);if(best<0){if(!has&&n<max&&!B.isDead(i)&&!B.ps[i].nocol){B.cols.add(i);W.phys.addStatic(B.ent(i));n++;}}else if(has&&best>90)this.uncol(B,i);}
-      if(n>=max)break;}
+        const has=B.cols.has(i);if(best<0){if(!has&&!B.isDead(i)&&!B.ps[i].nocol){if(n>=max||n>24&&!(n&7)&&max<1e4&&now()-t0>1.6){B.more=1;break;}B.cols.add(i);W.phys.addStatic(B.ent(i));n++;}}else if(has&&best>90)this.uncol(B,i);}
+      if(B.more)break;}
     return n;}
   // Pieces within r of a point, whether they have a collider or not
   within(p,r,f){for(const B of this.W.buildings){if(hyp(B.x-p.x,B.z-p.z)>B.r+r)continue;const q=B.local(p),b=B.G.bb;for(let i=0;i<B.n;i++){if(B.isDead(i))continue;const o=i*6,x=Math.max(b[o]-q[0],0,q[0]-b[o+3]),y=Math.max(b[o+1]-q[1],0,q[1]-b[o+4]),z=Math.max(b[o+2]-q[2],0,q[2]-b[o+5]);if(x*x+y*y+z*z<r*r)f(B.ent(i));}}}

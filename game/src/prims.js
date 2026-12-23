@@ -42,10 +42,11 @@ class List{ // one shape in one view
   add(l,id){const n=l.length;if(!n)return;if(this.n+n>this.cap)this.size(Math.max(this.n+n,this.cap*2));this.a.set(l,this.n);this.n+=n;this.next=(Math.imul(this.next,31)+id)|0;}
   end(){const m=this.m;m.count=this.n;m.visible=this.n>0;if(this.next!==this.key){this.key=this.next;if(this.n){this.at.clearUpdateRanges();this.at.addUpdateRange(0,this.n);this.at.needsUpdate=true;}}}
 }
+const same=(a,b,n)=>{for(let i=0;i<n;i++)if(a[i]!==b[i])return false;return true;};
 const NONE=new Float32Array(0),FR=new THREE.Frustum(),PM=new THREE.Matrix4(),SP=new THREE.Sphere();
 export class Prims{
   constructor(scene,low=false){this.low=low;this.scene=scene;
-    this.cap=(low?192:384)*ROW;this.tex=null;this.uni={value:null};this.grow(this.cap);this.n=0;this.live=0;this.holes=[];this.dirty=[];this.shown=new Set();this.ids=0;this.up=0;this.at=[1e9,0,0];
+    this.cap=(low?192:384)*ROW;this.tex=null;this.uni={value:null};this.grow(this.cap);this.n=0;this.live=0;this.holes=[];this.dirty=[];this.shown=new Set();this.ids=0;this.up=0;
     const FAR={box:SHAPES.panel,cyl:()=>from(new THREE.CylinderGeometry(.5,.5,1,10,1)),cone:()=>from(new THREE.CylinderGeometry(.3,.5,1,10,1)),sph:()=>from(new THREE.SphereGeometry(.5,9,6))};this.sets={};this.views=[];
     const mat={},depth=this.depth=pull(new THREE.MeshDepthMaterial(),this.uni,true);
     for(const k in SHAPES){const glass=k==='glass',round=/cyl|cone|sph/.test(k),key=glass?'glass':round?'round':'flat';
@@ -81,13 +82,13 @@ export class Prims{
       if(X-h<x0)x0=X-h;if(X+h>x1)x1=X+h;if(Y-h<y0)y0=Y-h;if(Y+h>y1)y1=Y+h;if(Z-h<z0)z0=Z-h;if(Z+h>z1)z1=Z+h;}
     if(x1<x0){b.r=-1;return;}b.x=(x0+x1)/2;b.y=(y0+y1)/2;b.z=(z0+z1)/2;b.r=Math.hypot(x1-x0,y1-y0,z1-z0)/2;}
   split(b,cx,cy,cz){const q=b.q,n=b.n,o=b.o,two=!this.low&&/box|cyl|cone|sph/.test(b.k);let N=0,M=0;for(let i=0;i<n;i++){const p=i*5,D=q[p+4];if(D<0)continue;const x=q[p]-cx,y=q[p+1]-cy,z=q[p+2]-cz,d=x*x+y*y+z*z;if(d>D*D)continue;const nd=q[p+3];if(two&&d>nd*nd)TF[M++]=o+i;else TN[N++]=o+i;if(N>=TN.length||M>=TF.length){TN=grow2(TN);TF=grow2(TF);}}
-    b.near=N?TN.slice(0,N):NONE;b.far=M?TF.slice(0,M):NONE;b.id=(this.ids=this.ids+1|0);b.sd=Math.hypot(b.x-cx,b.y-cy,b.z-cz)-b.r;}
+    if(N===b.near.length&&M===b.far.length&&same(b.near,TN,N)&&same(b.far,TF,M)){b.cx=cx;b.cy=cy;b.cz=cz;return;}b.near=N?TN.slice(0,N):NONE;b.far=M?TF.slice(0,M):NONE;b.id=(this.ids=this.ids+1|0);b.cx=cx;b.cy=cy;b.cz=cz;}
   // Each frame: upload what changed, then list what the camera sees. near: metres around the camera to keep whatever way it looks
   flush(cam,near=0){
     const D=this.dirty;if(D.length){D.sort((a,b)=>a[0]-b[0]);const t=this.tex;let[o,n]=D[0],up=0;const put=()=>{n=Math.min(n,this.cap-o);up+=n;while(n>0){const c=Math.min(n,ROW-(o&127));t.addUpdateRange(o*F,c*F);o+=c;n-=c;}};for(let i=1;i<D.length;i++){const[a,c]=D[i];if(a<=o+n+4)n=Math.max(n,a+c-o);else{put();o=a;n=c;}}put();t.needsUpdate=true;this.up=up;D.length=0;}else this.up=0;
-    if(!cam)return;const p=cam.position,S=this.sets,at=this.at,mv=Math.hypot(p.x-at[0],p.y-at[1],p.z-at[2]),all=mv>(this.step||.75);if(all){at[0]=p.x;at[1]=p.y;at[2]=p.z;}
+    if(!cam)return;const p=cam.position,S=this.sets,step=this.step||.75;let left=5000;
     FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));for(const k in S)if(!S[k].m.layers.test(L123))S[k].begin();
-    for(const b of this.shown){if(!b.q){this.measure(b);if(b.r>=0)this.split(b,p.x,p.y,p.z);}else if(all&&b.r>=0){const dd=Math.hypot(b.x-p.x,b.y-p.y,b.z-p.z)-b.r;if(dd<b.nd||Math.abs(dd-b.sd)>4)this.split(b,p.x,p.y,p.z);}
+    for(const b of this.shown){if(!b.q){this.measure(b);if(b.r>=0)this.split(b,p.x,p.y,p.z);}else if(left>0&&b.r>=0){const x=p.x-b.cx,y=p.y-b.cy,z=p.z-b.cz,m=x*x+y*y+z*z;if(m>step*step){const dx=b.x-p.x,dy=b.y-p.y,dz=b.z-p.z,dd=Math.sqrt(dx*dx+dy*dy+dz*dz)-b.r,t=dd<b.nd?step:Math.max(3,dd*.15);if(m>t*t){left-=b.n;this.split(b,p.x,p.y,p.z);}}}
       if(b.r<0)continue;SP.center.set(b.x,b.y,b.z);SP.radius=b.r;if(!FR.intersectsSphere(SP)&&!(near&&Math.hypot(b.x-p.x,b.z-p.z)<near+b.r))continue;
       const k=this.low&&b.k==='box'?'panel':b.k;S[k].add(b.near,b.id);if(b.far.length)S[k==='box'?'panel':k+' far'].add(b.far,b.id);}
     for(const k in S)if(!S[k].m.layers.test(L123))S[k].end();}

@@ -22,21 +22,23 @@ export class Cars{
       // three lists: shells, coarser shells further off, and what throws a shadow into the wide sun cascades (real cars nearby too)
       this.kinds[k]={m:[mk(a),mk(b)],sh:low?[mk(b,1)]:[mk(b,1),mk(b,1)],l:[[],[]],key:[0,0],base:v.hex0};this.kinds[k].sh.forEach((m,i)=>m.layers.set(i+2));this.tris=(this.tris||0)+a.index.count/3;
       for(let i=0;i<(low?1:2)&&/sedan|wagon|pickup|van/.test(k);i++){const u=makeVehicle(k);this.adopt(u.group);u.hex0=v.hex0;this.pool[k].push(u);yield;}}}
+  // Crashed cars are bent at the start: it takes too long on the way
+  bend(){for(const r of this.recs)if(r.wreck&&!r.bent){const v=this.get(r.kind,r.hex);this.dent(v);r.bent=1;r.v0=v;}}
   color(v,hex){const m=v.meshes.paint;hex=hex||v.hex0;const k=v.kind+hex;let q=this.paint.get(k);if(!q){q=m.material.clone();q.color.set(hex);patch(q,'plain',{});this.paint.set(k,q);}m.material=q;}
   get(kind,hex){const v=this.pool[kind]?.pop()||(()=>{const v=makeVehicle(kind);this.adopt(v.group);v.hex0=this.pool[kind]?.hex0||'#'+v.meshes.paint.material.color.getHexString();return v;})();this.color(v,hex);return v;}
   add(r){const old=r.v0;r.v0=null;const v=old||this.get(r.kind,r.hex);r.v=v;v.rec=r;this.make(v,r);return v;}
   leave(v){const r=v.rec;const t=v.body3.translation(),q=v.body3.rotation();r.x=t.x;r.y=t.y;r.z=t.z;r.q={x:q.x,y:q.y,z:q.z,w:q.w};r.hp=v.hp;r.v=null;this.drop(v);if(v.hp<299||v.wreck||v.on)r.v0=v;else(this.pool[v.kind]||(this.pool[v.kind]=[])).push(v);}
   remove(v){this.leave(v);this.recs.splice(this.recs.indexOf(v.rec),1);}
   update(cam,fx,fz,cone,ahead){const P=this.W.drive?this.W.drive.pos:this.W.player.p;let best=null,bd=1e9,ch=0;for(const k in this.kinds)for(const l of this.kinds[k].l)l.length=0;
-    for(const r of this.recs){if(r.v){const p=r.v.pos;if(r.v!==this.W.drive&&Math.hypot(p.x-P.x,p.z-P.z)>this.R+14&&ahead.every(a=>Math.hypot(p.x-a.x,p.z-a.z)>40))this.leave(r.v);continue;}
-      let d=Math.hypot(r.x-P.x,r.z-P.z);for(const a of ahead)d=Math.min(d,Math.hypot(r.x-a.x,r.z-a.z)+14);if(d<this.R&&d<bd){bd=d;best=r;}
-      const dx=r.x-cam.x,dz=r.z-cam.z,e=Math.hypot(dx,dz);if(e<this.far&&(e<25||(dx*fx+dz*fz)/e>cone-3/e))this.kinds[r.kind]?.l[e<this.mid?0:1].push(r);}
+    for(const r of this.recs){if(r.v){const p=r.v.pos;if(r.v!==this.W.drive&&hyp(p.x-P.x,p.z-P.z)>this.R+14&&ahead.every(a=>hyp(p.x-a.x,p.z-a.z)>40))this.leave(r.v);continue;}
+      let d=hyp(r.x-P.x,r.z-P.z);for(const a of ahead)d=Math.min(d,hyp(r.x-a.x,r.z-a.z)+14);if(d<this.R&&d<bd){bd=d;best=r;}
+      const dx=r.x-cam.x,dz=r.z-cam.z,e=hyp(dx,dz);if(e<this.far&&(e<25||(dx*fx+dz*fz)/e>cone-3/e))this.kinds[r.kind]?.l[e<this.mid?0:1].push(r);}
     if(best){this.add(best);this.W.prims.fresh=1;}
     for(const k in this.kinds){const K=this.kinds[k];for(let q=0;q<2;q++){const L=K.l[q],x=K.m[q];let key=L.length;for(const r of L)key=(Math.imul(key,31)+(r.id||(r.id=++ID))*4+(r.v0?.wreck?2:0)+(r.q?1:0))|0;if(key!==K.key[q]){K.key[q]=key;L.forEach((r,i)=>{x.setMatrixAt(i,this.mtx(r));C0.set(r.v0?.wreck?'#0a0a0a':r.hex||K.base).toArray(x.tone.array,i*3);});this.up(x,L.length);x.tone.needsUpdate=true;}}}}
   mtx(r){const v=r.v;return v?T0.compose(V0.copy(v.group.position),v.group.quaternion,S0):T0.compose(V0.set(r.x,r.y,r.z),r.q?Q0.copy(r.q):Q0.setFromAxisAngle(UP,r.yaw),ONE);}
   up(x,n){x.count=n;x.visible=n>0;x.instanceMatrix.clearUpdateRanges();x.instanceMatrix.addUpdateRange(0,n*16);x.instanceMatrix.needsUpdate=true;}
   // Cars that shade sun cascade i (1 and up; the nearest cascade uses the real ones)
-  cascade(i,c){if(!i)return;for(const k in this.kinds)this.kinds[k].n=0;for(const r of this.recs){const K=this.kinds[r.kind];if(!K)continue;const p=r.v?r.v.pos:r;if(Math.hypot(p.x-c.eye.x,p.z-c.eye.z)<this.far&&c.hit(p.x,p.y+.7,p.z,3)&&K.n<K.sh[i-1].instanceMatrix.count)K.sh[i-1].setMatrixAt(K.n++,this.mtx(r));}
+  cascade(i,c){if(!i)return;for(const k in this.kinds)this.kinds[k].n=0;for(const r of this.recs){const K=this.kinds[r.kind];if(!K)continue;const p=r.v?r.v.pos:r;if(hyp(p.x-c.eye.x,p.z-c.eye.z)<this.far&&c.hit(p.x,p.y+.7,p.z,3)&&K.n<K.sh[i-1].instanceMatrix.count)K.sh[i-1].setMatrixAt(K.n++,this.mtx(r));}
     for(const k in this.kinds){const K=this.kinds[k];this.up(K.sh[i-1],K.n);}}
 }
-let ID=0;const T0=new THREE.Matrix4(),Q0=new THREE.Quaternion(),V0=new THREE.Vector3(),C0=new THREE.Color(),ONE=new THREE.Vector3(1,1,1),S0=new THREE.Vector3(.95,.96,.95),UP=new THREE.Vector3(0,1,0);
+const hyp=(a,b)=>Math.sqrt(a*a+b*b);let ID=0;const T0=new THREE.Matrix4(),Q0=new THREE.Quaternion(),V0=new THREE.Vector3(),C0=new THREE.Color(),ONE=new THREE.Vector3(1,1,1),S0=new THREE.Vector3(.95,.96,.95),UP=new THREE.Vector3(0,1,0);

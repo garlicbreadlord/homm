@@ -194,7 +194,7 @@ export class Terrain{
   update(cam,fx,fz,fov){
     const u=this.uni.uNear.value;if(!u.w||Math.max(Math.abs(cam.x-u.x),Math.abs(cam.z-u.y))>14){const s=NEAR/this.nN,x=Math.round(cam.x/s)*s,z=Math.round(cam.z/s)*s;this.draw(this.mH,this.rtN,x,z,NEAR);u.set(x,z,NEAR,1);}
     for(const o of this.paint||[])if(o.far<1e9){const s=o.geometry.boundingSphere;o.visible=Math.hypot(s.center.x-cam.x,s.center.z-cam.z)<o.far+s.radius;}
-    const up=cam.y-this.h(cam.x,cam.z);this.gm.update(cam.x,cam.z,up);for(const r of this.rings||[]){r.m.visible=up<r.rad;if(!r.m.visible)continue;const cx=Math.floor(cam.x/r.cell),cz=Math.floor(cam.z/r.cell);r.u.uGrid.value.x=cx;r.u.uGrid.value.y=cz;const A=r.a.array,N=r.N,c=Math.cos(Math.min(3.1,fov*.5+.12));let j=0;const R2=(r.rad/r.cell+1)**2,I2=Math.max(0,r.inner*.75/r.cell)**2;
+    const up=cam.y-this.h(cam.x,cam.z);this.gm.update(cam.x,cam.z,up);for(const r of this.rings||[]){r.m.visible=up<r.rad;if(!r.m.visible)continue;const cx=Math.floor(cam.x/r.cell),cz=Math.floor(cam.z/r.cell);if(r.g.instanceCount&&cx===r.u.uGrid.value.x&&cz===r.u.uGrid.value.y&&fx*r.fx+fz*r.fz>.99985&&Math.abs(fov-r.fv)<.02)continue;r.fx=fx;r.fz=fz;r.fv=fov;r.u.uGrid.value.x=cx;r.u.uGrid.value.y=cz;const A=r.a.array,N=r.N,c=Math.cos(Math.min(3.1,fov*.5+.14));let j=0;const R2=(r.rad/r.cell+1)**2,I2=Math.max(0,r.inner*.75/r.cell)**2;
       for(let z=-N;z<=N;z++)for(let x=-N;x<=N;x++){const d2=x*x+z*z;if(d2>R2||d2<I2)continue;if(d2>9){const d=Math.sqrt(d2);if((x*fx+z*fz)/d<c-1.6/d)continue;}A[j++]=x;A[j++]=z;}
       r.g.instanceCount=j/2;r.a.clearUpdateRanges();r.a.addUpdateRange(0,j);r.a.needsUpdate=true;}
   }

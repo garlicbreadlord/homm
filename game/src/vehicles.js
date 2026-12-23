@@ -525,12 +525,13 @@ function assemble(kind, sp, k, color, o) {
   const paint = mk('paint', paintMaterial(color, sp.metal));
   { // dirt low on the body, rust around the arches, two-tone tint
     const P = paint.geometry.attributes.position, C = paint.geometry.attributes.color;
-    for (let i = 0; i < P.count; i++) {
+    if (D.worn) C.array.set(D.worn); else for (let i = 0; i < P.count; i++) {
       const x = P.getX(i), y = P.getY(i), z = P.getZ(i), n = noise2(z * 6 + (x > 0 ? 40 : 0), y * 9), t = o.tint ? o.tint(x, y, z) : 1;
       const d = clamp((1 - smooth(o.sill, o.belt, y)) * (.45 + .6 * n) + .12 * n, 0, .85); let r = lerp(t, .23, d), g = lerp(t, .17, d), b = lerp(t, .115, d);
       const ed = Math.min(Math.hypot(z - o.axF, y - o.R), Math.hypot(z - o.axR, y - o.R)) - o.ra, ru = smooth(.05, 0, ed) * smooth(.5, .75, n) + smooth(.05, 0, y - o.sill) * smooth(.45, .7, n); if (ru > 0) { r = lerp(r, .22, ru); g = lerp(g, .085, ru); b = lerp(b, .035, ru); }
       C.setXYZ(i, r, g, b);
     }
+    D.worn ||= C.array.slice();
   }
   mk('trim', detailMaterial()); mk('interior', detailMaterial()); const glass = mk('glass', glassMaterial()); if (glass) glass.renderOrder = 2;
   const lt = lensTex(), lamp = (b, em) => mk(b, new THREE.MeshStandardMaterial({ map: lt.map, emissiveMap: lt.em, emissive: em, emissiveIntensity: 0, roughness: .12, metalness: .15, vertexColors: true }));
@@ -565,8 +566,13 @@ function assemble(kind, sp, k, color, o) {
           if (m === paint && f > .5 && n > 1.05) { const C = g.attributes.color, s = .3 * Math.min(1, amount * 5); C.setXYZ(i, lerp(C.getX(i), .3, s), lerp(C.getY(i), .29, s), lerp(C.getZ(i), .28, s)); C.needsUpdate = true; }
         }
         if (!touched.length) continue; hit += touched.length; P.needsUpdate = true;
-        const old = g.attributes.normal, keep = old.array.slice(); g.computeVertexNormals(); const N = g.attributes.normal, set = new Uint8Array(N.count); for (const i of touched) set[i] = 1;
-        for (let i = 0; i < N.count; i++) if (!set[i] || N.getX(i) ** 2 + N.getY(i) ** 2 + N.getZ(i) ** 2 < .2) N.setXYZ(i, keep[i * 3], keep[i * 3 + 1], keep[i * 3 + 2]); N.needsUpdate = true;
+        // normals again for the vertices that moved, from the triangles that touch them
+        const N = g.attributes.normal, p = P.array, ix = g.index.array, sum = new Float32Array(P.count * 3), set = new Uint8Array(P.count); for (const i of touched) set[i] = 1;
+        for (let i = 0; i < ix.length; i += 3) {
+          const a = ix[i], b = ix[i + 1], e = ix[i + 2]; if (!(set[a] | set[b] | set[e])) continue; const A = a * 3, B = b * 3, E = e * 3, ux = p[B] - p[A], uy = p[B + 1] - p[A + 1], uz = p[B + 2] - p[A + 2], wx = p[E] - p[A], wy = p[E + 1] - p[A + 1], wz = p[E + 2] - p[A + 2], nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+          for (const o of [A, B, E]) { sum[o] += nx; sum[o + 1] += ny; sum[o + 2] += nz; }
+        }
+        for (const i of touched) { const o = i * 3, l = Math.hypot(sum[o], sum[o + 1], sum[o + 2]); if (l > 1e-12) N.setXYZ(i, sum[o] / l, sum[o + 1] / l, sum[o + 2] / l); } N.needsUpdate = true;
       }
       return hit;
     },

@@ -23,7 +23,7 @@ export class GroundMesh{
   // One index buffer per shape and level on the graphics card, shared by all chunks
   ib(c,l){const k=c.nx+'_'+c.nz+'_'+l;return this.bufs[k]||(this.bufs[k]=new THREE.BufferAttribute(index(c.nx,c.nz)[l],1));}
   update(x,z,up){const lo=this.low?.6:1,A=55*lo,B=170*lo,C=420*lo,h=Math.max(0,up-20)*.5;let made=0;for(const c of this.chunks){const d=Math.max(0,Math.hypot(x-c.x,z-c.z)-c.r)+h;let l=d<A?0:d<B?1:d<C?2:3;if(l===c.l)continue;
-      if(l<2){if(!c.m){if(made>1&&c.l>=0)continue;this.near(c);made++;}c.m.geometry.setIndex(this.ib(c,l));c.m.visible=true;}else if(c.m)c.m.visible=false;
+      if(l<2){if(!c.m){if(made&&c.l>=0)continue;this.near(c);made++;}c.m.geometry.setIndex(this.ib(c,l));c.m.visible=true;}else if(c.m)c.m.visible=false;
       if(l>1||c.l>1||c.l<0)c.reg.dirty=1;c.l=l;c.t=++this.use;}
     if(this.live.length>(this.low?60:120)){const f=this.live.filter(c=>c.l>1).sort((a,b)=>a.t-b.t)[0];if(f){this.scene.remove(f.m);f.m.geometry.setIndex(null);f.m.geometry.dispose();f.m=null;this.live.splice(this.live.indexOf(f),1);}}
     for(const r of this.regs){if(!r.dirty)continue;r.dirty=0;const a=r.i.array;let n=0;for(const c of r.c){if(c.l<2)continue;const L=index(c.qx,c.qz)[c.l-2];for(let i=0;i<L.length;i++)a[n+i]=L[i]+c.o;n+=L.length;}r.i.clearUpdateRanges();r.i.addUpdateRange(0,n);r.i.needsUpdate=true;r.m.geometry.setDrawRange(0,n);r.m.visible=n>0;}}

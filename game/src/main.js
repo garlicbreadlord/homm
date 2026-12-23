@@ -64,7 +64,7 @@ class Light{constructor(o){Object.assign(this,{x:0,y:0,z:0,r:10,i:10,kind:0,on:1
 const slots=Array(NL).fill(null);
 function pool(dt,cp,fx,fz){
   for(const l of W.lights)l.want=0;const cand=[];
-  for(const l of W.lights){if(!l.on&&l.f<=0)continue;if(!l.on)continue;const dx=l.x-cp.x,dy=l.y-cp.y,dz=l.z-cp.z,d=Math.hypot(dx,dy,dz);const far=l.kind===1?26:l.kind===2&&l.lamp?95:60;if(d>far+l.r)continue;
+  for(const l of W.lights){if(!l.on&&l.f<=0)continue;if(!l.on)continue;const dx=l.x-cp.x,dy=l.y-cp.y,dz=l.z-cp.z,d2=dx*dx+dy*dy+dz*dz,far=l.kind===1?26:l.kind===2&&l.lamp?95:60;if(d2>(far+l.r)**2)continue;const d=Math.sqrt(d2);
     let s=d-l.r*.5;if(l.kind===1)s=l.B===W.inB?d*.35:d*1.15+4;if(l.prio)s=-l.prio;if((dx*fx+dz*fz)<0&&d>l.r)s+=40;s-=l.i*.02;cand.push([s,l]);}
   cand.sort((a,b)=>a[0]-b[0]);for(let i=0;i<Math.min(NL,cand.length);i++)cand[i][1].want=1;
   for(let i=0;i<NL;i++){const l=slots[i];if(l){l.f=clamp(l.f+(l.want&&l.on?dt*(l.fast?30:3.4):-dt*(l.fast||!l.on?30:4.2)));if(l.f<=0||l.gone){l.slot=-1;l.f=0;slots[i]=null;}}}
@@ -116,7 +116,8 @@ function adopt(g,vm){g.traverse(o=>{if(!o.isMesh)return;const f=m=>{const k=m.uu
 // ------------------------------------------------------------------ vehicles
 function bodyOf(v,rec){const y=rec.y??W.ter.h(rec.x,rec.z)+.12;W.phys.ground([{x:rec.x,z:rec.z}],1);scene.add(v.group);const p=W.phys.vehicle(v,rec.x,y,rec.z,rec.yaw||0);if(rec.q)p.b.setRotation(rec.q,true);v.body3=p.b;v.ctl=p.c;v.kind=rec.kind;v.steer=0;v.hp=v.hp0?v.hp:300;v.hp0=1;v.sp=0;v.rpm=.1;v.sgn=1;v.frozen=0;v.lv=null;v.cs=undefined;v.pos=arr(rec.x,y,rec.z);v.q=new THREE.Quaternion().copy(p.b.rotation());v.pp=v.pos.clone();v.pq=v.q.clone();v.wa=[0,0,0,0];v.wl=[.2,.2,.2,.2];
   v.on=!!v.on;v.hl=new Light({kind:2,i:0,r:52,co:.80,ci:.96,on:0,c:'#fff0d8',prio:0});v.tl=new Light({kind:0,i:0,r:7,on:0,c:'#ff2214'});W.lights.push(v.hl,v.tl);W.cars.push(v);
-  if(rec.wreck&&!rec.bent){rec.bent=1;v.hp=60;for(let i=0;i<5;i++)v.dent?.(tv.set((Math.random()-.5)*1.6,.7,-v.size[2]/2*(i%2?1:-1)).clone(),new V3(0,-.3,i%2?1:-1).normalize(),.2);}return v;}
+  if(rec.wreck&&!rec.old){rec.old=1;v.hp=60;}if(rec.wreck&&!rec.bent){rec.bent=1;W.fleet.dent(v);}return v;}
+function wreckCar(v){for(let i=0;i<5;i++)v.dent?.(tv.set((Math.random()-.5)*1.6,.7,-v.size[2]/2*(i%2?1:-1)).clone(),new V3(0,-.3,i%2?1:-1).normalize(),.2);}
 function dropCar(v){scene.remove(v.group);for(const l of[v.hl,v.tl]){l.on=0;l.gone=1;W.lights.splice(W.lights.indexOf(l),1);}W.phys.w.removeVehicleController(v.ctl);for(const c of v.cols||[])W.phys.map.delete(c.handle);W.phys.w.removeRigidBody(v.body3);v.body3=null;W.cars.splice(W.cars.indexOf(v),1);}
 function addCar(kind,color,x,z,yaw,y){const r={kind,hex:color,x,y:y??W.ter.h(x,z)+.12,z,yaw,i:'n'+(W.cn=(W.cn||0)+1),v:null};W.fleet.recs.push(r);return W.fleet.add(r);}
 W.hurtCar=(v,dmg,p,dir)=>{v.hp-=dmg*.5;if(p&&v.dent&&dmg>4){v.group.updateMatrixWorld();const l=v.group.worldToLocal(tv.set(p.x,p.y,p.z).clone());const d=dir?dir.clone().applyQuaternion(tq.copy(v.group.quaternion).invert()):l.clone().multiplyScalar(-1).normalize();v.dent(l,d,clamp(dmg/220,.03,.32));if(v.nearestPane&&dmg>45){const i=v.nearestPane(l);if(i>=0&&v.panes[i].center.distanceTo(l)<1.6&&v.breakGlass(i)){W.sfx.breakSnd('glass',.8,{p});W.fx.chips(p,22,[.7,.8,.82],.03,3);}}}
@@ -130,6 +131,7 @@ function crashScan(v,dt){ // break what the car is about to drive through, so wa
 }
 function stepCar(v,dt){
   const near=v===W.drive||Math.hypot(v.pos.x-W.player.p.x,v.pos.z-W.player.p.z)<(W.q.low?26:46)||v.fuse>0||v.fire>0;v.near=near;if(!near){if(!v.frozen){v.frozen=1;v.body3.setBodyType(RAPIER.RigidBodyType.Fixed,false);}return;}if(v.frozen){v.frozen=0;v.body3.setBodyType(RAPIER.RigidBodyType.Dynamic,true);}
+  if(v!==W.drive&&!(v.fuse>0||v.fire>0)&&v.body3.isSleeping()){v.fs=0;v.skid=0;return;} // parked and still
   const c=v.ctl,dr=v===W.drive,I=W.in;const sp=c.currentVehicleSpeed()*(v.sgn||(v.sgn=1)),q=v.body3.rotation(),f=tv.set(0,0,-1).applyQuaternion(tq.set(q.x,q.y,q.z,q.w)),lv=v.body3.linvel(),fs=lv.x*f.x+lv.y*f.y+lv.z*f.z;v.fs=fs;
   let th=0,br=0,st=0,hb=0;if(dr&&!v.wreck){th=I.my;st=-I.mx;hb=I.handbrake?1:0;if(th*fs<-.6){br=Math.abs(th);th=0;}}else br=.35;
   const top={sport:52,police:46,tractor:9,van:32,pickup:36}[v.kind]||38,acc={sport:14,police:11.5,tractor:4,van:7,pickup:8.6}[v.kind]||8.2;const pw=v.mass*acc*th*clamp(1-Math.abs(fs)/(th<0?9:top));
@@ -294,16 +296,16 @@ function lightsUpdate(dt){
 }
 // Sun shadows are kept from frame to frame: say what moves or changed since
 dl.cast=(i,k)=>{W.prims.cascade(i,k,W.inB);W.scat.cascade(i,k);W.fleet.cascade(i,k);};
-function shades(){let m=0;for(const v of W.cars)if(v.near&&!v.frozen&&Math.abs(v.fs||0)>.05)m=2;if(!m&&(W.doorsOn||W.projs.length||W.des.live.some(d=>d.body&&!d.body.isSleeping())))m=1;dl.moving=m;if(W.prims.fresh){W.prims.fresh=0;dl.stale=1;}}
+function shades(){let m=0;for(const v of W.cars)if(v.near&&!v.frozen&&(v===W.drive?Math.abs(v.fs||0)>.03:!v.body3.isSleeping()&&v.pos.distanceToSquared(v.pp)+Math.abs(1-Math.abs(v.q.dot(v.pq)))>1e-7))m=2;if(!m&&(W.doorsOn||W.projs.length||W.des.live.some(d=>d.body&&!d.body.isSleeping())))m=1;dl.moving=m;if(W.prims.fresh){W.prims.fresh=0;dl.stale=1;}}
 function frame(dt,render=true){
   const P=W.player;if(W.play&&!W.paused){acc=Math.min(acc+dt*W.slow,.09);while(acc>=1/60){fixed(1/60);acc-=1/60;}}const a=acc*60;
-  view(a,dt);tick('cars',()=>{for(const v of W.cars)drawCar(v,a,dt);});W.inB=insideOf(cam.position);W.indoor=damp(W.indoor||0,W.inB?1:0,5,dt);U.uIndoor.value=W.indoor;U.uTime.value=W.t;
+  tick('view',()=>view(a,dt));tick('cars',()=>{for(const v of W.cars)drawCar(v,a,dt);});tick('inside',()=>{W.inB=insideOf(cam.position);});W.indoor=damp(W.indoor||0,W.inB?1:0,5,dt);U.uIndoor.value=W.indoor;U.uTime.value=W.t;
   nearby(dt);tick('plants',()=>{W.scat.update(cam.position,W.fx_,W.fz_,W.hf);W.ter.update(cam.position,W.fx_,W.fz_,W.hf);W.kerbs?.update(cam.position,W.q.low?90:190);});tick('upload',()=>{W.prims.step=W.drive?2:.75;W.prims.flush(cam,dl.isDay?0:26);});shades();
   const pu=W.ter.push;pu[0].set(P.p.x,P.p.z,.75,W.drive?0:1);W.cars.filter(c=>c.near).slice(0,3).forEach((c,i)=>pu[i+1].set(c.pos.x,c.pos.z,2.2,2));
-  tick('lights',()=>lightsUpdate(dt));tick('fx',()=>W.fx.update(dt*(W.paused?0:W.slow),(x,z)=>W.ter.h(x,z)));mood(dt);
+  tick('lights',()=>lightsUpdate(dt));tick('fx',()=>W.fx.update(dt*(W.paused?0:W.slow),(x,z)=>W.ter.h(x,z)));tick('sun',()=>mood(dt));
   P.noise=Math.max(0,P.noise-dt*1.1);P.hurtT+=dt;if(P.hurtT>4)P.hp=Math.min(1,P.hp+dt*.2);P.black=Math.max(0,(P.black||0)-dt*.8);post.fu.uFade.value=1-(P.black||0);post.fu.uHurt.value=damp(post.fu.uHurt.value,(1-P.hp)*.55,5,dt);post.fu.uFlash.value=damp(post.fu.uFlash.value,0,5,dt);
-  if(ui){ui.setNoise(P.noise);W.bat=clamp((W.bat??1)+(W.torch?-dt/600:dt/60),.12,1);ui.setBattery(W.bat);if(W.drive){const v=W.drive;ui.setSpeed(Math.abs(v.fs||0)*2.237,v.gear,v.rpm);ui.setPrompt(Math.abs(v.fs||0)<4?{key:'E',label:'Get out'}:null);W.cand=null;}else if((W.uf=(W.uf||0)+1)%4===0){W.cand=W.play?findUse():null;ui.setPrompt(W.cand?.label?{key:'E',label:W.cand.label}:null);}}
-  const e=cam.matrixWorld.elements;sfx.listener([cam.position.x,cam.position.y,cam.position.z],[-e[8],-e[9],-e[10]],[e[4],e[5],e[6]],W.indoor);around(dt);ambientLoops(dt);
+  if(ui){ui.setNoise(P.noise);W.bat=clamp((W.bat??1)+(W.torch?-dt/600:dt/60),.12,1);ui.setBattery(W.bat);if(W.drive){const v=W.drive;ui.setSpeed(Math.abs(v.fs||0)*2.237,v.gear,v.rpm);ui.setPrompt(Math.abs(v.fs||0)<4?{key:'E',label:'Get out'}:null);W.cand=null;}else if((W.uf=(W.uf||0)+1)%4===0){tick('use',()=>{W.cand=W.play?findUse():null;});ui.setPrompt(W.cand?.label?{key:'E',label:W.cand.label}:null);}}
+  const e=cam.matrixWorld.elements;sfx.listener([cam.position.x,cam.position.y,cam.position.z],[-e[8],-e[9],-e[10]],[e[4],e[5],e[6]],W.indoor);tick('hear',()=>{around(dt);ambientLoops(dt);});
   if(render){R.info.reset();tick('render',()=>post.render(scene,cam));}
 }
 let alT=0;function ambientLoops(dt){if((alT-=dt)>0)return;alT=.4;const l=W.sl;if(!sfx.ready)return;if(!W.buzz)W.buzz=sfx.loop('lamp_buzz',{v:0});if(l)W.buzz.set({p:[l.x,l.y,l.z],v:1});else W.buzz.set({v:0});
@@ -335,7 +337,7 @@ async function boot(){
   // lettering of the whole town is one mesh, so far signs stay readable
   for(const L of S2.lots)for(const[i,p]of L.hd.sg)W.signs.add('L'+L.i+':'+i,p,pieceAt(L,p));for(const r of S2.props)for(const[i,p]of r.sh?.sg||[])W.signs.add('P'+r.i+':'+i,p,pieceAt(r,p));
   for(const l of W.town.lamps){const on=l.on===0?0:1,L=new Light({x:l.p[0],y:l.p[1],z:l.p[2],c:l.c,i:l.i,r:l.r,kind:2,co:Math.cos(1.22),ci:Math.cos(.8),lamp:1,on:on&&dark()?1:0,on0:on,flick:l.on===2,d:{}});W.lamps.push(L);W.lights.push(L);const r=S2.props[l.B];if(r)(r.lamps||(r.lamps=[])).push(L);}
-  W.fleet=new Cars(W,scene,W.town.vehicles.map(v=>({...v,y:v.y??T.h(v.x,v.z)+.12})),adopt,bodyOf,dropCar);{let k=0;for(const _ of W.fleet.warm())if(++k%2===0){ui.setProgress(Math.min(.82,.7+k*.004));await nap();}}
+  W.fleet=new Cars(W,scene,W.town.vehicles.map(v=>({...v,y:v.y??T.h(v.x,v.z)+.12})),adopt,bodyOf,dropCar);{let k=0;for(const _ of W.fleet.warm())if(++k%2===0){ui.setProgress(Math.min(.82,.7+k*.004));await nap();}W.fleet.dent=wreckCar;W.fleet.bend();}
   W.signs.build();wires(scene,W.town.wires);if(W.town.water)W.water=water(scene,W.town.water);if(W.town.kerbs)W.kerbs=kerbs(scene,W.town.kerbs);ui.setProgress(.84,'Planting trees');await nap();await plant(fk);
   const P=W.player={p:arr(0,0,0),pp:arr(0,0,0),v:arr(0,0,0),yaw:0,pitch:0,eye:1.66,gr:true,air:0,dist:0,bob:0,noise:0,hp:1,hurtT:9,dip:0,sp:0};const pb=W.phys.makePlayer(P.p);P.body=pb.b;P.col=pb.c;W.fx_=0;W.fz_=-1;W.hf=1.5;
   const s=W.town.spawn;teleport(s.x,s.z,s.yaw,s.y);view(0,.016);{let k=0;for(const _ of S2.warm())if(++k%8===0){ui.setProgress(.9+Math.min(.03,k*.0004));await nap();}}await S2.settle(cam,P.p,9000);W.phys.w.step();
