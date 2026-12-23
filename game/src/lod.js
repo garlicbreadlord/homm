@@ -8,7 +8,7 @@ export const F=32; // floats per instance: matrix 16, aO 4, aT 4, aI 4, aL 4
 export const ROLES=['wall','trim','door','roof','accent'];
 // Plans are generated with this palette, so whatever is shaded from a palette colour can be told apart from it.
 export const PROBE={wall:'#b4b4b4',trim:'#b4b4b4',door:'#b4b4b4',roof:'#b4b4b4',accent:'#b4b4b4'};
-const lc={};export const lin=h=>lc[h||'#ffffff']||(lc[h||'#ffffff']=[1,3,5].map(i=>{const v=parseInt((h||'#ffffff').slice(i,i+2),16)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}));
+const lc={};export const lin=h=>lc[h||'#ffffff']||(lc[h||'#ffffff']=[1,3,5].map(i=>{const v=parseInt((h?h.length<6?h.replace(/[0-9a-f]/gi,'$&$&'):h:'#ffffff').slice(i,i+2),16)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}));
 export const hex=c=>'#'+c.map(v=>{v=Math.min(1,Math.max(0,v));return Math.round((v<=.0031308?v*12.92:1.055*v**(1/2.4)-.055)*255).toString(16).padStart(2,'0')}).join('');
 const PL=lin('#b4b4b4')[0];
 export const shapeOf=p=>p.g?'glass':p.k==='box'||!p.k?((p.b??.008)<=.0005?'panel':'box'):p.k;
