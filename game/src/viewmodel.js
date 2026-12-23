@@ -162,8 +162,8 @@ export class ViewModel {
     this.legsUpdate(i); this.c.x += this.kp * .06; return this.c; }
   relaxed(a, sw, run, body, k = 1) { // a hand that holds nothing
     const P = this.W.player, s = a.s, dn = clamp(-P.pitch / .9), ph = Math.sin(P.bob) * s, m = clamp(P.sp / 3), T = this.t; a.pose(run > .5 ? 'fist' : 'relaxed');
-    const x = lerp(.245, .185, dn), y = lerp(-.362, -.47, dn) + run * .06, z = lerp(-.43, -.33, dn) + ph * (.035 + .1 * run) * m; const p = body(x * s, y + Math.sin(T * 1.7 + s * .5) * .004 + (run ? ph * .05 * run : 0), z); if (P.pitch > 0) p.lerp(V(x * s, y, z), .85); p.add(sw); p.y -= (1 - k) * .2;
-    const n = euler(lerp(.42, .12, dn) + run * .5 + ph * .1 * m, s * (.2 + run * .1), -s * (.62 - .3 * dn + run * .5)); if (P.pitch < 0) n.premultiply(new Q().setFromAxisAngle(X1, -P.pitch)); a.wp.copy(p); a.wq.copy(n); a.pole.applyAxisAngle(X1, -P.pitch); }
+    const x = lerp(.245, .185, dn), y = lerp(-.425, -.47, dn) + run * .1, z = lerp(-.43, -.33, dn) + ph * (.035 + .1 * run) * m; const p = body(x * s, y + Math.sin(T * 1.7 + s * .5) * .004 + (run ? ph * .05 * run : 0), z); if (P.pitch > 0) p.lerp(V(x * s, y, z), .85); p.add(sw); p.y -= (1 - k) * .2;
+    const n = euler(lerp(.06, .12, dn) + run * .5 + ph * .1 * m, s * (.06 + run * .1), -s * (.62 - .3 * dn + run * .5)); if (P.pitch < 0) n.premultiply(new Q().setFromAxisAngle(X1, -P.pitch)); a.wp.copy(p); a.wq.copy(n); a.pole.applyAxisAngle(X1, -P.pitch); }
   fists(sw, run, body, i) {
     const { R, L } = this, A = this.act; this.calm = (this.calm ?? 9) + this.dt; this.gk = damp(this.gk, A || this.charge ? 1 : this.calm < 1.3 ? 1 : 0, A || this.charge ? 26 : 5, this.dt); const g = this.gk;
     for (const a of [R, L]) { const s = a.s, P = PUNCH; this.relaxed(a, sw, run, body); const rp = a.wp.clone(), rq = a.wq.clone(); let o = null; const mine = A?.punch === s; if (mine) o = strikeAt(A.S, P.guard, A); else if (this.charge && this.side === s) o = along(P.guard, [{ ...P.charge, t: .28, z: 'out' }], this.charge); if (o) { this.last = snap(o); this.c.add(t1.set(o.c.x, o.c.y * s, o.c.z * s)); } else o = P.guard;
