@@ -44,15 +44,15 @@ void main(){
   #endif
   gl_FragColor=vec4(sum,ao);
 }`;
-const DOWN=`precision highp float; varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float first;
+const DOWN=`precision highp float; varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float first; uniform float uCap;
 void main(){ vec3 a=texture2D(t,vUv+px*vec2(-1,-1)).rgb,b=texture2D(t,vUv+px*vec2(1,-1)).rgb,c=texture2D(t,vUv+px*vec2(-1,1)).rgb,d=texture2D(t,vUv+px).rgb;
  if(first>.5){ // Karis weighting stops single bright pixels from flickering
   float wa=1./(1.+max(a.r,max(a.g,a.b))),wb=1./(1.+max(b.r,max(b.g,b.b))),wc=1./(1.+max(c.r,max(c.g,c.b))),wd=1./(1.+max(d.r,max(d.g,d.b)));
-  gl_FragColor=vec4(min((a*wa+b*wb+c*wc+d*wd)/(wa+wb+wc+wd),vec3(40.)),1.); } else gl_FragColor=vec4((a+b+c+d)*.25,1.); }`;
+  gl_FragColor=vec4(min((a*wa+b*wb+c*wc+d*wd)/(wa+wb+wc+wd),vec3(uCap)),1.); } else gl_FragColor=vec4((a+b+c+d)*.25,1.); }`;
 // One-pixel exposure: centre-weighted log average of the smallest bloom picture, eased over time.
-const EXPO=`precision highp float; varying vec2 vUv; uniform sampler2D t; uniform sampler2D tP; uniform vec4 uE; uniform float uK;
+const EXPO=`precision highp float; varying vec2 vUv; uniform sampler2D t; uniform sampler2D tP; uniform vec4 uE; uniform vec2 uF; uniform float uK;
 void main(){ float a=0.,w=0.; for(int i=0;i<12;i++)for(int j=0;j<8;j++){ vec2 p=(vec2(float(i),float(j))+.5)/vec2(12.,8.); float q=exp(-dot(p-vec2(.5,.45),p-vec2(.5,.45))*4.); a+=q*log(clamp(dot(texture2D(t,p).rgb,vec3(.2126,.7152,.0722)),.004,3.2)+.002); w+=q; }
- float e=clamp(uE.x/exp(a/w),uE.y,uE.z),o=texture2D(tP,vec2(.5)).r; gl_FragColor=vec4(o<=0.?e:mix(o,e,uK),0.,0.,1.); }`;
+ float e=clamp(uF.x*pow(uE.x/exp(a/w)/uF.x,uF.y),uE.y,uE.z),o=texture2D(tP,vec2(.5)).r; gl_FragColor=vec4(o<=0.?e:mix(o,e,uK),0.,0.,1.); }`;
 const UP=`precision highp float; varying vec2 vUv; uniform sampler2D t; uniform sampler2D t2; uniform vec2 px; uniform float k;
 void main(){ vec3 s=texture2D(t,vUv).rgb*4.; s+=(texture2D(t,vUv+vec2(px.x,0)).rgb+texture2D(t,vUv-vec2(px.x,0)).rgb+texture2D(t,vUv+vec2(0,px.y)).rgb+texture2D(t,vUv-vec2(0,px.y)).rgb)*2.;
  s+=texture2D(t,vUv+px).rgb+texture2D(t,vUv-px).rgb+texture2D(t,vUv+vec2(px.x,-px.y)).rgb+texture2D(t,vUv+vec2(-px.x,px.y)).rgb; gl_FragColor=vec4(s/16.*k+texture2D(t2,vUv).rgb,1.); }`;
@@ -72,7 +72,7 @@ void main(){
   for(int i=0;i<8;i++){ vec2 o=vec2(float(i%3)-1.,float(i/3)-1.)*1.3; vec2 uv=vUv+o/uHalf; float z=-vpos(uv,texture2D(tDepth,uv).r).z; float w=exp(-abs(z-z0)*8./(1.+z0*.12)); vec4 q=texture2D(tV,uv); ao+=q.a*w; wt+=w; v.rgb+=q.rgb; }
   v.rgb/=9.; ao/=wt;
   float ex=mix(1.,texture2D(tE,vec2(.5)).r,uDay); float lm=dot(s,vec3(.2126,.7152,.0722))*ex; if(dz>=1.)ao=1.;
-  s*=mix(vec3(1.),mix(vec3(ao),vec3(1.),vec3(.10,.07,.05)*(1.-ao)),mix(.85,.95*(1.-.55*smoothstep(.25,.9,lm)),uDay)); s+=v.rgb; s=mix(s,texture2D(tB,vUv).rgb*.2,mix(.085,.035,uDay));
+  s*=mix(vec3(1.),mix(vec3(ao),vec3(1.),vec3(.10,.07,.05)*(1.-ao)),mix(.85,.95*(1.-.55*smoothstep(.25,.9,lm)),uDay)); s+=v.rgb; s=mix(s,texture2D(tB,vUv).rgb*.2,mix(.085,.014,uDay));
   s*=ex*uExp*(1.-uVig*smoothstep(.08,.62,r2)); s+=uFlash*vec3(1.,.97,.9);
   float l=dot(s,vec3(.2126,.7152,.0722)); s=mix(vec3(l),s,uSat)*uTint;
   s=uDay>.5?film(s):aces(s); s+=uLift*vec3(.6,.75,1.)*(1.-s);
@@ -89,8 +89,8 @@ export class Post{
     const M=(fs,u,defines={})=>new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:fs,uniforms:u,depthTest:false,depthWrite:false,defines,toneMapped:false});
     this.volU={...cam,uL0:U.uL0,uL1:U.uL1,uL2:U.uL2,uL3:U.uL3,uL4:U.uL4,uTime:U.uTime,uFlP:{value:new THREE.Vector3()},uFlD:{value:new THREE.Vector3()},uFlC:{value:new THREE.Vector4()},uHaze:{value:.02},uHazeIn:{value:.004},uRes:{value:new THREE.Vector2()}};
     this.vol=M(VOL,this.volU); this.volAO=M(VOL,this.volU,{AO:1}); this.volD=M(VOL,this.volU,{DAY:1}); this.volDAO=M(VOL,this.volU,{AO:1,DAY:1});
-    this.down=M(DOWN,{t:{value:null},px:{value:new THREE.Vector2()},first:{value:0}});
-    this.ex={key:.2,lo:1,hi:1,dt:0,snap:1}; this.expo=M(EXPO,{t:{value:null},tP:{value:null},uE:{value:new THREE.Vector4()},uK:{value:1}}); const eo={type:THREE.HalfFloatType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false}; this.rE=[0,1].map(()=>new THREE.WebGLRenderTarget(1,1,eo)); this.ei=0; this.day=false;
+    this.down=M(DOWN,{t:{value:null},px:{value:new THREE.Vector2()},first:{value:0},uCap:{value:40}});
+    this.ex={at:1,ad:1,key:.2,lo:1,hi:1,dt:0,snap:1}; this.expo=M(EXPO,{t:{value:null},tP:{value:null},uE:{value:new THREE.Vector4()},uF:{value:new THREE.Vector2(1,1)},uK:{value:1}}); const eo={type:THREE.HalfFloatType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false}; this.rE=[0,1].map(()=>new THREE.WebGLRenderTarget(1,1,eo)); this.ei=0; this.day=false;
     this.up=M(UP,{t:{value:null},t2:{value:null},px:{value:new THREE.Vector2()},k:{value:1}});
     this.fu={...cam,tS:{value:null},tV:{value:null},tB:{value:null},uHalf:{value:new THREE.Vector2()},uTime:U.uTime,uExp:{value:1},uFogC:U.uFogC,uTint:{value:new THREE.Vector3(.98,1,1.05)},uSat:{value:.94},uGrain:{value:.028},uVig:{value:.55},uHurt:{value:0},uFade:{value:1},uMoon:{value:1},uFlash:{value:0},uLift:{value:0},uDay:{value:0},tE:{value:null},uPx:{value:new THREE.Vector2()}};
     this.fin=M(FIN,this.fu); this.ao=true; this.samples=4; this.levels=5;
@@ -108,8 +108,8 @@ export class Post{
     const R=this.R,c=this.c; R.setRenderTarget(this.rS);R.setClearColor(0,1);R.clear();R.render(scene,camera); this.info={calls:R.info.render.calls,tris:R.info.render.triangles};
     c.tDepth.value=this.rS.depthTexture;c.uPI.value.copy(camera.projectionMatrixInverse);c.uP.value.copy(camera.projectionMatrix);c.uCW.value.copy(camera.matrixWorld);c.uCam.value.setFromMatrixPosition(camera.matrixWorld);
     this.volU.uRes.value.set(this.w,this.h); this.pass(this.day?(this.ao?this.volDAO:this.volD):this.ao?this.volAO:this.vol,this.rV);
-    let src=this.rS,sw=this.w,sh=this.h; this.rB.forEach((t,i)=>{const u=this.down.uniforms;u.t.value=src.texture;u.px.value.set(.75/sw,.75/sh);u.first.value=i?0:1;this.pass(this.down,t);src=t;sw=t.width;sh=t.height;});
-    { const e=this.ex,u=this.expo.uniforms,a=this.rE[this.ei],b=this.rE[this.ei^=1]; u.t.value=this.rB[Math.min(3,this.rB.length-1)].texture; u.tP.value=a.texture; u.uE.value.set(e.key,e.lo,e.hi,0); u.uK.value=e.snap?1:1-Math.exp(-e.dt*1.6); e.snap=0; this.pass(this.expo,b); this.fu.tE.value=b.texture; }
+    let src=this.rS,sw=this.w,sh=this.h; this.rB.forEach((t,i)=>{const u=this.down.uniforms;u.t.value=src.texture;u.px.value.set(.75/sw,.75/sh);u.first.value=i?0:1;u.uCap.value=this.day?14:40;this.pass(this.down,t);src=t;sw=t.width;sh=t.height;});
+    { const e=this.ex,u=this.expo.uniforms,a=this.rE[this.ei],b=this.rE[this.ei^=1]; u.t.value=this.rB[Math.min(3,this.rB.length-1)].texture; u.tP.value=a.texture; u.uE.value.set(e.key,e.lo,e.hi,0); u.uF.value.set(e.at,e.ad); u.uK.value=e.snap?1:1-Math.exp(-e.dt*1.6); e.snap=0; this.pass(this.expo,b); this.fu.tE.value=b.texture; }
     let up=this.rB[this.rB.length-1]; for(let i=this.rB.length-2;i>=0;i--){const u=this.up.uniforms;u.t.value=up.texture;u.t2.value=this.rB[i].texture;u.px.value.set(1/up.width,1/up.height);this.pass(this.up,this.rU[i]);up=this.rU[i];}
     const f=this.fu;f.tS.value=this.rS.texture;f.tV.value=this.rV.texture;f.tB.value=up.texture;f.uPx.value.set(1/this.w,1/this.h);f.uHalf.value.set(this.w>>1,this.h>>1);this.pass(this.fin,null);
   }

@@ -26,7 +26,7 @@ void lodFade(){ float n=ignz(); if(uLod.y>0.&&n>smoothstep(uLod.x,uLod.y,vLod))d
 vec3 treeTint(float r,float tone){ vec3 t=mix(vec3(.80,.92,.78),vec3(1.20,1.08,.80),r); t=mix(t,vec3(1.5,1.12,.55),smoothstep(.965,1.,fract(r*7.13))*.7); return t*mix(.80,1.22,tone); }
 `;
 const LEAF=`{ vec4 c=texture2D(tLeaf,vQ); float aa=(c.a-.42)/max(fwidth(c.a),.0001)+.5; if(aa<.03)discard;
-  diffuseColor=vec4(c.rgb*uTint*treeTint(vRnd,vCol.b)*1.32,clamp(aa,0.,1.)); gAO=vCol.r; gRough=1.; gUv=vQ; }`;
+  diffuseColor=vec4(c.rgb*uTint*treeTint(vRnd,vCol.b)*1.5,clamp(aa,0.,1.)); gAO=vCol.r; gRough=1.; gUv=vQ; }`;
 const IMPV=`
 { vec3 ip=instanceMatrix[3].xyz; mat3 im=mat3(instanceMatrix); float s2=dot(im[0],im[0]); vec3 tc=cameraPosition-ip; float hd=max(length(tc.xz),.01); vec3 to=vec3(tc.x/hd,0.,tc.z/hd),rt=vec3(to.z,0.,-to.x);
   int k=int(aK+.5); vec4 b=uKind[k]; vec2 q=uv; vLod=length(tc);
@@ -52,15 +52,22 @@ function leafMips(t){const im=t.image;if(!im?.data||t.mipmaps.length)return t;le
     raw=o;let lo=.3,hi=4;for(let i=0;i<12;i++){const m=(lo+hi)/2;cov(o,m)<want?lo=m:hi=m;}const f=W*H<17?1:hi,e=new Uint8Array(o);for(let i=3;i<e.length;i+=4)e[i]=Math.min(255,e[i]*f);out.push({data:e,width:W,height:H});w=W;h=H;}
   t.mipmaps=out;t.generateMipmaps=false;t.needsUpdate=true;return t;}
 
+// Cards of the simpler trees are two to three times larger. Their picture holds eight small sprays instead of one big one,
+// so leaves keep their size and the outline stays loose.
+const FARLEAF=new Set(['pine','oak','maple','elm','birch','plum','blossom','box']);
+function bunch(t,S){const im=t.image,w=im.width,h=im.height,d=im.data,o=new Uint8Array(S*S*4),A=[[.5,.30,0,.50],[.27,.40,.75,.50],[.73,.40,-.75,.50],[.36,.62,.35,.50],[.66,.62,-.4,.50],[.5,.74,.05,.5],[.24,.66,1.1,.44],[.77,.66,-1.1,.44],[.5,.5,-.1,.48]];
+  for(const[cx,cy,a,k]of A){const c=Math.cos(a),s=Math.sin(a);for(let y=0;y<S;y++)for(let x=0;x<S;x++){const p=(x+.5)/S-cx,q=(y+.5)/S-cy,u=(c*p+s*q)/k+.5,v=(-s*p+c*q)/k+.5;if(u<0||v<0||u>=1||v>=1)continue;const i=((v*h|0)*w+(u*w|0))*4;if(d[i+3]<108)continue;const j=(y*S+x)*4;o[j]=d[i];o[j+1]=d[i+1];o[j+2]=d[i+2];o[j+3]=d[i+3];}}
+  const n=new THREE.DataTexture(o,S,S);n.colorSpace=t.colorSpace;n.minFilter=t.minFilter;n.magFilter=t.magFilter;n.anisotropy=t.anisotropy;n.needsUpdate=true;return n;}
+
 export class Scatter{
   constructor(scene,q,R){this.scene=scene;this.q=q;this.R=R;this.kinds=[];this.sets=[];this.last=[1e9,0,0,0];this.gone=new Set();
     // where each level starts to fade and where it is gone, in metres
     const n=q.low?[17,21]:[40,47],m=q.low?[52,60]:[112,126];this.D={near:n,mid:m,end:q.low?[36,44]:[64,76],small:q.low?[9,11]:[15,18],tiny:q.low?[20,25]:[36,44],cast:q.low?80:215};this.mats=new Map();}
   lod(a,b){return{value:new THREE.Vector4(a?.[0]||0,a?.[1]||0,b[0],b[1])};}
   bark(layer,tint,mossy,lod,key){const k='b'+layer+(tint||'')+mossy+key;let m=this.mats.get(k);if(!m){m=patch(new THREE.MeshStandardMaterial(),'layer',mossy?{MOSSY:mossy.toFixed(2)}:{},{uLayer:{value:LI[layer]??0},uTint:{value:new THREE.Color(tint||'#ffffff')},uLod:lod},{key:'lod',vp:VP,vert:VERT,fp:FP,nrm:'lodFade();\n'});this.mats.set(k,m);}return m;}
-  leaf(name,tint,lod,key){const k='l'+name+(tint||'')+key;let m=this.mats.get(k);if(!m){m=patch(new THREE.MeshStandardMaterial({side:THREE.DoubleSide,alphaToCoverage:true}),'leaf',{},{tLeaf:{value:this.tex[name]||this.tex.bush},uLayer:{value:0},uTint:{value:new THREE.Color(tint||'#ffffff')},uLod:lod},{key:'lod',vp:VP,vert:VERT,fp:FP,map:'lodFade();\n'+LEAF});this.mats.set(k,m);}return m;}
+  leaf(name,tint,lod,key,inn=.08){const k='l'+name+(tint||'')+key;let m=this.mats.get(k);if(!m){m=patch(new THREE.MeshStandardMaterial({side:THREE.DoubleSide,alphaToCoverage:true}),'leaf',{},{tLeaf:{value:this.tex[name]||this.tex.bush},uLayer:{value:inn},uTint:{value:new THREE.Color(tint||'#ffffff')},uLod:lod},{key:'lod',vp:VP,vert:VERT,fp:FP,map:'lodFade();\n'+LEAF});this.mats.set(k,m);}return m;}
   depth(name){this.dm=this.dm||{};return this.dm[name]||(this.dm[name]=new THREE.MeshDepthMaterial({map:this.tex[name]||this.tex.bush,alphaTest:.4,side:THREE.DoubleSide}));}
-  async load(fk,get){this.fk=fk;this.tex={};await Promise.all(LEAVES.map(async n=>{this.tex[n]=leafMips(await get(n));}));return this;}
+  async load(fk,get){this.fk=fk;this.tex={};await Promise.all(LEAVES.map(async n=>{const t=await get(n);if(FARLEAF.has(n))this.tex[n+'_far']=leafMips(bunch(t,this.q.low?256:512));this.tex[n]=leafMips(t);}));return this;}
   mesh(geo,mat,cap,{cast=false,main=true,leaf=null}={}){const m=new THREE.InstancedMesh(geo,mat,1);m.instanceMatrix=new THREE.InstancedBufferAttribute(new Float32Array(cap*16),16);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.count=0;m.frustumCulled=false;m.castShadow=cast;m.receiveShadow=true;m.cap=cap;if(cast&&leaf)m.customDepthMaterial=this.depth(leaf);
     if(!main){m.nS=[0,0,0];m.onBeforeRender=()=>{m.count=0;};m.onBeforeShadow=(r,o,c,sc)=>{const e=sc.right||99;m.count=e<20?m.nS[0]:e<60?m.nS[1]:m.nS[2];};m.onAfterShadow=()=>{m.count=0;};m.visible=true;}
     this.scene.add(m);return m;}
@@ -69,9 +76,9 @@ export class Scatter{
   matrices(list){const M=new Float32Array(list.length*16),m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),p=new V3(),s=new V3();list.forEach((t,i)=>{e.set(t.tx||0,t.yaw||0,t.tz||0,'YXZ');m.compose(p.set(t.x,t.y,t.z),q.setFromEuler(e),s.set(t.s,t.s*(t.sy||1),t.s));m.toArray(M,i*16);});return M;}
   kindOf(t){const T=this.fk.trees;if(typeof t.k==='number'){const r=hash(t.x,t.z);if(t.yard&&r<.34)return 8+Math.floor(r*8.7);if(t.k===3&&r>.7)return 7;return t.k%T.length;}const n=KIND[t.k]||[t.k],w=n[(t.v??Math.floor(hash(t.x,t.z)*97))%n.length],i=T.findIndex(k=>k.name===w);return i<0?4:i;}
   trees(src,h){const T=this.fk.trees,list=src.map(t=>({...t,y:(h?h(t.x,t.z):t.y)-.05,k:this.kindOf(t),s:t.s||1})),low=this.q.low,D=this.D,S=this.T={list,M:this.matrices(list),K:new Uint8Array(list.map(t=>t.k))};this.grid(list,S);
-    const nl=this.lod(null,D.near),ml=this.lod(D.near,D.mid),wide=this.lod(null,[1e6,1e6+1]);S.kinds=T.map((k,i)=>{const n=list.reduce((a,t)=>a+(t.k===i),0);if(!n)return null;const cn=Math.min(n,low?60:160),cm=Math.min(n,low?260:900),cs=Math.min(n,low?300:1100),L=k.leaves?.attributes.position.count,tg=ren(k.trunk),tl=ren(k.trunkLod),lg=L&&ren(k.leaves),ll=L&&ren(k.leavesLod),lm=L&&ren(k.leavesMid||k.leavesLod);
+    const nl=this.lod(null,D.near),ml=this.lod(D.near,D.mid),wide=this.lod(null,[1e6,1e6+1]);S.kinds=T.map((k,i)=>{const n=list.reduce((a,t)=>a+(t.k===i),0),fl=this.tex[k.leaf+'_far']?k.leaf+'_far':k.leaf;if(!n)return null;const cn=Math.min(n,low?60:160),cm=Math.min(n,low?260:900),cs=Math.min(n,low?300:1100),L=k.leaves?.attributes.position.count,tg=ren(k.trunk),tl=ren(k.trunkLod),lg=L&&ren(k.leaves),ll=L&&ren(k.leavesLod),lm=L&&ren(k.leavesMid||k.leavesLod);
       const o={near:[this.mesh(low?tl:tg,this.bark(k.layer,null,.8,nl,'n'),cn)],mid:[this.mesh(tl,this.bark(k.layer,null,.8,ml,'m'),cm)],sh:[this.mesh(tl,this.bark(k.layer,null,.8,wide,'s'),cs,{cast:true,main:false})]};
-      if(L){o.near.push(this.mesh(low?lm:lg,this.leaf(k.leaf,null,nl,'n'),cn));o.mid.push(this.mesh(low?ll:lm,this.leaf(k.leaf,null,ml,'m'),cm));for(const g of low?[ll]:[lm,ll])o.sh.push(this.mesh(g,this.leaf(k.leaf,null,wide,'s'),cs,{cast:true,main:false,leaf:k.leaf}));}o.r=k.spread||3;o.h=k.h||9;return o;});
+      if(L){o.near.push(this.mesh(low?lm:lg,this.leaf(low?fl:k.leaf,null,nl,'n',.5),cn));o.mid.push(this.mesh(low?ll:lm,this.leaf(fl,null,ml,'m',.5),cm));for(const g of low?[ll]:[lm,ll])o.sh.push(this.mesh(g,this.leaf(fl,null,wide,'s'),cs,{cast:true,main:false,leaf:fl}));}o.r=k.spread||3;o.h=k.h||9;return o;});
     return list;}
   under(src,h){const by=new Map(),fk=this.fk,low=this.q.low,D=this.D;for(const u of src){const a=UNDER[u.k==='reed'?'reeds':u.k];if(!a)continue;let name=a[0],i=0;if(typeof a[1]==='number')i=(u.v||0)%a[1];else name=a[(u.v||0)%a.length];const d=Array.isArray(fk[name])?fk[name][i]:fk[name];if(!d)continue;const k=name+i;let g=by.get(k);if(!g)by.set(k,g={d,k,name,l:[]});g.l.push({...u,y:(h?h(u.x,u.z):u.y)-(name==='rocks'?.12*u.s:.02),s:u.s||1});}
     for(const{d,name,l}of by.values()){const S={list:l,M:this.matrices(l)};this.grid(l,S);const solid=/rocks|logs|stumps/.test(name),big=/hedge|boxwood|yew|shrub|burgundy|hydrangea|bush|reeds|rocks/.test(name),end=big?D.end:D.tiny,has=!!d.lod,near=has?this.lod(null,D.small):this.lod(null,end),far=this.lod(D.small,end),cap=Math.min(l.length,name==='corn'?(low?900:3200):(low?400:1500));
@@ -97,13 +104,14 @@ export class Scatter{
   remove(i){this.gone.add(i);if(this.imp){const a=this.imp.instanceMatrix;a.array.fill(0,i*16,i*16+16);a.needsUpdate=true;}this.last[0]=1e9;}
   // ---- pictures of every tree from eight sides: colour + cover, and direction + shade
   bake(){
-    const T=this.fk.trees,N=T.length,R=this.R,s=this.q.low?128:256,mk=(k)=>{const r=new THREE.WebGLRenderTarget(s*8*k,s*N*k,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,depthBuffer:true,samples:4});r.texture.anisotropy=4;return r;},A=mk(1),B=mk(.5),sc=new THREE.Scene(),cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,100),box=[];
+    // one row of eight views is drawn smoothed, then copied into the atlas, so the big smoothed buffers do not stay in memory
+    const T=this.fk.trees,N=T.length,R=this.R,s=this.q.low?128:256,mk=(k)=>{const r=new THREE.WebGLRenderTarget(s*8*k,s*N*k,{generateMipmaps:false,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false});r.texture.anisotropy=4;return r;},row=k=>new THREE.WebGLRenderTarget(s*8*k,s*k,{depthBuffer:true,samples:4,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false}),A=mk(1),B=mk(.5),rA=row(1),rB=row(.5),sc=new THREE.Scene(),cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,100),box=[];
     const mat=(mode,leaf,layer)=>new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,side:THREE.DoubleSide,defines:{[mode]:1,...(leaf?{LEAFY:1}:{})},uniforms:{tL:{value:leaf},tC:U.tC,uL:{value:layer||0},uV:{value:new V3()}},
       vertexShader:'in vec4 color2;out vec4 c;out vec2 q;out vec3 n;void main(){c=color2;q=uv;n=normal;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
       fragmentShader:`precision highp sampler2DArray;in vec4 c;in vec2 q;in vec3 n;out vec4 o;uniform sampler2D tL;uniform sampler2DArray tC;uniform float uL;uniform vec3 uV;
       void main(){vec3 l;float ao=c.r;
       #ifdef LEAFY
-      vec4 t=texture(tL,q);if(t.a<.35)discard;l=t.rgb*1.32*mix(.80,1.22,c.b)/1.01;
+      vec4 t=texture(tL,q);if(t.a<.35)discard;l=t.rgb*1.5*mix(.80,1.22,c.b)/1.01;
       #else
       l=texture(tC,vec3(q,uL)).rgb*vec3(1.);
       #endif
@@ -123,10 +131,12 @@ export class Scatter{
     T.forEach((k,i)=>{const L=k.leaves?.attributes.position.count,tg=ren(k.trunk),lg=L&&ren(k.leaves);let w=.1,y1=0;for(const g of[tg,lg])if(g){const p=g.attributes.position.array;for(let j=0;j<p.length;j+=3){w=Math.max(w,Math.hypot(p[j],p[j+2]));y1=Math.max(y1,p[j+1]);}}w*=1.04;y1*=1.03;const y0=-.15;box.push(new THREE.Vector4(w,y0,y1,0));
       Object.assign(cam,{left:-w,right:w,bottom:y0,top:y1,far:w*2+60});cam.updateProjectionMatrix();
       const im=this.tex[k.leaf]?.image,av=[.2,.3,.1];if(L&&im?.data){let n=0;av.fill(0);for(let j=0;j<im.data.length;j+=68)if(im.data[j+3]>200){for(let q=0;q<3;q++)av[q]+=im.data[j+q]/255;n++;}for(let q=0;q<3;q++)av[q]/=n||1;}
-      for(const[rt,mode]of[[A,'COL'],[B,'NRM']]){const m=[new THREE.Mesh(tg,mat(mode,null,LI[k.layer]??0))];if(L)m.push(new THREE.Mesh(lg,mat(mode,this.tex[k.leaf])));for(const e of m){e.frustumCulled=false;sc.add(e);}const t=rt===A?s:s/2;
-        for(let a=0;a<8;a++){const g=a/8*Math.PI*2;cam.position.set(Math.sin(g)*(w+20),0,Math.cos(g)*(w+20));cam.lookAt(0,0,0);for(const e of m)e.material.uniforms.uV.value.copy(cam.position).normalize();R.setRenderTarget(rt);rt.viewport.set(a*t,i*t,t,t);rt.scissor.set(a*t,i*t,t,t);rt.scissorTest=true;R.setRenderTarget(rt);
-          rt===A?R.setClearColor(new THREE.Color().setRGB(...av,THREE.LinearSRGBColorSpace),0):R.setClearColor(new THREE.Color().setRGB(.5,.85,.5,THREE.LinearSRGBColorSpace),.8);R.clear();rt.texture.generateMipmaps=a===7&&i===N-1;R.render(sc,cam);}
+      for(const[rt,mode,to]of[[rA,'COL',A],[rB,'NRM',B]]){const m=[new THREE.Mesh(tg,mat(mode,null,LI[k.layer]??0))];if(L)m.push(new THREE.Mesh(lg,mat(mode,this.tex[k.leaf])));for(const e of m){e.frustumCulled=false;sc.add(e);}const t=rt===rA?s:s/2;
+        for(let a=0;a<8;a++){const g=a/8*Math.PI*2;cam.position.set(Math.sin(g)*(w+20),0,Math.cos(g)*(w+20));cam.lookAt(0,0,0);for(const e of m)e.material.uniforms.uV.value.copy(cam.position).normalize();R.setRenderTarget(rt);rt.viewport.set(a*t,0,t,t);rt.scissor.set(a*t,0,t,t);rt.scissorTest=true;R.setRenderTarget(rt);
+          rt===rA?R.setClearColor(new THREE.Color().setRGB(...av,THREE.LinearSRGBColorSpace),0):R.setClearColor(new THREE.Color().setRGB(.5,.85,.5,THREE.LinearSRGBColorSpace),.8);R.clear();R.render(sc,cam);}
+        if(i===0)R.initRenderTarget(to);R.copyTextureToTexture(rt.texture,to.texture,null,new THREE.Vector2(0,i*t));
         for(const e of m){sc.remove(e);e.material.dispose();}}tg.dispose();lg&&lg.dispose();});
+    for(const r of[A,B]){r.texture.generateMipmaps=true;R.setRenderTarget(r);R.render(sc,cam);}rA.dispose();rB.dispose(); // an empty draw makes the smaller copies
     R.setRenderTarget(old);R.setClearColor(oc,oa);R.autoClear=ac;R.toneMapping=tm;for(const r of[A,B]){r.scissorTest=false;r.viewport.set(0,0,r.width,r.height);}this.atlas=[A,B];
     // all far trees in one draw
     const S=this.T;if(!S?.list.length)return;const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,0,0,1,0,0,1,1,0,0,1,0]),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array([0,1,0,0,1,0,0,1,0,0,1,0]),3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array([0,0,1,0,1,1,0,1]),2));g.setAttribute('color2',new THREE.BufferAttribute(new Float32Array(16).map((_,i)=>i%4===1?0:1),4));g.setIndex([0,1,2,0,2,3]);g.setAttribute('aK',new THREE.InstancedBufferAttribute(new Float32Array(S.K),1));

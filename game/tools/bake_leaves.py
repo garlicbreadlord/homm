@@ -8,10 +8,10 @@ from bake_textures import S, limb, leaf, meta_add, rod, ss, noise, mix, flat, sh
 PI = np.pi
 
 def G(*c): return [(i / (len(c) - 1), h) for i, h in enumerate(c)]
-bt.LEAFPAL.update(maple=G('#2c4416', '#4a6a24', '#7f9c44'), oak=G('#293f14', '#476321', '#77913f'), elm=G('#2f4818', '#507127', '#87a349'), birch=G('#3a5419', '#5f7f2a', '#98b050'),
-  plum=G('#2e1a1e', '#532a31', '#83484a'), blossom=G('#4c6a2a', '#e3b9c4', '#fbeef0'), pine=G('#1f3216', '#3c5a2b', '#6b8a48'), spruce=G('#223316', '#41572e', '#6f894e'),
-  bush=G('#25400f', '#416021', '#769445'), box=G('#1f3a10', '#38571c', '#6d8f3d'), ivy=G('#1b3412', '#335423', '#5d7f3c'), fern=G('#2c4c12', '#4d7424', '#84a647'),
-  corn=G('#435a1e', '#6d8232', '#aaa958'), reed=G('#43521f', '#76823a', '#b7ab66'), hosta=G('#2b4d1c', '#4d7a34', '#a4bb76'), hydr=G('#2b4715', '#4d6d28', '#7f9d4b'))
+bt.LEAFPAL.update(maple=G('#22370f', '#3f5f1e', '#5f7f2c', '#93a94a'), oak=G('#1f3410', '#3a571c', '#587528', '#8a9c46'), elm=G('#263d13', '#456522', '#668630', '#9cb04f'), birch=G('#2f4a15', '#557627', '#789538', '#aebd5e'),
+  plum=G('#1c0f14', '#3f1d26', '#612f36', '#8f5550'), blossom=G('#4c6a2a', '#e3b9c4', '#fbeef0'), pine=G('#1f3216', '#3c5a2b', '#6b8a48'), spruce=G('#223316', '#41572e', '#6f894e'),
+  bush=G('#1c330c', '#38561c', '#56762a', '#8ba24c'), box=G('#182e0c', '#304e18', '#4c6d27', '#86a045'), ivy=G('#1b3412', '#335423', '#5d7f3c'), fern=G('#2c4c12', '#4d7424', '#84a647'),
+  corn=G('#435a1e', '#6d8232', '#aaa958'), reed=G('#43521f', '#76823a', '#b7ab66'), hosta=G('#2b4d1c', '#4d7a34', '#a4bb76'), mophead=G('#59624f', '#878c82', '#b4b5ae'), hydr=G('#213a10', '#436424', '#618232', '#93a955'))
 for k in bt.LEAFPAL: bt.STEM.setdefault(k, '#5d4c3a')
 bt.STEM.update(plum='#3d2a28', blossom='#4a3a34', birch='#6a5a4c', reed='#7a7c40', hosta='#5e7c3a')
 
@@ -26,9 +26,9 @@ def mapleleaf(cut=.42):
     return f
 def lamina(P, meta, x, y, a, L, W, h, tone, f): P.drop(x + np.cos(a) * L * .9, y + np.sin(a) * L * .9, a, L, W, lambda u, v: (f(u, v)[0] * 5, f(u, v)[1]), 50 + h, 0); meta_add(P, meta, tone, 1)
 
-def ragged(gap, spiky=.42):
+def ragged(gap, spiky=.5):
     """Where leaves may sit: a few long uneven fingers with real gaps between them. Gaps have to be big to survive at a distance."""
-    ph = bt.R.random(6) * 2 * PI; k1, k2 = 5 + bt.R.integers(3), 9 + bt.R.integers(4); f = noise(2.2, 3, 9); f = (f - f.mean()) / f.std()
+    ph = bt.R.random(6) * 2 * PI; k1, k2 = 5 + bt.R.integers(3), 9 + bt.R.integers(4); f = noise(1.5, 5, 20); f = (f - f.mean()) / f.std()
     def go(x, y):
         a = np.arctan2(y - 600, x - 512); q = np.hypot((x - 512) / 470, (y - 600) / (560 if y < 600 else 400)); rim = 1 - spiky * (.5 + .3 * np.sin(k1 * a + ph[0]) + .2 * np.sin(k2 * a + ph[1]))
         return q < rim and (f[int(np.clip(y, 0, 1023)) * S // 1024, int(np.clip(x, 0, 1023)) * S // 1024] < gap or q < .16)
@@ -48,14 +48,16 @@ def spray(P, meta, n, size, ratio, shape=None, lob=0, sharp=.9, droop=0., stemw=
                 for z in (-1, 1):
                     c = A_ + z * .8; m = l * .34 * (1.1 - T_ * .6)
                     if inn(X_ + np.cos(c) * m, Y_ + np.sin(c) * m + droop * m): tips += limb(P, meta, X_, Y_, X_ + np.cos(c) * m, Y_ + np.sin(c) * m + droop * m, 1.8, 1, 0, 2)
-    tips = [p for p in tips if ok(p[0], p[1], .92)]
-    for _ in range(n):
-        x, y, a, t = tips[bt.R.integers(len(tips))]; h = rnd() * 28; s = size * (.7 + .55 * rnd()); an = a + bt.R.choice([-1, 1]) * (.3 + rnd() * 1.2); an += (PI / 2 - an) * droop * .8 if droop else 0
-        ex, ey = x + np.cos(an) * 2 * s, y + np.sin(an) * 2 * s
-        if not inn(ex, ey) or not (10 < ex < 1014 and 10 < ey < 1014): continue
-        tone = .1 + .5 * h / 28 + .38 * rnd()
-        if shape: lamina(P, meta, x, y, an, s * 1.15, s * 1.15 * (.6 + .4 * rnd()), h, tone, shape)
-        else: leaf(P, meta, x, y, an, s, s * ratio * (.7 + .4 * rnd()), h, tone, lob, sharp)
+    tips = [p for p in tips if ok(p[0], p[1], .97)]; used = np.zeros((40, 40)); full = 2.6 * (1024 / 40) ** 2 / (size * size * 1.6 * ratio)
+    for _ in range(n * 3): # thin out where leaves already lie on each other, so light comes through everywhere, not only in a few holes
+        x, y, a, t = tips[bt.R.integers(len(tips))]; h = rnd() * 28; s = size * (.62 + .6 * rnd()); an = a + bt.R.choice([-1, 1]) * (.25 + rnd() * 1.25); an += (PI / 2 - an) * droop * .8 if droop else 0
+        x += bt.R.normal() * size * .5; y += bt.R.normal() * size * .5; ex, ey = x + np.cos(an) * 2 * s, y + np.sin(an) * 2 * s
+        if not (inn(ex, ey) or rnd() < .05) or not (10 < ex < 1014 and 10 < ey < 1014): continue
+        g = (int((y + ey) / 2 * 40 / 1024), int((x + ex) / 2 * 40 / 1024))
+        if used[max(0, g[0] - 1):g[0] + 2, max(0, g[1] - 1):g[1] + 2].sum() >= full * 3.4: continue
+        used[g] += 1; tone = np.clip(.06 + .34 * h / 28 + .62 * rnd() ** 1.4, 0, 1); wd = .45 + .6 * rnd() # turned leaves look narrow
+        if shape: lamina(P, meta, x, y, an, s * 1.1, s * 1.1 * wd, h, tone, shape)
+        else: leaf(P, meta, x, y, an, s, s * ratio * wd, h, tone, lob, sharp)
     return inn
 
 def needles(P, meta, x, y, a, L, w, lo, hi, h=0):
@@ -93,6 +95,11 @@ def b_blossom(P, meta):
         a, q = rnd() * 2 * PI, np.sqrt(rnd()); x, y = 512 + np.cos(a) * 440 * q, 500 + np.sin(a) * 455 * q
         if not inn(x, y): continue
         for _ in range(7): P.drop(x + bt.R.normal() * 22, y + bt.R.normal() * 22, rnd() * 6.3, 13 + 5 * rnd(), 13 + 4 * rnd(), lambda u, v: (petal5(u, v)[0] * 4, petal5(u, v)[1]), 74 + rnd() * 14, 0); meta_add(P, meta, .62 + .38 * rnd(), 3); k += 1
+def b_mophead(P, meta): # a round head of small four-petalled florets, almost white so the bush can colour it
+    def f4(u, v): t = np.arctan2(v, u); q = np.hypot(u, v); return .6 - q * .4 + .5 * (q < .16), (q < .5 + .45 * np.abs(np.cos(t * 2))).astype(np.float32)
+    for k in range(230):
+        q = np.sqrt((k + .5) / 230) * 440; a = k * 2.39996; x, y = 512 + np.cos(a) * q + bt.R.normal() * 12, 512 + np.sin(a) * q * .92 + bt.R.normal() * 12; s = 40 + 14 * rnd()
+        P.drop(x, y, rnd() * 6.3, s, s * (.75 + .25 * rnd()), lambda u, v: (f4(u, v)[0] * 6, f4(u, v)[1]), 60 + 22 * (1 - (q / 450) ** 2) + rnd() * 12, 0); meta_add(P, meta, np.clip(.75 - .45 * (q / 450) ** 2 + .3 * rnd(), 0, 1), 3)
 def b_ivy(P, meta):
     f = mapleleaf(.3)
     for k in range(9): limb(P, meta, 512 + (k - 4) * 95, 1015, 512 + (k - 4) * 100 + bt.R.normal() * 60, 60 + 120 * rnd(), 4, 2, bt.R.normal() * .08, 1)
@@ -115,9 +122,9 @@ def b_corn(P, meta): # one long arching blade, for a strip along v
 def b_hosta(P, meta): # one broad ribbed leaf with a pale edge
     f = bt.leaf_shape(.5, 0, .75); P.drop(512, 520, -PI / 2, 495, 330, lambda u, v: (f(u, v)[0] * 9 + 1.2 * np.cos(v * 30), f(u, v)[1]), 50, 0); meta_add(P, meta, .4, 1)
 
-CARDS = dict(maple=lambda P, m: spray(P, m, 430, 43, 1, mapleleaf()), oak=lambda P, m: spray(P, m, 620, 40, .5, lob=4, sharp=.75), elm=lambda P, m: spray(P, m, 900, 28, .52), birch=lambda P, m: spray(P, m, 760, 25, .66, droop=.45),
+CARDS = dict(maple=lambda P, m: spray(P, m, 620, 35, .9, mapleleaf()), oak=lambda P, m: spray(P, m, 760, 34, .54, lob=4, sharp=.75), elm=lambda P, m: spray(P, m, 1000, 26, .56), birch=lambda P, m: spray(P, m, 760, 25, .66, droop=.45),
   plum=lambda P, m: spray(P, m, 900, 27, .55), blossom=b_blossom, pine=b_pine, spruce=b_spruce, bush=lambda P, m: spray(P, m, 760, 32, .5), box=lambda P, m: spray(P, m, 2100, 17, .62), hydr=lambda P, m: spray(P, m, 260, 62, .62),
-  ivy=b_ivy, fern=bt.b_fern, corn=b_corn, reed=b_reed, hosta=b_hosta)
+  ivy=b_ivy, fern=bt.b_fern, corn=b_corn, reed=b_reed, mophead=b_mophead, hosta=b_hosta)
 
 def bark_birch():
     pe = noise(1.3, 4, 120, ax=5); base = ramp(.55 + .12 * noise(2.2, 2, 100, ax=3) + .06 * pe, [(0, '#a39b8e'), (.5, '#cfc9bd'), (1, '#e8e4db')]); lent = np.zeros((S, S), np.float32)
