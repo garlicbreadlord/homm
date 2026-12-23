@@ -672,11 +672,11 @@ function furn(q) {
   if (n === 'glass') return q.e > 0 ? 'bulb' : q.mir ? 'mirror' : f === 'blackboard' ? 'blackboard' : big > .45 || f === 'tv' ? 'window' : null;
   if (n === 'fabric') { if (/lamp|ceil/.test(f)) return 'shade'; if (f === 'toybox') return 'toy'; if (f === 'rack') return 'rackclothes'; if (/coatrack|clothtable|mannequin|towel|dryers/.test(f)) return 'clothes'; if (f === 'patioset' && big > 1) return 'awning'; if (/rug|mat/.test(f) || q.flat) return 'plain'; if (f === 'hay') return 'haybale'; if (f === 'display') return 'plain'; if (f === 'screen') return 'curtain'; if (SOFT.test(f)) return 'cushion'; return null; }
   if (n === 'foliage') return f === 'hay' ? 'haybale' : 'plant';
-  if (f === 'piano') return n === 'plastic' ? 'pianokey' : 'pianobody'; if (f === 'pool') return 'pool';
+  if (f === 'piano') return n === 'plastic' ? 'pianokey' : n === 'paper' ? 'sheets' : 'pianobody'; if (f === 'pendant' && n === 'metal') return 'swinging'; if (f === 'pool') return 'pool';
   if (/^(plant|pot|fireplace)$/.test(f) && n === 'ceramic') return 'plain'; if (/^(toilet|bath|sink|vanity)$/.test(f) && n === 'ceramic') return big > .3 ? 'tank' : 'plain';
   if (n === 'rubber') return f === 'tyres' ? 'tyre' : 'plain'; if (f === 'gascan') return 'gascan'; if (f === 'barrel') return 'barrel'; if (f === 'bin') return 'bin';
   if (n === 'metal') { if (CHAIR.test(f)) return 'chair'; if (f === 'fridge') return 'fridge'; if (/^(stove|grill)$/.test(f)) return big > .25 ? 'stove' : null; if (big < .2 && !/rack|goods/.test(f)) return q.k === 'cyl' && big > .06 && /counter|gondola|wallshelf|metalshelf|cooler/.test(f) ? 'tin' : 'knob'; if (SHEET.test(f)) return q.k === 'cyl' && big < .3 ? 'tin' : 'sheet'; if (/lamp|ceil|tube/.test(f)) return 'plain'; if (f === 'mower') return 'mower'; if (f === 'hood') return 'sheet'; if (f === 'showercurtain') return 'rail'; if (f === 'rail') return 'rail'; if (f === 'pan') return 'pan'; return 'plain'; }
-  if (f === 'bookledge') return /leather|books/.test(q.m) || n === 'paper' ? 'book' : 'plain'; if (/^(paperroll|kitchentowel|papers|poster)$/.test(f)) return n === 'paper' ? 'sheets' : 'plain'; if (f === 'kettle') return 'pan'; if (f === 'cupshelf') return n === 'wood' ? 'plain' : 'dish'; if (/^(picture|menuboard)$/.test(f)) return 'frame'; if (f === 'hangsign' || f === 'pendant') return 'swinging'; if (f === 'medcab') return 'pills'; if (f === 'hooks') return 'plain'; if (/^(outlet|fruit)$/.test(f)) return 'plain';
+  if (f === 'bookledge') return /leather|books/.test(q.m) || n === 'paper' ? 'book' : 'plain'; if (/^(paperroll|kitchentowel|papers|poster)$/.test(f)) return n === 'paper' ? 'sheets' : 'plain'; if (f === 'kettle') return n === 'metal' ? 'pan' : 'plain'; if (f === 'cupshelf') return n === 'wood' ? 'plain' : 'dish'; if (/^(picture|menuboard)$/.test(f)) return 'frame'; if (f === 'hangsign' || f === 'pendant') return 'swinging'; if (f === 'medcab') return 'pills'; if (f === 'hooks') return 'plain'; if (/^(outlet|fruit)$/.test(f)) return 'plain';
   if (n === 'wood') { if (CHAIR.test(f)) return 'chair'; if (/^(counter|dresser|desk|side|night|cabinet|filecab|island|vanity|sink|workbench)$/.test(f)) return y < .06 ? 'plain' : 'drawers'; if (f === 'hutch') return 'dishes2'; if (f === 'wardrobe') return 'hangers2'; if (f === 'frame') return 'frame'; return 'plain'; }
   return null;
 }
@@ -763,9 +763,9 @@ export class Sfx {
   }
   // room volume in m3: a cupboard is dry, a living room short, a church or barn long
   room(v) { if (Math.abs(v - (this.vol || 60)) < 1) return; this.vol = v; if (this.sendIn && this.indoors > .01) this._rooms(this.ctx.currentTime); }
-  _rooms(t) { const v = this.vol || 60, big = clamp(Math.log(v / 140) / Math.log(8)), n = this.indoors; this.sendIn.gain.setTargetAtTime(n * (1 - big * .8) * (.26 + .2 * clamp(Math.log(v / 12) / Math.log(10))), t, .12); this.sendHall.gain.setTargetAtTime(n * big * .46, t, .12); }
+  _rooms(t) { const v = this.vol || 60, big = clamp(Math.log(v / 140) / Math.log(8)), n = this.indoors; this.sendIn.gain.setTargetAtTime(n * (1 - big * .8) * (.26 + .2 * clamp(Math.log(v / 12) / Math.log(10))), t, .12); this.sendHall.gain.setTargetAtTime(n * big * .85, t, .12); }
   _dist(p) { return Math.hypot(p[0] - this.lp[0], p[1] - this.lp[1], p[2] - this.lp[2]); }
-  _air(d, occl) { return clamp(20000 * Math.exp(-d / 70) * Math.pow(.045, clamp(occl || 0)), 180, 20000); }
+  _air(d, occl) { return clamp(20000 * Math.exp(-d / 40) * Math.pow(.045, clamp(occl || 0)), 180, 20000); }
 
   // a voice: source -> lowpass -> gain -> panner -> dry + reverb sends
   _voice(buf, m, { p, v = 1, rate = 1, occl = 0, loop = false, lp = 20000, delay = 0, bus, wet = 1 }) {
