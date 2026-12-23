@@ -83,7 +83,12 @@ const TMAP=`
   float cs_=texture2D(tCan,vSt+uCanO).r; if(cs_>.1){ vec2 w=p+vec2(sin(uTime*.7+p.y*.4),cos(uTime*.6+p.x*.5))*.05; gFleck=fleck(w,cs_)*smoothstep(70.,25.,dist); }
   diffuseColor.rgb=C; gNm=N_.xy*2.-1.; gRough=N_.b; gUv=p; gSpec=mix(.10,1.,hard);
   gShade=max(gShade,smoothstep(.1,.85,texture2D(tCan,vSt).r)); // crowns overhead take away part of the sky
-  float pud=smoothstep(.62,.78,vn(p*.45)*.65+vn(p*1.3)*.35)*hard*smoothstep(.25,.9,uWet);
+  // fallen leaves and grit, thickest in the gutter and along the foot of a kerb
+  if(dist<26.){ float near_=max(smoothstep(1.1,.05,abs(H.r-.12))*step(-.5,H.r),smoothstep(.5,.0,abs(H.b))*ws*.45),dr=smoothstep(.38,.75,vn(p*.31+90.)*.7+n2*.3)*near_; if(dr>.02)for(int k=0;k<2;k++){ vec2 u=(k==0?p:rt*p+7.3)/.115,id=floor(u); float a=gvh(id+3.),b=gvh(id+19.),c=gvh(id+41.); if(a>dr*.62+.03*near_)continue;
+      float t=b*6.283; vec2 q=fract(u)-.5-(vec2(b,c)-.5)*.35; q=mat2(cos(t),sin(t),-sin(t),cos(t))*q*mix(1.15,2.,c); float d=length(q*vec2(1.,1.7+1.2*abs(q.x)))*1.-.36+.05*sin(atan(q.y,q.x)*5.),w_=max(px/.115,.03),m=smoothstep(w_,-w_,d)*smoothstep(26.,14.,dist);
+      vec3 lc=c<.4?vec3(.21,.125,.035):c<.7?vec3(.13,.075,.030):c<.9?vec3(.235,.17,.045):vec3(.10,.125,.030); C=mix(C,lc*(.75+.5*b)*(1.-.35*smoothstep(.04,.0,abs(q.y))),m*.92); N_=mix(N_,vec4(.5,.5,.8,1.),m); diffuseColor.rgb=C; gRough=N_.b; gNm*=1.-m; } }
+  float pn_=vn(p*.45)*.65+vn(p*1.3)*.35,pw_=smoothstep(.25,.9,uWet); float pud=max(smoothstep(.56,.66,pn_),smoothstep(.75,.15,H.r)*step(.0,H.r)*kerb*smoothstep(.36,.52,pn_))*hard*pw_;
+  gWetA=hard*pw_*(.34+.66*pud);
   gRough=mix(gRough,.06,pud); gNm*=1.-pud*.92; diffuseColor.rgb*=1.-pud*.55;
   if(kn>.01){ vec2 g=vec2(dFdx(H.r),dFdy(H.r)); gNm*=1.-kn; }
 }
@@ -201,7 +206,7 @@ export class Terrain{
       // stop bars and crossings where this road is met by another
       let was=false;for(let i=1;i<p.length;i++)was=bad[i];}
     if(!P.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(P.map((_,i)=>i%3===1?1:0),3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);
-    const m=patch(new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:1,roughness:.7,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,depthWrite:false,side:THREE.DoubleSide}),'plain',{ROADLINE:1},{},{key:'line',nrm:'gIn=0.;{float fd=length(vWP-cameraPosition);diffuseColor.a*=mix(smoothstep(.12,.45,vn(vWP.xz*2.2)*.45+vn(vWP.xz*17.)*.55),.8,smoothstep(12.,45.,fd))*.88;}'});
+    const m=patch(new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:1,roughness:.7,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,depthWrite:false,side:THREE.DoubleSide}),'plain',{ROADLINE:1},{},{key:'line',nrm:'gIn=0.;{float fd=length(vWP-cameraPosition);vec2 wq=mat2(.8,.6,-.6,.8)*vWP.xz;diffuseColor.a*=mix(smoothstep(.22,.50,vn(wq*1.7)*.45+vn(wq*13.)*.28+vn(vWP.xz*47.)*.27),.78,smoothstep(12.,45.,fd))*.84;}'});
     const me=new THREE.Mesh(g,m);me.receiveShadow=true;me.renderOrder=1;m.forceSinglePass=true;const joint=a=>C[a*3+1]<.09;this.paint=[...tiles(me,this.q.low?250:190,a=>!joint(a)),...tiles(me,this.q.low?90:60,joint,42)];for(const o of this.paint)scene.add(o);g.dispose();
   }
   // How much a kerb raises the ground right behind it (only drawn: feet and tyres stay on the plain ground)

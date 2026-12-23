@@ -24,9 +24,10 @@ const FP=`varying float vLod; uniform vec4 uLod;
 float ignz(){return fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));}
 void lodFade(){ float n=ignz(); if(uLod.y>0.&&n>smoothstep(uLod.x,uLod.y,vLod))discard; if(n<smoothstep(uLod.z,uLod.w,vLod))discard; }
 // one hue per tree, one tone per cluster of leaves
-vec3 treeTint(float r,float tone){ vec3 t=mix(vec3(.80,.92,.78),vec3(1.20,1.08,.80),r); t=mix(t,vec3(1.5,1.12,.55),smoothstep(.965,1.,fract(r*7.13))*.7); return t*mix(.80,1.22,tone); }
+vec3 treeTint(float r,float tone){ vec3 t=mix(vec3(.80,.92,.80),vec3(1.08,1.02,.84),r); t=mix(t,vec3(1.5,1.12,.55),smoothstep(.965,1.,fract(r*7.13))*.7); return t*mix(.80,1.22,tone); }
 `;
-const LEAF=`{ vec4 c=texture2D(tLeaf,vQ); float aa=(c.a-.42)/max(fwidth(c.a),.0001)+.5; if(aa<.03)discard;
+const LEAF=`{ vec4 c=texture2D(tLeaf,vQ); vec3 cx=dFdx(vWP),cy=dFdy(vWP),cn=normalize(cross(cx,cy)); // a spray seen from its edge would show as a streak: it thins out instead
+  c.a*=smoothstep(.10,.34,abs(dot(cn,normalize(cameraPosition-vWP)))); float aa=(c.a-.42)/max(fwidth(c.a),.0001)+.5; if(aa<.03)discard;
   diffuseColor=vec4(c.rgb*uTint*treeTint(vRnd,vCol.b)*1.5,clamp(aa,0.,1.)); gAO=vCol.r; gRough=1.; gUv=vQ; }`;
 const IMPV=`
 { vec3 ip=instanceMatrix[3].xyz; mat3 im=mat3(instanceMatrix); float s2=dot(im[0],im[0]); vec3 tc=cameraPosition-ip; float hd=max(length(tc.xz),.01); vec3 to=vec3(tc.x/hd,0.,tc.z/hd),rt=vec3(to.z,0.,-to.x);
