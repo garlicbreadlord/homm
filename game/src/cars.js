@@ -28,7 +28,7 @@ export class Cars{
   get(kind,hex){const v=this.pool[kind]?.pop()||(()=>{const v=makeVehicle(kind);this.adopt(v.group);v.hex0=this.pool[kind]?.hex0||'#'+v.meshes.paint.material.color.getHexString();return v;})();this.color(v,hex);return v;}
   add(r){const old=r.v0;r.v0=null;const v=old||this.get(r.kind,r.hex);r.v=v;v.rec=r;this.make(v,r);return v;}
   leave(v){const r=v.rec;const t=v.body3.translation(),q=v.body3.rotation();r.x=t.x;r.y=t.y;r.z=t.z;r.q={x:q.x,y:q.y,z:q.z,w:q.w};r.hp=v.hp;r.v=null;this.drop(v);if(v.hp<299||v.wreck||v.on)r.v0=v;else(this.pool[v.kind]||(this.pool[v.kind]=[])).push(v);}
-  remove(v){this.leave(v);this.recs.splice(this.recs.indexOf(v.rec),1);}
+  remove(v){if(v.rec.v===v)this.leave(v);this.recs.splice(this.recs.indexOf(v.rec),1);}
   // Every dented, burnt or drowned car as new, and back on its wheels
   repair(){const W=this.W;for(const r of this.recs){const v=r.v||r.v0;if(!v)continue;const hurt=v.hp<299||v.wreck||v.burnt||v.flood,up=v.q?1-2*(v.q.x*v.q.x+v.q.z*v.q.z):1;if(!hurt&&up>.8)continue;if(r.wreck)continue;const live=!!r.v&&v!==W.drive;if(live)this.leave(v);
       if(v.burnt){r.v0=null;v.group.traverse(o=>{if(o.isMesh)o.geometry.dispose();});}else{v.fix();v.hp=300;v.wreck=0;v.flood=0;v.fuse=v.fire=0;if(v!==W.drive){v.on=false;r.v0=null;this.pool[v.kind].push(v);}}

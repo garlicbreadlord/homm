@@ -239,7 +239,10 @@ export function makeHands() {
   const group = new THREE.Group(), right = handGeometry(1), rightTrig = handGeometry(1, .016, true), left = handGeometry(-1), R = new THREE.Group(), L = new THREE.Group(); R.add(right, rightTrig); L.add(left); group.add(R, L); group.name = 'hands'; R.rotation.order = L.rotation.order = 'YXZ';
   // Pose for a weapon; attach group to weapon.group. Returns the pose so callers can animate from it.
   const pose = kind => { const p = HAND_POSES[kind] || HAND_POSES.empty; for (const [g, q] of [[R, p.R], [L, p.L]]) { g.visible = !!q; if (q) { g.position.set(...q[0]); g.rotation.set(...q[1]); for (const h of g.children) h.userData.arm.rotation.set(q[2][0], q[2][1] * (g === R ? 1 : -1), 0); } } rightTrig.visible = !!p.trig; right.visible = !p.trig; return p; };
-  pose('empty'); return { group, right: R, left: L, pose, stats: () => ({ total: right.userData.tris + left.userData.tris }) };
+  // Two-handed tools: turn each forearm toward a shoulder fixed in front-of-camera space, so sleeves stay low and never swing through the eye.
+  const M = new THREE.Matrix4(), sv = new THREE.Vector3(), SH = [[R, [.34, -.62, .12]], [L, [-.3, -.66, .06]]];
+  const reach = view => { for (const [g, sh] of SH) { if (!g.visible) continue; for (const h of g.children) { const arm = h.userData.arm; M.identity(); for (let o = h; o; o = o === view ? null : o.parent) { o.updateMatrix(); M.premultiply(o.matrix); } sv.set(...sh).applyMatrix4(M.invert()).sub(arm.position).normalize(); arm.rotation.set(-Math.asin(sv.y), Math.atan2(sv.x, sv.z), 0); arm.scale.z = 1.4; } } };
+  pose('empty'); return { group, right: R, left: L, pose, reach, stats: () => ({ total: right.userData.tris + left.userData.tris }) };
 }
 // Where the weapon group sits in camera space at rest, and when aiming down the sights
 export const VIEW_POSES = Object.fromEntries(WEAPON_KINDS.map(k => [k, {

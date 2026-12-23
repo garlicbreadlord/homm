@@ -24,7 +24,7 @@ export async function open({w=960,h=540,mobile=false,lite=0}={}){
   p.on('console',m=>{const t=m.text();if(!/GPU stall|GL Driver/.test(t))log.push(m.type()+': '+t.slice(0,1500));});p.on('pageerror',e=>log.push('pageerror: '+e.stack));
   await p.addInitScript(memTrack);await p.goto(`http://localhost:${srv.address().port}/index.html#test`,{timeout:300000});const t0=Date.now();
   while(Date.now()-t0<240000){const s=await p.evaluate(()=>globalThis.W_?.ready?1:globalThis.W_?.error||0);if(s===1)break;if(s){log.push('boot failed: '+s);break;}await new Promise(r=>setTimeout(r,400));}
-  console.error('ready in',((Date.now()-t0)/1000).toFixed(1),'s');await p.evaluate(()=>{GAME.start();document.getElementById('ui').style.visibility=globalThis.SHOWUI?'':'hidden';}).catch(()=>{});
+  console.error('ready in',((Date.now()-t0)/1000).toFixed(1),'s');await p.evaluate(t=>{if(!t)GAME.start();document.getElementById('ui').style.visibility=t?'':'hidden';},!!globalThis.SHOWUI).catch(()=>{});
   const shot=async f=>{const d=await p.evaluate(()=>{GAME.render();return document.getElementById('view').toDataURL('image/jpeg',.93);});fs.writeFileSync(f,Buffer.from(d.split(',')[1],'base64'));};
   return{p,log,shot,close:async()=>{await b.close();srv.close();}};}
 if(process.argv[1]===fileURLToPath(import.meta.url)){const out=process.argv[2]||path.join(root,'.shots');fs.mkdirSync(out,{recursive:true});const views=JSON.parse(fs.readFileSync(process.env.VIEWS||path.join(root,'tools','views.json'))),only=process.argv.slice(3),g=await open({w:+process.env.W||960,h:+process.env.H||540});

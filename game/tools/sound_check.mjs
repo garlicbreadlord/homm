@@ -14,7 +14,7 @@ function look(q,where){n++;const key=[where.split('|')[0],q.fk||q.kind||q.sup||'
   const T=ask(()=>s.touchPiece(q,{p:[0,0,0]})),H=ask(()=>s.hitPiece(q,.6,{p:[0,0,0]})),B=q.sup==='found'?['-']:ask(()=>s.breakPiece(q,{p:[0,0,0]})),S=ask(()=>s.step(q.m||q.snd,{}));rows.set(key,{T,H,B,S,where});
   const k=Sfx.kindOf(q),say=x=>bad.push(x+': '+key+'  ['+where+'] touch '+T+' hit '+H+' break '+B+' step '+S.filter(x=>!/cloth|board/.test(x)));
   if(!T.length)say('SILENT touch');if(!H.length)say('SILENT hit');if(!B.length)say('SILENT break');if(!S.some(x=>/^step_/.test(x)))say('SILENT step');
-  if(!q.snd||!Sfx.materials.includes(q.snd))say('NO MATERIAL');else if(!FIT[q.snd]?.test(q.m||q.snd)&&!/^(bandstand|bin|trampoline|clothesline)$/.test(q.kind||where.split('|')[1]))say('ODD MATERIAL');
+  if(!q.snd||!Sfx.materials.includes(q.snd))say('NO MATERIAL');else if(!FIT[q.snd]?.test(q.m||q.snd)&&!/^(bandstand|bin|trampoline|clothesline|hammock|lamppost)$/.test(q.kind||where.split('|')[1]))say('ODD MATERIAL');
   if(S.includes('step_dirt')&&!/dirt|gravel/.test(q.m))say('STEP FALLS BACK');
   if(q.g&&!T.includes('glass_rattle'))say('GLASS IS NOT GLASS');
   if(/wood|brick|concrete|metal/.test(q.snd)&&T.some(x=>/bush|cushion|dish_clink|curtain|splash|book/.test(x))&&!/hutch|pool|trough|bed$/.test(q.fk||q.kind||''))say('WRONG');

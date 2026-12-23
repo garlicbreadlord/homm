@@ -18,7 +18,7 @@ export function groundAt(x,z){const k=gAt(x,z),o=Z();
   return o}
 
 // ---- pieces. o.sup is left out on purpose: outdoor props come loose as whole objects
-const K=()=>{const ps=[],L=[],use=[];const add=(k,m,c,s,p,o={})=>{ps.push({k,m,c,s,p,snd:'wood',hp:40,b:.008,...o});return ps[ps.length-1]};
+const K=()=>{const ps=[],L=[],use=[];const add=(k,m,c,s,p,o={})=>{ps.push({k,m,c,s,p,snd:m==='plastic'?'plastic':'wood',hp:40,b:.008,...o});return ps[ps.length-1]};
   return{ps,L,use,b:(m,c,s,p,o)=>add('box',m,c,s,p,o),y:(m,c,d,h,p,o)=>add('cyl',m,c,[d,h,d],p,o),n:(m,c,d,h,p,o)=>add('cone',m,c,[d,h,d],p,o),s:(m,c,s,p,o)=>add('sph',m,c,s,p,o)}};
 const M={snd:'metal',hp:90},CN={snd:'concrete',hp:160};
 const P={
