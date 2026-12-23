@@ -123,7 +123,7 @@ const CELLS = {
 };
 const SURF = { // colour, roughness, metalness, grain
   black: ['#17181a', .62, 0, 14], rubber: ['#101011', .9, 0, 10], chrome: ['#b9bdc0', .2, .85, 12], alu: ['#8f9396', .42, .75, 16], steel: ['#4a4d50', .5, .7, 20], void: ['#030303', 1, 0, 2],
-  dash: ['#24211e', .72, 0, 16], rust: ['#5b3420', .92, .1, 50], cloth: ['#4b4742', .97, 0, 34], vinyl: ['#2b2724', .55, 0, 12], carpet: ['#1d1b19', 1, 0, 26], tan: ['#6a563f', .8, 0, 18],
+  dash: ['#24211e', .72, 0, 16], rust: ['#5b3420', .92, .1, 50], cloth: ['#4b4742', .97, 0, 34], vinyl: ['#2b2724', .55, 0, 12], carpet: ['#1d1b19', 1, 0, 26], tan: ['#857c6c', .95, 0, 7],
   white: ['#c9c7c0', .5, 0, 10], amber: ['#b5620f', .25, 0, 8], red: ['#7d1512', .25, 0, 8], green: ['#2c4a2c', .5, .1, 14], mirror: ['#8b98a3', .04, .95, 2], bed: ['#2c2e30', .8, .3, 50],
 };
 let ATLAS;
@@ -431,7 +431,7 @@ function makeCar(kind, color) {
   const wheelM = new THREE.Matrix4().makeTranslation(-sx, belt - .03, dz + .33).multiply(new THREE.Matrix4().makeRotationX(-.42)), at = (g, o) => k.add('interior', g, { m: wheelM.clone().multiply(o.t || new THREE.Matrix4()), cell: o.cell || 'vinyl' });
   at(new THREE.TorusGeometry(.18, .014, 7, 28), {}); at(new RoundedBoxGeometry(.14, .08, .035, 2, .015), {}); for (const a of [.1, PI - .1, -PI / 2]) at(new THREE.BoxGeometry(.14, .028, .014), { t: new THREE.Matrix4().makeRotationZ(a).multiply(new THREE.Matrix4().makeTranslation(.1, 0, 0)) });
   k.add('interior', new THREE.CylinderGeometry(.025, .03, .26, 8), { m: wheelM.clone().multiply(new THREE.Matrix4().makeRotationX(PI / 2)).multiply(new THREE.Matrix4().makeTranslation(0, -.13, 0)), cell: 'black' });
-  k.box('interior', [.2, .055, .02], [0, yr - .09, roofF + .02], { cell: 'black', rad: .01 }); k.both(s => k.box('interior', [.36, .12, .015], [s * .34, yr - .045, roofF + .05], { cell: 'tan', r: [.9, 0, 0] }));
+  k.box('interior', [.2, .055, .02], [0, yr - .09, roofF + .02], { cell: 'black', rad: .01 }); k.both(s => k.box('interior', [.36, .12, .015], [s * .34, yr - .022, roofF + .1], { cell: 'tan', r: [1.5, 0, 0] }));
   k.cyl('interior', .009, .012, .2, [.02, fl + .2, seatZ - .35], { n: 6, cell: 'chrome', r: [.2, 0, 0] }); k.add('interior', new THREE.SphereGeometry(.024, 8, 6), { p: [.02, fl + .31, seatZ - .33], cell: 'vinyl' });
   // ---- police equipment
   if (sp.police) {
