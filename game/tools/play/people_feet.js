@@ -1,0 +1,6 @@
+// Do feet slide? Somebody walks straight on; the lower foot must stay where it is while it carries the body. Shots leave marks.
+const M=W.people,V=W.cam.position.constructor,out={};GAME.teleport(0,8,0);M.clear();M.max=0;step(20);const K=M.spawn(0,8,{still:1}),pose=K.pose,a={x:0,y:0,z:0,yaw:0,s:1,look:[0,0]};
+for(const v of[.8,1.3,1.6,3.9]){a.z=0;for(let i=0;i<120;i++){a.v=v;a.z-=v/60;pose.animate(1/60,a);}let slide=0,n=0,worst=0,low=9;const h=new V(0,-.085,-.125),e=new V(0,-.085,.055),p=[0,0].map(()=>[new V(),new V()]),was=[0,0].map(()=>[new V(),new V()]);
+  for(let i=0;i<180;i++){a.z-=v/60;pose.animate(1/60,a);for(let k=0;k<2;k++)[h,e].forEach((o,j)=>{const q=p[k][j].copy(o).applyQuaternion(pose.R[13+k]).add(pose.P[13+k]);if(i&&q.y<.003&&was[k][j].y<.003){const d=Math.hypot(q.x-was[k][j].x,q.z-was[k][j].z)*60;slide+=d;n++;worst=Math.max(worst,d);}low=Math.min(low,q.y);was[k][j].copy(q);});}
+  out['at '+v+' m/s']={slides:+(slide/n).toFixed(3),worst:+worst.toFixed(2),lowest:+low.toFixed(3)};}
+const m=K.pose,T=M.crowd.d,at=new V(K.x,K.y+1.2,K.z);step(30);K.hurt(26,K.pose.P[1].clone().add(new V(0,.15,-.15)),new V(0,0,1),1);const TW=T.length/64/4,o=(K.slot*TW+TW-4)*4;out.mark=[...T.slice(o,o+4)].map(v=>+v.toFixed(3));out.hp=K.hp;M.max=null;return out;
