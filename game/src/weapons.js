@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Kit } from './vehicles.js';
+import { BUILD2, ICON2, SPEC } from './gunsmith.js';
 
 const PI = Math.PI, lerp = (a, b, t) => a + (b - a) * t;
 let seed = 1; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -41,7 +42,7 @@ export function weaponMaterial(n) {
 }
 
 // ---------------------------------------------------------------- helpers
-class Gun {
+export class Gun {
   constructor() { this.group = new THREE.Group(); this.parts = {}; this.k = new Kit(); this.kits = [[this.group, this.k]]; }
   // Moving part: pieces added inside fn go to their own group, pivoted at p
   part(name, p, fn) { const g = new THREE.Group(); g.name = name; g.position.set(...p); this.group.add(g); this.parts[name] = g; g.userData.rest = g.position.clone(); const k = new Kit(), old = this.k; this.kits.push([g, k]); this.k = k; fn(k); this.k = old; return g; }
@@ -64,12 +65,12 @@ export function loft(k, b, st, n = 16, o = {}) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); if (o.warp) { o.warp(g); g.computeVertexNormals(); } return k.add(b, g, o);
 }
 const side = { r: [0, PI / 2, 0] };               // extrusions drawn in (−z, y), extruded across x
-const plate = (k, b, pts, w, x = 0, o = {}) => k.extrude(b, pts, w, { ...o, p: [x, 0, 0], ...side });
-const screw = (k, x, y, z, r = .004, b = 'steel') => { const s = Math.sign(x) || 1; k.cyl(b, r, r * .92, .003, [x, y, z], { n: 10, r: [0, 0, PI / 2] }); k.box('black', [.0012, r * 1.5, r * .35], [x + s * .0014, y, z], { sharp: 1, r: [.5, 0, 0] }); };
-const guard = (k, b, y0, z0, z1, drop = .03, w = .009) => k.tube(b, [[0, y0, z0], [0, y0 - drop * .8, z0 + .008], [0, y0 - drop, (z0 + z1) / 2], [0, y0 - drop * .9, z1 - .01], [0, y0, z1]], w * .32, { n: 14, rs: 5 });
-const trigger = (k, y, z) => k.tube('steel', [[0, y, z], [0, y - .01, z - .003], [0, y - .022, z - .008]], .0026, { n: 5, rs: 5 });
-const serr = (k, b, x, y, z, n, step, h, lean = 0) => { for (let i = 0; i < n; i++) k.both(s => k.box(b, [.0016, h, step * .45], [s * x, y, z + i * step], { sharp: 1, r: [lean, 0, 0] })); };
-const bore = (k, r, y, z, x = 0) => k.add('black', new THREE.CircleGeometry(r, 14), { p: [x, y, z - .0006], r: [0, PI, 0], color: '#050505' });
+export const plate = (k, b, pts, w, x = 0, o = {}) => k.extrude(b, pts, w, { ...o, p: [x, 0, 0], ...side });
+export const screw = (k, x, y, z, r = .004, b = 'steel') => { const s = Math.sign(x) || 1; k.cyl(b, r, r * .92, .003, [x, y, z], { n: 10, r: [0, 0, PI / 2] }); k.box('black', [.0012, r * 1.5, r * .35], [x + s * .0014, y, z], { sharp: 1, r: [.5, 0, 0] }); };
+export const guard = (k, b, y0, z0, z1, drop = .03, w = .009) => k.tube(b, [[0, y0, z0], [0, y0 - drop * .8, z0 + .008], [0, y0 - drop, (z0 + z1) / 2], [0, y0 - drop * .9, z1 - .01], [0, y0, z1]], w * .32, { n: 14, rs: 5 });
+export const trigger = (k, y, z) => k.tube('steel', [[0, y, z], [0, y - .01, z - .003], [0, y - .022, z - .008]], .0026, { n: 5, rs: 5 });
+export const serr = (k, b, x, y, z, n, step, h, lean = 0) => { for (let i = 0; i < n; i++) k.both(s => k.box(b, [.0016, h, step * .45], [s * x, y, z + i * step], { sharp: 1, r: [lean, 0, 0] })); };
+export const bore = (k, r, y, z, x = 0) => k.add('black', new THREE.CircleGeometry(r, 14), { p: [x, y, z - .0006], r: [0, PI, 0], color: '#050505' });
 
 const BUILD = {
   rifle(G) {
@@ -192,7 +193,9 @@ const BUILD = {
   },
 };
 export const WEAPON_KINDS = Object.keys(BUILD);
-export function makeWeapon(kind = 'pistol') { return BUILD[BUILD[kind] ? kind : 'pistol'](new Gun()); }
+const OUTSIDE = {}; // weapons that come from files: sniper.js
+export const addWeapon = (kind, make) => { OUTSIDE[kind] = make; };
+export function makeWeapon(kind = 'pistol') { return OUTSIDE[kind] ? OUTSIDE[kind]() : (BUILD[kind] || BUILD2[kind] || BUILD[SPEC[kind] ? 'rifle' : 'pistol'])(new Gun()); }
 
 // ---------------------------------------------------------------- icons: white silhouettes, 48x24
 const ICON = {
@@ -200,7 +203,7 @@ const ICON = {
   shotgun: 'M1 9h31l3 2 12 3v6l-12-4-4-1-2 2h-3l1-3h-5v1H11v-1H1z', smg: 'M3 9h6V7h20v2h13v8h-2v-6H31l2 8h-5l-1-5v9h-4l-1-9h-4l-1 3h-3l1-4H9v-1H3z', launcher: 'M1 9l8-4 3 3h31l4-2v9l-4-2H28l2 8h-4l-2-7h-6l-1 5h-3l-1-6h-1l-3 3z',
   grenade: 'M21 3h8l1 2h3l2 9-2 1-2-7h-2c4 2 5 5 5 8 0 4-3 7-8 7s-8-3-8-7c0-3 2-6 4-8z', hammer: 'M4 5h11v4h29v4H15v5H4z', axe: 'M5 3c4 1 7 2 10 5h29v4H15c-3 3-6 5-10 6-2-5-2-10 0-15z', crowbar: 'M3 14c0-5 3-8 7-8h30l5-3 1 2-5 5H11c-3 0-4 1-4 4z', flashlight: 'M4 6l9 2h30v8H13l-9 2z',
 };
-export const icon = kind => `<svg viewBox="0 0 48 24" fill="currentColor" aria-hidden="true"><path d="${ICON[kind] || ICON.pistol}"/></svg>`;
+export const icon = kind => `<svg viewBox="0 0 48 24" fill="currentColor" aria-hidden="true"><path d="${ICON[kind] || ICON2[kind] || ICON.pistol}"/></svg>`;
 
 // ---------------------------------------------------------------- hands
 // Each hand is modelled closed around a bar of radius ~.018 that runs along local y through the origin;

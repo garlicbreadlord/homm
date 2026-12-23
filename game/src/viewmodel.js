@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Kit } from './vehicles.js';
 import { loft, weaponMaterial, makeWeapon, HAND_POSES, VIEW_POSES } from './weapons.js';
 import { Sleeve, HANDS } from './handmodel.js';
+import { SPEC, BOLT_S } from './gunsmith.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = THREE.Quaternion, PI = Math.PI;
@@ -45,7 +46,7 @@ class Arm {
     this.bar = basis(V(0, s, 0), V(-s, 0, 0), Z1); this.barI = this.bar.clone().invert(); this.sh = V(); this.pole = V(); this.wp = V(); this.wq = new Q();
   }
   pose(n) { if (n !== this.pn) { this.pn = n; for (const p in this.hands) this.hands[p].visible = p === n; } }
-  offset(r) { return t3.set(BAR.x * this.s, BAR.y + (BAR.r[this.pn] || .0165) - r, BAR.z); }
+  offset(r) { if (this.pn === 'pinch') return t3.set(-.0345 * this.s, -.0545, -.0925); return t3.set(BAR.x * this.s, BAR.y + (BAR.r[this.pn] || .0165) - r, BAR.z); }
   // Hold a rod: p its point in the hand, q its frame; free = any turn round the rod will do, so take the one the elbow likes
   rod(p, q, r = .0165, free, tilt = 0) { // tilt: the rod lies aslant in the palm, which spares the wrist
     if (free) { const a = V(0, 1, 0).applyQuaternion(q); let w = V(0, 0, 1).applyQuaternion(q); for (let i = 0; i < 3; i++) { const f = frameYZ(a, w); this.wq.copy(f).multiply(this.barI); this.wp.copy(this.offset(r)).applyQuaternion(this.wq).negate().add(p); const e = bend(this.sh.clone(), this.wp, UPPER, FORE, this.pole); w = e.sub(this.wp); } q = frameYZ(a, w); }
@@ -103,9 +104,10 @@ const oldB = (h, pose, r) => ({ p: V(...h[0]), q: euler(...h[1]), pose, r });
 const FOREND = [[-.5, .1, -.85], [-.75, -.5, .45]];
 const HOLD = {};
 for (const k of ['pistol', 'revolver', 'rifle', 'shotgun', 'smg', 'launcher']) { const h = HAND_POSES[k]; HOLD[k] = { R: oldB(h.R, 'trigger', .016), L: k === 'rifle' ? B([0, 0, -.27], ...FOREND, 'support', .0185) : k === 'shotgun' ? B([0, .004, -.38], ...FOREND, 'support', .0195) : oldB(h.L, /pistol|revolver/.test(k) ? 'support' : 'grip', /pistol|revolver/.test(k) ? .03 : .015) }; }
-const LONG = id => id === 'rifle' || id === 'shotgun' ? .1 : id === 'smg' ? .07 : .03;
+const B4 = a => B(...a), cached = new Map(), frame = (f, c) => { if (typeof f === 'function') return B4(f(c)); let b = cached.get(f); if (!b) cached.set(f, b = B4(f)); return b; };
+const LONG = id => SPEC[id] ? SPEC[id].long : id === 'rifle' || id === 'shotgun' ? .1 : id === 'smg' ? .07 : .03;
 const BELT = [-.2, -.62, -.12], F = {
-  mag: y => B([0, y, 0], [-.2, .95, -.2], [-.75, -.6, .3], 'grip', .014), slide: B([0, .052, .0], [.9, 0, .35], [-.3, .25, .9], 'grip', .012), smgBolt: B([.0, .072, -.1], [.9, 0, .35], [-.4, .3, .85], 'grip', .008),
+  mag: y => B(Array.isArray(y) ? y : [0, y, 0], [-.2, .95, -.2], [-.75, -.6, .3], 'grip', .014), slide: B([0, .052, .0], [.9, 0, .35], [-.3, .25, .9], 'grip', .012), smgBolt: B([.0, .072, -.1], [.9, 0, .35], [-.4, .3, .85], 'grip', .008),
   cyl: B([-.03, .0, -.05], [-.1, .4, -.9], [-.9, -.35, .1], 'grip', .02), port: B([0, -.035, -.14], [-.5, .1, -.85], [-.7, -.6, .4], 'grip', .009), rocket: B([0, .075, -.6], [-.5, 0, -.85], [-.7, -.5, .5], 'support', .03),
 };
 // [time, place] for a hand; 'belt' is out of sight low on that side
@@ -124,7 +126,7 @@ export class ViewModel {
   // o: cam, scene, adopt(group), fire hooks {impact(kind, reach, dmg) -> did it touch something, sound(name)}
   constructor(W, o) {
     this.W = W; Object.assign(this, o); this.rig = new THREE.Group(); this.rig.name = 'arms'; this.cam.add(this.rig); this.R = new Arm(1, o.hands); this.L = new Arm(-1, o.hands); this.rig.add(this.R.g, this.L.g);
-    const k = new Kit(); k.rod('red', .0092, .0092, .05, [0, 0, 0], { n: 12 }); k.rod('brass', .0096, .0096, .013, [0, 0, .026], { n: 12 }); this.round = meshOf(k); this.rig.add(this.round); this.makeBody(); this.R.pose('relaxed'); this.L.pose('relaxed'); o.adopt(this.rig); o.adopt(this.body);
+    const k = new Kit(); k.rod('red', .0092, .0092, .05, [0, 0, 0], { n: 12 }); k.rod('brass', .0096, .0096, .013, [0, 0, .026], { n: 12 }); this.round = meshOf(k); this.rig.add(this.round); { const mk = f => { const k = new Kit(); f(k); const g = meshOf(k); g.visible = false; this.rig.add(g); return g; }; this.rounds = { brass: mk(k => { k.rod('brass', .0055, .0055, .036, [0, 0, .008], { n: 10 }); k.rod('brass', .0018, .0042, .018, [0, 0, -.019], { n: 10, color: '#c98a5a' }); }), nade: mk(k => { k.rod('brass', .019, .019, .045, [0, 0, .02], { n: 18 }); k.lathe('olive', [[0, .05], [.01, .047], [.0165, .036], [.019, .018], [.019, 0]].reverse(), { r: [-PI / 2, 0, 0], n: 18 }); }) }; } this.makeBody(); this.R.pose('relaxed'); this.L.pose('relaxed'); o.adopt(this.rig); o.adopt(this.body);
     this.wm = {}; this.id = 'none'; this.t = 0; this.shot = 9; this.gk = 0; this.side = 1; this.sx = this.sy = 0; this.c = V(); this.kp = this.kv = 0; this.aim = 0; this.run = 0; this.draw = 0; this.rel = -1; this.pk = 0; this.k = 1; this.gp = V(); this.gq = new Q(); this.air = 0;
   }
   makeBody() { // chest, legs and boots, seen when looking down
@@ -149,15 +151,15 @@ export class ViewModel {
   update(dt, i) { // i: P (player), aim, yaw/pitch, held, drive, zoom, eye, gun
     dt *= this.W?.animK || globalThis.W_?.animK || 1;
     this.dt = dt; const { R, L, rig } = this, P = i.P, T = this.t += dt, id = this.id, drv = i.drive; this.step(dt, i); if (this.shot < 9) this.shot += dt; if (this.rel >= 0 && (this.rel += dt) > this.relT) this.rel = -1;
-    this.draw = damp(this.draw, 0, 9, dt); const move = drv ? 0 : clamp(P.sp / 3), run = this.run = damp(this.run, !drv && i.run && P.sp > 3.4 && !this.busy && this.rel < 0 && this.shot > .3 ? 1 : 0, 7, dt), aim = this.aim = damp(this.aim, i.aim && this.cur && !SWINGS[id] && id !== 'grenade' && this.rel < 0 && !(id === 'rifle' && this.shot < .8) ? 1 : 0, 12, dt);
+    this.draw = damp(this.draw, 0, 9, dt); const move = drv ? 0 : clamp(P.sp / 3), run = this.run = damp(this.run, !drv && i.run && P.sp > 3.4 && !this.busy && this.rel < 0 && this.shot > .3 ? 1 : 0, 7, dt), aim = this.aim = damp(this.aim, i.aim && this.cur && !SWINGS[id] && id !== 'grenade' && this.rel < 0 && !(id === 'rifle' && this.shot < .8) && !SPEC[id]?.noAim && !(id === 'sniper' && this.shot < 1.2) ? 1 : 0, 12, dt);
     const dy = this.yaw == null ? 0 : Math.atan2(Math.sin(P.yaw - this.yaw), Math.cos(P.yaw - this.yaw)), dp = this.pitch == null ? 0 : P.pitch - this.pitch; this.yaw = P.yaw; this.pitch = P.pitch; const inv = dt > 0 ? .016 / dt : 0; this.sx = damp(this.sx, clamp(dy * inv * .5, -.045, .045), 10, dt); this.sy = damp(this.sy, clamp(dp * inv * .5, -.04, .04), 10, dt); this.air = damp(this.air, P.gr || drv ? 0 : clamp(-P.v.y * .012, -.05, .05), 8, dt);
     // spring that shakes the view after contact
     { const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n; for (let j = 0; j < n; j++) { this.kv += (-this.kp * 420 - this.kv * 24) * h; this.kp += this.kv * h; } } this.c.set(0, 0, 0);
-    this.W.vm = this.cur && !drv ? this.cur : null; if (this.cur) this.cur.g.visible = !drv; this.round.visible = false; rig.visible = !drv || !!i.wheel;
+    this.W.vm = this.cur && !drv ? this.cur : null; if (this.cur) this.cur.g.visible = !drv; this.round.visible = this.rounds.brass.visible = this.rounds.nade.visible = false; rig.visible = !drv || !!i.wheel;
     this.k = drv ? 1 : i.kfov; if (drv) this.driver(i); else { if (rig.parent !== this.cam) { this.cam.add(rig); rig.position.set(0, 0, 0); rig.quaternion.identity(); } rig.scale.set(this.k, this.k, 1);
       const bs = Math.sin(P.bob), bc = Math.abs(Math.cos(P.bob)), sw = V(this.sx + bs * .009 * move * (1 + run), -.012 * bc * move * (1 + run) + Math.sin(T * 1.7) * .0028 - this.sy * .6 + this.air - this.draw * .34 - i.zoom * .12, 0).multiplyScalar(1 - aim * .75);
       const pt = -P.pitch, cp = Math.cos(pt), sp = Math.sin(pt), body = (x, y, z) => V(x, y * cp - z * sp, y * sp + z * cp); // the body does not nod with the head
-      for (const a of [R, L]) { const w = this.cur ? .45 : 1, s = a.s, dn = clamp((-P.pitch - .7) / .6) * (this.cur ? 0 : 1); const q = -P.pitch * w, y = -.25, z = .05 + .09 * dn; a.sh.set(s * (.19 - .025 * dn), y * Math.cos(q) - z * Math.sin(q), y * Math.sin(q) + z * Math.cos(q)); a.pole.set(s * .55, -.85, .15); if (this.cur && !SWINGS[id] && s > 0) { const lg = id === 'rifle' || id === 'shotgun' || id === 'smg'; a.pole.set(lg ? .9 : .5, lerp(-.8, -1.6, aim), .1); a.sh.z += .2; if (lg) a.sh.x += .1; } }
+      for (const a of [R, L]) { const w = this.cur ? .45 : 1, s = a.s, dn = clamp((-P.pitch - .7) / .6) * (this.cur ? 0 : 1); const q = -P.pitch * w, y = -.25, z = .05 + .09 * dn; a.sh.set(s * (.19 - .025 * dn), y * Math.cos(q) - z * Math.sin(q), y * Math.sin(q) + z * Math.cos(q)); a.pole.set(s * .55, -.85, .15); if (this.cur && !SWINGS[id] && s > 0) { const lg = id === 'rifle' || id === 'shotgun' || id === 'smg' || !!SPEC[id]?.long && id !== 'magnum'; a.pole.set(lg ? .9 : .5, lerp(-.8, -1.6, aim), .1); a.sh.z += .2; if (lg) a.sh.x += .1; } }
       if (SWINGS[id]) this.tool(SWINGS[id], sw, run, body); else if (this.cur) this.gun(sw, run, aim, i, body); else this.fists(sw, run, body, i); R.solve(); L.solve(); }
     this.legsUpdate(i); this.c.x += this.kp * .06; return this.c; }
   relaxed(a, sw, run, body, k = 1) { // a hand that holds nothing
@@ -178,13 +180,14 @@ export class ViewModel {
     R.pose('grip'); if (S.one) R.rod(p, q, S.fix ? .0155 : .0115, 1, S.fix ? .5 : .12); else R.rod(og.clone().addScaledVector(ax, o.r), q, .0175, 1);
     if (S.one) { this.relaxed(L, sw, run, body, .75); if (A) { L.pose('relaxed'); L.wp.lerp(V(-.2, -.27, -.4).add(sw), .7 * EASE.io(clamp(A.t / .1) * clamp((S.dur - A.t) / .2))); } } else { L.pose('grip'); L.rod(p, q, .0165, 1); } }
   gun(sw, run, aim, i, body) {
-    const { R, L, cur } = this, id = this.id, m = cur.m, M = m.parts, vp = VIEW_POSES[id], a = m.aim || [0, .06, .1], t = this.rel, u = this.shot, D = this.gun_ || (this.gun_ = {}), rl = t >= 0 ? EASE.io(clamp(t / .22)) * EASE.io(clamp((this.relT - t) / .25)) : 0, kick = u < .5 ? Math.exp(-u * 17) * clamp(u * 90) : 0, ks = { pistol: 1, smg: .45, revolver: 1.7, rifle: 1.8, shotgun: 2.2, launcher: 2, grenade: 0 }[id];
+    const { R, L, cur } = this, id = this.id, m = cur.m, M = m.parts, S2 = SPEC[id], vp = S2 ? S2.view : VIEW_POSES[id], a = m.aim || [0, .06, .1], t = this.rel, u = this.shot, D = this.gun_ || (this.gun_ = {}), rl = t >= 0 ? EASE.io(clamp(t / .22)) * EASE.io(clamp((this.relT - t) / .25)) : 0, kick = u < .5 ? Math.exp(-u * 17) * clamp(u * 90) : 0, ks = { pistol: 1, smg: .45, revolver: 1.7, rifle: 1.8, shotgun: 2.2, launcher: 2, grenade: 0 }[id] ?? S2.kick;
     if (this.resetParts) { for (const n in M) if (M[n].userData.rest) M[n].position.copy(M[n].userData.rest); this.resetParts = 0; }
-    const pump = id === 'shotgun' && u < .7 ? at(u, [[0, 0], [.24, 0], [.34, .088], [.4, .088], [.52, 0]]) : 0, cyc = id === 'rifle' && u < 1.05 && t < 0, ct = u + -.12, work = pump * 1.4 + (cyc ? at(u, [[0, 0], [.22, .1], [.7, .1], [.95, 0]]) : 0);
+    const pump = id === 'shotgun' && u < .7 ? at(u, [[0, 0], [.24, 0], [.34, .088], [.4, .088], [.52, 0]]) : 0, cyc = id === 'rifle' && u < 1.05 && t < 0, cy2 = S2?.bolt && u < 1.24 && t < 0, ct = u + -.12, work = pump * 1.4 + (cyc ? at(u, [[0, 0], [.22, .1], [.7, .1], [.95, 0]]) : cy2 ? at(u, [[0, 0], [.24, .07], [1.05, .07], [1.24, 0]]) : 0) + (id === 'lever' && u < .5 ? at(u, [[0, 0], [.26, .12], [.5, 0]]) : 0);
     const p = this.gp.set(lerp(vp[0][0], -a[0], aim), lerp(vp[0][1], -a[1], aim), lerp(vp[0][2] - LONG(id), Math.min(-.24, -a[2] - .17), aim)).add(sw); p.z += kick * .045 * ks; p.y += kick * .006 * ks - work * .12;
-    const tilt = { pistol: [.18, .1, .3], revolver: [.45, .1, .35], smg: [.2, .1, .3], rifle: [-.05, .12, .12], shotgun: [.25, .1, .5], launcher: [.2, .1, .1], grenade: [0, 0, 0] }[id]; p.x += rl * -.03; p.y += rl * (id === 'launcher' ? -.06 : .035); p.z += rl * (id === 'launcher' ? .34 : id === 'pistol' || id === 'revolver' ? .06 : .05); p.y -= run * .05; p.x -= run * .05;
+    const tilt = { pistol: [.18, .1, .3], revolver: [.45, .1, .35], smg: [.2, .1, .3], rifle: [-.05, .12, .12], shotgun: [.25, .1, .5], launcher: [.2, .1, .1], grenade: [0, 0, 0] }[id] || S2.tilt; p.x += rl * -.03; p.y += rl * (id === 'launcher' ? -.06 : .035); p.z += rl * (id === 'launcher' ? .34 : id === 'pistol' || id === 'revolver' ? .06 : .05); p.y -= run * .05; p.x -= run * .05;
     const q = this.gq.copy(euler(vp[1][0] * (1 - aim) + kick * .11 * ks + rl * tilt[0] - this.draw * .7 - run * .28, vp[1][1] * (1 - aim) + rl * tilt[1] + run * .55 + this.sx * 1.2 * (1 - aim), vp[1][2] * (1 - aim) + rl * tilt[2] + work * .5 + run * .15)); cur.g.position.copy(p); cur.g.quaternion.copy(q);
     if (id === 'grenade') { const th = u < .55 ? at(u, [[0, 1], [.09, 1.6], [.3, 1.2], [.55, 0]]) : 0; cur.g.visible = !(u < .45) && i.ammo !== 0; R.pose('support'); const gp = p.clone().add(t1.set(-.12 * th, -.02 * th, -.17 * th)); R.rod(gp, euler(-.5 * th, .15 + .2 * th, .3), .027); this.relaxed(L, sw, run, body, .75); return; }
+    if (S2) return this.gun2(S2, i, p, q, t, u, m);
     const H = HOLD[id], C = RELOAD[id], wp = f => f.p.clone().applyQuaternion(q).add(p), knob = V(.052, -.042, .022), boltT = t >= 0 && id === 'rifle' ? [boltUp(t), boltBack(t)] : cyc ? [at(ct, [[0, 0], [.1, 0], [.18, 1], [.42, 1], [.52, 0]]), at(ct, [[0, 0], [.18, 0], [.28, .072], [.32, .072], [.42, 0]])] : [0, 0];
     const boltF = () => { const k = knob.clone().applyAxisAngle(Z1, boltT[0] * 1.05); return B([k.x, .035 + k.y, k.z + boltT[1]], [-.25, .9, -.35], [.5, .2, .85], 'grip', .01); };
     const place = (n, off, hold, s) => { let f = n === 'hold' ? hold : n === 'mag' ? F.mag(C.mag) : n === 'bolt' ? boltF() : n === 'top' ? B([.015, .075, -.06], [-.6, .1, -.8], [.6, .5, .6], 'grip', .01) : F[n]; if (n === 'belt' || n === 'beltR') return { p: V(BELT[0] * -s, BELT[1], BELT[2]), q: euler(-.3, 0, 0), pose: 'grip', r: .015 }; const P = wp(f); if (off) P.add(t1.set(0, 0, off).applyQuaternion(q)); return { p: P, q: q.clone().multiply(f.q), pose: f.pose, r: f.r }; };
@@ -196,6 +199,18 @@ export class ViewModel {
     if (M.mag && C?.take) { const on = t >= C.take[0] && t < C.take[1], r = M.mag.userData.rest; if (on) { const d = lh.p.clone().sub(wp(F.mag(C.mag))).applyQuaternion(q.clone().invert()); rest('mag', d.x, d.y, d.z); } else rest('mag'); M.mag.visible = true; }
     if (M.rocket) { const on = t >= 0 && t < 1.05; M.rocket.visible = i.ammo !== 0 && t < 0 || t > C.rocket[0]; if (on) { const d = lh.p.clone().sub(wp(F.rocket)).applyQuaternion(q.clone().invert()); rest('rocket', d.x, d.y, d.z - .1); } else rest('rocket'); }
     if (t >= 0 && C.round) for (let j = 0; j < C.round.length; j += 2) if (t > C.round[j] && t < C.round[j + 1]) { const h = C.R ? rh : lh; this.round.visible = true; this.round.position.copy(h.p); this.round.quaternion.copy(q); this.round.scale.setScalar(id === 'shotgun' ? 1 : .75); } }
+  // The guns of gunsmith.js: everything about them stands in SPEC
+  gun2(S, i, p, q, t, u, m) {
+    const { R, L } = this, M = m.parts, D = this.gun_, C = S.reload, wp = f => f.p.clone().applyQuaternion(q).add(p), bt0 = t >= 0 ? C.bolt != null ? t - C.bolt : -1 : S.bolt ? u - .02 : -1;
+    const c = this.c2 ||= { vm: this, rest: (n, x = 0, y = 0, z = 0) => { const g = this.cur.m.parts[n]; if (g) { const r = g.userData.rest; g.position.set(r.x + x, r.y + y, r.z + z); } } }; Object.assign(c, { M, D, t, u, i, p, q, ammo: i.ammo, dt: this.dt, bt: S.bolt && bt0 >= 0 && bt0 < 1.2 ? [at(bt0, BOLT_S.up) * 1.05, at(bt0, BOLT_S.back)] : [0, 0] });
+    S.pre?.(c); const place = (n, off, s) => { const f = n === 'hold' ? S.hold[s > 0 ? 'R' : 'L'] : n; if (n === 'belt' || n === 'beltR') return { p: V(BELT[0] * -s * (n === 'beltR' ? 1 : 1), BELT[1], BELT[2]), q: euler(-.3, 0, 0), pose: C.round && n === 'belt' ? 'pinch' : 'grip', r: .012 }; const F2 = frame(typeof f === 'string' ? S.at[f] : f, c), P = wp(F2); if (off) P.add(t1.set(0, 0, off).applyQuaternion(q)); return { p: P, q: q.clone().multiply(F2.q), pose: F2.pose, r: F2.r }; };
+    const track = (l, tt, s) => { let j = 0; while (j < l.length - 1 && tt >= l[j + 1][0]) j++; const a = l[j], b = l[Math.min(j + 1, l.length - 1)], A = place(a[1], a[2], s), E = b === a ? A : place(b[1], b[2], s), k = b === a ? 0 : EASE.io(clamp((tt - a[0]) / (b[0] - a[0]))); return { p: A.p.lerp(E.p, k), q: A.q.slerp(E.q, k), pose: k < .5 ? A.pose : E.pose, r: lerp(A.r, E.r, k) }; };
+    let lh = t >= 0 && C.L ? track(C.L, t, -1) : place('hold', 0, -1), rh = t >= 0 ? C.R ? track(C.R, t, 1) : place('hold', 0, 1) : S.cyc && u < S.cyc.L ? track(S.cyc.R, u, 1) : place('hold', 0, 1); if (S.own && t < 0 && !(this.pull > 0) && i.ammo === 0) rh = place('loose', 0, 1);
+    for (const [a, h] of [[R, rh], [L, lh]]) { a.pose(h.pose); a.rod(h.p, h.q, h.r); } c.rh = rh; c.lh = lh;
+    if (M.trigger) M.trigger.rotation.x = u < .12 || i.held && S.kick < 1 ? .25 : 0;
+    if (M.mag && C.take) { const on = t >= C.take[0] && t < C.take[1]; if (on) { const d = lh.p.clone().sub(wp(frame(S.at.mag, c))).applyQuaternion(q.clone().invert()); c.rest('mag', d.x, d.y, d.z); } else c.rest('mag'); }
+    S.parts?.(c);
+    if (t >= 0 && C.round) for (let j = 0; j < C.round.length; j += 2) if (t > C.round[j] && t < C.round[j + 1]) { const g = this.rounds[S.shell] || this.round; g.visible = true; g.position.copy(lh.p); g.quaternion.copy(q); if (g === this.round) g.scale.setScalar(1.1); } }
   driver(i) { // hands on the wheel, in the car's own space
     const v = i.drive, { R, L, rig } = this; if (!i.wheel) return; if (rig.parent !== v.group) { v.group.add(rig); rig.position.set(0, 0, 0); rig.quaternion.identity(); rig.scale.set(1, 1, 1); } const q = new Q(), p = V(); mm.copy(v.steerM).multiply(new THREE.Matrix4().makeRotationZ(i.turn)); p.setFromMatrixPosition(mm); q.setFromRotationMatrix(mm); const s0 = v.seat, r = v.steerR;
     for (const a of [R, L]) { const s = a.s, an = .28, c = V(s * Math.cos(an) * r, Math.sin(an) * r, .002).applyQuaternion(q).add(p), y = V(-s * Math.sin(an), Math.cos(an), 0).applyQuaternion(q), z = V(s * .5, -.35, 1).normalize(); a.sh.set(s0[0] + s * .19, s0[1] - .27, s0[2] - .02); a.pole.set(s * .7, -.7, .1); a.pose('grip'); a.rod(c, frameYZ(y, z), .0145, 1); a.solve(); } }
