@@ -20,7 +20,10 @@ export class Physics{
   // Ground in 80 m tiles, kept only near things that move. spots [{x,z}]
   ground(spots,all){const S=80,N=54,k=S/N,H=this.ter,half=H.SIZE/2;let made=0;const want=new Set();
     for(const p of spots)for(let a=Math.floor((p.x-28)/S);a<=Math.floor((p.x+28)/S);a++)for(let b=Math.floor((p.z-28)/S);b<=Math.floor((p.z+28)/S);b++)want.add(a*4096+b);
-    for(const q of want){if(this.tiles.has(q)||made&&!all)continue;const b=((q%4096)+4096+2048)%4096-2048,a=(q-b)/4096,h=new Float32Array((N+1)*(N+1));for(let x=0;x<=N;x++)for(let z=0;z<=N;z++)h[x*(N+1)+z]=H.h(Math.max(-half,Math.min(half,a*S+x*k)),Math.max(-half,Math.min(half,b*S+z*k)));
+    // a tile is 3000 heights: those further off are measured a few rows at a time, one that is needed now at once
+    const at=q=>{const b=((q%4096)+4096+2048)%4096-2048;return[(q-b)/4096,b];},cut=v=>Math.max(-half,Math.min(half,v));
+    for(const q of want){if(this.tiles.has(q)||made&&!all)continue;const[a,b]=at(q),near=all||spots.some(p=>p.x>a*S-9&&p.x<a*S+S+9&&p.z>b*S-9&&p.z<b*S+S+9);let r=this.row;if(r?.q!==q){if(r&&!near&&want.has(r.q)&&!this.tiles.has(r.q))continue;r={q,x:0,h:new Float32Array((N+1)*(N+1))};if(!near||!this.row)this.row=r;}
+      const h=r.h;for(let n=near?99:5;r.x<=N&&n>0;n--,r.x++)for(let z=0;z<=N;z++)h[r.x*(N+1)+z]=H.h(cut(a*S+r.x*k),cut(b*S+z*k));if(r.x<=N){made++;continue;}if(this.row===r)this.row=null;
       const c=this.w.createCollider(RAPIER.ColliderDesc.heightfield(N,N,h,{x:S,y:1,z:S}).setTranslation((a+.5)*S,0,(b+.5)*S).setFriction(1).setCollisionGroups(grp(G.STATIC,G.ALL)));this.map.set(c.handle,{t:'ground'});this.tiles.set(q,c);made++;}
     if(this.tiles.size>want.size+6)for(const[q,c]of this.tiles)if(!want.has(q)){this.drop(c);this.tiles.delete(q);}}
   drop(c){this.map.delete(c.handle);this.w.removeCollider(c,false);}

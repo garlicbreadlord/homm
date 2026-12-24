@@ -44,6 +44,8 @@ function skin(kind,W,M,tex,AO){
     const crack=(i,at)=>{const p=panes[i];if(!p||p.broken)return;p.crack=1;const g=own(p.m),a=g.attributes.aCk,c=v2.copy(at||p.center);if(p.D)c.sub(p.D.g.position);const lo=p.D?p.at:p.center;for(const k of['x','y','z'])c[k]=clamp(c[k],lo[k]-p.size[k]*.4,lo[k]+p.size[k]*.4);const kind=p.size.x>p.size.z*1.3||p.size.x>.8?2:1;if(kind===2)c.z=lo.z-(c.y-lo.y);for(const j of p.vs)a.setXYZW(j,c.x,c.y,c.z,kind);a.needsUpdate=true;};
     let last=null,jolt=-9;const lamps=[0,0];
     Object.assign(v,{wagon:1,doors,panes,glass:[G,...doors.map(D=>D.p)],parts:2+doors.length,bent:0,
+      // its own copy of the shape, made part by part before the first blow
+      ownPart(i){if(i===0)own(B);else if(i===1)own(G);else if(doors[i-2]&&!doors[i-2].off){own(doors[i-2].m);own(doors[i-2].p);}},
       meshes:{paint:B,interior:inner},
       plain:raw,
       setPaint(hex){if(hex&&hex!=='#ffffff')tint=hex;v.tint=tint;const m=pm();for(const o of[B,...doors.map(D=>D.m),...v.wheels.map(w=>w.children[0])])o.material=m;},

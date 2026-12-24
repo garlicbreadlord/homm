@@ -87,7 +87,7 @@ export class Realm{
     for(const r of this.rifts){const q=Math.hypot(r.x-cam.x,r.z-cam.z);r.m.visible=q<(this.on?110:230);r.l.on=q<60?1:0;r.l.i=(this.on?11:240)*(.9+.1*Math.sin(this.t*7+r.x));if(this.on)r.l.col.setRGB(1,.80,.55);else r.l.col.setRGB(.86,.42,.95);
       if(r===n?.r){if(q<38&&!this.lp&&W.sfxRaw?.meta?.has?.('rift_loop')){this.lp=W.sfxRaw.loop('rift_loop',{p:[r.x,r.y+1.6,r.z],v:.8});this.lr=r;}if(q<40){const s=this.sp.set(r.x,r.y+1.75,r.z).project(W.cam);if(s.z<1&&Math.abs(s.x)<1.6){F.uRif.value.set(s.x*.5+.5,s.y*.5+.5,1.9/(Math.max(.6,q)*Math.tan(W.cam.fov*Math.PI/360)*2),.020*cl((40-q)/10));bent=1;}}}}
     if(!bent)F.uRif.value.w=0;if(this.lp&&(this.lr!==n?.r||n.d>42)){this.lp.stop(.4);this.lp=null;}
-    if(n&&n.d<45&&!this.on&&!this.pre){this.pre=1;this.h.night(true).then(()=>W.creatures?.lay?.()).catch(()=>{this.pre=0;});W.sfxRaw?.preload?.(['rift_open','realm_amb'].filter(k=>W.sfxRaw.meta?.has(k)));}
+    if(n&&n.d<45&&!this.on&&!this.pre&&W.ready){this.pre=1;this.h.night(true).then(()=>W.creatures?.lay?.()).catch(()=>{this.pre=0;});W.sfxRaw?.preload?.(['rift_open','realm_amb'].filter(k=>W.sfxRaw.meta?.has(k)));}
     if(n&&!this.tr&&this.cool<0&&n.d<(d?Math.max(2.4,(d.L||d.size?.[2]||4.6)/2+.9):.95)&&Math.abs(P.y-n.r.y)<4&&W.play)this.toggle();
     // stay clear of the tear for a moment after coming through, or it would take us straight back
     if(this.cool>0&&n&&n.d<1.8&&!this.tr)this.cool=Math.max(this.cool,.4);

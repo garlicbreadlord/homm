@@ -5,6 +5,7 @@
 // (origin), hung on parent. Paint is neutral in the picture; red of _r says where it is and uTone carries the colour.
 import * as THREE from 'three';
 import {patch} from './shaders.js';
+import {later} from './late.js';
 import {G} from './physics.js';
 import {Kit,assemble,EXTRA,VEHICLE_KINDS,wheelGeo,lugGeo,detailMaterial,paintMaterial} from './vehicles.js';
 const V3=THREE.Vector3,Qn=THREE.Quaternion,PI=Math.PI,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,damp=(a,b,k,dt)=>lerp(a,b,1-Math.exp(-k*dt)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),A=p=>[p.x,p.y,p.z],rnd=(a=1)=>(Math.random()-.5)*2*a;
@@ -24,7 +25,7 @@ const SPEC={
 // ================================================================ vehicles from Blender
 const AO={vp:'attribute vec4 color2;varying float vAo;\n',vert:'vAo=color2.r;\n',fp:'varying float vAo;uniform vec3 uTone;\n',nrm:'gAO=vAo;\ndiffuseColor.rgb*=mix(vec3(1.),uTone*1.8,texture2D(roughnessMap,vRoughnessMapUv).r);\n'};
 const TEX={},MAT={};
-const tex=(f,cs)=>TEX[f]||=(()=>{const t=new THREE.TextureLoader().load(url('models/'+f+'.webp'));t.colorSpace=cs?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;})();
+const tex=(f,cs)=>TEX[f]||=(()=>{return later(f,cs,1);})();
 const raw=(n,extra={})=>new THREE.MeshStandardMaterial({map:tex(n+'_c',1),normalMap:tex(n+'_n'),roughnessMap:tex(n+'_r'),metalnessMap:tex(n+'_r'),roughness:1,metalness:1,...extra});
 const own=m=>{m.userData.own=1;return m;};
 const skin=(n,hex)=>MAT[n+hex]||=own(patch(raw(n),'plain',{},{uTone:{value:new THREE.Color(hex)}},{key:'army',...AO}));
