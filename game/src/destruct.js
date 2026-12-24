@@ -104,7 +104,12 @@ export class Destruct{
   remove(e){if(e.dead)return;this.gone(e);const h=e.h;if(h)this.w.prims.remove(h);for(const l of e.B.lights)if(l.d.grp&&l.d.grp===e.p.grp&&e.p.e){l.on=0;l.dead=1;}}
   // ---- support. The graph belongs to the plan (lod.js); the site only counts what still holds what
   // before play: the sums of a falling house are done a few times on whole ones, so that the first crash finds them compiled
-  *warm(L){for(let k=0,t=performance.now();k<24&&L.length&&performance.now()-t<900;k++){const B=L[k%L.length],G=B.G,d=Uint8Array.from({length:B.n},(_,i)=>(i*7+k)%11?0:1),H=new Int16Array(B.n);for(let j=0;j<B.n;j++)for(let q=G.ro[j];q<G.ro[j+1];q++)H[G.R[q]]++;solve(G,B.ps,d);yield;floats(G,B.ps,d);yield;}}
+  *warm(L){for(let k=0,t=performance.now();k<24&&L.length&&performance.now()-t<900;k++){const B=L[k%L.length],G=B.G,d=Uint8Array.from({length:B.n},(_,i)=>(i*7+k)%11?0:1),H=new Int16Array(B.n);for(let j=0;j<B.n;j++)for(let q=G.ro[j];q<G.ro[j+1];q++)H[G.R[q]]++;solve(G,B.ps,d);yield;floats(G,B.ps,d);yield;}yield*this.drill(L);}
+  // Pieces fly apart that never leave the ground of memory: rubble, bodies, dust and chips are made, moved for a few steps and taken away
+  // before anything is drawn, so the first real crash does not find that code cold
+  *drill(L){const F=this.w.fx,dir=new THREE.Vector3(.2,.3,-1).normalize(),t=performance.now(),f0=F.todo.length;for(let k=0;k<14&&L.length&&performance.now()-t<500;k++){const B=L[k%L.length];let n=0;for(let i=k*3;i<B.n&&n<9;i++){const p=B.ps[i];if(p.grp||p.nocol||p.g||p.sup==='found'||B.isDead(i))continue;const e=B.ent(i);if(!e?.wm)continue;n++;const q={...p,s:p.s.map(v=>v*.5),p:[...p.p]};if(n%3)this.bit(q,e,[0,0,0],dir,1);else this.spawnDebris(q,e,[0,0,0],e.wp,dir,1);F.chips(e.wp,4,[.4,.3,.2],.03,2,dir);F.dust(e.wp,3,.4);F.splinters(e.wp,2,[.4,.3,.2],.3,2,dir);}
+      for(let j=0;j<4;j++){this.k++;this.stepBits(1/60);for(const d of this.live)this.sync(d);F.update(1/60,(x,z)=>this.w.ter.h(x,z));}this.clear();yield;}
+    for(const o of F.a)o.l=0;for(const o of F.ch){o.l=Math.min(o.l,.01);o.on=true;}F.todo.length=f0;F.update(.1,()=>0);}
   holds(B){if(B.hold)return B.hold;const G=B.G,H=B.hold=new Int16Array(B.n);for(let j=0;j<B.n;j++)if(!B.isDead(j)||B.lost.includes(j))for(let k=G.ro[j];k<G.ro[j+1];k++)H[G.R[k]]++;return H;}
   after(e){const B=e.B;if(B.isProp)return;if(e.p.sup==='floor')for(const r of B.ramps)if(!r.off&&onRamp(e.p,r.s)&&++r.n>7){r.off=1;if(r.c){this.w.phys.drop(r.c);r.c=null;}}B.lost.push(e.i);if(!this.pend.has(B)){this.pend.add(B);B.when=this.t+.28;}/* a moment in which it still seems to hold */}
   forget(B){this.pend.delete(B);B.fl=null;B.hold=null;B.air=null;B.left=null;}
