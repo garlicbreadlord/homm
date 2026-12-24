@@ -37,7 +37,7 @@ const q0=new THREE.Quaternion(),q1=new THREE.Quaternion(),q2=new THREE.Quaternio
 
 let ID=0;
 class Person{
-  constructor(M,x,z,o={}){this.M=M;this.id=++ID;this.t='person';this.snd='fabric';this.L=lookOf(o);this.s=cl(this.L.tall,.85,1.15);this.x=x;this.z=z;this.y=M.floor(x,z);this.yaw=o.yaw??R(-PI,PI);this.v=0;this.vx=0;this.vz=0;this.pace=(this.L.old?1.0:1.28)+R(-.14,.22);this.pose=new Pose();this.hp=100;this.state=o.still?'stand':'walk';this.still=!!o.still;this.till=0;this.lane=R(-.8,.8);this.slot=M.crowd.take(this.L);this.think=random()*.2;this.cool=R(3,14);this.look=[0,0];this.stuck=0;this.px=x;this.pz=z;this.wt=0;this.age=0;this.mine=!!o.mine;this.blinkT=R(1,4);
+  constructor(M,x,z,o={}){this.M=M;this.id=++ID;this.t='person';this.snd='fabric';this.L=lookOf(o);this.s=cl(this.L.tall,.85,1.15);this.x=x;this.z=z;this.y=M.floor(x,z);this.yaw=o.yaw??R(-PI,PI);this.v=0;this.vx=0;this.vz=0;this.pace=(this.L.old?1.0:1.28)+R(-.14,.22);this.pose=new Pose();this.pose.f=this.L.f;this.hp=100;this.state=o.still?'stand':'walk';this.still=!!o.still;this.till=0;this.lane=R(-.8,.8);this.slot=M.crowd.take(this.L);this.think=random()*.2;this.cool=R(3,14);this.look=[0,0];this.stuck=0;this.px=x;this.pz=z;this.wt=0;this.age=0;this.mine=!!o.mine;this.blinkT=R(1,4);
     this.pos=new V3(x,this.y,z);this.parts={};this.anim={x,y:0,z,yaw:0,s:this.s,v:0,look:this.look,ground:(a,b)=>M.floor(a,b)};this.go(null);}
   get p(){return undefined;} // pieces of the town have p; people do not
   get dead(){return this.hp<=0;}
@@ -162,12 +162,15 @@ export class People{
   }
   show_(q,dt,P,dp,dy){const W=this.W,C=W.cam.position,dc=hypot(q.x-C.x,q.z-C.z),vis=dc<4||((q.x-C.x)*W.fx_+(q.z-C.z)*W.fz_)/dc>cos(min(3,W.hf/2+.2));q.vis=vis;const every=vis?dc<28?1:dc<50?2:3:dc<16?2:12;q.dt=(q.dt||0)+dt;if((this.tick+q.id)%every)return;const D=q.dt;q.dt=0;
     // look at whoever greets, at the danger, at the player who comes close, or about
-    const o=q.anim;let ly=0,lp=0;const at=(x,z,y=1.6)=>{ly=wrap(atan2(-(x-q.x),-(z-q.z))-q.yaw);lp=atan2(y+(0)-1.6,1);};if(q.greet>0||dp<4.2&&!W.drive&&q.state!=='run'){at(P.x,P.z);if(abs(ly)>1.75)ly=0;lp=cl(((W.player.p.y||0)-q.y)*.4,-.4,.4);}else if(q.state==='chat'&&q.mate)at(q.mate.x,q.mate.z);else{q.gz=(q.gz||0)-D;if(q.gz<0){q.gz=R(1.2,5);q.gy=random()<.45?R(-.8,.8):0;q.gp=R(-.12,.06);}ly=q.gy||0;lp=q.gp||0;}
+    const o=q.anim;let ly=0,lp=0;const at=(x,z,y=1.6)=>{ly=wrap(atan2(-(x-q.x),-(z-q.z))-q.yaw);lp=atan2(y+(0)-1.6,1);};if(dp<4.2&&(q.lt=(q.lt||0)-D)<0){q.lm=!q.lm&&random()<.55;q.lt=q.lm?R(.9,2.4):R(1.8,5);} /* people glance at whoever is near, they do not stare */
+    if(q.greet>0||q.lm&&dp<4.2&&!W.drive&&q.state!=='run'&&q.state!=='chat'){at(P.x,P.z);if(abs(ly)>1.75)ly=0;lp=cl(((W.player.p.y||0)-q.y)*.4,-.4,.4);}else if(q.state==='chat'&&q.mate)at(q.mate.x,q.mate.z);else{q.gz=(q.gz||0)-D;if(q.gz<0){q.gz=R(1.2,5);q.gy=random()<.45?R(-.8,.8):0;q.gp=R(-.12,.06);}ly=q.gy||0;lp=q.gp||0;}
     q.look[0]=ly;q.look[1]=lp;o.x=q.x;o.y=q.y;o.z=q.z;o.yaw=q.yaw;o.v=q.v;o.turn=dy;o.sit=q.state==='sit'?1:0;o.wave=q.greet>.5&&q.state!=='chat'?1:0;o.fear=q.fear>0?1:0;o.limp=q.limp||0;o.limpL=q.limpL;o.arm=q.arm;o.duck=q.duck>0||q.state==='cower'?1:q.state==='rise'&&q.from_&&q.from_.t<.55?1:0;o.hold=q.hold>0&&q.at&&q.state!=='run'?q.at:null;if(q.hold>0){q.hold-=D;if(o.hold&&q.at.k==null){const l=q.at.part;q.at.k=l===UAL||l===FAL?1:l===UAR||l===FAR?0:q.arm?.[1]?0:q.arm?.[0]?1:random()<.6?1:0;if(l>=SHL)q.at.k=l%2?0:1;}}if(q.state!=='chat')o.talk=0;o.ground=dc<18?q.gf||(q.gf=(a,b)=>this.floor(a,b)):null;
     if(q.state==='crawl')q.pose.crawl(D,o);else q.pose.animate(D,o);
     if(q.from_){const f=q.from_,k=f.t*f.t*(3-2*f.t);for(let i=0;i<NB;i++){q.pose.P[i].lerpVectors(f.P[i],q.pose.P[i],k);q0.copy(q.pose.R[i]);q.pose.R[i].copy(f.R[i]).slerp(q0,k);}this.join(q);}
     if(vis||dc<20)q.pose.write(this.crowd.d,q.slot,q.s);
-    if(dc<16){q.blinkT-=D;if(q.blinkT<-.13)q.blinkT=R(1.5,5);this.crowd.blink(q.slot,q.blinkT<0?1:0);if(q.pose.step&&q.v>.35)W.sfxRaw.step?.(this.under(q.x,q.z),{p:[q.x,q.y,q.z],run:q.v>2.4,self:false});if(dc<30&&q.pose.step&&q.v>.2&&W.blood?.on)W.blood.tread(q,q.x,q.y,q.z,q.yaw,q.pose.step===2?1:-1);}}
+    if(dc<16){q.blinkT-=D;if(q.blinkT<-.17)q.blinkT=random()<.15?.12:R(1.8,6);this.crowd.blink(q.slot,q.blinkT<0?1-abs(q.blinkT+.07)/.10*.95:abs(ly-q.pose.look)>.5?.35:0);
+      // the eyes get there before the head does, and never quite rest; the jaw follows the voice
+      if((q.et=(q.et||0)-D)<0){q.et=R(.25,1.4);q.ex=R(-.07,.07);q.ey=R(-.05,.03);}const tk=max(o.talk||0,q.greet>.5&&q.state!=='chat'?.7:0),t=W.t*1.0+q.id*3.1;q.jaw=(q.jaw||0)+((tk>.2?tk*max(0,sin(t*17)*.5+sin(t*11.3)*.4+.12)*.34:0)-(q.jaw||0))*(1-exp(-22*D));this.crowd.face(q.slot,q.jaw,cl(ly-q.pose.look+q.ex,-.42,.42),cl(lp-q.pose.lookY+q.ey-.02,-.22,.2));if(q.pose.step&&q.v>.35)W.sfxRaw.step?.(this.under(q.x,q.z),{p:[q.x,q.y,q.z],run:q.v>2.4,self:false});if(dc<30&&q.pose.step&&q.v>.2&&W.blood?.on)W.blood.tread(q,q.x,q.y,q.z,q.yaw,q.pose.step===2?1:-1);}}
   // wounds: stains spread, blood drips from those who walk, smears under those who crawl, and gathers under those who lie
   bleeding(q,dt){const W=this.W,B=W.blood;q.bt=(q.bt||0)+dt;if(q.cuts)for(const c of q.cuts)if(c)c.t+=dt;if(q.bt<.1)return;const D=q.bt;q.bt=0;q.stains();const b=q.bleed||0;if(b<.05)return;
     if(q.rag){if(!q.rag.b||q.rag.still>.3){if(!q.pooled&&b>.3){q.pooled=1;const w=q.at&&q.at.part!=null?q.pose.P[q.at.part]:q.pos;B?.pool(w.x*.75+q.pos.x*.25,w.y,w.z*.75+q.pos.z*.25,cl(.16+b*.19,.2,q.hp>0?.42:.72),q);}}
@@ -177,7 +180,7 @@ export class People{
     else if((q.dr=(q.dr||0)-D*b*(q.v>.3?1.7:1))<0){q.dr=R(.35,.9);if(this.dist(q)<45)B?.drip(p.x,p.y,p.z,.028+b*.016);}
     q.bleed=b*(1-D*.012);}
   // somebody who lies still: a car, or the ground giving way, moves them again; the wounded stir and moan
-  stir(q,cars,dt){const W=this.W,T=W.t;for(const c of cars){if(c.s<.6||abs(c.v.pos.y-q.pos.y)>1.4)continue;const ex=q.x-c.x,ez=q.z-c.z;if(ex*ex+ez*ez>25)continue;const lx=ex*c.c-ez*c.n,lz=ex*c.n+ez*c.c;if(abs(lx)<c.w+.7&&abs(lz)<c.l+.8+c.s*dt*3){q.thaw();return;}}
+  stir(q,cars,dt){const W=this.W,T=W.t;if(q.slot>=0){this.crowd.blink(q.slot,q.hp>0?.45:.72);this.crowd.face(q.slot,q.hp>0?.06:.13);}for(const c of cars){if(c.s<.6||abs(c.v.pos.y-q.pos.y)>1.4)continue;const ex=q.x-c.x,ez=q.z-c.z;if(ex*ex+ez*ez>25)continue;const lx=ex*c.c-ez*c.n,lz=ex*c.n+ez*c.c;if(abs(lx)<c.w+.7&&abs(lz)<c.l+.8+c.s*dt*3){q.thaw();return;}}
     if((this.tick+q.id)%40===0&&q.pos.y>this.floor(q.x,q.z)+.42){a1.copy(q.pos);const h=W.phys.ray(a1,DOWN,.45,q);if(!h){q.thaw();return;}}
     if(q.hp>0&&T>(q.moan||0)){q.moan=T+R(3,8);if(this.dist(q)<25)this.voice(q,'voice_groan',.7);if(q.hp>24&&random()<.35&&q.legs!==3){q.thaw();q.rag.t=2;q.tries=0;return;}if(random()<.5){q.thaw();const s=random()<.5?1:-1;q.push(pick([THL,THR,FAL,FAR]),a1.set(R(-1,1),.4*s,R(-1,1)).normalize().clone(),9);q.rag.t=2;q.tries=9;}}}
   // keep the parts joined while one pose melts into another

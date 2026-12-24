@@ -43,3 +43,5 @@ Fast Motion. CC0 1.0. https://www.npmjs.com/package/@fastmotion/sfx
 
 Files: foley-paper-slide.flac, foley-paper-touch.flac, props-page-turn.flac
 
+## MakeHuman
+The MakeHuman team. Body, head and face shapes and rig weights of the townspeople, reshaped here. CC0 1.0. http://www.makehumancommunity.org/
