@@ -37,7 +37,7 @@ void main(){
   float br=smoothstep(.30,.72,vn(vec2(y*6.+uSeed,sd*3.+t*.5)))*(.35+.65*vn(vec2(y*37.,t*2.))); // the light sits in beads along the edge, not in one line
   vec3 e=(HOT*exp(-abs(d)*95.)*2.4*br+RIM*gl*(.22+.5*br)+mix(RIM,HOT,.45)*th*.42)*fl*env*uOpen;
   vec3 rd=normalize(vV); rd.xy+=vec2(sign(vP.x-cx),.0)*exp(d*30.)*.035; // the edge bends what is behind it
-  vec3 o=vec3(0.); if(in_>0.){ vec3 q=normalize(rd); o=uSide<.5?far(q,1.)*.95:far(q,0.)*1.9; float hz=exp(d*7.); o=mix(o,uSide<.5?vec3(.030,.026,.040):vec3(1.,.9,.72),hz*.4); o*=1.-.6*exp(d*26.)*(1.-uSide); }
+  vec3 o=vec3(0.); if(in_>0.){ vec3 q=normalize(rd); o=uSide<.5?far(q,1.)*.95:far(q,0.)*.85; float hz=exp(d*7.); o=mix(o,uSide<.5?vec3(.030,.026,.040):vec3(.62,.56,.44),hz*.4); o*=1.-.6*exp(d*26.)*(1.-uSide); }
   float al=max(in_,clamp(gl*.30*env,0.,.6)); float f=exp(-uFogD*vD*vD/(vD+40.)); float ed=smoothstep(${(RIFT_W/2).toFixed(2)},${(RIFT_W/2-.5).toFixed(2)},abs(vP.x))*smoothstep(-.15,.05,vP.y);
   gl_FragColor=vec4(mix(uFogC*al,(o*in_+e)*uB,f)*ed,al*ed); }`;
 
