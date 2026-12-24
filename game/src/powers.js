@@ -48,8 +48,9 @@ const POWERS={
   // ---- a jet of water that washes you towards it
   leviathan:{name:'it spits water that washes you in',cd:[5,8],when:(c,P,dp)=>c.up>1.1&&dp>4&&dp<19&&!c.M.W.drive,start(c){c.say('alert');},go(c,dt,P,dp,X,t){const M=c.M,W=M.W;c.stop(dt,4);c.face(P,dt,2);const w=c.wy_;if(t<.5)return;if((X.s=(X.s||0)-dt)<0&&t<1.7){X.s=.09;(c.B?.jaw||c.B?.head||c.g).getWorldPosition(v1);const p=throwTo(M,v1,P,16,9.8,'water',.12,.35);p.w=c;if(!X.q){X.q=1;W.sfx.splash?.(true,{p:v1.clone(),v:1.2});}}return t>2;}},
   // ---- goes under and comes out of the ground where you stand
-  sandworm:{name:'it leaps out from under you: walk softly',cd:[6,9],when:(c,P,dp,dy)=>dp>2&&dp<10&&abs(dy)<2.5&&c.heard!=null&&c.M.W.t-c.heard<4&&!(c.br>0),start(c,P,X){const v=c.M.W.drive?.body3?.linvel()||c.M.W.player.v,k=1.35*min(1,9/max(1,hypot(v.x,v.z)));X.x=P.x+v.x*k;X.z=P.z+v.z*k;X.a=atan2(-(X.x-c.x),-(X.z-c.z));c.play('dive',.15,1.6);},go(c,dt,P,dp,X,t){const M=c.M,W=M.W;c.stop(dt,9);if(t<.75)return;if(!X.up){X.up=t;c.x=c.px=X.x;c.z=c.pz=X.z;c.y=c.py=M.floor(X.x,X.z);c.yaw=c.pyaw=X.a;c.vx=c.vz=0;c.spr=0;c.play('leap',0);W.shake(.5,c.pos);c.say('attack');}
-      const u=t-X.up;c.burst(u);if(!X.hit&&u>.4&&u<1.9)for(const q of c.caps){if(q.A.distanceTo(chest(M,P,v2))>.95&&hypot(q.A.x-P.x,q.A.z-P.z)+max(0,q.A.y-P.y-1.6)>.8||q.A.y<P.y-.3)continue;X.hit=1;c.hitPlayer(1.2,4);if(!W.drive){W.player.v.y=6;W.player.gr=false;}else W.drive.body3?.applyImpulse({x:0,y:W.drive.body3.mass()*3.2,z:0},true);break;}return u>2.55;}},
+  // worm.js: it shakes the sand, comes up from below and swallows who stands there
+  sandworm:{name:'it swallows people whole: walk softly'},
+  wormqueen:{name:'she swallows whatever stands where the sand shakes'},
   zombie:{name:'it gets up again unless the head comes off'}};
 const NONE=1e-3;
 // a tongue that is out can be dodged only by being quick: the faster one runs across, the likelier it misses
