@@ -16,7 +16,7 @@ export class Scope{
     this.kick=Math.max(0,this.kick-dt*3.2);this.draw(dt);}
   shot(){this.kick=1;}
   build(){const d=this.el=document.createElement('div');d.style.cssText='position:fixed;inset:0;pointer-events:none;overflow:hidden;display:none;z-index:0';this.rim=document.createElement('canvas');this.ret=document.createElement('canvas');for(const c of[this.rim,this.ret]){c.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%';d.append(c);}this.fade=document.createElement('div');this.fade.style.cssText='position:absolute;inset:0;background:#000';d.append(this.fade);const u=document.getElementById('ui');u?.parentNode.insertBefore(d,u);}
-  draw(dt){if(typeof document==='undefined'||!document.body?.append)return;const show=this.k>0;if(!this.el){if(!show)return;this.build();}if(show!==this.vis){this.vis=show;this.el.style.display=show?'':'none';}if(!show)return;
+  draw(dt){if(this.no??=typeof document==='undefined'||!document.createElement('div').append)return;const show=this.k>0;if(!this.el){if(!show)return;this.build();}if(show!==this.vis){this.vis=show;this.el.style.display=show?'':'none';}if(!show)return;
     const w=innerWidth,h=innerHeight;if(w!==this.w0||h!==this.h0){this.w0=w;this.h0=h;this.drawRim(w,h);this.rm=0;}if(Math.abs(this.m-(this.rm||0))>.02){this.rm=this.m;this.reticle(w,h);}
     // a quick dark wink hides the step from the eye to the lens
     this.fade.style.opacity=(1-Math.abs(this.k*2-1))**.6*(this.on?1:.9);this.rim.style.opacity=this.ret.style.opacity=this.on?1:0;

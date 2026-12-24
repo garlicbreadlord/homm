@@ -151,7 +151,7 @@ export const SPEC = {
     at: { knob: c => { vA.set(.052, -.041, .0225).applyAxisAngle(new V3(0, 0, 1), c.bt[0]); return [[vA.x, .035 + vA.y, vA.z + c.bt[1]], [-.95, .25, -.1], [.45, -.35, .85], 'pinch', .009]; }, mag: MAGL(-.075, -.106) },
     cyc: { L: 1.24, R: [[0, 'hold'], [.24, 'knob'], [1.08, 'knob'], [1.24, 'hold']] },
     reload: { L: [[0, 'hold'], [.26, 'mag'], [.36, 'mag'], [.6, 'belt'], [.8, 'belt'], [1.08, 'mag'], [1.2, 'mag'], [1.5, 'hold']], R: [[0, 'hold'], [1.36, 'hold'], [1.5, 'knob'], [2.18, 'knob'], [2.36, 'hold']], take: [.34, 1.12], mag: [0, -.075, -.106], bolt: 1.24 },
-    parts(c) { const { M } = c; M.bolt.rotation.z = c.bt[0]; c.rest('bolt', 0, 0, c.bt[1]); if (M.bipod) M.bipod.rotation.x = c.vm.legs || 0; } },
+    parts(c) { const { M } = c; M.bolt.rotation.z = c.bt[0]; c.rest('bolt', 0, 0, c.bt[1]); if (M.bipod) M.bipod.rotation.x = 0; } },
   magnum: { view: [[.14, -.155, -.36], [0, .03, 0]], kick: 2.1, long: .03, tilt: [.2, .1, .3], hold: { R: [[.002, -.044, .006], [0, 1, .22], [-.12, -.2, 1], 'trigger', .0185], L: [[-.006, -.056, -.004], [.05, 1, .1], [-.42, -.35, .85], 'support', .031] },
     at: { mag: MAGL(-.14, .012), slide: BOLTL([0, .062, .018]) }, reload: { L: [[0, 'hold'], [.22, 'mag'], [.45, 'belt'], [.55, 'belt'], [.78, 'mag'], [.88, 'mag'], [1.1, 'slide'], [1.22, 'slide', .05], [1.3, 'slide'], [1.58, 'hold']], take: [.2, .8], mag: [0, -.14, .012] },
     parts(c) { const { t, u } = c; c.rest('slide', 0, 0, t >= 0 ? at(t, [[0, 0], [1.1, 0], [1.22, .05], [1.28, 0]]) : c.ammo === 0 ? .05 : blow(u, .11) * .052); c.M.hammer.rotation.x = u < .12 ? -.5 : 0; } },

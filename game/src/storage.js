@@ -107,7 +107,7 @@ const HOLD={
 HOLD.island=HOLD.cupboard;HOLD.hutch=HOLD.cabinet;
 const WHAT={dresser:'drawer',side:'drawer',desk:'desk drawer',counter:'drawer',sink:'drawer',cupboard:'cupboard',upper:'cupboard',vanity:'bathroom cupboard',medcab:'medicine cabinet',cabinet:'sideboard',hutch:'cupboard',tv:'TV cabinet',wardrobe:'wardrobe',lockers:'locker',fridge:'fridge',freezer:'freezer',stove:'oven',toolchest:'tool drawer',filecab:'file drawer',till:'cash register',island:'cupboard'};
 const ALSO={counter:[['cutlery',.8]],fridge:[['bottle_clink',.6]],upper:[['dish_clink',.6]],hutch:[['dish_clink',.6]],cabinet:[['dish_clink',.5]],toolchest:[['metal_can',.4]],wardrobe:[['hangers',.8]],dresser:[['cloth',2]],till:[['bell',.4]]};
-const GIVE={ammo_pistol:['pistol',24],ammo_shotgun:['shotgun',8],ammo_rifle:['rifle',10],ammo_revolver:['revolver',12]};
+const GIVE={ammo_pistol:[['pistol',24],['magnum',7],['smg',30]],ammo_shotgun:[['shotgun',8],['double',6]],ammo_rifle:[['rifle',10],['sniper',5],['lever',8],['assault',30],['lmg',50]],ammo_revolver:['revolver',12]};
 
 export class Storage{
   // o: addAmmo(id,n), say(text)
@@ -201,7 +201,7 @@ export class Storage{
   loose(e){return{label:'Take '+NAME(e.item).toLowerCase(),act:()=>{const D=this.W.des,i=D.live.indexOf(e);if(i>=0)D.drop(i);this.give(e.item,e.p0);}};}
   take(u,it){const i=u.items.indexOf(it);if(i<0)return;u.items.splice(i,1);u.m.t[it.i]=1;const c=v0.setFromMatrixPosition(it.parts[0].h?m1.multiplyMatrices(it.rides?u.M:u.M0,it.at):u.M).toArray();for(const q of it.parts){this.W.prims.remove(q.h);this.n--;u.list.splice(u.list.indexOf(q),1);}this.W.prims.fresh=1;this.give(it.id,c);}
   give(id,p){const W=this.W,S=W.sfxRaw,x=I[id];W.log.push(['take',id]);S.play('cloth',{p,v:2.2});S.play('pickup',{p});S.touch(x.snd||'plastic',{p,v:1,size:Math.max(...x.s)});
-    const g=GIVE[id];let say='';if(g){this.o.addAmmo(g[0],g[1]);say=`${x.n} +${g[1]}`;}
+    const g=GIVE[id];let say='';if(g){const L=Array.isArray(g[0])?g:[g];for(const[k,c]of L)this.o.addAmmo(k,c);say=`${x.n} +${L[0][1]}`;}
     else if(id==='battery'){this.add(id);say='Batteries';if(W.bat<.6)this.reload(1),say='Fresh batteries in the flashlight';}
     else if(id==='bandage'){if(W.player.hp<.98){W.player.hp=1;say='Bandaged up';}else{this.add(id);say='Bandage, used when you are hurt';}}
     else if(id==='cash'||id==='coins'){const n=id==='cash'?[5,10,12,20,25,40][Math.random()*6|0]:1;this.cash+=n;say=`$${n}`;}
