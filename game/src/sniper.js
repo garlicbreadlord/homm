@@ -1,5 +1,6 @@
 // The sniper rifle made in Blender (tools/pack_sniper.py packs it). loadSniper() once, then make() gives the weapon that viewmodel.js moves.
 import * as THREE from 'three';
+import {icon} from './weapons.js';
 import {loadBytes,unstep} from './blob.js';
 const url=p=>(globalThis.__EMBED&&globalThis.__EMBED[p])||p;
 export async function loadSniper(){
@@ -10,5 +11,5 @@ export async function loadSniper(){
   let mat=null;const tex=(f,cs)=>{const t=new THREE.TextureLoader().load(url('models/sniper_'+f+'.webp'));t.colorSpace=cs?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=8;return t;};
   {const r=tex('r');mat=new THREE.MeshStandardMaterial({map:tex('c',1),normalMap:tex('n'),roughnessMap:r,metalnessMap:r,roughness:1,metalness:.85,vertexColors:true});mat.name='sniper';}
   return()=>{const group=new THREE.Group(),parts={};group.name='sniper';for(const k in geo){const m=new THREE.Mesh(geo[k],mat),g=new THREE.Group(),o=h.origin[k];m.name=k;g.name=k;if(o)g.position.set(...o);g.userData.rest=g.position.clone();g.add(m);group.add(g);if(k!=='body')parts[k==='magazine'?'mag':k]=g;}
-    return{kind:'sniper',group,parts,muzzle:h.muzzle,eject:h.eject,support:h.support,aim:h.aim,scopeEye:h.scopeEye,twoHanded:true,stats:()=>({total:tris})};};
+    return{kind:'sniper',icon:()=>icon('sniper'),group,parts,muzzle:h.muzzle,eject:h.eject,support:h.support,aim:h.aim,scopeEye:h.scopeEye,twoHanded:true,stats:()=>({total:tris})};};
 }

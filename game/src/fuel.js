@@ -101,12 +101,14 @@ export class Fuel{
     const f={p:new V3(p.x,p.y,p.z),e,s,life,t:0,src,v,gen,at,em:Math.random(),sm:Math.random(),next:R(1.6,3.4),lp:null,l:null,base:null};if(e){e.lit=1;const h=e.h;if(h)f.base=h.b.d.slice(h.i*32+20,h.i*32+27);}this.fires.push(f);return f;}
   wetAt(p){return this.W.wet(p.x,p.y,p.z)>.1;}
   douse(c,r){for(let i=this.fires.length-1;i>=0;i--){const f=this.fires[i];if(f.p.distanceTo(c)<r){f.life=Math.min(f.life,f.t+.5);if(f.v)f.v.fire=Math.min(f.v.fire,.5);}}}
-  out(f){const i=this.fires.indexOf(f);if(i<0)return;this.fires.splice(i,1);f.lp?.stop(.5);if(f.l){f.l.on=0;f.l.gone=1;const L=this.W.lights,j=L.indexOf(f.l);if(j>=0)L.splice(j,1);}if(f.src)f.src.fr=null;if(f.e)f.e.lit=0;}
+  out(f){const i=this.fires.indexOf(f);if(i<0)return;this.fires.splice(i,1);f.lp?.stop(.5);f.bl?.stop();f.bl=null;if(f.l){f.l.on=0;f.l.gone=1;const L=this.W.lights,j=L.indexOf(f.l);if(j>=0)L.splice(j,1);}if(f.src)f.src.fr=null;if(f.e)f.e.lit=0;}
   soot(f,k){const h=f.e?.h;if(!h||!f.base||f.e.dead)return;const o=h.i*32+20,d=h.b.d,m=1-.9*k;for(let i=0;i<3;i++){d[o+i]=f.base[i]*m;d[o+4+i]=f.base[4+i]*m;}this.W.prims.put(h,20,7);}
   burnStep(f,dt,i){const W=this.W,fx=W.fx;f.t+=dt;if(f.src)f.p.copy(this.where(f.src));if(f.v){if(!f.v.body3)return this.out(f);f.p.copy(f.at).applyQuaternion(f.v.q).add(f.v.pos);}if(f.e&&(f.e.dead||f.e.B.out)){if(f.e.B.out)return this.out(f);f.e.lit=0;f.e=null;f.life=Math.min(f.life,f.t+1.2);}
     const left=f.life-f.t;if(left<=0){this.spent(f);return this.out(f);}const k=Math.min(1,f.t/.7,left/2.2),s=f.s*(.45+.55*k),d=f.p.distanceTo(W.cam.position);if(d>120)return this.out(f);
-    f.em-=dt*(d>45?4:9)*this.share;if(f.em<0&&k>.05){f.em+=1;fx.flame({x:f.p.x+R(-.45,.45)*s,y:f.p.y,z:f.p.z+R(-.45,.45)*s},s*R(.95,1.7)*Math.sqrt(k),0);}
-    f.sm-=dt*(d>60?1:2.2)*Math.min(1,this.share+.2);if(f.sm<0){f.sm+=1;const dark=f.v||!f.e?.12:.3;fx.puff({x:f.p.x+R(-.2,.2)*s,y:f.p.y+s*1.5,z:f.p.z+R(-.2,.2)*s},{x:.35+R(-.2,.2),y:R(1.2,2),z:R(-.2,.2)},{size:s*R(.6,.95),grow:2.4,life:R(2.2,3.8),heat:0,a:.34*k,tone:dark});if(Math.random()<.35)fx.p({x:f.p.x,y:f.p.y+s,z:f.p.z},{x:R(-.6,.6),y:R(1.5,3),z:R(-.6,.6)},{size:.03,grow:0,life:R(.6,1.3),col:[1,.55,.15],a:.9,k:1,g:-1,drag:1});}
+    if(!f.bl){f.bl=fx.blaze(W.q.low?1:s*f.s>.2?3:2);f.wide=f.v?1.15:f.e?1:1.25;if(!f.v&&!f.e&&f.gen<9){const g=W.ter.h(f.p.x,f.p.z);if(Math.abs(g-f.p.y)<.3)fx.decal(B0.set(f.p.x,g+.012,f.p.z).clone(),UP,f.s*R(2.6,3.4),1);}}
+    f.bl.set(f.p,f.s*1.25*(.4+.6*k),k,f.wide);
+    f.em-=dt*(d>45?.8:2.4)*this.share;if(f.em<0&&k>.25){f.em+=1;fx.flame({x:f.p.x+R(-.35,.35)*s,y:f.p.y+s*R(1.1,2),z:f.p.z+R(-.35,.35)*s},s*R(.2,.36));}
+    f.sm-=dt*(d>60?1:2.2)*Math.min(1,this.share+.2);if(f.sm<0){f.sm+=1;const dark=f.v||!f.e?.12:.3;fx.puff({x:f.p.x+R(-.2,.2)*s,y:f.p.y+s*R(1.7,2.3),z:f.p.z+R(-.2,.2)*s},{x:.35+R(-.2,.2),y:R(1.4,2.3),z:R(-.2,.2)},{size:s*R(.5,.8),grow:2.9,life:R(2.6,4.6),heat:R(.12,.3),cool:.5,a:.42*k,tone:dark});if(Math.random()<.35)fx.p({x:f.p.x,y:f.p.y+s,z:f.p.z},{x:R(-.6,.6),y:R(1.5,3),z:R(-.6,.6)},{size:.03,grow:0,life:R(.6,1.3),col:[1,.55,.15],a:.9,k:1,g:-1,drag:1});}
     const n=(W.t*60|0)+i*7;if(f.e&&n%30===0)this.soot(f,cl(f.t/f.life*1.25));
     if(n%8===0){const loud=i<4;if(loud&&!f.lp)f.lp=W.sfxRaw.loop('fire',{p:this.arr(f.p),v:0});f.lp?.set({p:this.arr(f.p),v:loud?cl(k*s*1.3,.05,1.6):0});if(i<4&&!f.l&&d<60){f.l=this.h.light({x:f.p.x,y:f.p.y+1,z:f.p.z,c:'#ff8a3a',i:0,r:11,flick:1});}}
     if(f.l){f.l.x=f.p.x;f.l.y=f.p.y+s*1.1;f.l.z=f.p.z;f.l.i=26*k*s;}
@@ -150,7 +152,11 @@ export class Fuel{
     for(const s of this.src.values()){if(s.st===1||s.st===2)this.step(s,dt);else if((!s.d&&s.B?.out)||s.d&&!s.d.body){this.sound(s);if(s.st!==3||s.d||s.B?.out)this.src.delete(s.key);}}
     for(const v of W.cars)if(v.hp<150||v.leak||v.burnt)this.car(v,dt);
     const F=this.fires,n=F.length;this.share=n>6?6/n+.25:1;for(let i=n-1;i>=0;i--)this.burnStep(F[i],dt,i);
+    this.hearths();
     if(F.length&&(this.scan=(this.scan+1)%Math.max(1,F.length))>=0){const f=F[this.scan];if(f&&f.t>f.next&&f.life-f.t>.8)this.spread(f);}}
+  // fires that belong to the place: grates and campfires burn as long as their light is on
+  hearths(){const W=this.W,H=this.hs||(this.hs=new Map());if((this.hn=(this.hn||0)+1)%20===0){for(const l of W.lights)if(l.d?.fire&&l.on&&!l.gone&&!H.has(l)&&H.size<8&&this.near(l,26)){const e=(l.idx||[]).map(i=>l.B.ent(i)).find(e=>e.p.m==='rust'),p=e?{x:e.wp.x,y:e.wp.y+.03,z:e.wp.z}:{x:l.x,y:l.y-.52,z:l.z};H.set(l,{p,s:e?.27:.42,b:W.fx.blaze(e?2:3),t:0});}}
+    for(const[l,h]of H){if(!l.on||l.gone||!this.near(l,30)){h.b.stop();H.delete(l);continue;}h.b.set(h.p,h.s,1,h.s<.3?1.25:1.1);if(!((h.t=h.t+1)%(h.s<.3?50:16))&&Math.random()<.6)W.fx.p({x:h.p.x+R(-.1,.1),y:h.p.y+.3,z:h.p.z+R(-.1,.1)},{x:R(-.2,.2),y:R(.6,1.4),z:R(-.2,.2)},{size:.016,grow:0,life:R(.4,1),col:[1,.5,.13],a:.9,k:1,g:-.6,drag:1});}}
   // everything out and whole again
   reset(){for(const f of[...this.fires])this.out(f);for(const s of this.src.values())s.lp?.stop();this.src.clear();this.q.length=0;this.burnt=0;for(const v of this.W.cars){this.stopLeak(v);v.fires=[];}for(const r of this.W.fleet.recs){const v=r.v||r.v0;if(v){v.tank=30;v.leak=null;v.fires=[];v.crack=v.hiss=0;}}
     for(const L of this.W.stream.lots){delete L.sv.tank;if(L.B)L.B.pumpsGone=L.B.tankLit=0;}for(const l of this.dark){if(l.gone)continue;l.dead=0;l.on=l.was;l.cut=0;this.power(l,l.was);}this.dark.length=0;for(const l of this.W.lamps)delete l.was;}

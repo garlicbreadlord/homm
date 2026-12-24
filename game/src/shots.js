@@ -39,6 +39,10 @@ export class Shots{
     a.spin=(a.spin||0)+((id==='minigun'&&held&&am?.c>0&&!(W.reload>0)?1:0)-(a.spin||0))*(1-Math.exp(-dt*(held?4:2)));
     if(id==='minigun'&&a.spin>.04){this.whir||(this.whir=W.sfxRaw.loop('minigun_spin',{v:0}));this.whir?.set?.({v:a.spin,rate:.55+.5*a.spin});}else if(this.whir){this.whir.stop?.(.1);this.whir=null;}
     if(id==='bow'){const ok=held&&am?.c>0&&!(W.reload>0)&&W.t>=W.next;if(ok&&!this.drawn){this.drawn=1;W.sfxRaw.play('bow_draw');}if(ok)this.pull=cl(this.pull+dt/.62);else if(this.drawn){this.drawn=0;if(this.pull>.28&&am?.c>0){this.loose=1;this.h.fire();this.loose=0;}this.pull=0;}a.pull=ok?this.ease(this.pull):Math.max(0,(a.pull||0)-dt*14);}else{this.pull=this.drawn=0;a.pull=0;}
+    // the stream: burning fuel that leaves thin and bright, and opens into rolling fire and then smoke
+    if(this.jet?.d&&W.t<=this.jet.till){const J=this.jet,R=Math.random,n=W.q.low?1:2,d=J.d;for(let i=0;i<n;i++){const s=17+R()*5,u=s*dt*(i+R())/n;
+        W.fx.puff(v.copy(J.m).addScaledVector(d,.05+u),{x:d.x*s+(R()-.5)*1.7+J.vx,y:d.y*s+(R()-.4)*1.5,z:d.z*s+(R()-.5)*1.7+J.vz},{size:.085+R()*.05,grow:9+R()*5,life:Math.min(.85,J.L/s+.2+R()*.22),heat:.62+R()*.38,cool:.5+R()*.3,a:.5,tone:.1,drag:1.25,rise:3.5}).o=1;
+        W.fx.p(v,{x:d.x*s*1.15+J.vx,y:d.y*s*1.15,z:d.z*s*1.15+J.vz},{size:.05+R()*.03,grow:3,life:.13,col:[1,.42,.1],a:.3,k:1,drag:.5});}}
     if(this.jet&&(W.t>this.jet.till||id!=='flamer')){this.jet.lp?.stop?.(.15);this.jet=null;W.sfxRaw.play('flame_out');}}
   ease(x){return x*x*(3-2*x);}
   stick(p,h,d){const m=p.m;m.position.copy(h.p).addScaledVector(d,-.26);m.lookAt(v.copy(m.position).sub(d));p.kept=1;const e=h.e,s={m,t:90,e:e?.t==='person'?null:e};if(e?.t==='person'){this.h.scene.remove(m);return;}
@@ -46,8 +50,7 @@ export class Shots{
     this.stuck.push(s);if(this.stuck.length>24)this.h.scene.remove(this.stuck.shift().m);W_sound(this.W,h.p);}
   // Burning fuel: a stream of sprites, one ray a shot, and fire where it lands
   flame(g,o,d,mz){const W=this.W,R=Math.random;if(!this.jet){this.jet={lp:W.sfxRaw.loop('flame_jet',{v:1})};W.sfxRaw.play('flame_out',{v:.8});}this.jet.till=W.t+.14;
-    const h=W.phys.ray(o,d,11,null),L=h?h.t:11,V=W.player.v;for(let i=0;i<3;i++){const s=19+R()*5;W.fx.p(v.copy(mz).addScaledVector(d,R()*.4),{x:d.x*s+(R()-.5)*2.2+(V?.x||0),y:d.y*s+(R()-.3)*2,z:d.z*s+(R()-.5)*2.2+(V?.z||0)},{size:.1+R()*.08,grow:9,life:Math.min(.62,L/s+.12),col:i?[1.5,.55+R()*.25,.12]:[1.2,.85,.4],a:.55,k:1,drag:1.1,g:-1.5});}
-    if(R()<.3)W.fx.p(v.copy(o).addScaledVector(d,Math.min(L,7)*(.6+R()*.4)),{x:d.x*2,y:1.6,z:d.z*2},{size:.5,grow:2.4,life:1.3,col:[.09,.085,.08],a:.22});
+    const h=W.phys.ray(o,d,11,null),L=h?h.t:11,V=W.player.v;Object.assign(this.jet,{L,d:d.clone(),m:mz.clone(),vx:V?.x||0,vz:V?.z||0});
     q.copy(o).addScaledVector(d,Math.min(L*.7,4));W.flash(q.clone(),[1,.5,.18],34,13,.09);
     if(!h)return;const e=h.e;if(!e)return;const k=1-L/16;if(e.t==='person')e.hurt(g.dmg*k,h.p,d,undefined,{fire:1});else if(e.t==='car'){W.wakeCar(e.v);W.hurtCar(e.v,g.dmg*.5*k,h.p,d);}else if(e.p&&e.t!=='ground')W.des.hit(e,g.dmg*.5*k,h.p,d,.1);
     if(W.fuel?.ignite&&W.t>(this.lit||0)){this.lit=W.t+.22;W.fuel.ignite(h.p,{e:e.p&&e.t==='piece'?e:undefined,s:.5,life:7});}}
