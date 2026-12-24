@@ -40,6 +40,7 @@ export class Crowd{
   // Near by, only what somebody wears is drawn: one index for each outfit in sight, made when first seen and shared by all who wear it
   worn(key){let m=this.pool.find(m=>m.key===key);if(!m){if(this.pool.length<20){m=this.mesh(this.geo,0);this.pool.push(m);}else m=this.pool.reduce((a,b)=>b.used<a.used?b:a);const G=this.geo,I=G.index.array,B=G.userData.need,o=[];for(let i=0;i<I.length;i+=3){const n=B[I[i]];if(!n||(n&key)!==0)o.push(I[i],I[i+1],I[i+2]);}
       m.geometry.index?.own&&m.geometry.dispose();const x=new THREE.BufferAttribute(new Uint16Array(o),1);x.own=1;m.geometry.setIndex(x);m.key=key;m.list=[];}m.used=this.use;return m;}
+  first(){return this.low?this.far:this.worn(this.wear[0]);} // the detailed body, for the warm-up: 3 MB that should not go over with the first person met
   take(L){const i=this.free.pop();if(i===undefined)return-1;this.dress(i,L);return i;}
   drop(i){if(i>=0)this.free.push(i);}
   dress(i,L){const d=this.d,o=(i*TW+ROW)*4,put=(k,c,w)=>{_c.set(c);d[o+k*4]=_c.r;d[o+k*4+1]=_c.g;d[o+k*4+2]=_c.b;d[o+k*4+3]=w;};_c.set(L.eye||'#3a2414');_c.convertLinearToSRGB();const eye=Math.round(_c.r*15)+Math.round(_c.g*15)*16+Math.round(_c.b*15)*256;

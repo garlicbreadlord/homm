@@ -28,7 +28,8 @@ export class Sleeve{
     const id=new Map();this.z=[];this.r=new Uint16Array(this.P.length/3);for(let i=0;i<this.r.length;i++){const z=Math.round(this.P[i*3+2]*1e4)/1e4;let k=id.get(z);if(k==null){id.set(z,k=this.z.length);this.z.push(z);}this.r[i]=k;}
     this.c=this.z.map(()=>V());this.q=this.z.map(()=>new THREE.Quaternion());this.mesh=new THREE.Mesh(g,H.mat);this.mesh.frustumCulled=false;}
   // w,qw: the wrist and the way the hand is turned; e: elbow; h: shoulder; qf,qu: frames of the lower and upper arm (z along the bone)
-  bend(w,qw,e,h,qf,qu){const L=e.distanceTo(w),K=L/this.fore,R=.075;F.copy(e).sub(w).divideScalar(L||1);U.copy(h).sub(e).normalize();
+  bend(w,qw,e,h,qf,qu){let c=this.was||(this.was=new Float64Array(21)),k=0,ch=0;for(const v of[w,qw,e,h,qf,qu]){for(const x of v){if(Math.abs(c[k]-x)>1e-6){c[k]=x;ch=1;}k++;}}if(!ch)return; // held still: the skin stays
+    const L=e.distanceTo(w),K=L/this.fore,R=.075;F.copy(e).sub(w).divideScalar(L||1);U.copy(h).sub(e).normalize();
     for(let i=0;i<this.z.length;i++){const z=this.z[i],c=this.c[i],q=this.q[i],l=z>this.fore?L+z-this.fore:z*K;
       if(l<L-R){const k=smooth(.02,.085,z);c.copy(w).addScaledVector(F,l);if(k<1){c0.set(0,0,z).applyQuaternion(qw).add(w);c.lerp(c0,1-k);}q.copy(qw).slerp(qf,k);}
       else if(l>L+R){c.copy(e).addScaledVector(U,l-L);q.copy(qu);}
