@@ -130,7 +130,8 @@ export class Scatter{
   cascade(i,c){const S=this.T;if(!S)return;const K=S.kinds,M=S.M,R=this.D.cast;for(const k of K)if(k)k.n=0;const p=c.eye;
     for(const ce of S.cells){if(Math.hypot(ce.x-p.x,ce.z-p.z)-36>R||!c.hit(ce.x,p.y,ce.z,75))continue;for(const t of ce.i){if(this.gone.has(t))continue;const k=K[S.K[t]],o=t*16,s=Math.hypot(M[o],M[o+1],M[o+2]),h=k.h*s;if(!c.hit(M[o+12],M[o+13]+h*.5,M[o+14],Math.max(h*.55,k.r*s)))continue;const A=k.sh[i],n=k.n;if(n>=A[0].cap)continue;for(const e of A)put16(e.instanceMatrix.array,n*16,M,o);k.n++;}}
     for(const k of K)if(k)this.flush(k.sh[i],k.n);}
-  remove(i){this.gone.add(i);if(this.places){const t=this.places,o=i*16;t.image.data.fill(0,o,o+16);t.image.data[o+15]=1;t.addUpdateRange(o,16);t.needsUpdate=true;}this.last[0]=1e9;}
+  back(i){const a=this.was?.get(i),t=this.places;this.gone.delete(i);if(a&&t){t.image.data.set(a,i*16);t.addUpdateRange(i*16,16);t.needsUpdate=true;}this.last[0]=1e9;}
+  remove(i){this.gone.add(i);if(this.places){const t=this.places,o=i*16;(this.was||=new Map()).set(i,t.image.data.slice(o,o+16));t.image.data.fill(0,o,o+16);t.image.data[o+15]=1;t.addUpdateRange(o,16);t.needsUpdate=true;}this.last[0]=1e9;}
   // ---- pictures of every tree from eight sides: colour + cover, and direction + shade
   bake(){
     // one row of eight views is drawn smoothed, then copied into the atlas, so the big smoothed buffers do not stay in memory

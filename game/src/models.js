@@ -11,9 +11,9 @@ import {wagonSkin,PAINT} from './wagon.js';
 import {Clutter} from './clutter.js';
 const url=p=>(globalThis.__EMBED&&globalThis.__EMBED[p])||p;
 
-export async function loadModels(){
+export async function loadModels(file='models.png'){
   const A=THREE.BufferAttribute,cache={},read=async f=>{const b=await loadBytes(f),n=new DataView(b.buffer,b.byteOffset).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n))),d=b.subarray(4+n);for(const k in h.parts)h.parts[k].d=d;return h;};
-  const h=await read('models.png'),h2=await read('street.png');Object.assign(h.parts,h2.parts);Object.assign(h.info,h2.info); // the wagon and the street clutter: tools/pack_street.mjs
+  const h=await read(file);if(file==='models.png'){const h2=await read('street.png');Object.assign(h.parts,h2.parts);Object.assign(h.info,h2.info);} // the wagon and the street clutter: tools/pack_street.mjs
   const geo=(k,name='color')=>{if(cache[k])return cache[k];const p=h.parts[k],d=p.d,v=unstep(d.subarray(p.v,p.v+p.n*16),16),D=new DataView(v.buffer),P=new Float32Array(p.n*3),N=new Float32Array(p.n*3),T=new Float32Array(p.n*2),C=new Float32Array(p.n*(name==='color'?3:4)).fill(1),s=C.length/p.n;
     for(let i=0;i<p.n;i++){const o=i*16;for(let a=0;a<3;a++){P[i*3+a]=D.getInt16(o+a*2,true)/32767*p.p;N[i*3+a]=D.getInt8(o+10+a)/127;C[i*s+a]=v[o+13+a]/255;}for(let a=0;a<2;a++)T[i*2+a]=D.getInt16(o+6+a*2,true)/32767*p.u;}
     const g=new THREE.BufferGeometry(),x=unstep(d.subarray(p.x,p.x+p.i*2),2);g.setAttribute('position',new A(P,3));g.setAttribute('normal',new A(N,3));g.setAttribute('uv',new A(T,2));g.setAttribute(name,new A(C,s));g.setIndex(new A(new Uint16Array(x.buffer),1));g.computeBoundingSphere();return cache[k]=g;};

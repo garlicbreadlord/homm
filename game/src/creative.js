@@ -61,7 +61,7 @@ export class Creative{
   // ---- things
   size(ps){const b=boxes(ps,0),o=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=0;i<b.length;i+=6)for(let a=0;a<3;a++){o[a]=Math.min(o[a],b[i+a]);o[a+3]=Math.max(o[a+3],b[i+a+3]);}return o;}
   fresh(it){const T={it,name:it.name,sc:1,x:0,y:0,z:0,q:new Q()};if(it.plant){T.plant=it.plant;const S=this.plants.set(it.plant),r=Math.min(S.r||.5,1.5);T.bb=[-r,0,-r,r,S.h||1,r];}else if(it.plan){T.plan=it.plan;T.pal=it.pal;const h=this.W.stream.lods.plans[it.plan],r=h.r*.68;T.bb=[-r,0,-r,r,h.h||6,r];}
-    else if(it.tab==='vehicles'){T.car=it.id;T.bb=[-.95,0,-2.4,.95,1.5,2.4];}else if(it.tab==='people'){T.person=it.person||it.id;T.bb=[-.3,0,-.3,.3,1.8,.3];}
+    else if(it.tab==='vehicles'){T.car=it.car||it.id;if(it.color)T.color=it.color;T.bb={tank:[-1.8,0,-3.6,1.8,2.6,3.6],apc:[-1.4,0,-3.5,1.4,2.6,3.5],cargo:[-1.2,0,-3.4,1.2,2.9,3.4],heli:[-1.2,0,-1.8,1.2,2.7,5.8]}[T.car]||[-.95,0,-2.4,.95,1.5,2.4];}else if(it.tab==='people'){T.person=it.person||it.id;T.bb=[-.3,0,-.3,.3,1.8,.3];}
     else{const o=it.make();T.ps=copyPs(o.ps||o.pieces);T.lights=o.lights||[];T.use=o.use||[];T.doors=o.doors||[];T.bb=this.size(T.ps);}return T;}
   massOf(T){if(T.mass)return T.mass;let m=0;for(const p of T.ps||[])m+=this.W.des.massOf({...p,mass:0,s:p.s.map(v=>v*T.sc)});return m;}
   bake(T,id,whole){const k=T.sc,tilt=!level(T.q),st=!whole&&T.ps.some(p=>STRUCT[p.sup]);let tot=0;const ms=T.ps.map(p=>{const m=this.W.des.massOf({...p,mass:0,s:p.s.map(v=>v*k)});tot+=m;return m;});
