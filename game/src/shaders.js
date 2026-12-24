@@ -315,7 +315,7 @@ if(uRealm.x>0.){ float K=uRealm.x,L_=dot(diffuseColor.rgb,vec3(.3,.6,.1)),D_=dis
     #endif
     #ifndef DECAL
     if(D_<62.){ vec2 q=ag.y>.6?vWP.xz:ag.x>ag.z?vWP.zy+vec2(0.,vWP.x*.13):vWP.xy+vec2(0.,vWP.z*.13); float far=smoothstep(62.,34.,D_);
-      float reg=vn(vWP.xz*.075+vWP.y*.05+11.)*.62+vn(vWP.xz*.31+vWP.y*.22)*.38; float grow=smoothstep(.66-.27*K,.80-.27*K,reg+(ag.y>.6?.05:0.))*(1.-.45*in_);
+      float reg=vn(vWP.xz*.075+vWP.y*.05+11.)*.62+vn(vWP.xz*.31+vWP.y*.22)*.38; float grow=smoothstep(.66-.27*K,.80-.27*K,reg+(ag.y>.6?.05:0.)-.10*in_)*(1.-.45*in_);
       if(grow>.01){ float a_; float h_=rootH(q,a_)*grow; float on_=smoothstep(1.05,.80,a_/max(grow,.05)),near_=smoothstep(3.4,1.,a_)*grow;
         // the skin round a root is slick and dark
         diffuseColor.rgb*=1.-.55*near_*far; { float mo=smoothstep(.40,.78,vn(q*2.3+5.)*.5+vn(q*9.1)*.3+vn(q*31.)*.2+.22*(grow-.5)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.030,.026,.027)*(.6+.9*m2),mo*grow*.80*far); gRough=mix(gRough,.75,mo*grow*far*.6); } gRough=mix(gRough,.44,near_*.7*far); gMetal*=1.-near_*far;

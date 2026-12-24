@@ -1,7 +1,6 @@
 // Houses of the Shadow Realm: words scratched into the walls that were not there a moment ago, doors that move behind one's back,
 // steps in the next room. Everything ends with the realm. Used by realm.js: new Haunt(W,scene); update(dt); clear().
 import * as THREE from 'three';
-import {patch} from './shaders.js';
 const {random,sin,cos,PI,min,max,hypot,atan2}=Math,V3=THREE.Vector3,R=(a,b)=>a+random()*(b-a),pick=a=>a[random()*a.length|0];
 const SAY=['IT STANDS STILL\nWHEN YOU LOOK','THEY HEAR YOU','#','WE NEVER LEFT','DO NOT GO\nNEAR THE WATER','#','NOT MY HOUSE','BEHIND YOU'];
 function sheet(){const C=document.createElement('canvas');C.width=C.height=1024;const g=C.getContext?.('2d');if(!g?.fillText)return C;g.lineCap='round';
@@ -15,15 +14,19 @@ function sheet(){const C=document.createElement('canvas');C.width=C.height=1024;
 
 export class Haunt{
   constructor(W,scene){this.W=W;this.t=0;this.next=6;this.pool=[];if(W.q?.low)return;const t=new THREE.CanvasTexture(sheet());t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
-    this.mat=patch(new THREE.MeshStandardMaterial({map:t,transparent:true,depthWrite:false,roughness:.9,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),'plain',{DECAL:1});
-    for(let i=0;i<SAY.length;i++){const g=new THREE.PlaneGeometry(1.7,.85),u=g.attributes.uv;for(let k=0;k<u.count;k++)u.setXY(k,(u.getX(k)+i%2)/2,1-((1-u.getY(k))+(i>>1))/4);const m=new THREE.Mesh(g,this.mat);m.name='writing';m.visible=false;m.receiveShadow=true;m.renderOrder=2;scene.add(m);this.pool.push(m);}
+    // it darkens whatever wall it is on, so it needs no light of its own and shows only where the torch falls
+    this.mat=new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,fog:false,toneMapped:false,blending:THREE.CustomBlending,blendSrc:THREE.ZeroFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+    for(let i=0;i<SAY.length;i++){const g=new THREE.PlaneGeometry(1.7,.85),u=g.attributes.uv;for(let k=0;k<u.count;k++)u.setXY(k,(u.getX(k)+i%2)/2,1-((1-u.getY(k))+(i>>1))/4);const m=new THREE.Mesh(g,this.mat);m.name='writing';m.visible=false;m.renderOrder=2;scene.add(m);this.pool.push(m);}
     this.free=[...this.pool.keys()];this.seen=new Set();}
   clear(){for(const m of this.pool)m.visible=false;this.seen?.clear();}
   // on a bare piece of wall behind the player
-  write(){const W=this.W,P=W.player.p,M=W.creatures,hit=(x,y,z,dx,dz,m)=>M.hit(x,y,z,dx,0,dz,m);const f=atan2(W.fx_,W.fz_);for(let k=0;k<10;k++){const a=f+PI+R(-1.3,1.3),dx=sin(a),dz=cos(a),y=P.y+R(1.35,1.7),h=hit(P.x,y,P.z,dx,dz,7);if(!h||h.t<.9||h.e.t!=='piece'||h.e.p.g||Math.abs(h.n.y)>.2)continue;const l=hypot(h.n.x,h.n.z),nx=h.n.x/l,nz=h.n.z/l;let ok=1;
-      for(const s of[-.8,-.4,.4,.8])for(const v of[-.32,.32]){const q=hit(h.p.x+nx*.35-nz*s,y+v,h.p.z+nz*.35+nx*s,-nx,-nz,.5);if(!q||Math.abs(q.t-.35)>.03||q.e.p?.g){ok=0;break;}}if(!ok)continue;
+  write(){const W=this.W,P=W.player.p,M=W.creatures,hit=(x,y,z,dx,dz,m)=>M.hit(x,y,z,dx,0,dz,m);const f=atan2(W.fx_,W.fz_);for(let k=0;k<40;k++){const a=f+PI+R(-1.3,1.3),dx=sin(a),dz=cos(a),y=P.y+R(1.35,1.7),h=hit(P.x,y,P.z,dx,dz,7);if(!h||h.t<.9||h.e.t!=='piece'||h.e.p.g||Math.abs(h.n.y)>.2)continue;const l=hypot(h.n.x,h.n.z),nx=h.n.x/l,nz=h.n.z/l;let ok=1;const ox=h.p.x+nx*.03,oz=h.p.z+nz*.03;if(hit(ox,y,oz,-nz,nx,1.05)||hit(ox,y,oz,nz,-nx,1.05))continue; // not across a corner
+      
+      for(const s of[-.8,-.55,-.3,0,.3,.55,.8])for(const v of[-.36,-.12,.12,.36]){const q=hit(h.p.x+nx*.35-nz*s,y+v,h.p.z+nz*.35+nx*s,-nx,-nz,.5);if(!q||Math.abs(q.t-.35)>.007||q.e.p?.g){ok=0;break;}}if(!ok||this.busy(h.p.x,y,h.p.z,nx,nz))continue;
       const i=this.pool.findIndex(m=>!m.visible),m=i>=0?pick(this.pool.filter(m=>!m.visible)):this.pool.sort((a,b)=>b.position.distanceTo(P)-a.position.distanceTo(P))[0];if(m.visible&&m.position.distanceTo(P)<9)return null;
       m.position.set(h.p.x+nx*.006,y,h.p.z+nz*.006);m.rotation.set(0,atan2(nx,nz),R(-.05,.05));m.scale.setScalar(R(.8,1.1));m.visible=true;W.log.push(['writing']);W.sfx.play('scrape_wood',{p:h.p,v:.35});return m;}return null;}
+  // a picture, shelf or clock hangs there
+  busy(x,y,z,nx,nz){const B=this.W.inB;if(!B?.ps)return false;const t=this.tv||=new V3();for(const p of B.ps){if(!p.p||!p.s||p.gone||p.off)continue;t.copy(B.world(p.p));const dx=t.x-x,dy=t.y-y,dz=t.z-z,d=dx*nx+dz*nz;if(d<.004||d>.5)continue;const a=max(p.s[0]??p.s.x,p.s[2]??p.s.z)/2,b=(p.s[1]??p.s.y)/2;if(d-min(a,.3)<.2&&Math.abs(dx*nz-dz*nx)<.72+a&&Math.abs(dy)<.34+b)return true;}return false;}
   update(dt){const W=this.W;if(!W.realm?.on||!W.play)return;if((this.t+=dt)<this.next)return;this.t=0;this.next=R(3,6);const B=W.inB;if(!B||!W.creatures?.enabled)return;const P=W.player.p,s=W.sfx;
     if(!this.seen.has(B)){if(this.write()){this.seen.add(B);this.next=R(14,26);}return;}
     if(random()<.45){this.write();this.next=R(18,34);return;}
