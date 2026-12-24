@@ -106,13 +106,15 @@ export class Destruct{
   holds(B){if(B.hold)return B.hold;const G=B.G,H=B.hold=new Int16Array(B.n);for(let j=0;j<B.n;j++)if(!B.isDead(j)||B.lost.includes(j))for(let k=G.ro[j];k<G.ro[j+1];k++)H[G.R[k]]++;return H;}
   after(e){const B=e.B;if(B.isProp)return;if(e.p.sup==='floor')for(const r of B.ramps)if(!r.off&&onRamp(e.p,r.s)&&++r.n>7){r.off=1;if(r.c){this.w.phys.drop(r.c);r.c=null;}}B.lost.push(e.i);if(!this.pend.has(B)){this.pend.add(B);B.when=this.t+.28;}/* a moment in which it still seems to hold */}
   forget(B){this.pend.delete(B);B.fl=null;B.hold=null;B.air=null;B.left=null;}
-  collapse(B){B.fl=null;
+  collapse(B){B.fl=null;const T0=now();
     const G=B.G,ps=B.ps,H=this.holds(B),D=solve(G,ps,B.dead),fall=(B.left||[]).filter(j=>!B.isDead(j));B.left=null;let walls=0,gone=0;
     for(let i=0;i<B.n;i++)if(ps[i].sup==='wall'){walls++;if(B.isDead(i))gone++;}const weak=gone/Math.max(1,walls);
     for(let i=0;i<B.n;i++)if(G.st[i]&&!B.isDead(i)&&D[i]>G.base[i]+(weak>.5?0:weak>.3?1:2)&&(D[i]>0||weak>.6))fall.push(i);
     for(const i of B.lost)for(let k=G.ro[i];k<G.ro[i+1];k++){const j=G.R[k];if(--H[j]>0||B.isDead(j))continue;const t=ps[j];if(t.sup==='trim'||!t.grp)fall.push(j);else if(G.bb[j*6+1]>G.bb[i*6+4]-.2&&t.p[1]>.3)fall.push(j);}
     B.lost=[];if(!fall.length){this.hanging(B);return;}
-    fall.sort((a,b)=>ps[a].p[1]-ps[b].p[1]);let n=Math.min(fall.length,this.w.q.low?10:16);let big=0,at=null;const t0=now();
+    fall.sort((a,b)=>ps[a].p[1]-ps[b].p[1]);if(now()-T0>1)this.todo.push(()=>{if(!B.out)this.bring(B,fall);});else this.bring(B,fall);}
+  // finding what falls and letting it fall are two steps' work in a large house
+  bring(B,fall){const G=B.G,ps=B.ps;let n=Math.min(fall.length,this.w.q.low?10:16);let big=0,at=null;const t0=now();
     for(let k=0;k<n;k++){if(now()-t0>this.ms){n=k;break;}const e=B.ent(fall[k]);if(e.dead)continue;at=at||e.wp;big+=e.p.s[0]*e.p.s[1]*e.p.s[2];const dir=V2.set((Math.random()-.5)*.4,-.4,(Math.random()-.5)*.4).clone();if(e.p.grp&&!G.st[e.i])this.loose(e,e.wp,dir,.4);else this.break(e,e.wp,dir,.35,true);}
     if(big>.25&&at&&this.t-(this.boom||0)>.12){this.boom=this.t;this.w.sfx.breakSnd('wood',Math.min(4,1+big*2),{p:at});this.w.fx.dust(at,10,1.6);this.w.shake(Math.min(.5,big*.2),at);}
     this.pend.add(B);B.when=this.t+.045+Math.random()*.05;

@@ -87,6 +87,7 @@ W.sfx={tool:(k,m,o={})=>sfx.tool(k,m,{...o,p:A(o.p),occl:occ(o.p)}),step:(s,o={}
 const wet=W.wet=(x,y,z)=>{if(town.waterD(x,z)>.6)return-9;const s=town.waterY(x,z);return s===null?-9:s-y;};
 W.splash=(p,big)=>{W.sea?.ripple(p.x,p.z,.25+big*.8);sfx.splash(big>.5,{p:[p.x,p.y,p.z],v:clamp(.5+big,.4,1.6),occl:occ(p)});for(let i=0,n=8+big*22|0;i<n;i++){const a=Math.random()*6.3,s=(.4+Math.random())*(1+big*1.3);W.fx.p({x:p.x+Math.cos(a)*.15*big,y:p.y+.03,z:p.z+Math.sin(a)*.15*big},{x:Math.cos(a)*s*.6,y:1.2+Math.random()*2.4*(.5+big),z:Math.sin(a)*s*.6},{size:.05+Math.random()*.07*(1+big),grow:.6,life:.45+Math.random()*.45,col:[.75,.8,.82],a:.5,g:9,drag:.4});}};
 W.log=[];if(TEST)for(const k in W.sfx){const f=W.sfx[k];W.sfx[k]=(...a)=>{W.log.push([k,a[0],a[1]?.p?null:a[1]]);if(W.log.length>4000)W.log.shift();return f(...a);};}
+Object.defineProperty(W.sfx,'meta',{get:()=>sfx.meta});W.sfx.loop=(n,o={})=>sfx.loop(n,{...o,p:o.p&&A(o.p)});
 
 // ------------------------------------------------------------------ lights
 class Light{constructor(o){Object.assign(this,{x:0,y:0,z:0,r:10,i:10,kind:0,on:1,f:0,yaw:0,co:-1,ci:-1,sh:0,flick:0},o);this.col=new THREE.Color(o.c||'#ffffff');}}
@@ -212,7 +213,7 @@ function swimV(P,I,deep,run){const sp=run?2.5:1.6,look=Math.sin(P.pitch)*I.my*sp
 function stepPlayer(dt){if(W.creative?.step(dt))return;
   const P=W.player,I=W.in;P.pp.copy(P.p);const cr=(I.crouch&&!P.swim)||P.stuck;P.eye=damp(P.eye,cr?1.02:1.66,10,dt);if(P.vault>0)P.vault-=dt;const deep=P.wet=wet(P.p.x,P.p.y,P.p.z),swim=P.swim=!(P.vault>0)&&(deep>1.22||P.swim&&deep>1.05),run=I.sprint&&(!cr||swim)&&I.my>.2,wade=clamp(deep/1.2),sp=swim?run?2.3:1.5:(cr?1.35:run?5.2:2.7)*(1-.62*wade)*(W.creatures?.hex??1);let mx=I.mx,mz=-I.my;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l;}
   if(swim&&P.dive)mz*=Math.cos(P.pitch);const c=Math.cos(P.yaw),s=Math.sin(P.yaw),wx=(mx*c+mz*s)*sp,wz=(-mx*s+mz*c)*sp,k=P.gr?12:swim?3:2;P.v.x=damp(P.v.x,wx,k,dt);P.v.z=damp(P.v.z,wz,k,dt);
-  if(I.jump&&P.gr&&!P.jl){P.v.y=4.4;P.gr=false;P.jl=1;sfx.play('jump');}if(!I.jump)P.jl=0;if(swim){if(!P.sw0&&P.v.y<-2.5)W.splash(arr(P.p.x,P.p.y+deep,P.p.z),clamp(-P.v.y*.13));P.v.y=damp(P.v.y,swimV(P,I,deep,run),deep<1.6&&!P.dive?6:3.2,dt);P.gr=false;P.air=0;
+  if(I.jump&&P.gr&&!P.jl){P.v.y=4.4;P.gr=false;P.jl=1;sfx.play('jump');}if(!I.jump)P.jl=0;if(swim){if(!P.sw0&&P.v.y<-2.5)W.splash(arr(P.p.x,P.p.y+deep,P.p.z),clamp(-P.v.y*.13));P.v.y=damp(P.v.y,swimV(P,I,deep,run),deep<1.6&&!P.dive?6:3.2,dt);P.gr=false;P.air=0;W.soft=0;
     // at the edge Space pulls the player up on a jetty, a rock or the bank
     if(I.jump&&deep<1.75&&P.edge>0){P.v.y=4.3;P.vault=.42;P.edge=0;sfx.play('step_water',{v:1});W.splash(arr(P.p.x,P.p.y+deep,P.p.z),.15);}}else P.v.y-=(P.v.y>0?11.5:15)*(W.grav??1)*dt;P.sw0=swim;if(P.gr&&P.v.y<-1.2)P.v.y=-1.2;
   const mv={x:P.v.x*dt,y:P.v.y*dt,z:P.v.z*dt};if(P.gr&&P.nm&&P.v.y<=0)mv.y=-(P.nm.x*mv.x+P.nm.z*mv.z)/P.nm.y-.012;P.nm=null;const cc=W.phys.cc,F=((G.PLAYER<<16)|(G.ALL&~G.PLAYER))>>>0;const free=P.inside?c=>!P.inside.has(c.handle):undefined,c0=performance.now();cc.computeColliderMovement(P.col,mv,undefined,F,free);let m=cc.computedMovement(),g=cc.computedGrounded();
@@ -380,7 +381,7 @@ function shades(){let m=0;for(const v of W.cars)if(v.near&&!v.frozen&&(v===W.dri
 let f0=0;const late=()=>performance.now()-f0>(W.q.low?2.2:3.2);dl.late=late;
 function frame(dt,render=true){
   const P=W.player;f0=performance.now();if(W.play&&!W.paused){acc=Math.min(acc+dt*W.slow,.09);while(acc>=1/60){fixed(1/60);acc-=1/60;}}const a=acc*60;
-  tick('view',()=>view(a,dt));W.realm?.update(dt);tick('cars',()=>{for(const v of W.cars)drawCar(v,a,dt);W.army.bolts();W.stand?.update();});tick('crowd',()=>W.people?.draw());tick('monsters',()=>W.creatures?.draw(a,W.play&&!W.paused?dt*W.slow:0));tick('inside',()=>{W.inB=insideOf(cam.position);});W.indoor=damp(W.indoor||0,W.inB?1:0,5,dt);U.uIndoor.value=W.indoor;U.uTime.value=W.t;
+  tick('view',()=>view(a,dt));W.realm?.update(W.paused?0:dt);tick('cars',()=>{for(const v of W.cars)drawCar(v,a,dt);W.army.bolts();W.stand?.update();});tick('crowd',()=>W.people?.draw());tick('monsters',()=>W.creatures?.draw(a,W.play&&!W.paused?dt*W.slow:0));tick('inside',()=>{W.inB=insideOf(cam.position);});W.indoor=damp(W.indoor||0,W.inB?1:0,5,dt);U.uIndoor.value=W.indoor;U.uTime.value=W.t;
   nearby(dt);tick('plants',()=>{W.scat.update(cam.position,W.fx_,W.fz_,W.hf);W.ter.update(cam.position,W.fx_,W.fz_,W.hf);W.kerbs?.update(cam.position,W.q.low?90:190);W.worn?.update(cam.position);});tick('upload',()=>{W.prims.step=W.drive?2:.75;W.prims.flush(cam,dl.isDay?0:26);});shades();
   W.creative?.tick(dt);W.console?.tick(dt);const pu=W.ter.push;pu[0].set(P.p.x,P.p.z,.75,W.drive?0:1);W.cars.filter(c=>c.near).slice(0,3).forEach((c,i)=>pu[i+1].set(c.pos.x,c.pos.z,2.2,2));
   tick('lights',()=>lightsUpdate(dt));tick('fx',()=>W.fx.update(dt*(W.paused?0:W.slow),(x,z)=>W.ter.h(x,z)));tick('sun',()=>mood(dt));
