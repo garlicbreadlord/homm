@@ -803,8 +803,16 @@ export class Sfx {
   }
   async _warm() {
     if (!this.pack || !this.ready || this.warmed) return; this.warmed = 1; const L = []; for (let i = 0; i < 3; i++) for (const [k, m] of this.meta) if (m.rec && m.core && i < m.n) L.push([k, i]);
-    for (const [k, i] of L) { if (this.bytes > this.budget * .6) break; if (!this.buf.get(k)[i]) await this._decode(k, i); await new Promise(r => setTimeout(r, 8)); }
+    for (const [k, i] of L) { if (this.bytes > this.budget * .5) break; if (!this.buf.get(k)[i]) await this._decode(k, i); await new Promise(r => setTimeout(r, 8)); }
+    this.ruin(); this._quiet();
   }
+  // Decoding takes a bite out of the frame it starts in, and a wall coming down would ask for dozens at once. So further takes of a
+  // sound that has one already wait in a line, and what a crash or blast needs is made ready before there is one.
+  _later(name, i) { const k = name + i, q = this.line || (this.line = []); if (this.asked.has(k) || q.some(e => e[2] === k)) return; q.push([name, i, k]); if (q.length > 160) q.shift(); this._quiet(); }
+  _quiet() { if (this.lineT || !this.line?.length || !this.pack) return; this.lineT = setTimeout(() => { this.lineT = 0; const e = this.line.shift(); if (e && !this.buf.get(e[0])[e[1]]) this._decode(e[0], e[1]); this._quiet(); }, 90); }
+  // what a building makes when something drives into it or blows it up
+  ruin() { const L = ['glass_rattle', 'thud', 'body_fall']; for (const m of ['wood', 'glass', 'plaster', 'brick', 'metal', 'concrete']) L.push(...['s', 'm', 'l'].map(z => `break_${m}_${z}`), `impact_${m}_s`, `impact_${m}_m`, `impact_${m}_l`, `settle_${m}`, `scrape_${m}`); for (const z of ['s', 'm', 'l']) L.push('crash_' + z, 'crash_wood_' + z, 'crash_stone_' + z); this.preload(L.filter(n => this.meta.has(n) && !this.meta.get(n).rec)); this.expect(L.filter(n => this.meta.get(n)?.rec)); }
+  expect(names, takes = 3) { if (!this.ready || !this.pack) return; for (let i = 0; i < takes; i++) for (const n of names) { const a = this.buf.get(n); if (a && i < a.length && !a[i] && this.bytes < this.budget * .85) this._later(n, i); } }
   _store(name, i, d) {
     const m = this.meta.get(name); if (m && m.rec) return; const b = this.ctx.createBuffer(1, d.length, m.sr); b.copyToChannel(d, 0); this._keep(name, i, b); }
   _keep(name, i, b) {
@@ -825,7 +833,7 @@ export class Sfx {
     if (idx != null) { if (!a[idx]) this._need(name, idx); return a[idx]; }
     const have = [], miss = []; for (let i = 0; i < a.length; i++) (a[i] ? have : miss).push(i);
     if (!have.length) { this._need(name, Math.random() * a.length | 0); for (const x of a) if (x) return x; return null; }
-    if (miss.length) this._need(name, miss[Math.random() * miss.length | 0]);
+    if (miss.length) { const k = miss[Math.random() * miss.length | 0]; if (this.pack && this.meta.get(name).rec) this._later(name, k); else this._need(name, k); }
     let i = have[Math.random() * have.length | 0]; if (have.length > 1 && i === this._last[name]) i = have[(have.indexOf(i) + 1) % have.length]; this._last[name] = i; return a[i];
   }
 
