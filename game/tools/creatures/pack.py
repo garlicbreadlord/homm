@@ -9,6 +9,7 @@ here=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,here);from ada
 G=os.path.join(here,'..','..','assets');src=sys.argv[1] if len(sys.argv)>1 else '/tmp/cr/out';zips=sys.argv[2:]
 OURS=os.environ.get('OURS','walker,hound,lurker,weaver,dragger,brute,leviathan').split(',')
 KINDS='walker hound wraith lurker weaver warden dragger watcher brute leviathan'.split()
+DO=os.environ.get('KINDS',' '.join(KINDS)).replace(',',' ').split() # KINDS=brute,hound packs only those
 work='/tmp/cr/work';shutil.rmtree(work,ignore_errors=True);os.makedirs(work);os.makedirs(os.path.join(G,'creatures'),exist_ok=True)
 for z in zips:
     k=adapt(z,work)
@@ -17,7 +18,7 @@ step=lambda a:np.diff(np.concatenate([np.zeros((1,a.shape[1]),np.uint8),a]).asty
 def u8(a):return np.clip(np.round(a),0,255).astype(np.uint8)
 def by(a,t):a=np.ascontiguousarray(np.asarray(a).astype(t));return a.view(np.uint8).reshape(len(a),-1)
 tot=0
-for k in KINDS:
+for k in DO:
     d=work if os.path.exists(f'{work}/{k}.json') else src;j=json.load(open(f'{d}/{k}.json'));F=json.load(open(f'{d}/{k}_far.json'));blob=[];at=0;own=json.load(open(f'{src}/{k}.json')) if d==work and os.path.exists(f'{src}/{k}.json') else {}
     for x in('floats','double','climbs','water'):
         if x in own:j.setdefault(x,own[x])

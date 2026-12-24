@@ -18,7 +18,9 @@ static const P*G;static int N,NB_;static const int*PAR;static const float*DT;sta
 static inline float h3(int x,int y,int z){uint32_t h=x*374761393u+y*668265263u+z*2147483647u*3u;h=(h^(h>>13))*1274126177u;h^=h>>16;return(h&0xffffff)/16777215.f;}
 static float vn(V p){float fx=floorf(p.x),fy=floorf(p.y),fz=floorf(p.z);int x=fx,y=fy,z=fz;float u=p.x-fx,v=p.y-fy,w=p.z-fz;u=u*u*u*(u*(u*6-15)+10);v=v*v*v*(v*(v*6-15)+10);w=w*w*w*(w*(w*6-15)+10);
  auto L=[](float a,float b,float t){return a+(b-a)*t;};return L(L(L(h3(x,y,z),h3(x+1,y,z),u),L(h3(x,y+1,z),h3(x+1,y+1,z),u),v),L(L(h3(x,y,z+1),h3(x+1,y,z+1),u),L(h3(x,y+1,z+1),h3(x+1,y+1,z+1),u),v),w)*2-1;}
-static float fbm(V p,int o){float s=0,a=.5;for(int i=0;i<o;i++){s+=a*vn(p);p={p.x*2.03f+17.1f,p.y*2.03f+3.7f,p.z*2.03f+9.2f};a*=.5;}return s;}
+// two lattices, both askew, laid over each other: one alone shows as a chequer on large smooth skin
+static float vq(V p){V a={p.x*.36f+p.y*.48f-p.z*.80f,-p.x*.80f+p.y*.60f,p.x*.48f+p.y*.64f+p.z*.60f},b={p.x*0.66f+p.y*-0.14f+p.z*0.74f+31.7f,p.x*0.55f+p.y*0.76f+p.z*-0.34f+5.3f,p.x*-0.52f+p.y*0.63f+p.z*0.57f+12.9f};return(vn(a)+vn(b))*.74f;}
+static float fbm(V p,int o){float s=0,a=.5;for(int i=0;i<o;i++){s+=a*vq(p);p={(p.x*.8f-p.z*.6f)*2.03f+17.1f,p.y*2.03f+3.7f,(p.x*.6f+p.z*.8f)*2.03f+9.2f};a*=.5;}return s;}
 static float cell(V p){int X=floorf(p.x),Y=floorf(p.y),Z=floorf(p.z);float a=9,b=9;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)for(int k=-1;k<2;k++){int x=X+i,y=Y+j,z=Z+k;V c={x+h3(x,y,z),y+h3(x+91,y,z),z+h3(x,y+57,z)};V q=c-p;float d=dot(q,q);if(d<a){b=a;a=d;}else if(d<b)b=d;}return sqrtf(b)-sqrtf(a);}
 static float prim(const P&g,V p,float*t){
  if(g.type>.5){V q=p-g.a;V l={q.x*g.m[0]+q.y*g.m[3]+q.z*g.m[6],q.x*g.m[1]+q.y*g.m[4]+q.z*g.m[7],q.x*g.m[2]+q.y*g.m[5]+q.z*g.m[8]};V a={l.x/g.b.x,l.y/g.b.y,l.z/g.b.z},b={a.x/g.b.x,a.y/g.b.y,a.z/g.b.z};float k0=len(a),k1=len(b);*t=.5;return k1<1e-6?-min(g.b.x,min(g.b.y,g.b.z)):k0*(k0-1)/k1;}
@@ -31,7 +33,7 @@ struct R{float d;float mat[8];V ax;float dt;};
 // full: also materials and the direction of the nearest part
 static float detail(V p,const float*mw,V ax){float s=0;for(int m=0;m<NM;m++){float w=mw[m];if(w<.02)continue;const float*D=DT+m*14;float q=0;float al=dot(p,ax);
   if(D[0]!=0){V a=p-ax*(al*.88f);q+=D[0]*fbm(a*D[1],3);}            // fibres along the limb
-  if(D[2]!=0){float wa=fbm(p*(D[3]*.31f),2)*1.5f;V a=ax*(al*D[3]+wa)+(p-ax*al)*(D[3]*.30f)+V{5.3f+wa,1.7f,9.1f};a={a.x*.8f+a.y*.6f,a.y*.8f-a.x*.6f+a.z*.35f,a.z};float n=vn(a);q-=D[2]*powf(1-fabsf(n),4);} // folds across it
+  if(D[2]!=0){float wa=fbm(p*(D[3]*.31f),2)*1.5f;V a=ax*(al*D[3]+wa)+(p-ax*al)*(D[3]*.30f)+V{5.3f+wa,1.7f,9.1f};a={a.x*.8f+a.y*.6f,a.y*.8f-a.x*.6f+a.z*.35f,a.z};float n=vq(a);q-=D[2]*powf(1-fabsf(n),4);} // folds across it
   if(D[4]!=0)q+=D[4]*fbm(p*D[5],4);
   if(D[6]!=0){float n=vn(p*D[7]);q-=D[6]*max(0.f,n)*n;}
   if(D[8]!=0){V a=p*D[9];a=a+V{fbm(a*.7f,2),fbm(a*.7f+V{9,1,3},2),fbm(a*.7f+V{2,8,5},2)}*1.2f;float n=1-fabsf(vn(a));q+=D[8]*powf(n,9);} // veins

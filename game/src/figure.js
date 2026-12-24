@@ -66,10 +66,15 @@ vec3 upk(float f){vec3 c=vec3(mod(f,16.),mod(floor(f/16.),16.),floor(f/256.))/15
 export const NRM=`{ float zn=floor(vZ+.5),r1=.85,ns=1.,dist=length(vViewPosition),fine=smoothstep(7.,2.,dist),bump=0.;vec3 p=vR;float side=abs(p.x);
  vec4 pSkin=pt(${ROW})*vec4(.80,.70,.66,1.),pTop=pt(${ROW+1}),pBot=pt(${ROW+2}),pHair=pt(${ROW+3}),pHat=pt(${ROW+5}),pOut=pt(${ROW+7}),pEye=pt(${ROW+8});int has=int(pHat.w+.5);
  vec3 c=texture2D(pC,vT).rgb*2.,k=texture2D(pM,vT).rgb,nt=texture2D(pN,vT).xyz;vec2 nm=nt.xy*2.-1.;vec4 st=texture2D(pH,vT);
-if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>.79||zn<.5&&((has&16)!=0&&p.y<.965||(has&2)!=0&&(side>.14||p.z>-.01&&p.y<1.36)))discard; // hidden under what hangs over it
+if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>.79||zn<.5&&((has&16)!=0&&(p.y<.78||!gl_FrontFacing&&p.y<1.12)||(has&2)!=0&&(side>.14||p.z>-.01&&p.y<1.36)))discard; // hidden under what hangs over it
  if(zn<.5||zn>2.5&&zn<3.5||zn>7.5&&zn<8.5||zn>10.5){ // cloth
   vec3 dy=zn<.5?pTop.rgb:zn<3.5?pBot.rgb:zn<9.?pOut.rgb:pHat.rgb;float pat=zn<.5?mod(pTop.w,8.):0.,kd=pBot.w;if((has&2)!=0)pat=pat==3.?0.:pat;vec2 u=vec2(side>.15?p.z+.31:p.x,p.y);
-  vec3 dots=vec3(.88,.85,.8);vec2 dg=fract(u*24.+vec2(step(.5,fract(u.y*12.))*.5,0.))-.5;float dt=smoothstep(.24,.2,length(dg));
+  vec3 dots=vec3(.88,.85,.8);float dt=0.;
+  if(pat>3.5||zn>2.5&&zn<3.5&&mod(floor(kd/4.),2.)>.5){ // rows of dots round the body, a whole number in each; measured on the cloth as it hangs, so they stay round
+   float iy=floor(p.y*24.),k2,n_,t_,sl=side>.15&&zn<.5?1.:0.;vec2 e=sl>.5?vec2(p.z+.31,1.):vec2(p.x,-(p.z-.005)*1.35),ex=dFdx(e),ey=dFdy(e);vec3 Px=dFdx(-vViewPosition),Py=dFdy(-vViewPosition);float vx=dFdx(p.y),vy=dFdy(p.y);
+   if(sl>.5){k2=1.;n_=24.;t_=e.x*n_;}else{k2=dot(e,e);n_=floor(131.*(.165+max(0.,1.-(iy+.5)/24.)*.16)+.5)/6.28318;t_=atan(e.x,e.y)*n_;}
+   float ux=(e.y*ex.x-e.x*ex.y)/k2,uy=(e.y*ey.x-e.x*ey.y)/k2,D=ux*vy-uy*vx;D=abs(D)<1e-12?1e-12:D;vec3 off=(Px*vy-Py*vx)/D*((fract(t_+mod(iy,2.)*.5)-.5)/n_)+(Py*ux-Px*uy)/D*((fract(p.y*24.)-.5)/24.);dt=smoothstep(.0100,.0084,length(off));}
+
   if(pat>.5&&pat<1.5)dy=mix(dy,vec3(.86,.85,.82),smoothstep(.46,.5,abs(fract(p.y*20.)-.5)+.25)*.85);
   else if(pat>1.5&&pat<2.5){vec2 g=abs(fract(u*15.)-.5);float a=smoothstep(.27,.23,g.x),b=smoothstep(.27,.23,g.y);dy=mix(dy,dy*.3,(a+b)*.42);dy=mix(dy,vec3(.8,.77,.7),(smoothstep(.46,.485,g.x)+smoothstep(.46,.485,g.y))*.4);}
   else if(pat>2.5&&pat<3.5)dy=mix(dy,vec3(.82,.8,.76),smoothstep(1.27,1.275,p.y)*smoothstep(1.33,1.325,p.y));
@@ -94,7 +99,9 @@ if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>.79||zn<.5&&((has&16)!=0&&p.y<.965||(has&2)!
    if((has&${BIT.short|BIT.messy|BIT.long|BIT.bob|BIT.pony})!=0)c=mix(c,hc*(.55+.5*vn(p.xz*400.)),hr*.95);else c=mix(c,c*.62+hc*.10,hr*.62*(.8+.4*vn(p.xz*700.))); // skin of the head under hair, or shaved
   }
  }else if(zn<4.5){float w=sin(atan(p.x,p.z+.066)*150.)*sin(length(p.xz+vec2(0.,.066))*900.+p.y*900.);c=vec3(.62,.49,.29)*(.9+.14*vn(p.xz*60.)+w*.1*fine);bump=w*.0003*fine;nm=vec2(0.);if(p.y>1.713&&p.y<1.738&&side*side+(p.z+.066)*(p.z+.066)*.74<.0122)c=pHat.rgb*.7;}
- else if(zn<5.5){c=mix(vec3(.02),pHat.rgb*.25,.3);r1=.25;nm=vec2(0.);}
+ else if(zn<5.5){nm=vec2(0.);r1=.25;if(p.y>1.60)c=pHat.rgb*.075+.014;else{ // inside the mouth: upper teeth, the tongue below
+  vec2 m=(vT-.5)*.05;float tx=abs(m.x)/.0062,yb=.0032-m.x*m.x*5.+.0012*step(1.,tx)*step(tx,2.);c=vec3(.035,.010,.009);float tg=length((m-vec2(0.,-.0115))/vec2(.013,.0075));c=mix(c,vec3(.23,.075,.065)*(.75+.25*smoothstep(.0,.0015,abs(m.x))),smoothstep(1.,.75,tg));
+  float th=smoothstep(yb-.0006,yb,m.y)*smoothstep(.0175,.0155,abs(m.x));c=mix(c,vec3(.50,.45,.37)*(1.-.45*smoothstep(.42,.5,abs(fract(tx)-.5)))*(1.-.55*smoothstep(.006,.017,abs(m.x))),th);}}
  else if(zn<6.5){if(st.a<.42||(has&${BIT.sunhat|BIT.cap})!=0&&p.y>1.70)discard;float g=pow(st.r,1.5);c=pHair.rgb*(.30+1.9*g)*clamp((vZ-5.8)*2.5,0.,1.);r1=.62;nm=vec2((st.r-.4)*.5,0.);if(!gl_FrontFacing)normal=-normal;}
  else if(zn<7.5){c=pt(${ROW+4}).rgb*c;r1=.42;}
  else if(zn<9.5){ // the eye

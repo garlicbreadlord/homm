@@ -31,9 +31,24 @@ def spread(p,n): # n places along a closed line, evenly, more where it turns
     d=np.linalg.norm(np.roll(p,-1,0)-p,axis=1);t=U(np.roll(p,-3,0)-p);tn=np.linalg.norm(np.roll(t,-1,0)-t,axis=1);c=np.cumsum(d/d.sum()+.35*tn/max(tn.sum(),1e-9));return np.unique(np.searchsorted(c,(np.arange(n)+.5)/n*c[-1]).clip(0,len(p)-1))
 class High: # a fine shape in three bodies
     def __init__(s,V,t,w,**k):s.V=V;s.t=t;s.w=w;s.N=[h.normals(v,t) for v in V];s.__dict__.update(k)
+SKIN=[]
+for i in range(3):
+    q=h.pose(B[i].A,B[i].q,h.W)[:13380];SKIN.append([(cKDTree(x[u]),x[u],n[u],h.W[u][:,3:9].sum(1)) for x,n,u in((q,h.normals(q,h.tri(h.body)),np.unique(h.body)),(MEAN[:13380],h.normals(MEAN[:13380],h.tri(h.body)),np.unique(h.body[(MEAN[h.body][...,1].min(1)>1.40)&(np.abs(MEAN[h.body][...,0]).max(1)<.115)])))])
+def clear(i,v,m,arm=None): # nothing lies nearer to the skin than m
+    v=v.copy();m=np.broadcast_to(m,(len(v),))
+    for T_,P_,N_,A_ in SKIN[i]:d,q=T_.query(v,k=5);n=N_[q].mean(1);n/=np.linalg.norm(n,axis=1)[:,None];o=((v[:,None]-P_[q])*N_[q]).sum(2).mean(1);v+=n*(np.clip(m-o,0,.03)*(d[:,0]<.05)*(1. if arm is None else np.abs(A_[q[:,0]]-arm)<.5))[:,None]
+    return v
 def garment(k,tris):
     """the hung cloth with turned-in hems, collar or neckband; and the same with few triangles"""
-    V,f,w=G[k][:3];n0=len(V[0]);V=[v.copy() for v in V];NN=[h.normals(v,h.tri(f)) for v in V];L=[l for l in c.loops(f) if len(l)>30];F=[f];cnt=n0;add=[[] for _ in V];wn=[];ao=[];AN=[];LF=[]
+    V,f,w=G[k][:3];n0=len(V[0]);V=[v.copy() for v in V]
+    if k in('shirt','tee','sweater','jacket','blouse'):V=[clear(i,v,.014 if k=='jacket' else .004,w[:,3:9].sum(1)) for i,v in enumerate(V)]
+    if k=='skirt': # the waistband lies on the back too, where the hips stand out below it
+        for i in range(3):
+            T_,P_,N_,_=SKIN[i][0];d,q=T_.query(V[i],k=8);n=N_[q].mean(1)*[1,.2,1];n/=np.linalg.norm(n,axis=1)[:,None];o=((V[i][:,None]-P_[q])*n[:,None]).sum(2).mean(1);y1=V[i][:,1].max();a=ss(y1-.075,y1-.012,V[i][:,1]);V[i]=V[i]-n*(np.clip(o-.009,0,.06)*a)[:,None]
+    if k=='blouse': # tucked in: close to the body where the skirt lies over it
+        for i in range(3):
+            sk_=G['skirt'][0][i];y1=sk_[:,1].max()-B[i].J['thigh_l'][1];T_,P_,N_,_=SKIN[i][0];d,q=T_.query(V[i],k=8);n=N_[q].mean(1);n/=np.linalg.norm(n,axis=1)[:,None];o=((V[i][:,None]-P_[q])*n[:,None]).sum(2).mean(1);a=ss(y1+.105,y1+.004,V[i][:,1]-B[i].J['thigh_l'][1])*(w[:,3:9].sum(1)<.4);V[i]=V[i]-n*(np.clip(o-.002,0,.06)*a)[:,None]
+    NN=[h.normals(v,h.tri(f)) for v in V];L=[l for l in c.loops(f) if len(l)>30];F=[f];cnt=n0;add=[[] for _ in V];wn=[];ao=[];AN=[];LF=[]
     isb=np.zeros(n0,bool);isb[np.concatenate(L)]=1;fe=set(map(tuple,np.concatenate([f[:,[i,(i+1)%4]] for i in range(4)]).tolist()));up=np.array([0,1.,0])
     for l in L:
         In=[]
@@ -46,16 +61,50 @@ def garment(k,tris):
             d=U(d);_,q=cKDTree(v[~isb]).query(v[l],k=6);d=d*np.sign(((v[~isb][q].mean(1)-v[l])*d).sum(1).mean());In.append((d,N_))
         y=V[0][l][:,1];ax=np.abs(V[0][l][:,0]);neck=ss(1.22,1.33,y)*(ax<.16)*(w[l,3:9].sum(1)<.6);isneck=neck.max()>0;size=np.linalg.norm(np.roll(V[0][l],-1,0)-V[0][l],axis=1).sum()
         an=spread(V[0][l],int(np.clip(size/(.026 if isneck else .034),9,52)));AN.append(an);fwd=(int(l[0]),int(l[1])) in fe;k_=(neck*(ss(1.425,1.468,y) if k=='shirt' else 1))[:,None]
-        def row(fn,a):
+        if isneck and k in('tee','sweater'): # an even round, down on the skin
+            OUT=[]
+            for i,v in enumerate(V):
+                q=v[l].copy()
+                for _ in range(4):
+                    for _ in range(25):q=.5*q+.25*(np.roll(q,1,0)+np.roll(q,-1,0))
+                    for T_,P_,N_,A_ in SKIN[i][:1]:dd,qq=T_.query(q,k=6);n_=N_[qq].mean(1);n_/=np.linalg.norm(n_,axis=1)[:,None];o=((q[:,None]-P_[qq])*n_[:,None]).sum(2).mean(1);q-=n_*(np.clip(o-.006,0,.05))[:,None]
+                    q=clear(i,q,.005)
+                # the cloth next to it had rolled over in places: laid out again in straight lines from that edge to what lies well away from it
+                R_=.055
+                if i==0:
+                    from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import dijkstra
+                    ed=np.concatenate([f[:,[a_,(a_+1)%4]] for a_ in range(4)]);ed=np.unique(np.sort(ed,1),axis=0);W_=coo_matrix((np.ones(len(ed)),(ed[:,0],ed[:,1])),shape=(n0,n0));W_=(W_+W_.T).tocsr();E_=W_.tocoo();E_.data=np.linalg.norm(v[E_.row]-v[E_.col],axis=1);far_,_,src=dijkstra(E_.tocsr(),indices=l,min_only=True,return_predecessors=True);at_=-np.ones(n0,int);at_[l]=np.arange(len(l));at_=at_[src];fi=np.nonzero((far_<R_)&(far_>0))[0];sh=(far_>=R_)&(far_<R_+.012);deg=np.asarray(W_.sum(1)).ravel()
+                u_=np.arange(len(l));B_=np.zeros((len(l),3))
+                for a_ in u_:g_=np.abs((at_-a_+len(l)//2)%len(l)-len(l)//2)/len(l)*size;k_w=np.exp(-(g_[sh]/.016)**2)+1e-9;B_[a_]=(v[:n0][sh]*k_w[:,None]).sum(0)/k_w.sum()
+                OUT.append(B_-q);t_=(far_[fi]/R_)[:,None];v[l]=q;v[fi]=q[at_[fi]]*(1-t_)+B_[at_[fi]]*t_
+                for _ in range(12):v[fi]=.5*v[fi]+.5*(W_[fi]@v[:n0])/deg[fi][:,None]
+                v[:]=clear(i,v,.004,w[:n0,3:9].sum(1))
+                for T_,P_,N_,A_ in SKIN[i][:1]:dd,qq=T_.query(v[fi],k=6);n_=N_[qq].mean(1);n_/=np.linalg.norm(n_,axis=1)[:,None];o=((v[fi][:,None]-P_[qq])*n_[:,None]).sum(2).mean(1);v[fi]-=n_*(np.clip(o-.006,0,.05)*(1-t_[:,0]))[:,None]
+                NN[i]=h.normals(v,h.tri(f))
+            In=[]
+            for v,N,o_ in zip(V,NN,OUT):
+                tg=U(np.roll(v[l],-2,0)-np.roll(v[l],2,0));N_=N[l]
+                for _ in range(24):N_=U(N_+np.roll(N_,1,0)+np.roll(N_,-1,0))
+                d=np.cross(tg,N_);d=U(d*np.sign((o_*d).sum(1).mean()))
+                for _ in range(24):d=U(d+np.roll(d,1,0)+np.roll(d,-1,0))
+                In.append((d,N_))
+        def row(fn,a,m=None):
             nonlocal cnt
-            for i,v in enumerate(V):add[i].append(fn(v[l],*In[i]))
+            for i,v in enumerate(V):
+                q=fn(v[l],*In[i])
+                if m is not None:
+                    for _ in range(3):
+                        q=clear(i,q,m)
+                        for _ in range(5):q=.5*q+.25*(np.roll(q,1,0)+np.roll(q,-1,0))
+                    q=clear(i,q,m)
+                add[i].append(q)
             wn.append(w[l]);ao.append(np.full(len(l),a));r=np.arange(cnt,cnt+len(l));cnt+=len(l);return r
         def band(a,b,out):
             for S_,D in((np.arange(len(l)),F),(an,LF)):q=np.stack([a[S_],a[np.roll(S_,-1)],b[np.roll(S_,-1)],b[S_]],1);D.append(q[:,::-1] if out else q)
         if isneck and k in('shirt','jacket'):
             b=1.3 if k=='jacket' else 1.;r1=row(lambda p,d,n:p+n*.003+(up*.7-d*.4)*.024*b*k_,1.);r2=row(lambda p,d,n:p+n*(.011*k_+.002)+d*.026*b*k_+up*.004*k_,1.02);r3=row(lambda p,d,n:p+n*(.004*k_)+d*.022*b*k_,.45);band(l,r1,not fwd);band(r1,r2,not fwd);band(r2,r3,not fwd)
         elif isneck and k in('tee','sweater'):
-            b=.016 if k=='tee' else .026;r2=row(lambda p,d,n:p+n*.0035+(up*.35-d*.85)*b*k_,1.);r3=row(lambda p,d,n:p-n*.003+(up*.5-d*.4)*b*k_,.55);band(l,r2,fwd);band(r2,r3,fwd)
+            b=.016 if k=='tee' else .026;r2=row(lambda p,d,n:p+n*.0035+(up*.35-d*.85)*b*k_,1.,.0055);r3=row(lambda p,d,n:p-n*.003+(up*.5-d*.4)*b*k_,.55,.0005);band(l,r2,fwd);band(r2,r3,fwd)
     for i in range(3):V[i]=np.concatenate([V[i]]+add[i])
     w=np.concatenate([w]+wn);t=h.tri(np.concatenate(F));cav=cavity(V[0][:n0],h.tri(f),60);A=np.concatenate([np.clip(1-cav*42,.45,1.12)]+ao);strip=h.tri(np.concatenate(LF)) if LF else np.zeros((0,3),int);lowf=np.concatenate([deckeep(V[0],h.tri(f),tris-len(strip),L,AN),strip])
     return High(V,t,w,ao=A,edge=np.concatenate([V[0][l] for l in L]),n0=n0,kind=k),lowf
@@ -76,10 +125,11 @@ zone=lambda k:Z['outer'] if k=='jacket' else Z['bottom'] if k in('trousers','sho
 for k in NEAR:
     hi,f=garment(k,NEAR[k]);piece(k,zone(k),BIT[k],1,hi,f,.8)
     if k=='tee': # the part of it that shows under an open jacket
-        q=hi.V[0][f].mean(1);a=(np.abs(q[:,0])<.15)&(q[:,2]<.03);p0=PIECES[-1];p0['sub']=a
+        q=hi.V[0][f].mean(1);a=(np.abs(q[:,0])<np.where(q[:,2]<-.055,.15,np.where(q[:,1]>1.36,.115,.09)))&(q[:,2]<np.where(q[:,1]>1.36,.03,-.01));p0=PIECES[-1];p0['sub']=a
     f=dec(hi.V[0],hi.t[(hi.t<hi.n0).all(1)],FAR[k]);piece(k,zone(k),BIT[k],0,hi,f,.25)
     say(k,len(PIECES[-2]['f']),len(PIECES[-1]['f']))
-fing=np.zeros(13380,bool);arms=body(lambda p,w:((w[:,3:9].sum(1)>.5)&(p[:,1]<1.27)&(p[:,1]>.862))*1.,lambda p:.006*ss(1.17,1.21,p[:,1]));hands=body(lambda p,w:((w[:,3:9].sum(1)>.5)&(p[:,1]<=.93))*1.,lambda p:.004*ss(.885,.92,p[:,1]));shins=body(lambda p,w:((w[:,9:].sum(1)>.6)&(p[:,1]<.66)&(p[:,1]>.055))*1.,lambda p:.004*ss(.50,.56,p[:,1]))
+fing=np.zeros(13380,bool);arms=body(lambda p,w:((w[:,3:9].sum(1)>.5)&(p[:,1]<1.27)&(p[:,1]>.862))*1.,lambda p:.012*ss(1.165,1.19,p[:,1]));hands=body(lambda p,w:((w[:,3:9].sum(1)>.5)&(p[:,1]<=.93))*1.,lambda p:.009*ss(.880,.905,p[:,1]));shins=body(lambda p,w:((w[:,9:].sum(1)>.6)&(p[:,1]<.66)&(p[:,1]>.055))*1.,lambda p:.004*ss(.50,.56,p[:,1]))
+waist=body(lambda p,w:((w[:,3:9].sum(1)<.3)&(p[:,1]<1.12)&(p[:,1]>.93))*1.,lambda p:0*p[:,1]-.0015);piece('waist',0,BIT['blouse'],1,waist,dec(waist.V[0],waist.t,110),.4) # the blouse where it is tucked in
 piece('arms',2,BIT['tee']|BIT['blouse'],1,arms,dec(arms.V[0],arms.t,420));piece('arms',2,BIT['tee']|BIT['blouse'],0,arms,dec(arms.V[0],arms.t,90),.4)
 piece('hands',2,0,1,hands,dec(hands.V[0],hands.t,860),1.9);piece('hands',2,0,0,hands,dec(hands.V[0],hands.t,90),.4)
 piece('shins',2,BIT['shorts']|BIT['skirt'],1,shins,dec(shins.V[0],shins.t,420));piece('shins',2,BIT['shorts']|BIT['skirt'],0,shins,dec(shins.V[0],shins.t,90),.4)
@@ -91,7 +141,7 @@ hf=h.body[headfaces()];w0=h.W[:13380];X=[r['p'][:13380] for r in HD];mask={}
 for n in('lips','eyelids','face','ears','inside-mouth'):
     a=np.asarray(Image.open(h.D+f'textures/mpfb_{n}.jpg').convert('L')).astype(float)/255;u0=np.zeros((13380,2));u0[h.body.ravel()]=h.UV[h.bodyU.ravel()];mask[n]=map_coordinates(a,[(1-u0[:,1])*a.shape[0],u0[:,0]*a.shape[1]],order=1,mode='nearest')
 cols=np.concatenate([w0]+[mask[n][:,None] for n in mask]+[r['blink'][:13380] for r in HD]+[r['jaw'][:13380] for r in HD],1)
-u,i=np.unique(hf,return_inverse=True);hq=i.reshape(-1,4);R=[h.split(x[u],hq,cols[u]) for x in X];hq=R[0][1];C=R[0][2];HV=[r[0] for r in R];HT=h.tri(hq);HM=np.mean(HV,0);mk={n:C[:,15+j] for j,n in enumerate(mask)};BL=[C[:,20+3*j:23+3*j] for j in range(8)];JW=[C[:,44+3*j:47+3*j] for j in range(8)]
+u,i=np.unique(hf,return_inverse=True);hq=i.reshape(-1,4);R=[h.split(x[u],hq,cols[u]) for x in X];hq=R[0][1];C=R[0][2];HV=[r[0] for r in R];HV=[v-h.normals(v,h.tri(hq))*(.014*ss(.075,.110,np.abs(v[:,0]))*ss(1.54,1.48,v[:,1])+.007*ss(1.44,1.40,v[:,1]))[:,None] for v in HV];HT=h.tri(hq);HM=np.mean(HV,0);mk={n:C[:,15+j] for j,n in enumerate(mask)};BL=[C[:,20+3*j:23+3*j] for j in range(8)];JW=[C[:,44+3*j:47+3*j] for j in range(8)]
 eyes=np.mean([r['eye'] for r in HD],0);mouth=HM[mk['lips']>.5].mean(0);say('mouth',mouth.round(3),'eyes',eyes.round(3).tolist())
 # eyes, nose and mouth keep more of their corners
 wt=np.ones(len(HM))
@@ -124,13 +174,13 @@ hx=np.unique(h.F[np.array(h.G['helper-l-eyelashes-1']+h.G['helper-r-eyelashes-1'
 for j in range(8):
     p,n,uv,f=eyes_of(j);plain('eye'+str(j),9,HB[j],1,p,n,uv,f,[1,2],1.)
     r=HD[j];p=r['p'][hx];bl=r['blink'][hx];t=h.tri(hx_f);n=h.normals(p,t);root=cKDTree(HV[j]).query(p)[0];uv=np.stack([np.full(len(p),.5),np.clip(root/.008,0,1)],1);t2=np.where((n[t].sum(1)[:,2:]<0),t,t[:,::-1]);plain('lash'+str(j),10,HB[j],1,p,n*0+[0,.3,-.95],uv,t2,[1,2],1.,dF=bl)
-    q=HV[j][mk['lips']>.5].mean(0)+[0,-.003,.013];a_=np.arange(10)/10*2*np.pi;pp=np.concatenate([[q],q+np.stack([np.cos(a_)*.021,np.sin(a_)*.013,.006*np.cos(a_)**2],1)]);plain('mouth'+str(j),5,HB[j],1,pp,pp*0+[0,0,-1.],pp[:,:2]*0+.5,np.array([[0,1+(i+1)%10,1+i] for i in range(10)]),[1,2],1.)
+    q=HV[j][mk['lips']>.5].mean(0)+[0,-.003,.013];a_=np.arange(10)/10*2*np.pi;pp=np.concatenate([[q],q+np.stack([np.cos(a_)*.021,np.sin(a_)*.013,.006*np.cos(a_)**2],1)]);plain('mouth'+str(j),5,HB[j],1,pp,pp*0+[0,0,-1.],(pp[:,:2]-q[:2])/.05+.5,np.array([[0,1+(i+1)%10,1+i] for i in range(10)]),[1,2],1.)
 say('eyes',len(f),'lashes',len(t2))
 # hair
 SK=hair.Skull(MEAN,None);O=hair.styles(SK)
 for k,s in O.items():
     for near,q in((1,s),(0,hair.hull(s,SK))):
-        y=q['p'][:,1];b=1-.55*ss(1.52,1.42,y);f=q['f'];plain(k,6,BIT[k],near,q['p'],q['n'],q['uv'],f,[1,2],1.,b=b,tone=(.60+.40*q['depth'] if k in('short','messy') else .25+.75*q['depth']**.6)*(.80+.36*q['tone'] if k in('short','messy') else .72+.5*q['tone']) if near else q['tone']*0+.72)
+        y=q['p'][:,1];b=1-.55*ss(1.52,1.42,y);f=q['f'];plain(k,6,BIT[k],near,q['p'],q['n'],q['uv'],f,[1,2],1.,b=b,tone=(.86+.14*q['depth'] if k in('short','messy') else .25+.75*q['depth']**.6)*(.93+.12*q['tone'] if k in('short','messy') else .72+.5*q['tone']) if near else q['tone']*0+.72)
 say('hair')
 # shoes and cap: from the figure made in Blender before
 old=sys.argv[2];OD={q:json.load(open(f'{old}/person_{q}.json'))['parts'] for q in('near','far')};im=lambda n:np.asarray(Image.open(f'{old}/person_{n}.webp').convert('RGB')).astype(float)/255
