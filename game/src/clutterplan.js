@@ -18,7 +18,7 @@ export function extras(w,real){
     const n=S.a.length?(r()<(shop?.6:.2)?1+(shop&&r()<.5?1:0):0):0;for(let i=0;i<n;i++){const a=S.a[r()*S.a.length|0],q=W(a[0],a[2]);if(!out.some(p=>p.k==='windowac'&&hyp(p.p[0]-q[0],p.p[2]-q[1])<1&&Math.abs(p.p[1]-l.y-a[1])<1))out.push({k:'windowac',p:[f3(q[0]),f3(l.y+a[1]),f3(q[1])],yaw:f3(l.yaw+a[3]),lot:l.id,wall:1});}
     if(!l.e)continue;const e=l.e;
     if(shop){const L=e.x0+.8,R=e.x1-.8,at=()=>L+(R-L)*r(),z=e.z0;
-      if(r()<.45)put('dumpster',at(),z-1.05,PI,1.2);for(let i=0,m=r()<.8?1+(r()*2|0):0;i<m;i++)put('bin',at(),z-.5-r()*.15,PI+r()-.5,.33);if(r()<.55)put('woodcrates',at(),z-.75,PI+(r()-.5)*.5,.65);
+      if(r()<.5){const X=at(),q=W(X,z-1);if(!real.some(p=>p.k==='dumpster'&&hyp(p.p[0]-q[0],p.p[2]-q[1])<16))put('dumpster',X,z-1.05,PI,1.2);}for(let i=0,m=r()<.8?1+(r()*2|0):0;i<m;i++)put('bin',at(),z-.5-r()*.15,PI+r()-.5,.33);if(r()<.55)put('woodcrates',at(),z-.75,PI+(r()-.5)*.5,.65);
       for(let i=0,m=r()*4|0;i<m;i++)put(['can','cup','wad'][r()*3|0],at(),z-.3-r()*1.9,r()*6.28,.06);
       // a narrow alley beside the shop
       for(const sd of[-1,1]){const X=(sd<0?e.x0:e.x1)+sd*.5;if(r()<.3)put('bin',X,e.z0+1+r()*Math.max(1,(e.z1-e.z0)*.45),sd*PI/2,.33);if(r()<.35)put(['can','cup','wad'][r()*3|0],X+sd*r()*.3,e.z0+r()*(e.z1-e.z0)*.8,r()*6.28,.06);}
