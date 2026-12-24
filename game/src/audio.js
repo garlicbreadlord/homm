@@ -3,6 +3,8 @@
 // SYNTH is one self-contained function (it may not use anything outside itself) because its source
 // text is also run inside a Web Worker, so rendering never blocks a frame. If workers are not
 // available the same code runs on the main thread in slices of a few milliseconds.
+import { REC, NEW } from './recorded.js';
+import { loadBytes } from './blob.js';
 function SYNTH() {
   const TAU = Math.PI * 2;
   const RECIPES = new Map();
@@ -759,6 +761,7 @@ export class Sfx {
     // milliseconds) and the least recently used of those are dropped again when the memory budget is reached.
     this.cap = this.touchDevice ? 22050 : 1e9; this.budget = (this.touchDevice ? 36 : 84) * 1e6; this.bytes = 0; this.used = new Map(); this.asked = new Set();
     this.synth = SYNTH(); for (const m of this.synth.meta) { m.sr = Math.min(m.sr, this.cap); if (this.touchDevice && m.n > 2 && !/^(piano|thunder|step_|bird_)/.test(m.name)) m.n = m.name.startsWith('break_') || m.name.startsWith('crash_') ? 2 : 3; this.meta.set(m.name, m); this.buf.set(m.name, new Array(m.n).fill(null)); }
+    this._records(ctx);
     const jobs = []; for (const m of this.synth.meta) if (m.core) for (let i = 0; i < m.n; i++) jobs.push([m.name, i]);
     // one variation of everything important first, so the wait is short
     jobs.sort((a, b) => a[1] - b[1]); const firstN = jobs.filter(j => j[1] < 2).length; let got = 0, done; const core = new Promise(r => done = r);
@@ -774,14 +777,33 @@ export class Sfx {
       w.postMessage({ queue: jobs }); ok = true; URL.revokeObjectURL(url);
     } catch (e) { this.worker = null; }
     if (!ok) { for (const k of ['out', 'hall', 'in']) { const r = this.synth.impulse(k, ctx.sampleRate); setIR(k, r.sr, r.ch); } this._mainRender(jobs, count); }
-    await core; this.ready = true; if (this._amb) this.ambience(this._amb);
+    await core; this.ready = true; this._warm(); if (this._amb) this.ambience(this._amb);
   }
   async _mainRender(jobs, count) {
     const ch = new MessageChannel(); let t = performance.now();
     for (const [n, i] of jobs) { if (!this.buf.get(n)[i]) this._store(n, i, this.synth.render(n, i, this.cap)); count(); if (performance.now() - t > 6) { await new Promise(r => { ch.port1.onmessage = r; ch.port2.postMessage(0); }); t = performance.now(); } }
   }
+  // Recorded sounds (tools/pack_sounds.py) take the place of the synthesized ones as soon as their file is here. A clip is decoded, away
+  // from the main thread, when it is first asked for; a few of the most common ones beforehand, one by one.
+  _records(ctx) {
+    for (const k in NEW) this.meta.set(k, { name: k, n: REC[k].length / 2, g: NEW[k][0], ref: NEW[k][1], loop: !!NEW[k][2], rec: 1 });
+    for (const k in REC) if (!this.meta.has(k)) { const b = this.meta.get(k.replace(/_f$/, '')); if (b) this.meta.set(k, { ...b, name: k, n: REC[k].length / 2, core: false, rec: 1 }); }
+    for (const [k, m] of this.meta) if (m.rec) this.buf.set(k, new Array(m.n).fill(null));
+    this.pack = null; if (typeof ctx.decodeAudioData !== 'function' || this.recorded === false) return;
+    this.packed = loadBytes('sounds.png').then(d => { this.pack = d; for (const k in REC) { const m = this.meta.get(k), a = this.buf.get(k); if (!m) continue; if (!m.rec) { for (const b of a) if (b) this.bytes -= b.length * 4; const n = REC[k].length / 2; this.buf.set(k, new Array(n).fill(null)); this.meta.set(k, { ...m, n, rec: 1 }); } for (let i = 0; i < this.meta.get(k).n; i++) this.asked.delete(k + i); if (this._wait && this._wait.has(k)) this._need(k); } this._warm(); }).catch(e => console.warn('recorded sounds', e.message));
+  }
+  _decode(name, i) {
+    const k = name + i, r = REC[name]; if (!r || this.asked.has(k)) return; this.asked.add(k); const d = this.pack.slice(r[i * 2], r[i * 2] + r[i * 2 + 1]);
+    return this.ctx.decodeAudioData(d.buffer).then(b => { this._keep(name, i, b); }, e => { this.asked.delete(k); console.warn('Sfx: cannot decode', name, e && e.message); });
+  }
+  async _warm() {
+    if (!this.pack || !this.ready || this.warmed) return; this.warmed = 1; const L = []; for (let i = 0; i < 3; i++) for (const [k, m] of this.meta) if (m.rec && m.core && i < m.n) L.push([k, i]);
+    for (const [k, i] of L) { if (this.bytes > this.budget * .6) break; if (!this.buf.get(k)[i]) await this._decode(k, i); await new Promise(r => setTimeout(r, 8)); }
+  }
   _store(name, i, d) {
-    const m = this.meta.get(name), a = this.buf.get(name); this.asked.delete(name + i); if (!a || a[i]) return; const b = this.ctx.createBuffer(1, d.length, m.sr); b.copyToChannel(d, 0); a[i] = b; this.bytes += d.length * 4; if (!this.used.has(name)) this.used.set(name, this.ctx.currentTime);
+    const m = this.meta.get(name); if (m && m.rec) return; const b = this.ctx.createBuffer(1, d.length, m.sr); b.copyToChannel(d, 0); this._keep(name, i, b); }
+  _keep(name, i, b) {
+    const a = this.buf.get(name); this.asked.delete(name + i); if (!a || a[i]) return; a[i] = b; this.bytes += b.length * 4; if (!this.used.has(name)) this.used.set(name, this.ctx.currentTime);
     if (this.bytes > this.budget) this._trim(name);
     const w = this._wait && this._wait.get(name); if (w) { this._wait.delete(name); w.forEach(f => f()); }
   }
@@ -791,7 +813,7 @@ export class Sfx {
     for (const [n] of old) { if (this.bytes < this.budget * .8) break; const a = this.buf.get(n); for (let i = 0; i < a.length; i++) if (a[i]) { this.bytes -= a[i].length * 4; a[i] = null; } this.used.delete(n); }
   }
   // have the worker make a sound; without a worker make it now
-  _need(name, i = 0) { const k = name + i; if (this.asked.has(k)) return; if (this.worker) { this.asked.add(k); this.worker.postMessage({ need: [[name, i]] }); } else this._store(name, i, this.synth.render(name, i, this.cap)); }
+  _need(name, i = 0) { const k = name + i; if (this.asked.has(k)) return; if (this.meta.get(name).rec) { if (this.pack) this._decode(name, i); return; } if (this.worker) { this.asked.add(k); this.worker.postMessage({ need: [[name, i]] }); } else this._store(name, i, this.synth.render(name, i, this.cap)); }
   preload(names) { if (!this.ready) return; for (const n of names) { const a = this.buf.get(n); if (a && !a.some(Boolean)) this._need(n); } }
   _get(name, idx) {        // null while the worker is still making it
     const a = this.buf.get(name); if (!a) return null; this.used.set(name, this.ctx.currentTime);
@@ -835,6 +857,8 @@ export class Sfx {
 
   // play any name from Sfx.names. Without p it plays in the head (own hands, interface).
   play(name, o = {}) {
+    // voices of men and women are recordings of their own; without them one synthesized voice serves both
+    if (name.startsWith('voice_') && !(this.pack && REC[name])) { const f = name.endsWith('_f'); if (f) name = name.slice(0, -2); if (this.meta.get(name)?.rec !== 1) o = { ...o, rate: (o.rate || 1) * (f ? 1.35 : .78) }; }
     if (!this.ready) return null; const m = this.meta.get(name); if (!m) { if (!this._bad) this._bad = new Set(); if (!this._bad.has(name)) { this._bad.add(name); console.warn('Sfx: no sound called', name); } return null; }
     if (!o.again) { const t = this.ctx.currentTime, b = this._burst || (this._burst = new Map()), q = b.get(name); if (q && t - q.t < .07) { if (++q.n > 3) return null; } else b.set(name, { t, n: 1 }); }   // a wall coming down is not twenty of the same
     const b = this._get(name, o.variant);

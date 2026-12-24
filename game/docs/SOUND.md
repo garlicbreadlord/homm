@@ -55,3 +55,11 @@ long beds) and the least used are dropped above 84 MB on desktop or 36 MB on pho
 ## Mood
 Owl and creaking houses only at night, thunder only in rain. By day: birds that keep their own trees and answer each
 other, leaves that follow the gusts, cicadas, a mower, sprinklers, chimes, cars, a ball court, a plane, the church bell.
+
+## Recorded sounds
+- Sudden sounds are recordings. `tools/sound_manifest.py` says which files make up each sound; `python3 -I tools/pack_sounds.py <sources> [name part]`
+  makes `assets/sounds/sounds.bin` and `src/recorded.js`, at the level of the synthesized sound each replaces. The build ships it as `sounds.png`.
+- `audio.js` starts with the synthesizer and switches when the file has loaded; clips are decoded when first needed. Ambience, birds, engines,
+  piano and the interface stay synthesized. `NEW` in recorded.js are sounds with no synthesized counterpart (`mon_*`, `rift_*`, `realm_amb`, water).
+- `node tools/sound_pack_check.mjs` decodes every clip in Chrome and checks level, silence and clipping; `python3 -I tools/sound_tone.py` lists what
+  still sounds like a tuned bar. Sources and licences: `docs/CREDITS.md`, shipped as `credits.txt`.
