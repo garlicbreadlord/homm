@@ -2,12 +2,14 @@
 // ARG='{"only":"drawers"}' picks one; ARG='{"rep":3}' repeats and shows the median of the worst frames.
 // Other programs on the machine would show up as slow frames, so in node the time spent waiting for a processor is taken off the clock.
 if(globalThis.process?.versions){const fs=await import('node:fs'),o=performance.now.bind(performance);let f;try{f=fs.openSync('/proc/thread-self/schedstat');}catch{/* not Linux */}const b=new Uint8Array(80);if(f!==undefined)performance.now=()=>{const n=fs.readSync(f,b,0,80,0);let i=0,v=0;while(b[i]!==32)i++;for(i++;i<n&&b[i]>47;i++)v=v*10+b[i]-48;return o()-v/1e6;};}
+if(ARG.seed){let a=ARG.seed;Math.random=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};} // the same dice every time
 const R={},now=()=>performance.now(),want=k=>!ARG.only||ARG.only===k;let bag=null;
 const fr=(n=1)=>{for(let i=0;i<n;i++){W.rec={};const t=now();GAME.step(1/60,1,false);const r=W.rec;W.rec=null;r.all=now()-t;bag&&bag.push(r);}};
 const paced=async n=>{for(let i=0;i<n;i++){fr();await sleep(1);}};
 const act=f=>{const t=now();f();const d=now()-t;fr();const r=bag.at(-1);r.act=d;r.all+=d;}; // an action costs the frame it happens in
 const show=(k,b)=>{const v=b.map(r=>r.all).sort((a,b)=>a-b),w=b.slice().sort((a,b)=>b.all-a.all)[0];(R[k]||=[]).push(v.at(-1));say(k.padEnd(9)+` frames ${v.length}  median ${v[v.length>>1].toFixed(1)}  p99 ${v[v.length*.99|0].toFixed(1)}  worst ${v.at(-1).toFixed(1)}  over 8 ms: ${v.filter(x=>x>8).length}   worst frame: `+Object.entries(w).filter(([k,v])=>v>.7&&k!=='all').map(([k,v])=>k+' '+v.toFixed(1)).join(', '));};
-const run=async(k,f)=>{if(!want(k))return;for(let i=0;i<(ARG.rep||1);i++){bag=[];await f(i);show(k,bag);bag=null;}};
+const comp=ARG.comp?b=>{const T={};for(const r of b)for(const k in r)(T[k]||=[]).push(r[k]);const w=b.map((r,i)=>[i,r]).sort((x,y)=>y[1].all-x[1].all).slice(0,5);if(ARG.comp>1)for(const[i,r]of w)say('     #'+i+' '+r.all.toFixed(1)+': '+Object.entries(r).filter(([k,v])=>v>.6&&k!=='all').map(([k,v])=>k+' '+v.toFixed(1)).join(', '));say('   '+Object.entries(T).map(([k,v])=>[k,v.sort((a,b)=>b-a).slice(0,4)]).filter(x=>x[1][0]>2).sort((a,b)=>b[1][0]-a[1][0]).map(([k,v])=>k+' '+v.map(x=>x.toFixed(1)).join('/')).join('  '));}:()=>{}; // ARG.comp: the four longest of every part of a frame
+const run=async(k,f)=>{if(!want(k))return;for(let i=0;i<(ARG.rep||1);i++){bag=[];await f(i);show(k,bag);comp(bag);if(ARG.dump)(await import('node:fs')).appendFileSync(ARG.dump,JSON.stringify({k,i,f:bag.map(r=>{const o={};for(const n in r)o[n]=+r[n].toFixed(2);return o;})})+'\n');bag=null;}};
 const homes=lots().filter(L=>L.l.kind==='house').sort((a,b)=>hyp(a.x-W.town.spawn.x,a.z-W.town.spawn.z)-hyp(b.x-W.town.spawn.x,b.z-W.town.spawn.z));
 const inFront=L=>[L.x+Math.sin(L.yaw)*(L.l.e.z1+9),L.z+Math.cos(L.yaw)*(L.l.e.z1+9)];
 await run('drawers',async i=>{const L=homes[i],B=await visit(L);await paced(40);const S=W.store;W.near=[B];let n=0;for(const a of S.fronts(B).slice(0,24)){n++;act(()=>S.toggle(B,a));await paced(36);}say('  opened '+n);});

@@ -12,7 +12,7 @@ const now=()=>performance.now(),clamp=(v,a,b)=>v<a?a:v>b?b:v,GR=((4<<16)|(1|32))
 const FLOAT=/wood|plastic|paper|foliage|fabric|rubber/;
 const STRUCT={found:1,wall:1,floor:1,roof:1};
 export class Destruct{
-  constructor(w){this.w=w;this.live=[];this.max=w.q.low?50:110;this.bits=[];this.maxB=w.q.low?80:260;this.todo=[];this.plume=[];this.ms=1.4;this.k=0;this.fxn=0;this.ray=new RAPIER.Ray({x:0,y:0,z:0},{x:0,y:-1,z:0});this.pend=new Set();this.wave=[];this.breaks=0;this.snd=0;this.t=0;}
+  constructor(w){this.w=w;this.live=[];this.max=w.q.low?50:110;this.bits=[];this.maxB=w.q.low?80:260;this.todo=[];this.calm=[];this.plume=[];this.ms=1.4;this.k=0;this.fxn=0;this.ray=new RAPIER.Ray({x:0,y:0,z:0},{x:0,y:-1,z:0});this.pend=new Set();this.wave=[];this.breaks=0;this.snd=0;this.t=0;}
   massOf(p){return p.mass||Math.min(p.sup?42:160,Math.max(.03,p.s[0]*p.s[1]*p.s[2]*(DENS[p.snd]||400)));}
   // Hit a piece. Returns true when it broke.
   hit(e,dmg,point,dir,power=1){
@@ -77,7 +77,7 @@ export class Destruct{
   // Something that things may have been lying on is gone
   unrest(e){const r=Math.hypot(...e.p.s)/2+.35,p=e.wp;for(const b of this.bits)if(b.st===2&&Math.abs(b.x-p.x)<r&&Math.abs(b.z-p.z)<r&&Math.abs(b.y-p.y)<r){b.st=0;b.t=0;b.hop=2;b.w=.6;b.vx=b.vy=b.vz=0;b.hit=1e9;}
     for(const d of this.live){if(!d.body||!d.sl&&!d.fix)continue;const t=d.body.translation(),q=r+Math.min(1,d.size/2);if(Math.abs(t.x-p.x)<q&&Math.abs(t.z-p.z)<q&&Math.abs(t.y-p.y)<q)this.free(d);}}
-  clear(){while(this.live.length)this.drop(0);for(const b of this.bits)this.w.prims.remove(b.h);this.bits.length=this.todo.length=this.wave.length=this.plume.length=0;}
+  clear(){while(this.live.length)this.drop(0);for(const b of this.bits)this.w.prims.remove(b.h);this.bits.length=this.todo.length=this.calm.length=this.wave.length=this.plume.length=0;}
   // ---- work that may wait for the next step
   job(f){this.todo.push(f);}
   // Break this very soon: nothing collides with it from now on
@@ -100,7 +100,7 @@ export class Destruct{
   }
   shatter(e,point,dir){const s=e.p.s,w=this.w;e.wm.decompose(V,Q,S);const o=V.clone(),n=w.q.low?14:this.fxn++>4?8:30,q=tmp;for(let i=0;i<n;i++){q.set((Math.random()-.5)*s[0],(Math.random()-.5)*s[1],(Math.random()-.5)*s[2]).applyQuaternion(Q).add(o);w.fx.chips(q,1,CHIP.glass,.045,1.6,dir);}}
   // Mark a piece as gone, for good: its site remembers
-  gone(e,how=1){const B=e.B;if(this.bits.length||this.live.length)this.unrest(e);this.w.store?.broke(e);e.dead=how;B.kill(e.i);B.cols.delete(e.i);this.w.phys.dropCol(e);this.w.worn?.broke(e);if(e.p.txt)this.w.signs.show(B.key+':'+e.i,0);if(B.rec)this.w.stream.hurtProp(B.rec);}
+  gone(e,how=1){const B=e.B;if(this.bits.length||this.live.length)this.unrest(e);if(e.p.grp&&this.w.store){const S=this.w.store;this.calm.push(()=>{if(!e.B.out)S.broke(e);});} /* the first time in a house this looks through all its furniture */e.dead=how;B.kill(e.i);B.cols.delete(e.i);this.w.phys.dropCol(e);this.w.worn?.broke(e);if(e.p.txt)this.w.signs.show(B.key+':'+e.i,0);if(B.rec)this.w.stream.hurtProp(B.rec);}
   remove(e){if(e.dead)return;this.gone(e);const h=e.h;if(h)this.w.prims.remove(h);for(const l of e.B.lights)if(l.d.grp&&l.d.grp===e.p.grp&&e.p.e){l.on=0;l.dead=1;}}
   // ---- support. The graph belongs to the plan (lod.js); the site only counts what still holds what
   holds(B){if(B.hold)return B.hold;const G=B.G,H=B.hold=new Int16Array(B.n);for(let j=0;j<B.n;j++)if(!B.isDead(j)||B.lost.includes(j))for(let k=G.ro[j];k<G.ro[j+1];k++)H[G.R[k]]++;return H;}
@@ -112,7 +112,7 @@ export class Destruct{
     for(let i=0;i<B.n;i++)if(G.st[i]&&!B.isDead(i)&&D[i]>G.base[i]+(weak>.5?0:weak>.3?1:2)&&(D[i]>0||weak>.6))fall.push(i);
     for(const i of B.lost)for(let k=G.ro[i];k<G.ro[i+1];k++){const j=G.R[k];if(--H[j]>0||B.isDead(j))continue;const t=ps[j];if(t.sup==='trim'||!t.grp)fall.push(j);else if(G.bb[j*6+1]>G.bb[i*6+4]-.2&&t.p[1]>.3)fall.push(j);}
     B.lost=[];if(!fall.length){this.hanging(B);return;}
-    fall.sort((a,b)=>ps[a].p[1]-ps[b].p[1]);if(now()-T0>1)this.todo.push(()=>{if(!B.out)this.bring(B,fall);});else this.bring(B,fall);}
+    fall.sort((a,b)=>ps[a].p[1]-ps[b].p[1]);if(now()-T0>.5)this.todo.push(()=>{if(!B.out)this.bring(B,fall);});else this.bring(B,fall);}
   // finding what falls and letting it fall are two steps' work in a large house
   bring(B,fall){const G=B.G,ps=B.ps;let n=Math.min(fall.length,this.w.q.low?10:16);let big=0,at=null;const t0=now();
     for(let k=0;k<n;k++){if(now()-t0>this.ms){n=k;break;}const e=B.ent(fall[k]);if(e.dead)continue;at=at||e.wp;big+=e.p.s[0]*e.p.s[1]*e.p.s[2];const dir=V2.set((Math.random()-.5)*.4,-.4,(Math.random()-.5)*.4).clone();if(e.p.grp&&!G.st[e.i])this.loose(e,e.wp,dir,.4);else this.break(e,e.wp,dir,.35,true);}
@@ -155,8 +155,9 @@ export class Destruct{
     this.t+=dt;this.k++;this.fxn=0;const t0=now(),left=()=>this.ms-(now()-t0);
     while(this.todo.length){this.todo.shift()();if(left()<0)break;}
     if(this.wave.length)this.surge(dt,Math.max(.4,left()));
-    if(this.pend.size&&left()>0)for(const B of[...this.pend])if(this.t>B.when){this.pend.delete(B);if(B.fl&&!B.lost.length)this.hanging(B);else this.collapse(B);if(left()<0)break;}
+    if(this.pend.size&&(left()>this.ms*.5||(this.late=(this.late||0)+1)>3))for(const B of[...this.pend])if(this.t>B.when){this.pend.delete(B);if(B.fl&&!B.lost.length)this.hanging(B);else this.collapse(B);this.late=0;if(left()<this.ms*.5)break;}
     for(let i=this.plume.length-1;i>=0;i--){const a=this.plume[i];a.t+=dt;if((a.e-=dt)<0){a.e=.11+a.t*.03;this.w.fx.smoke(a.p,a.r,1-a.t/6);}if(a.t>6)this.plume.splice(i,1);}
+    if(this.calm.length&&(left()>this.ms*.6||this.calm.length>40))this.calm.shift()(); // what nobody sees at once
     this.stepBits(dt);if(this.k%6===0&&(this.live.length||this.bits.length))this.under();let mov=0;
     const C=this.w.drive&&Math.abs(this.w.drive.fs||0)>.4;let loud=0;for(let i=this.live.length-1;i>=0;i--){const d=this.live[i];d.age+=dt;const b=d.body;if(d.fix||b.isSleeping()){d.sl=(d.sl||0)+dt;if(d.keep)continue;if(d.fix&&C&&Math.abs(d.px-P.x)<5&&Math.abs(d.pz-P.z)<5){this.free(d);continue;}if(d.sl>2.5&&!d.obj&&!d.item&&!d.kept&&d.size<.75&&d.parts.length===1&&this.rest(i))continue;if(d.sl>2&&Math.hypot(d.body.translation().x-P.x,d.body.translation().z-P.z)>110){this.drop(i);continue;}continue;}d.sl=0;mov++;
       if(!d.old&&d.age>2.5&&!d.keep&&!d.wet){d.old=1;b.setAngularDamping(3);b.setLinearDamping(.5);} // nothing rolls about for ever

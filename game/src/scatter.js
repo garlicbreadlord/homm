@@ -66,6 +66,11 @@ function bunch(t,S){const im=t.image,w=im.width,h=im.height,d=im.data,o=new Uint
 // Half the leaf cards, each larger, for the widest shadows, where one point of the shadow picture is wider than a twig
 function half(g){const A=g.attributes,n=A.position.count>>3,o=new THREE.BufferGeometry(),I=[];for(const k in A){const q=A[k].itemSize,a=A[k].array,b=new Float32Array(n*4*q);for(let i=0;i<n;i++)for(let c=0;c<q;c++){const s=i*8*q+c,m=k==='position'?(a[s]+a[s+q]+a[s+2*q]+a[s+3*q])/4:0,z=k==='position'?1.38:1;for(let v=0;v<4;v++)b[(i*4+v)*q+c]=m+(a[s+v*q]-m)*z;}o.setAttribute(k,new THREE.BufferAttribute(b,q));}
   for(let i=0;i<n;i++)for(let j=0;j<6;j++)I.push(g.index.array[i*12+j]-i*4);o.setIndex(I);return o;}
+// A trunk for shadows cast from far off: three sides, foot to crown. A wide shadow map has two texels across it at most
+function post(g){const P=g.attributes.position,b=new THREE.Box3().setFromBufferAttribute(P),h=b.max.y,o=new THREE.BufferGeometry(),n=P.count;let r=0,x=0,z=0,k=0,y0=b.min.y;for(let i=0;i<n;i++)if(P.getY(i)<h*.2){x+=P.getX(i);z+=P.getZ(i);k++;}if(!k)return g;x/=k;z/=k;for(let i=0;i<n;i++)if(P.getY(i)<h*.2)r+=Math.hypot(P.getX(i)-x,P.getZ(i)-z)/k;
+  let c=0,cx=0,cz=0;for(let i=0;i<n;i++)if(P.getY(i)>h*.6){cx+=P.getX(i);cz+=P.getZ(i);c++;}if(c){cx/=c;cz/=c;}else{cx=x;cz=z;}
+  for(const q in g.attributes){const s=g.attributes[q].itemSize,a=new Float32Array(6*s);for(let i=0;i<6;i++)for(let j=0;j<s;j++)a[i*s+j]=g.attributes[q].array[j];if(q==='position')for(let i=0;i<6;i++){const t=i%3*2.0944,u=i>2?.45:1.1;a[i*3]=(i>2?cx:x)+Math.cos(t)*r*u;a[i*3+1]=i>2?h*.75:y0;a[i*3+2]=(i>2?cz:z)+Math.sin(t)*r*u;}o.setAttribute(q,new THREE.BufferAttribute(a,s));}
+  o.setIndex([0,3,1,1,3,4,1,4,2,2,4,5,2,5,0,0,5,3]);return o;}
 // Trunk and leaves as one mesh for the shadows. The trunk takes its cover from a spot of the leaf picture that is solid.
 function onto(a,b,t){const im=t.image,w=im.width,h=im.height,d=t.mipmaps[0]?.data||im.data;let s=[.5,.5];find:for(let y=2;y<h-2;y+=2)for(let x=2;x<w-2;x+=2){let ok=1;for(let j=-1;j<2&&ok;j++)for(let i=-1;i<2;i++)if(d[((y+j)*w+x+i)*4+3]<250){ok=0;break;}if(ok){s=[(x+.5)/w,(y+.5)/h];break find;}}
   const g=new THREE.BufferGeometry(),A=a.attributes,B=b.attributes,n=A.position.count,m=B.position.count;for(const k of['position','normal','uv','color2']){const q=A[k].itemSize,o=new Float32Array((n+m)*q);o.set(A[k].array);o.set(B[k].array,n*q);if(k==='uv')for(let i=0;i<n;i++){o[i*2]=s[0];o[i*2+1]=s[1];}g.setAttribute(k,new THREE.BufferAttribute(o,q));}
@@ -97,13 +102,13 @@ export class Scatter{
       const o={near:[this.mesh(low?tl:tg,this.bark(k.layer,null,.8,nl,'n'),cn)],mid:[this.mesh(tl,this.bark(k.layer,null,.8,ml,'m'),cm)],sh:[]};
       if(L){o.near.push(this.mesh(low?lm:lg,this.leaf(low?fl:k.leaf,null,nl,'n',.5),cn));o.mid.push(this.mesh(low?ll:lm,this.leaf(fl,null,ml,'m',.5),cm));}
       // shadows: a list of its own for each sun cascade, simpler leaves for the widest
-      for(let c=0;c<(low?2:3);c++){const p={cast:true,layers:2<<c},cs=Math.min(n,c?low?220:c<2?300:1100:60),a=[L?this.mesh(onto(tl,low||c>1?ll:lm,this.tex[fl]),this.leaf(fl,null,wide,'s'),cs,{...p,leaf:fl}):this.mesh(tl,this.bark(k.layer,null,.8,wide,'s'),cs,p)];o.sh.push(a);}o.r=k.spread||3;o.h=k.h||9;return o;});
+      for(let c=0;c<(low?2:3);c++){const p={cast:true,layers:2<<c},cs=Math.min(n,c?low?220:c<2?300:1100:60),a=[L?this.mesh(onto(c>1&&!low?post(tl):tl,low||c>1?ll:lm,this.tex[fl]),this.leaf(fl,null,wide,'s'),cs,{...p,leaf:fl}):this.mesh(tl,this.bark(k.layer,null,.8,wide,'s'),cs,p)];o.sh.push(a);}o.r=k.spread||3;o.h=k.h||9;return o;});
     return list;}
   farLeaf(k){return this.tex[k.leafMid]?k.leafMid:this.tex[k.leaf+'_far']?k.leaf+'_far':k.leaf;}
   // A tree made in Blender. Shadows come from the middle level close by, from the simple one further off.
   levels(k,n,B,nl,ml,wide){const low=this.q.low,g=[[k.trunk,k.leaves],[k.trunkMid,k.leavesMid],[k.trunkLod,k.leavesLod]].map(p=>p.map(ren)),set=(l,ld,key,cap,near)=>[this.mesh(g[l][0],this.bark(k.layer,null,.8,ld,key),Math.min(n,cap)),this.mesh(g[l][1],this.leaf(near?k.leaf:k.leafMid,null,ld,key,.5),Math.min(n,cap))];
     const o=low?{near:set(1,nl,'n',60),mid:set(2,ml,'m',260)}:{near:set(0,B[0],'b0',40,1),mid:set(1,B[1],'b1',160),far:set(2,B[2],'b2',700)};o.sh=[];
-    for(let c=0;c<(low?2:3);c++){const l=c||low?2:1;o.sh.push([this.mesh(onto(g[l][0],c>1?half(half(g[2][1])):g[l][1],this.tex[k.leafMid]),this.leaf(k.leafMid,null,wide,'s'),Math.min(n,c?low?220:c<2?300:1100:60),{cast:true,layers:2<<c,leaf:k.leafMid})]);}
+    for(let c=0;c<(low?2:3);c++){const l=c||low?2:1;o.sh.push([this.mesh(onto(c>1?post(g[2][0]):g[l][0],c>1?half(half(g[2][1])):g[l][1],this.tex[k.leafMid]),this.leaf(k.leafMid,null,wide,'s'),Math.min(n,c?low?220:c<2?300:1100:60),{cast:true,layers:2<<c,leaf:k.leafMid})]);}
     o.r=k.spread||3;o.h=k.h||9;return o;}
   under(src,h){const by=new Map(),fk=this.fk,low=this.q.low,D=this.D;for(const u of src){const a=UNDER[u.k==='reed'?'reeds':u.k];if(!a)continue;let name=a[0],i=0;if(typeof a[1]==='number')i=(u.v||0)%a[1];else name=a[(u.v||0)%a.length];const d=Array.isArray(fk[name])?fk[name][i]:fk[name];if(!d)continue;const k=name+i;let g=by.get(k);if(!g)by.set(k,g={d,k,name,l:[]});u.y=(h?h(u.x,u.z):u.y)-(name==='rocks'?.12*u.s:.02);u.s=u.s||1;g.l.push(u);} // the town's own list is used up: a quarter of a million copies would fill a phone
    
