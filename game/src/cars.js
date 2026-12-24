@@ -21,7 +21,7 @@ export class Cars{
       const n=this.recs.filter(r=>r.kind===k).length+12,mt=X?X.mat:this.mat||(this.mat=farMat()),mk=(g,cast,m=mt)=>{const i=new THREE.InstancedMesh(g,m,n);i.instanceMatrix.setUsage(THREE.DynamicDrawUsage);i.frustumCulled=false;i.castShadow=cast;i.receiveShadow=true;i.count=0;i.visible=false;if(cast)i.layers.set(1);else g.setAttribute('aTone',i.tone=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3));this.scene.add(i);return i;};
       // three lists: shells, coarser shells further off, and what throws a shadow into the wide sun cascades (real cars nearby too)
       this.kinds[k]={m:[mk(a),mk(b)],sh:low?[mk(b,1)]:[mk(b,1),mk(b,1)],l:[[],[]],key:[0,0],base:v.hex0};this.kinds[k].sh.forEach((m,i)=>m.layers.set(i+2));this.tris=(this.tris||0)+a.index.count/3;
-      for(let i=0;i<(low?1:2)&&/sedan|wagon|pickup|van/.test(k);i++){const u=makeVehicle(k);this.adopt(u.group);u.hex0=v.hex0;this.pool[k].push(u);yield;}}}
+      for(let i=0;i<(low?1:2)&&/sedan|wagon|pickup|van|hatchback|offroader/.test(k);i++){const u=makeVehicle(k);this.adopt(u.group);u.hex0=v.hex0;this.pool[k].push(u);yield;}}}
   // Crashed cars are bent at the start: it takes too long on the way
   bend(){for(const r of this.recs)if(r.wreck&&!r.bent){const v=this.get(r.kind,r.hex);this.dent(v);r.bent=1;r.v0=v;}}
   color(v,hex){if(v.setPaint)return v.setPaint(hex);const m=v.meshes.paint;hex=hex||v.hex0;if(v.tint)return v.tint(hex);const k=v.kind+hex;let q=this.paint.get(k);if(!q){q=m.material.clone();q.color.set(hex);patch(q,'plain',{});this.paint.set(k,q);}m.material=q;for(const o of v.more||[])o.material=q;}

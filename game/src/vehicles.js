@@ -215,8 +215,11 @@ const SPEC = {
   sedan: { L: 4.85, W: 1.8, H: 1.44, sill: .24, belt: .89, nose: .77, tail: .87, cowl: -.78, roofF: -.1, roofR: 1.0, deck: 1.52, wb: 2.78, fo: .95, R: .325, tw: .2, mass: 1450, cut: [.03, .4, .9, .97], doors: [-.72, .28, 1.14], lamps: 'quad', rim: 'cap', color: '#5f7480', bench: 1 },
   wagon: { L: 4.85, W: 1.8, H: 1.47, sill: .24, belt: .89, nose: .77, tail: .9, cowl: -.8, roofF: -.12, roofR: 2.1, deck: 2.36, wb: 2.78, fo: .95, R: .325, tw: .2, mass: 1600, cut: [.03, .33, .62, .96], doors: [-.74, .26, 1.12], lamps: 'rect', rim: 'steel', color: '#5a4a35', bench: 1, wood: 1, rack: 1 },
   pickup: { L: 5.19, W: 1.89, H: 1.75, sill: .42, belt: 1.12, nose: 1.02, tail: 1.12, cowl: -.95, roofF: -.42, roofR: .44, deck: .58, wb: 2.974, fo: 1.017, R: .377, tw: .24, mass: 1900, cut: [.04, .84], doors: [-.88, .4], lamps: 'rect', rim: 'steel', color: '#6b2b22', bed: [.72, 2.5] },
-  van: { L: 5.05, W: 1.96, H: 2.1, sill: .34, belt: 1.14, nose: 1.02, tail: 1.14, cowl: -1.72, roofF: -1.02, roofR: 2.36, deck: 2.47, wb: 2.95, fo: .84, R: .345, tw: .21, mass: 2100, cut: [.04, .3], panel: 1, doors: [-1.62, -.5, .72], lamps: 'round', rim: 'cap', color: '#a39f92' },
-  sport: { L: 4.42, W: 1.84, H: 1.2, sill: .17, belt: .8, nose: .6, tail: .83, cowl: -.62, roofF: .06, roofR: .72, deck: 1.72, wb: 2.52, fo: .96, R: .325, tw: .245, mass: 1250, cut: [.03, .72, .97], doors: [-.55, .78], lamps: 'slim', rim: 'five', color: '#7a1a17', spoiler: 1, metal: .32 },
+  van: { L: 5.24, W: 1.94, H: 2.18, sill: .3, belt: .98, nose: .82, tail: .98, cowl: -1.45, roofF: -.75, roofR: 2.4, deck: 2.5, wb: 3.114, fo: .87, R: .351, tw: .21, mass: 2100, cut: [.04, .3], panel: 1, sit: .24, doors: [-1.2, -.1, .9], lamps: 'round', rim: 'cap', color: '#a39f92' },
+  sport: { L: 4.57, W: 1.84, H: 1.26, sill: .19, belt: .8, nose: .62, tail: .8, cowl: -.52, roofF: .18, roofR: 1.25, deck: 2, wb: 2.752, fo: .941, R: .325, tw: .245, mass: 1250, cut: [.03, .72, .97], doors: [-.28, .68], lamps: 'slim', rim: 'five', color: '#7a1a17', metal: .32 },
+  hatchback: { L: 4.04, W: 1.71, H: 1.5, sill: .24, belt: .92, nose: .78, tail: .9, cowl: -.72, roofF: -.15, roofR: 1.6, deck: 1.82, wb: 2.669, fo: .705, R: .3023, tw: .18, mass: 1050, cut: [.03, .4, .9, .97], doors: [-.5, .48, 1.4], lamps: 'quad', rim: 'cap', color: '#8a9a5a', bench: 1 },
+  offroader: { L: 4.06, W: 1.8, H: 1.87, sill: .34, belt: 1.1, nose: .95, tail: 1.1, cowl: -.78, roofF: -.5, roofR: 1.85, deck: 1.92, wb: 2.724, fo: .683, R: .3965, tw: .24, mass: 1800, cut: [.03, .4, .9, .97], doors: [-.58, .4, 1.5], lamps: 'round', rim: 'steel', color: '#5a6a48', bench: 1 },
+  boxtruck: { L: 5.98, W: 2.11, H: 2.1, sill: .36, belt: 1.12, nose: .98, tail: 1.1, cowl: -1.62, roofF: -1.05, roofR: .3, deck: .4, wb: 3.558, fo: .99, R: .416, tw: .24, mass: 3400, cut: [.04, .84], sit: .28, doors: [-1.34, -.12], lamps: 'rect', rim: 'steel', color: '#d8d4c8', bed: [.5, 2.9] },
   police: { L: 4.95, W: 1.86, H: 1.46, sill: .25, belt: .91, nose: .8, tail: .89, cowl: -.8, roofF: -.1, roofR: 1.05, deck: 1.58, wb: 2.9, fo: .95, R: .34, tw: .215, mass: 1750, cut: [.03, .4, .9, .97], doors: [-.74, .3, 1.18], lamps: 'quad', rim: 'steel', color: '#d6d6d0', bench: 1, police: 1 },
 };
 export const VEHICLE_KINDS = [...Object.keys(SPEC), 'tractor'], EXTRA = {}; // EXTRA: kinds made elsewhere (army.js), kind -> color => vehicle
@@ -416,7 +419,7 @@ function makeCar(kind, color) {
     k.box('paint', [2 * wb - .02, .62, .035], [0, belt - .32, deck + .03], { rad: .01 });
   }
   // ---- interior
-  const seatZ = cowl + (sp.panel ? 1.0 : 1.08), sx = .37, fl = sill + .08, sy = fl + (sp.panel || bed ? .42 : .24);
+  const seatZ = cowl + (sp.panel ? 1.0 : 1.08), sx = .37, fl = sill + .08, sy = fl + (sp.sit || (sp.panel || bed ? .42 : .24));
   k.box('interior', [2 * wb - .06, .03, deck - cowl], [0, fl, (cowl + deck) / 2], { cell: 'carpet', sharp: 1 });
   k.both(s => k.slab('interior', (u, v) => [s * (hw - .125 - .02 * Math.sin(PI * v)), lerp(fl, belt + .004, v), lerp(cowl - .05, deck, s > 0 ? 1 - u : u)], 4, 3, .02, { cell: 'vinyl' }));
   k.both(s => { k.box('interior', [.07, .05, .5], [s * (hw - .16), belt - .2, seatZ - .15], { cell: 'vinyl', rad: .02, seg: 2 }); k.cyl('interior', .014, .014, .05, [s * (hw - .16), belt - .32, seatZ - .4], { r: [0, 0, PI / 2], n: 8, cell: 'chrome' }); });

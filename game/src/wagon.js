@@ -10,7 +10,7 @@ import {dentGeo,undent,ownGeo} from './dent.js';
 const V3=THREE.Vector3,OPEN=1.13,WH=['fl','fr','rl','rr'],clamp=(v,a,b)=>v<a?a:v>b?b:v,A=p=>({x:p.x,y:p.y,z:p.z}),v1=new V3(),v2=new V3(),q1=new THREE.Quaternion(),C0=new THREE.Color();
 export const PAINT=['#34493d','#a89468','#2d4a6e','#7a2620','#8b8f8d','#5a3b28','#3d6066','#cfc6b0','#2a2d31'],TONE=1.8;
 // Where the lamps sit: x, y, z of the right one, width, height; head, then tail
-const LAMPS={wagon:[[.625,.627,-2.462,.2,.105],[.772,.76,2.462,.09,.15]],sedan:[[.625,.627,-2.462,.2,.105],[.772,.76,2.462,.09,.15]],pickup:[[.66,.80,-2.63,.2,.13],[.80,.90,2.63,.09,.2]]};
+const LAMPS={wagon:[[.625,.627,-2.462,.2,.105],[.772,.76,2.462,.09,.15]],sedan:[[.625,.627,-2.462,.2,.105],[.772,.76,2.462,.09,.15]],pickup:[[.66,.80,-2.63,.2,.13],[.80,.90,2.63,.09,.2]],hatchback:[[.59,.64,-2.03,.19,.105],[.73,.77,2.03,.09,.15]],sport:[[.64,.55,-2.27,.2,.08],[.72,.66,2.29,.2,.08]],van:[[.68,.7,-2.61,.18,.13],[.85,.85,2.6,.09,.2]],offroader:[[.62,.78,-2.03,.16,.14],[.78,.9,2.0,.09,.18]],boxtruck:[[.74,.82,-2.96,.19,.14],[.92,.92,2.95,.09,.18]]};
 let made=0;
 export function carSkins(W,M,tex,AO){for(const k of M.info.cars)skin(k,W,M,tex,AO);}
 function skin(kind,W,M,tex,AO){
@@ -32,7 +32,7 @@ function skin(kind,W,M,tex,AO){
   const lampM=(c,k)=>new THREE.MeshStandardMaterial({color:0x111111,emissive:c,emissiveIntensity:k,roughness:.4});const headM=lampM('#fff1d6',9),tailM=lampM('#ff0a06',.7),stopM=lampM('#ff0a06',2.4);
 
   const NF=islands().length;
-  SKIN[kind]=raw=>{const v=raw(),body=v.body,inner=v.meshes.interior,mesh=(k,m,p)=>{const o=new THREE.Mesh(k.startsWith('glass')?pane0(k):geo(k),m);o.name=k==='body'?'paint':k;o.userData.k=k;o.castShadow=o.receiveShadow=true;p.add(o);return o;};
+  SKIN[kind]=raw=>{const v=raw();if(kind==='boxtruck')v.size=M.info[kind].size.slice();const body=v.body,inner=v.meshes.interior,mesh=(k,m,p)=>{const o=new THREE.Mesh(k.startsWith('glass')?pane0(k):geo(k),m);o.name=k==='body'?'paint':k;o.userData.k=k;o.castShadow=o.receiveShadow=true;p.add(o);return o;};
     for(const k of['paint','trim','glass','head','tail'])if(v.meshes[k]){body.remove(v.meshes[k]);v.meshes[k].geometry.dispose();}
     let tint=PAINT[made++%PAINT.length];const pm=()=>paint(tint),B=mesh('body',pm(),body),G=mesh('glass',glassM,body);G.renderOrder=2;
     const doors=NM.map((n,i)=>{const g=new THREE.Group();g.position.fromArray(O['door_'+n]);body.add(g);const m=mesh('door_'+n,pm(),g),p=mesh('glass_'+n,glassM,g);p.renderOrder=2;return{n,i,g,m,p,sg:i%2?1:-1,ang:0,to:0,av:0,free:0,off:null,hold:0};});
