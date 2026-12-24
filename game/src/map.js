@@ -16,7 +16,7 @@ export class TownMap{
   constructor(W,o){this.W=W;this.o=o;this.T=o.TOWN;this.S=this.T?.size||1500;this.mark=null;this.v={x:0,z:0,k:1};this.on=false;this.f=0;this.hud();}
   async build(nap){const T=this.T;if(!T||!this.el)return;const S=this.S,H=S/2,low=this.W.q.low;
     this.roads=T.roads.map(r=>{const p=[];for(let i=0;i<r.pts.length;i++){const a=r.pts[i],b=p[p.length-1];if(!b||i===r.pts.length-1||Math.hypot(a[0]-b[0],a[1]-b[1])>3.5)p.push(a);}return{p,w:r.w,kind:r.kind,name:r.name,walk:r.walk?.[0]||r.walk?.[1]};}).sort((a,b)=>a.w-b.w);
-    this.lots=T.lots.map(l=>({q:quad(l),k:kindOf(l),x:l.x,z:l.z,t:l.tag||l.kind,r:Math.hypot(l.e.x1-l.e.x0,l.e.z1-l.e.z0)/2+4}));this.creeks=(T.water?.creeks||[]).map(c=>({w:Array.isArray(c.w)?c.w.reduce((a,b)=>a+b,0)/c.w.length:c.w||4,p:c.pts.filter((_,i)=>i%2===0||i===c.pts.length-1).map(p=>[p[0],p[2]])}));this.lake=T.water?.lake;
+    this.lots=T.lots.map(l=>({q:quad(l),k:kindOf(l),x:l.x,z:l.z,t:l.tag||l.kind,r:Math.hypot(l.e.x1-l.e.x0,l.e.z1-l.e.z0)/2+4}));this.creeks=(T.water?.creeks||[]).map(c=>({w:Array.isArray(c.w)?c.w.reduce((a,b)=>a+b,0)/c.w.length:c.w||4,p:c.pts.filter((_,i)=>i%2===0||i===c.pts.length-1).map(p=>[p[0],p[2]])}));this.lake=T.water?.lake;this.waters=[this.lake,...(T.water?.lagoons||[]).map(l=>({...l,rx:l.r,rz:l.r}))].filter(Boolean);
     await nap?.();
     // woods, from the same function that plants the trees
     const n=250,im=new Uint8ClampedArray(n*n*4),fr=new Float32Array(n*n),st=S/n;for(let j=0;j<n;j++){for(let i=0;i<n;i++){const f=fr[j*n+i]=this.o.forestAt(-H+(i+.5)*st,-H+(j+.5)*st),o=(j*n+i)*4;im[o]=C.wood[0];im[o+1]=C.wood[1];im[o+2]=C.wood[2];im[o+3]=cl((f-.3)*640,0,255);}if(j%50===49)await nap?.();}
@@ -27,7 +27,7 @@ export class TownMap{
     // small trees where the woods are thick
     let h=7;const rnd=()=>((h=Math.imul(h^h>>>15,h|1)+0x6D2B79F5|0)>>>0)/4294967296;g.fillStyle=C.tree;g.beginPath();for(let z=-H+6;z<H;z+=13)for(let x=-H+6;x<H;x+=13){const X=x+rnd()*9,Z=z+rnd()*9,i=(X+H)/st|0,j=(Z+H)/st|0;if((fr[j*n+i]||0)<.55)continue;const r=1.5+rnd()*1.3;g.moveTo(X+r,Z);g.arc(X,Z,r,0,PI*2);}g.fill();
     for(const c of this.creeks){for(const[col,w]of[[C.shore,Math.max(c.w,5)+2.4],['#8bbbd0',Math.max(c.w,5)]]){g.strokeStyle=col;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();poly(g,c.p);g.stroke();}}
-    if(this.lake){const L=this.lake;const ring=[];for(let i=0;i<120;i++){const a=i/120*PI*2;let r=1;if(L.d){let lo=.4,hi=1.7;for(let k=0;k<14;k++){const m=(lo+hi)/2;L.d(L.x+Math.cos(a)*L.rx*m,L.z+Math.sin(a)*L.rz*m)>0?hi=m:lo=m;}r=(lo+hi)/2;}ring.push([L.x+Math.cos(a)*L.rx*r,L.z+Math.sin(a)*L.rz*r]);}
+    for(const L of this.waters){const ring=[];for(let i=0;i<120;i++){const a=i/120*PI*2;let r=1;if(L.d){let lo=.4,hi=1.7;for(let k=0;k<14;k++){const m=(lo+hi)/2;L.d(L.x+Math.cos(a)*L.rx*m,L.z+Math.sin(a)*L.rz*m)>0?hi=m:lo=m;}r=(lo+hi)/2;}ring.push([L.x+Math.cos(a)*L.rx*r,L.z+Math.sin(a)*L.rz*r]);}
       g.beginPath();poly(g,ring,1);g.fillStyle=C.water;g.fill();g.save();g.clip();g.strokeStyle='rgba(255,255,255,.35)';for(const w of[16,8]){g.lineWidth=w;g.beginPath();poly(g,ring,1);g.stroke();}g.restore();g.strokeStyle=C.shore;g.lineWidth=1.5;g.beginPath();poly(g,ring,1);g.stroke();}
     await nap?.();
     const mkk=this.mk=low?1:2,M=this.small=mk(S*mkk,S*mkk),m=M.getContext('2d');m.drawImage(G,0,0,M.width,M.height);m.setTransform(mkk,0,0,mkk,H*mkk,H*mkk);this.lines(m,2);
@@ -94,6 +94,7 @@ export class TownMap{
   names(g,X,Z,k,w,h){const used=[],free=(a,c,W,H_)=>{const b=[a-W/2,c-H_/2,a+W/2,c+H_/2];if(used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1]))return false;used.push(b);return true;},halo=(t,a,c,col,o='rgba(250,245,230,.92)',lw=3.4)=>{g.lineJoin='round';g.strokeStyle=o;g.lineWidth=lw;g.strokeText(t,a,c);g.fillStyle=col;g.fillText(t,a,c);};g.textAlign='center';g.textBaseline='middle';
     const m=this.me();used.push([X(m.x)-16,Z(m.z)-16,X(m.x)+16,Z(m.z)+16]);
     if(this.lake){const L=this.lake;g.font=`italic ${cl(20*k,15,42)}px ${SERIF}`;const t='Hollow Lake';halo(t,X(L.x),Z(L.z),'#41728a','rgba(190,218,228,.8)');used.push([X(L.x)-g.measureText(t).width/2,Z(L.z)-16,X(L.x)+g.measureText(t).width/2,Z(L.z)+16]);}
+    if(k>.55)for(const l of this.waters.slice(1)){g.font=`italic ${cl(15*k,12,22)}px ${SERIF}`;const W=g.measureText(l.name).width,y=Z(l.z)+(l.r*k<20?l.r*k+10:0);if(free(X(l.x),y,W,20))halo(l.name,X(l.x),y,'#41728a','rgba(190,218,228,.8)');}
     const land=(l)=>{const n=NAMES[l.t];if(!n||l.t==='row')return;const big=l.k==='civic'&&l.t!=='church';if(k<(big?.85:l.t==='farm'?1.1:1.7))return;const a=X(l.x),c=Z(l.z);if(a<-60||a>w+60||c<-20||c>h+20)return;const f=big?13:12;g.font=`${big?700:600} ${f}px ${FONT}`;const W=g.measureText(n).width+8,y=c+(k>2.4?0:l.r*k*.62+4);if(free(a,y,W,f+4))halo(n,a,y,KIND[l.k][1]);};
     for(const l of this.lots)if(l.k==='civic')land(l);
     const cp=this.T.camp;if(cp){const x=X(cp.x),y=Z(cp.z);g.beginPath();g.rect(x-cp.w*k,y-cp.d*k,cp.w*2*k,cp.d*2*k);g.fillStyle='rgba(107,112,72,.5)';g.fill();g.strokeStyle='#4d5138';g.lineWidth=1.5;g.stroke();g.font=`700 13px ${FONT}`;if(free(x,y,g.measureText(cp.name).width+8,18))halo(cp.name,x,y,'#3c4028');}

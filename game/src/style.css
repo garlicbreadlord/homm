@@ -248,3 +248,8 @@
 .town .at{position:absolute;left:50%;top:18px;transform:translateX(-50%);white-space:pre;padding:5px 12px;border-radius:6px;background:rgba(11,13,15,.6);color:#fff;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;pointer-events:none}
 .town .at:empty{display:none}
 .is-touch .xyz,.ui:has(.tinker:not([hidden])) .xyz{display:none}
+
+.breath{position:absolute;left:50%;bottom:calc(118px + var(--sb,0px));width:220px;height:6px;margin-left:-110px;border-radius:4px;background:rgba(9,20,26,.55);box-shadow:0 0 0 1px rgba(255,255,255,.16)}
+.breath i{display:block;height:100%;border-radius:4px;background:#8fd3e6}
+.breath span{position:absolute;left:0;right:0;bottom:11px;text-align:center;color:#fff;font-size:12px;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.breath.low i{background:#e8705a}

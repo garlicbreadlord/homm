@@ -88,10 +88,20 @@ const creekPts=[spline([[-700,-750],[-672,-640],[-700,-520],[-668,-400],[-690,-2
 const cg=new Map();creekPts.forEach((p,c)=>{for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],m=26,vx=b[0]-a[0],vz=b[1]-a[1];gridAdd(cg,min(a[0],b[0])-m,max(a[0],b[0])+m,min(a[1],b[1])-m,max(a[1],b[1])+m,{c,i,ax:a[0],az:a[1],vx,vz,q:1/(vx*vx+vz*vz)})}});
 const creekW=(x,z)=>2.3+1.3*vn(x/31+5,z/31+8);
 const creekAt=(x,z)=>{const L=cg.get(cellOf(x,z));if(!L)return null;let b=1e9,o=null,T=0;for(const g of L){let t=((x-g.ax)*g.vx+(z-g.az)*g.vz)*g.q;t=t<0?0:t>1?1:t;const d=hypot(x-g.ax-g.vx*t,z-g.az-g.vz*t);if(d<b){b=d;o=g;T=t}}return{d:b-creekW(x,z),c:o.c,s:o.i-1+T}};
+// lagoons in the free land between the streets: a clear one with pale sand, a dark one in the wood, a pool under a small fall
+const lagoons=[
+ {id:'blue',name:'Turquoise Lagoon',x:48,z:444,r:27,depth:4.6,beach:4.2,ph:[.4,2.1,.9],kind:0},
+ {id:'black',name:'Blackwood Lagoon',x:-168,z:72,r:23,depth:5.8,beach:2.4,ph:[2.2,.3,4.],kind:1},
+ {id:'falls',name:'Mossfall Pool',x:156,z:-432,r:12,depth:3.4,beach:1.4,ph:[1.1,4.,2.],kind:2}];
+const lgR=(l,a)=>l.r*(1+.15*sin(a*2+l.ph[0])+.09*sin(a*3+l.ph[1])+.035*sin(a*7+l.ph[2]));
+const lagoonD=(l,x,z)=>{const dx=x-l.x,dz=z-l.z,q=hypot(dx,dz);return q>l.r*1.35+40?99:q-lgR(l,atan2(dz,dx))};
+// the lagoon round this point and the distance to its shore, or null further than 40 m away
+let lgOn=0; // homes are laid out first, as if there were none, so that adding a lagoon moves no house
+export const lagoonAt=(x,z)=>{if(lgOn)for(const l of lagoons){if(abs(x-l.x)+abs(z-l.z)>120)continue;const d=lagoonD(l,x,z);if(d<40)return{l,d}}return null};
 // distance to open water, metres; negative in the water
 // height of the water surface here, or null on dry land
-export const waterTop=(x,z)=>{if(lakeD(x,z)<0)return LY;const c=creekAt(x,z);return c&&c.d<.5?creekLevel(c):null};
-export const waterD=(x,z)=>{const c=creekAt(x,z);return min(lakeD(x,z),c?c.d:99)};
+export const waterTop=(x,z)=>{if(lakeD(x,z)<0)return LY;const g=lagoonAt(x,z);if(g&&g.d<.5)return g.l.y;const c=creekAt(x,z);return c&&c.d<.5?creekLevel(c):null};
+export const waterD=(x,z)=>{const c=creekAt(x,z);return min(lakeD(x,z),lagoonAt(x,z)?.d??99,c?c.d:99)};
 
 // ------------------------------------------------------------------ land
 // smooth land that roads can follow, with a rise to the north-east and hills round the rim
@@ -105,6 +115,8 @@ const roadD=(x,z)=>{const f=min(RN-1.001,max(0,(x+HALF+50)/RS)),g=min(RN-1.001,m
 const rough=(x,z)=>{const r=max(abs(x),abs(z))*.65+hypot(x,z)*.35,a=sm(600,800,r);return(noise(x/38+40,z/38+2)-.5)*1.3+(a>0?a*34*(.35+noise(x/120+8,z/120+21))*(.04+.96*sm(8,115,roadD(x,z))):0)};
 let LY=1e9;for(let i=0;i<48;i++){const a=i/48*2*PI;LY=min(LY,land(lake.x+cos(a)*lake.rx*1.12,lake.z+sin(a)*lake.rz*1.12))}LY-=.35;
 export const waterY=LY;
+// each lagoon lies a little under the lowest point of its rim; up: the way the land rises
+for(const l of lagoons){let m=1e9,b=-1e9;for(let i=0;i<48;i++){const a=i/48*2*PI,R=lgR(l,a)*1.2+2,h=land(l.x+cos(a)*R,l.z+sin(a)*R);m=min(m,h);if(h>b){b=h;l.up=a}}l.y=m-.35}
 // creek surface: always downhill, meeting the lake level
 const creekY=creekPts.map((p,c)=>{const y=p.map(q=>land(...q)-1.15);if(c===0){let m=1e9;for(let i=0;i<y.length;i++){m=min(m,y[i]);y[i]=max(m,LY)}}else{let m=LY;for(let i=0;i<y.length;i++){m=min(m,y[i]);y[i]=m}}for(let k=0;k<10;k++)for(let i=1;i<y.length-1;i++)y[i]=(y[i-1]+2*y[i]+y[i+1])/4;return y});
 const creekLevel=o=>{const y=creekY[o.c],i=min(y.length-2,floor(o.s));return y[i]+(y[i+1]-y[i])*(o.s-i)};
@@ -205,6 +217,7 @@ for(const l of lots){const p=along(byId[l.road],l.s);l.y=+(land(l.x,l.z)*.5+land
 export const lotAt=(x,z,m=0)=>{for(const l of lg.get(cellOf(x,z))||NONE)if(rectD(l,l.e,x,z)<=m)return l;return null};
 export const parcelAt=(x,z)=>{for(const l of lg.get(cellOf(x,z))||NONE)if(rectD(l,l.pz,x,z)<=0)return l;return null};
 
+lgOn=1;
 // ------------------------------------------------------------------ driveways and front paths
 const drives=[],dg=new Map(),addDrive=d=>{const[a,b]=d.pts,m=d.w/2+2;d.L=hypot(b[0]-a[0],b[1]-a[1])||1;drives.push(d);gridAdd(dg,min(a[0],b[0])-m,max(a[0],b[0])+m,min(a[1],b[1])-m,max(a[1],b[1])+m,d)};
 // from one point outwards until the distance to the kerb is lim
@@ -228,6 +241,12 @@ paths(green,[[[-54.6,-39],[-6,-4]],[[54.6,-39],[6,-4]],[[-54,40],[-6,4]],[[54,38
 export const driveAt=(x,z,m=0)=>{let best=null;for(const d of dg.get(cellOf(x,z))||NONE){const[a,b]=d.pts,vx=b[0]-a[0],vz=b[1]-a[1],t=((x-a[0])*vx+(z-a[1])*vz)/(d.L*d.L),q=abs((x-a[0])*vz-(z-a[1])*vx)/d.L;if(t>=-m/d.L&&t<=1+m/d.L&&q<=d.w/2+m){if(!best||(best.path&&!d.path))best=d}}return best};
 
 // ------------------------------------------------------------------ ground
+// Lagoon: a shallow shelf, then a slope to the deep middle; the bank comes down to the water. The fall drops over a ledge on the uphill side
+const cliffAt=(l,x,z)=>{if(l.kind!==2)return 0;const a=atan2(z-l.z,x-l.x)-l.up;return sm(.72,.42,abs(atan2(sin(a),cos(a))))};
+function basin(l,d,x,z,h){const w=1-sm(l.kind?2:4,18,d),y=l.y,k=cliffAt(l,x,z);h+=(max(y+.35,min(h,y+.7+d*(l.kind?.16:.07)))-h)*w;
+  if(k>0)h=max(h,y+3.1*k*sm(.5,1.7,d)*sm(17,9,d));const e=l.beach;
+  if(d<e&&k<1){const s=y+.36*sm(-.4,e,d)-.06;h=s+(h-s)*max(sm(0,e,d),k*sm(.3,1.4,d))}
+  if(d<=0)h=y-.06-(k>0?1.6*k:.8)*sm(0,-3.4,d)-(l.depth-.86)*sm(-2.2,-l.r*.62,d)+(vn(x/2.3+7,z/2.3)-.5)*.34*sm(-.8,-4,d);return h}
 // Exactly flat under every building, level across every road. Under a bridge this is the creek bed.
 export function heightAt(x,z){const b0=land(x,z);let h=b0+rough(x,z),n=1;const L=lg.get(cellOf(x,z)),br=bridgeAt(x,z,-.3),o=br?null:roadAt(x,z);if(br&&abs((x-br.x)*sin(br.yaw)+(z-br.z)*cos(br.yaw))>br.l/2-1.7)return deckAt(x,z)-.07;
   let nl=null,nq=1.1;if(L){for(const l of L){const q=rectD(l,l.e,x,z);if(q<nq){nq=q;nl=l}}if(nl)return nl.y;for(const l of L){const q=rectD(l,l.e,x,z);if(q<6.5){const w=1-sm(1.1,6.5,q),k=w/(1-w+1e-6);n+=k;h+=k*l.y}}}
@@ -235,6 +254,7 @@ export function heightAt(x,z){const b0=land(x,z);let h=b0+rough(x,z),n=1;const L
   const a=areaAt(x,z,6);if(a&&a.k!=='field'){const w=1-sm(0,6,rectD(a,a.e,x,z)),k=w>=.9999?40:w/(1-w)*1.5;n+=k;h+=k*b0}
   h/=n;if(onRoad>.98)return h;
   const ld=lakeD(x,z);if(ld<34){const w=1-sm(3,34,ld);h+=(max(LY+.35,min(h,LY+1.2+ld*.06))-h)*w;if(ld<3)h+=(LY+.45-1.0*sm(3,-1.5,ld)*1-2.6*sm(-1,-26,ld)-h)*sm(3,0,ld)}
+  const g=ld>40?lagoonAt(x,z):null;if(g&&g.d<18)h=basin(g.l,g.d,x,z,h);
   const c=creekAt(x,z);if(c&&c.d<13&&ld>0){const y=creekLevel(c),bed=y-.75+.1*noise(x*.7,z*.7),bank=max(h,y+.25);const t=c.d<0?bed+(1+c.d/3>0?.35*max(0,1+c.d/2):0):bed+.35+(bank-bed-.35)*sm(0,min(13,3+max(0,bank-y)*2.2),c.d);h=onRoad>0?t+(h-t)*onRoad:t}
   return h}
 // What the road surface is at: the deck on a bridge, the ground elsewhere
@@ -246,7 +266,7 @@ export function groundAt(x,z){const o=roadAt(x,z);if(o){if(o.e<=0)return o.r.kin
   if(waterD(x,z)<0)return'water';const d=driveAt(x,z);
   if(o){if(d&&!d.path)return d.m;for(const q of o.all){const w=q.r.walk;if(w&&o.e>=w[0]-.02&&q.e>=w[0]&&q.e<=w[0]+w[1])return'sidewalk'}if(o.r.kind==='main'&&o.e<5&&inShops(x,z))return'sidewalk'}
   if(d)return d.m;const a=areaAt(x,z);if(a){if(a.k==='parking')return'asphalt';if(a.k==='playground')return'forest_floor';if(a.k==='field')return a.crop==='corn'?'corn':a.crop==='wheat'?'wheat':'grass_ground';if(a.k==='ballfield'){const[u,v]=toL(a,x,z);const p=abs(u+a.w/2-14-14)+abs(v+a.d/2-14-14);if(p<20.5&&p>17.5||hypot(u+a.w/2-28,v+a.d/2-28)<2.4||hypot(u+a.w/2-28+19,v+a.d/2-28)<3.4)return'dirt'}if(a.k!=='schoolyard')return'grass_ground'}
-  if(o&&!o.r.kerb&&o.e<.8)return'gravel';if(waterD(x,z)<.9)return'dirt';if(o&&o.r.kind==='main'&&o.e<4)return x>-215&&x<305?'sidewalk':'grass_ground';
+  if(o&&!o.r.kerb&&o.e<.8)return'gravel';if(waterD(x,z)<.9)return'dirt';const g=lagoonAt(x,z);if(g&&g.d<g.l.beach+(vn(x/2.7+3,z/2.7)-.5)*2.4)return'dirt';if(o&&o.r.kind==='main'&&o.e<4)return x>-215&&x<305?'sidewalk':'grass_ground';
   return forestAt(x,z)>.45?'forest_floor':'grass_ground'}
 const inShops=(x,z)=>{const l=lotNearTag(x,z);return!!l};
 const lotNearTag=(x,z)=>{for(const l of lg.get(cellOf(x,z))||NONE)if(l.setback<4&&rectD(l,l.pz,x,z)<.8)return l;return null};
@@ -257,8 +277,8 @@ const DN=151,DC=SIZE/(DN-1),DF=new Float32Array(DN*DN).fill(200);
  for(let j=DN-1;j>=0;j--)for(let i=DN-1;i>=0;i--){const o=j*DN+i;if(i<DN-1)DF[o]=min(DF[o],DF[o+1]+DC);if(j<DN-1)DF[o]=min(DF[o],DF[o+DN]+DC);if(i<DN-1&&j<DN-1)DF[o]=min(DF[o],DF[o+DN+1]+D2);if(j<DN-1&&i)DF[o]=min(DF[o],DF[o+DN-1]+D2)}}
 export const homeD=(x,z)=>{const f=min(DN-1.001,max(0,(x+HALF)/DC)),g=min(DN-1.001,max(0,(z+HALF)/DC)),i=floor(f),j=floor(g),u=f-i,v=g-j,o=j*DN+i;return(DF[o]*(1-u)+DF[o+1]*u)*(1-v)+(DF[o+DN]*(1-u)+DF[o+DN+1]*u)*v};
 // 0 = open, 1 = thick wood. Woods fill the rim, follow the creek and stand in belts behind the streets.
-export function forestAt(x,z){const o=roadAt(x,z);if(o&&o.e<2.5)return 0;const c=creekAt(x,z),wd=min(lakeD(x,z),c?c.d:99);if(wd<.6||driveAt(x,z,1.4))return 0;if(areaAt(x,z,3))return 0;if(parcelAt(x,z))return 0;const q=homeD(x,z);
-  const r=max(abs(x),abs(z)),n=noise(x/70+11,z/70+63),e=sm(560,690,r);let f=sm(.5,.66,n+e*.45);if(c&&c.d<22)f=max(f,.75*sm(24,6,c.d));if(q<60)f=max(f,sm(.38,.52,noise(x/36+7,z/36+91))*.85*sm(60,30,q));f=max(f,e*.6*sm(.3,.45,n));if(q<7)f*=sm(0,7,q);if(o)f*=sm(2.5,10,o.e);return f}
+export function forestAt(x,z){const o=roadAt(x,z);if(o&&o.e<2.5)return 0;const c=creekAt(x,z),g=lagoonAt(x,z),wd=min(lakeD(x,z),g?g.d:99,c?c.d:99);if(wd<.6||driveAt(x,z,1.4)||g&&g.d<(g.l.kind?1.3:g.l.beach+2)||g&&cliffAt(g.l,x,z)>0&&g.d<13)return 0;if(areaAt(x,z,3))return 0;if(parcelAt(x,z))return 0;const q=homeD(x,z);
+  const r=max(abs(x),abs(z)),n=noise(x/70+11,z/70+63),e=sm(560,690,r);let f=sm(.5,.66,n+e*.45);if(c&&c.d<22)f=max(f,.75*sm(24,6,c.d));if(q<60)f=max(f,sm(.38,.52,noise(x/36+7,z/36+91))*.85*sm(60,30,q));f=max(f,e*.6*sm(.3,.45,n));if(g)f=max(f,[.42*sm(24,12,g.d),.97*sm(30,12,g.d),.8*sm(22,8,g.d)][g.l.kind]);if(q<7)f*=sm(0,7,q);if(o)f*=sm(2.5,10,o.e);return f}
 // 1 where grass is mown (yards, verges, park), 0 where it grows wild
 export function lawnAt(x,z){const a=areaAt(x,z);if(a)return a.k==='field'?0:1;if(parcelAt(x,z))return 1;const o=roadAt(x,z);return o&&o.r.walk&&o.e<5?1:0}
 
@@ -334,6 +354,22 @@ for(const b of bridges)props.push({k:'bridge',p:[f3(b.x),f3(b.y),f3(b.z)],yaw:f3
 // lake: two jetties, boats, benches, reeds
 for(const[a,l]of[[.95*PI,9],[1.42*PI,7],[.1,8],[.52*PI,8]]){let d=30;const dx=cos(a),dz=sin(a);while(lakeD(lake.x+dx*d,lake.z+dz*d)<-1)d+=.5;const x=lake.x+dx*(d-l/2+1.6),z=lake.z+dz*(d-l/2+1.6);props.push({k:'jetty',p:[f3(x),f3(LY+.38),f3(z)],yaw:f3(atan2(dx,dz)),w:1.6,l});if(r0()<.8)props.push({k:'rowboat',p:[f3(x-dz*1.9),f3(LY-.05),f3(z+dx*1.9)],yaw:f3(atan2(dx,dz)+.15)})}
 const reeds=[];for(let i=0;i<150;i++){const a=i/150*2*PI,k=vn(i/9,3);if(k<.45)continue;let d=30;while(lakeD(lake.x+cos(a)*d,lake.z+sin(a)*d)<-.9&&d<220)d+=.5;for(let j=0;j<5;j++)reeds.push({k:'reed',v:j,x:f3(lake.x+cos(a)*d+(r0()-.5)*4),z:f3(lake.z+sin(a)*d+(r0()-.5)*4),s:f3(.45+r0()*.25),yaw:f3(r0()*6.3)})}
+// lagoons: a footpath from the nearest road, a jetty or a bench, reeds, boulders, sunken logs, lily pads
+for(const l of lagoons){const r=mul(9100+l.kind*77),at=(a,d)=>{const R=lgR(l,a)+d;return[l.x+cos(a)*R,l.z+sin(a)*R]},und=(k,x,z,s,o={})=>reeds.push({k,v:floor(r()*97),x:f3(x),z:f3(z),s:f3(s),yaw:f3(r()*6.28),...o});
+  let best=null;for(let i=0;i<72;i++){const a=i/72*2*PI,q=atan2(sin(a-l.up),cos(a-l.up));if(l.kind===2&&abs(q)<1.1)continue;for(let d=2;d<78;d+=1.5){const[x,z]=at(a,d);if(parcelAt(x,z)||lotAt(x,z,2)||areaAt(x,z,1)||(creekAt(x,z)?.d??9)<2)break;const o=roadAt(x,z);if(o&&o.e<.4+(o.r.walk?o.r.walk[0]:0)){if(!best||d<best.d)best={a,d};break}}}
+  if(best){const n=5,b=r()*3,P=[];for(let i=0;i<=n;i++){const[x,z]=at(best.a+sin(i/n*PI)*.05*sin(i*1.9+b)*(30/l.r),l.beach*.5+(best.d-l.beach*.5)*i/n);P.push([x,z])}for(let i=0;i<n;i++)addDrive({w:1.5,m:'gravel',path:1,pts:[P[i],P[i+1]]});l.path=[f3(P[n][0]),f3(P[n][1])]}
+  const pa=best?best.a:0;l.way=f3(pa);
+  const jet=(a,len)=>{const[x,z]=at(a,1.5-len/2);props.push({k:'jetty',p:[f3(x),f3(l.y+.4),f3(z)],yaw:f3(atan2(cos(a),sin(a))),w:1.6,l:len});l.jetty=f3(a)},seat=(a,d)=>{const[x,z]=at(a,d);prop('bench',x,z,atan2(l.x-x,l.z-z),{force:1},1)};
+  if(l.kind<2)jet(pa+(l.kind?.5:-.42),l.kind?6:9);seat(pa+(l.kind===1?-.35:.4),l.beach+1.1);if(l.kind===0)seat(pa+1.5,l.beach+1.2);
+  if(l.kind===1){const[x,z]=at(l.jetty+.16,-3.2);props.push({k:'rowboat',p:[f3(x),f3(l.y-.05),f3(z)],yaw:f3(r()*6)})}
+  const clear=a=>[pa,l.jetty??9].some(q=>abs(atan2(sin(a-q),cos(a-q)))*l.r<3.4);
+  for(let i=0,n=[90,60,26][l.kind];i<n;i++){const a=i/n*2*PI;if(vn(i/7+l.kind*9,5)<.52||clear(a)||l.kind===2&&abs(atan2(sin(a-l.up),cos(a-l.up)))<.9)continue;for(let j=0;j<4;j++){const[x,z]=at(a+(r()-.5)*.09,-.2-r()*1.6);und('reed',x,z,.42+r()*.3)}}
+  for(let c=0;c<[7,6,5][l.kind];c++){const a=r()*2*PI;if(clear(a))continue;for(let j=0;j<5;j++){const[x,z]=at(a+(r()-.5)*.3,-3.4*r()+.9);und('rock',x,z,j?.5+r()*.9:1.5+r()*1.1)}}
+  if(l.kind!==1)for(let i=0;i<14;i++){const a=r()*2*PI,[x,z]=at(a,-l.r*(.25+r()*.6));und('rock',x,z,.4+r()*1.1)}
+  if(l.kind===1){for(let i=0;i<9;i++){const a=r()*2*PI;if(clear(a))continue;const[x,z]=at(a,-1.2-r()*5);und('log',x,z,1.1+r()*.9)}for(let i=0;i<26;i++){const a=r()*2*PI;if(clear(a))continue;const[x,z]=at(a,.6+r()*3);und('fern',x,z,.7+r()*.6)}}
+  l.pads=[];if(l.kind===1)for(let c=0;c<17;c++){const a=r()*2*PI,d=-1.8-r()*l.r*.42;if(abs(atan2(sin(a-l.jetty),cos(a-l.jetty)))<.3)continue;const[x,z]=at(a,d),n=9+floor(r()*16);for(let j=0;j<n;j++){const q=r()*6.28,R=Math.sqrt(r())*2.5,s=.13+r()*.17,u=x+cos(q)*R,v=z+sin(q)*R;if(lagoonD(l,u,v)<-.5&&!l.pads.some(p=>hypot(p[0]-u,p[1]-v)<(p[2]+s)*.86))l.pads.push([f3(u),f3(v),f3(s),f3(r()*6.28),r()<.09?1:0])}}
+  if(l.kind===2){const A=l.up;for(let i=0;i<44;i++){const k=(i%22)/21*2-1,row=i<22?0:1,a=A+k*.62;if(abs(k)<.24)continue;const[x,z]=at(a,.4+row*1.25+r()*.5);und('rock',x,z,(row?1.5:1.25)+r()*.9)}for(let i=0;i<10;i++){const[x,z]=at(A+(r()-.5)*.7,-1.6-r()*1.8);und('rock',x,z,.45+r()*.4)}
+    for(let i=0;i<22;i++){const[x,z]=at(A+(r()-.5)*1.5,2.6+r()*5);und('fern',x,z,.7+r()*.7)}l.fall={a:f3(A),w:2.2,p:at(A,1.1).map(f3),q:at(A,-.75).map(f3),src:at(A,9).map(f3)}}}
 for(const[x,z]of[[430,-600],[-540,-560],[260,470],[-470,470]])if(okAt(x,z,3)){prop('tent',x,z,r0()*6,{},1.8);prop('campfire',x+3.2,z+.8,0,{},.8);prop('logseat',x+3.4,z+2.5,.2,{},.8)}
 
 // ------------------------------------------------------------------ flat things: k 1 patch, 2 manhole, 3 drain, 4 ramp pad, 5 tree pit, 6 oil
@@ -454,7 +490,8 @@ export function*kerbSteps(){if(_kerbs)return;const K=[],seen=new Set(),id=(x,z)=
 const sp=(()=>{const r=byId.maple;let b=null,bs=-1;for(let s=r.len*.25;s<r.len*.75;s+=2.5)for(const d of[1,-1]){const side=1,off=r.walk[0]+r.walk[1]*.5,q=sideAt(r,s,side,off);let ok=okAt(q.x,q.z,.3)||driveAt(q.x,q.z);if(!ok)continue;let c=0;for(let k=1;k<18;k++){const f=sideAt(r,s+d*k,side,off);if(!busy(f.x,f.z,.35))c++;else break}const n=lotsNear(along(r,s+d*28).x,along(r,s+d*28).z,34).length;if(c+n*3>bs){bs=c+n*3;b=[q,(p=>({dx:p.dx*d,dz:p.dz*d}))(along(r,s))]}}return b||[sideAt(r,60,1,3),along(r,60)]})();
 export const TOWN={size:SIZE,name:'Hollow Pine',roads,lots,lamps,streetProps:props,cars,wires,drives,decals,crossings,areas,parking,bridges,farms,
   get props(){return this._p||(this._p=[...props,...lots.flatMap(l=>yardOf(l).props)])},
-  water:{y:LY,lake:{...lake,y:LY,d:lakeD},creeks:creekPts.map((p,c)=>({pts:p.map((q,i)=>[f3(q[0]),f3(creekY[c][i]),f3(q[1])]),w:p.map(q=>f3(creekW(...q)*2))}))},
+  lagoons,
+  water:{y:LY,lagoons:lagoons.map(l=>({...l,d:(x,z)=>lagoonD(l,x,z)})),lake:{...lake,y:LY,d:lakeD},creeks:creekPts.map((p,c)=>({pts:p.map((q,i)=>[f3(q[0]),f3(creekY[c][i]),f3(q[1])]),w:p.map(q=>f3(creekW(...q)*2))}))},
   pond:{...lake,y:LY,inside:(x,z)=>lakeD(x,z)<0},
   spawn:{p:[f3(sp[0].x),f3(heightAt(sp[0].x,sp[0].z)),f3(sp[0].z)],yaw:f3(atan2(-sp[1].dx,-sp[1].dz))}};
 // Building for a lot, in its own space. Place it at lot x,y,z with lot.yaw

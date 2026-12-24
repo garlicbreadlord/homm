@@ -138,17 +138,20 @@ export class Post{
     const go=(type,samples)=>{const dt=new THREE.DepthTexture(16,16,THREE.UnsignedIntType);dt.minFilter=dt.magFilter=THREE.NearestFilter;const rt=new THREE.WebGLRenderTarget(16,16,{type,samples,depthTexture:dt,depthBuffer:true});R.setRenderTarget(rt);R.setClearColor(0,1);R.clear();this.pass(A,rt);u.t.value=rt.texture;u.d.value=dt;this.pass(B,out);px.fill(0);R.readRenderTargetPixels(out,0,0,4,4,px);dt.dispose();rt.dispose();return near(px[20],type===THREE.HalfFloatType?127:64)&&near(px[21],127)&&near(px[22],153);};
     let r='';try{if(!go(this.type,this.low?2:4)){this.maxS=0;r='smoothing';if(!go(this.type,0)){this.type=THREE.UnsignedByteType;r='bright colours';}}}catch(e){this.maxS=0;r=String(e.message||e);}
     R.setRenderTarget(null);out.dispose();A.dispose();B.dispose();return r;}
+  // the picture with the water in it, only while some is in view
+  pool(){return this.rF?.width===this.w&&this.rF.height===this.h?this.rF:(this.rF?.depthTexture?.dispose(),this.rF?.dispose(),this.rF=new THREE.WebGLRenderTarget(this.w,this.h,{type:this.type,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthTexture:Object.assign(new THREE.DepthTexture(this.w,this.h,THREE.UnsignedIntType),{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter}),depthBuffer:true}));}
   dispose(){for(const r of[this.rS,this.rV,...(this.rB||[]),...(this.rU||[])])if(r){r.depthTexture?.dispose();r.dispose();}}
   pass(m,rt){this.q.material=m;this.R.setRenderTarget(rt);this.R.render(this.sc,this.cam);}
   render(scene,camera){
     const R=this.R,c=this.c; R.setRenderTarget(this.rS);R.setClearColor(0,1); // cleared by three after the shadows are drawn: a phone would otherwise put the picture aside and fetch it back
     const ac=R.autoClear;R.autoClear=true;R.render(scene,camera);R.autoClear=ac; this.info={calls:R.info.render.calls,tris:R.info.render.triangles};const lite=this.low&&this.day&&!this.ao;
     c.tDepth.value=this.rS.depthTexture;c.uPI.value.copy(camera.projectionMatrixInverse);c.uP.value.copy(camera.projectionMatrix);c.uCW.value.copy(camera.matrixWorld);c.uCam.value.setFromMatrixPosition(camera.matrixWorld);
+    let S=this.rS;if(this.water?.prepare(camera)){S=this.pool();this.water.draw(R,camera,this.rS,S);c.tDepth.value=S.depthTexture;} // haze and shade then end at the water, not on its bed
     this.volU.uRes.value.set(this.w,this.h); if(!lite)this.pass(this.day?(this.ao?this.volDAO:this.volD):this.ao?this.volAO:this.vol,this.rV);
     this.ex.wait=(this.ex.wait||0)+this.ex.dt; const meter=!lite||this.ex.snap||this.n++%4===0; // the eye adapts slowly: phones look at the brightness every 4th frame
-    let src=this.rS,sw=this.w,sh=this.h; if(meter)this.rB.forEach((t,i)=>{if(lite&&!(i&1)||lite&&i>3)return;const u=this.down.uniforms;u.t.value=src.texture;u.px.value.set(.75/sw,.75/sh);u.first.value=i?0:1;u.uCap.value=this.day?14:40;this.pass(this.down,t);src=t;sw=t.width;sh=t.height;});
+    let src=S,sw=this.w,sh=this.h; if(meter)this.rB.forEach((t,i)=>{if(lite&&!(i&1)||lite&&i>3)return;const u=this.down.uniforms;u.t.value=src.texture;u.px.value.set(.75/sw,.75/sh);u.first.value=i?0:1;u.uCap.value=this.day?14:40;this.pass(this.down,t);src=t;sw=t.width;sh=t.height;});
     if(meter){ const e=this.ex,u=this.expo.uniforms,a=this.rE[this.ei],b=this.rE[this.ei^=1]; u.t.value=this.rB[Math.min(3,this.rB.length-1)].texture; u.tP.value=a.texture; u.uE.value.set(e.key,e.lo,e.hi,e.cap||3.2); u.uF.value.set(e.at,e.ad); u.uK.value=e.snap?1:1-Math.exp(-e.wait*1.6); e.snap=e.wait=0; this.pass(this.expo,b); this.fu.tE.value=b.texture; }
     let up=this.rB[this.rB.length-1]; if(!lite)for(let i=this.rB.length-2;i>=0;i--){const u=this.up.uniforms;u.t.value=up.texture;u.t2.value=this.rB[i].texture;u.px.value.set(1/up.width,1/up.height);this.pass(this.up,this.rU[i]);up=this.rU[i];}
-    const f=this.fu;f.tS.value=this.rS.texture;f.tV.value=this.rV.texture;f.tB.value=up.texture;f.tR.value=this.rB[0].texture;f.uMir.value=this.day&&U.uWet.value>.3&&this.type===THREE.HalfFloatType?Math.min(1,(U.uWet.value-.3)*2):0;f.uPx.value.set(1/this.w,1/this.h);f.uHalf.value.set(this.w>>1,this.h>>1);this.pass(lite?this.finL:this.fin,null);
+    const f=this.fu;f.tS.value=S.texture;f.tV.value=this.rV.texture;f.tB.value=up.texture;f.tR.value=this.rB[0].texture;f.uMir.value=this.day&&U.uWet.value>.3&&this.type===THREE.HalfFloatType?Math.min(1,(U.uWet.value-.3)*2):0;f.uPx.value.set(1/this.w,1/this.h);f.uHalf.value.set(this.w>>1,this.h>>1);this.pass(lite?this.finL:this.fin,null);
   }
 }

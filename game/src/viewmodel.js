@@ -148,6 +148,12 @@ export class ViewModel {
     const A = this.act; if (!A) return; if (A.stop > 0) { A.stop -= dt; return; } const S = A.S; if (!A.snd && S.snd != null && A.t + dt >= S.snd) { A.snd = 1; this.sound(this.id === 'hammer' || this.id === 'axe' ? 'swing_heavy' : 'swing_light'); }
     A.t += dt; if (!A.done && A.t >= S.at) { A.t = S.at; A.done = 1; A.hit = this.impact(A.punch ? A.heavy ? 'heavy' : 'light' : this.id, S.reach); if (A.hit) { A.stop = S.stop; this.kv -= S.kick * 1.1; } }
     if (A.t >= S.dur) this.act = null; }
+  // breast stroke: hands go out together in front, sweep apart and come back under the chest. What was held is put away meanwhile
+  swim(P, dt) {
+    const k = this.sw = damp(this.sw || 0, P.swim ? 1 : 0, 9, dt); if (this.cur) this.cur.g.visible = k < .35; if (k < .02) return; const { R, L } = this, v = clamp((P.sp || 0) / 1.6), t = this.swt = (this.swt || 0) + dt * (1.1 + 2.6 * v), f = (t % 6.283) / 6.283;
+    const e = x => x * x * (3 - 2 * x), reach = f < .38 ? e(f / .38) : f < .5 ? 1 : 1 - e((f - .5) / .5), out = f < .42 ? 0 : f < .78 ? e((f - .42) / .36) : 1 - e((f - .78) / .22), a = .35 + .65 * v;
+    for (const h of [R, L]) { const s = h.s; h.pose('relaxed'); h.wp.lerp(t1.set(s * (.13 + .36 * out * a), -.30 + .10 * reach * a - .05 * out, -.34 - .32 * reach * a), k); h.wq.slerp(tq.setFromEuler(new THREE.Euler(.25 - .5 * out * a, -s * (.10 + .75 * out * a), -s * (.35 + .75 * out * a))), k); h.solve(); }
+  }
   update(dt, i) { // i: P (player), aim, yaw/pitch, held, drive, zoom, eye, gun
     dt *= this.W?.animK || globalThis.W_?.animK || 1;
     this.dt = dt; const { R, L, rig } = this, P = i.P, T = this.t += dt, id = this.id, drv = i.drive; this.step(dt, i); if (this.shot < 9) this.shot += dt; if (this.rel >= 0 && (this.rel += dt) > this.relT) this.rel = -1;
