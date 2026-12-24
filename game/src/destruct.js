@@ -154,7 +154,7 @@ export class Destruct{
   inCar(d){const t=d.body.translation(),r=Math.min(.6,d.size*.35);for(const c of this.w.cars){if(!c.body3||Math.abs(c.pos.x-t.x)+Math.abs(c.pos.z-t.z)>7)continue;V.set(t.x-c.pos.x,t.y-c.pos.y,t.z-c.pos.z).applyQuaternion(Q.copy(c.q).invert());if(Math.abs(V.x)<c.size[0]/2+r&&V.y>-.2-r&&V.y<c.size[1]+r&&Math.abs(V.z)<c.size[2]/2+r)return true;}return false;}
   update(dt){
     const P=this.w.drive?this.w.drive.pos:this.w.player.p;
-    this.t+=dt;this.k++;this.fxn=0;const t0=now(),ms=this.ms=clamp(2-(this.mc||0),.65,1.4),left=()=>ms-(now()-t0); /* while much is flying, less is broken in one step */
+    this.t+=dt;this.k++;this.fxn=0;const t0=now(),ms=this.ms=clamp(2.2-(this.mc||0),.9,1.4),left=()=>ms-(now()-t0); /* while much is flying, less is broken in one step */
     const busy=this.todo.length||this.pend.size;while(this.todo.length){this.todo.shift()();if(left()<0)break;}
     const turn=this.pend.size&&(this.late||0)>2;if(this.wave.length&&!turn)this.surge(dt,Math.max(.25,left())); /* the wave and a falling house take turns */
     if(this.pend.size&&(turn||left()>ms*.5||(this.late=(this.late||0)+1)>3))for(const B of[...this.pend])if(this.t>B.when){this.pend.delete(B);if(B.fl&&!B.lost.length)this.hanging(B);else this.collapse(B);this.late=0;if(left()<this.ms*.5)break;}
