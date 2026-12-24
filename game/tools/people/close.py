@@ -16,8 +16,6 @@ for name,kind in KIND:
     p=(g('position',3)+m.get('pivot',[0,0,0]))*R*K;nn=g('normal',3)*R;t=g('tangent',3)*R;b=g('blink',3)*R*K;j=g('mouth',3)*R*K
     if 'pivot' in m:piv.append([round(float(v),5) for v in np.array(m['pivot'])*R*K+O])
     uv=g('uv',2);co=g('color',3,1);T=np.array(m['index'])
-    if kind==0 and 'mouth' in m: # the lining of the mouth came through the cheeks beside the corners as the jaw went down
-        q=[tuple(v) for v in np.round(p,5)];li=(uv[:,1]<.07)&(uv[:,0]>.86);lip={v for v,k in zip(q,li) if not k};free=np.array([k and v not in lip for v,k in zip(q,li)]);e=np.clip((abs(p[:,0])-.012)/.012,0,1)*free;j[:,0]-=np.sign(p[:,0])*.007*e;j[:,2]+=.010*e;print('lining',free.sum())
     if kind==0:p,A,T=neck.join(p+O,np.concatenate([nn,uv,b,j,t,co],1),T.reshape(-1,3),neck.piece(),.085);p=p-O;nn,uv,b,j,t,co=[A[:,a:c] for a,c in((0,3),(3,5),(5,8),(8,11),(11,14),(14,17))]
     B=lambda a,ty:np.ascontiguousarray(a.astype(ty)).view(np.uint8).reshape(len(p),-1);s8=lambda a:B(np.clip(np.round(a/np.maximum(np.linalg.norm(a,axis=1,keepdims=True),1e-9)*127),-127,127),np.int8)
     V.append(np.concatenate([B(np.round(p*Q),'<i2'),B(np.round(np.clip(uv,0,1)*65535),'<u2'),B(np.round(b*Q),'<i2'),B(np.round(j*Q),'<i2'),s8(nn),s8(t),B(np.clip(co*255,0,255),np.uint8),np.full((len(p),1),kind,np.uint8)],1));I.append(T.ravel()+base);base+=len(p)
