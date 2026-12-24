@@ -244,8 +244,8 @@ export const driveAt=(x,z,m=0)=>{let best=null;for(const d of dg.get(cellOf(x,z)
 // Lagoon: a shallow shelf, then a slope to the deep middle; the bank comes down to the water. The fall drops over a ledge on the uphill side
 const cliffAt=(l,x,z)=>{if(l.kind!==2)return 0;const a=atan2(z-l.z,x-l.x)-l.up;return sm(.72,.42,abs(atan2(sin(a),cos(a))))};
 function basin(l,d,x,z,h){const w=1-sm(l.kind?2:4,18,d),y=l.y,k=cliffAt(l,x,z);h+=(max(y+.35,min(h,y+.7+d*(l.kind?.16:.07)))-h)*w;
-  if(k>0)h=max(h,y+3.1*k*sm(.5,1.7,d)*sm(17,9,d));const e=l.beach;
-  if(d<e&&k<1){const s=y+.36*sm(-.4,e,d)-.06;h=s+(h-s)*max(sm(0,e,d),k*sm(.3,1.4,d))}
+  if(k>0){h=max(h,y+3.1*k*sm(1.3,2.5,d)*sm(17,9,d));if(d<2.4)h+=(min(h,y-.3+3.4*sm(1.3,2.5,d))-h)*k}const e=l.beach;
+  if(d<e&&k<1){const s=y+.36*sm(-.4,e,d)-.06;h=s+(h-s)*max(sm(0,e,d),k)}
   if(d<=0)h=y-.06-(k>0?1.6*k:.8)*sm(0,-3.4,d)-(l.depth-.86)*sm(-2.2,-l.r*.62,d)+(vn(x/2.3+7,z/2.3)-.5)*.34*sm(-.8,-4,d);return h}
 // Exactly flat under every building, level across every road. Under a bridge this is the creek bed.
 export function heightAt(x,z){const b0=land(x,z);let h=b0+rough(x,z),n=1;const L=lg.get(cellOf(x,z)),br=bridgeAt(x,z,-.3),o=br?null:roadAt(x,z);if(br&&abs((x-br.x)*sin(br.yaw)+(z-br.z)*cos(br.yaw))>br.l/2-1.7)return deckAt(x,z)-.07;
@@ -368,8 +368,8 @@ for(const l of lagoons){const r=mul(9100+l.kind*77),at=(a,d)=>{const R=lgR(l,a)+
   if(l.kind!==1)for(let i=0;i<14;i++){const a=r()*2*PI,[x,z]=at(a,-l.r*(.25+r()*.6));und('rock',x,z,.4+r()*1.1)}
   if(l.kind===1){for(let i=0;i<9;i++){const a=r()*2*PI;if(clear(a))continue;const[x,z]=at(a,-1.2-r()*5);und('log',x,z,1.1+r()*.9)}for(let i=0;i<26;i++){const a=r()*2*PI;if(clear(a))continue;const[x,z]=at(a,.6+r()*3);und('fern',x,z,.7+r()*.6)}}
   l.pads=[];if(l.kind===1)for(let c=0;c<17;c++){const a=r()*2*PI,d=-1.8-r()*l.r*.42;if(abs(atan2(sin(a-l.jetty),cos(a-l.jetty)))<.3)continue;const[x,z]=at(a,d),n=9+floor(r()*16);for(let j=0;j<n;j++){const q=r()*6.28,R=Math.sqrt(r())*2.5,s=.13+r()*.17,u=x+cos(q)*R,v=z+sin(q)*R;if(lagoonD(l,u,v)<-.5&&!l.pads.some(p=>hypot(p[0]-u,p[1]-v)<(p[2]+s)*.86))l.pads.push([f3(u),f3(v),f3(s),f3(r()*6.28),r()<.09?1:0])}}
-  if(l.kind===2){const A=l.up;for(let i=0;i<44;i++){const k=(i%22)/21*2-1,row=i<22?0:1,a=A+k*.62;if(abs(k)<.24)continue;const[x,z]=at(a,.4+row*1.25+r()*.5);und('rock',x,z,(row?1.5:1.25)+r()*.9)}for(let i=0;i<10;i++){const[x,z]=at(A+(r()-.5)*.7,-1.6-r()*1.8);und('rock',x,z,.45+r()*.4)}
-    for(let i=0;i<22;i++){const[x,z]=at(A+(r()-.5)*1.5,2.6+r()*5);und('fern',x,z,.7+r()*.7)}l.fall={a:f3(A),w:2.2,p:at(A,1.1).map(f3),q:at(A,-.75).map(f3),src:at(A,9).map(f3)}}}
+  if(l.kind===2){const A=l.up;for(let i=0;i<44;i++){const k=(i%22)/21*2-1,row=i<22?0:1,a=A+k*.62;if(abs(k)<.24)continue;const[x,z]=at(a,1.1+row*1.3+r()*.5);und('rock',x,z,(row?1.5:1.25)+r()*.9)}for(const[q,d,s]of[[-.19,1.1,1.25],[.19,1.2,1.35],[-.27,.2,1.1],[.28,.3,1.],[-.17,2.3,1.],[.17,2.4,1.05],[-.02,.55,.62],[.07,.3,.5]]){const[x,z]=at(A+q,d);und('rock',x,z,s)}for(let i=0;i<10;i++){const[x,z]=at(A+(r()-.5)*.7,-1.2-r()*1.8);und('rock',x,z,.45+r()*.4)}
+    for(let i=0;i<22;i++){const[x,z]=at(A+(r()-.5)*1.5,2.6+r()*5);und('fern',x,z,.7+r()*.7)}l.fall={a:f3(A),w:2.2,p:at(A,2.75).map(f3),q:at(A,-.35).map(f3),src:at(A,9).map(f3)}}}
 for(const[x,z]of[[430,-600],[-540,-560],[260,470],[-470,470]])if(okAt(x,z,3)){prop('tent',x,z,r0()*6,{},1.8);prop('campfire',x+3.2,z+.8,0,{},.8);prop('logseat',x+3.4,z+2.5,.2,{},.8)}
 
 // ------------------------------------------------------------------ flat things: k 1 patch, 2 manhole, 3 drain, 4 ramp pad, 5 tree pit, 6 oil
@@ -446,7 +446,7 @@ export const chunkTrees=memo((i,j)=>{const out=[...(TQ.get(i*100+j)||NONE)],G=4.
     if(busy(x,z,1.2)||lotAt(x,z,2))continue;const sp=vn(x/60+80,z/60+12);out.push({k:c<.05?6:sp>.5&&c<.8?3+floor(c*3.7)%3:floor(c*2.99),x:f3(x),z:f3(z),s:f3(.72+s*.5),yaw:f3(y*6.28),y:f3(heightAt(x,z))})}return out});
 // low growth in one square: {k:'fern'|'bush'|'rock'|'log'|'stump'|'mushroom'|'deadBranch'|'flower'|'shrub'|'hedge'|'reed'|'corn', v, x,y,z,s,yaw}
 export const chunkUnder=memo((i,j)=>{const out=[...(RQ.get(i*100+j)||NONE),...yardsBy(i,j,'under',t=>[t.x,t.z])],r=mul(i*911+j*3571+9),G=2.1,m=floor(CH/G),h=CH/m;
-  for(let a=0;a<m;a++)for(let b=0;b<m;b++){const x=-HALF+i*CH+(a+r())*h,z=-HALF+j*CH+(b+r())*h,p=r(),c=r(),s=r(),y=r();let f=forestAt(x,z);const wd=waterD(x,z),wild=!f&&!parcelAt(x,z)&&!areaAt(x,z,1);if(wild&&wd>.5&&wd<5)f=.5;if(f<.03){if(!wild||p>.035)continue}else if(p>f*.52+.02)continue;if(wd<.5||(roadsAt(x,z)[0]?.e??9)<1.6||busy(x,z,.5)||driveAt(x,z,.6)||lotAt(x,z,1))continue;
+  for(let a=0;a<m;a++)for(let b=0;b<m;b++){const x=-HALF+i*CH+(a+r())*h,z=-HALF+j*CH+(b+r())*h,p=r(),c=r(),s=r(),y=r();let f=forestAt(x,z);const wd=waterD(x,z),wild=!f&&!parcelAt(x,z)&&!areaAt(x,z,1);if(wild&&wd>.5&&wd<5)f=.5;if(f<.03){if(!wild||p>.035)continue}else if(p>f*.52+.02)continue;if(wd<.5||wd<8&&(q=>q&&q.d<q.l.beach+(q.l.kind?0:3))(lagoonAt(x,z))||(roadsAt(x,z)[0]?.e??9)<1.6||busy(x,z,.5)||driveAt(x,z,.6)||lotAt(x,z,1))continue;
     const k=f<.1?(c<.7?'flower':'bush'):c<.46?'fern':c<.63?'bush':c<.74?'deadBranch':c<.82?'rock':c<.88?'mushroom':c<.935?'stump':c<.975?'log':'flower';out.push({k,v:floor(s*97),x:f3(x),z:f3(z),s:f3(.65+s*.65),yaw:f3(y*6.28)})}
   for(const t of out)t.y??=f3(heightAt(t.x,t.z));return out});
 // corn plants in one square, in rows. Kept apart because there are many: about 3,000 in a full square

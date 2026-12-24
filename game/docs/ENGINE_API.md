@@ -68,3 +68,9 @@ Open `index.html#test`: nothing is drawn until asked. `GAME.step(1/60,n)`, `GAME
 `src/people.js`: `W.people.spawn(x,z,{sex:'man'|'woman',yaw,still,top,bottom,skin,hair,tall,heavy,bits})`, `.clear()`, `.max=n` (null: the town decides), `.on`.
 Rays return `{e:{t:'person',person,part,hurt(dmg,p,dir,part)}}`.
 `node tools/play.mjs people people_cost people_feet` tests them, `people_fall` writes falls as pictures for figure.mjs; `node tools/figure.mjs out script.js` draws figures in seconds.
+
+## Water and swimming
+- `town.js`: `lagoons` (shape `lagoonD`, bed and bank in `basin`, dressing after the reeds of the lake); `TOWN.lagoons`, `TOWN.water.lagoons`, `lagoonAt(x,z)`. Homes are laid out before `lgOn`, so a new lagoon moves no house.
+- `water.js` `Water` (`W.sea`, not on phones, which keep `water()` in extras.js): drawn by `post.js` after everything solid into a copy of the picture (`post.pool()`), which also holds the depth that haze and shade use. `LOOK` sets colour, clearness and waves. `W.sea.ripple(x,z,s)`, `W.sea.under` (the water over the eye, or null), `P.breath`.
+- See-through things that must show in front of water have to be drawn in `W.sea.scene` too (`over(mesh)`), as the particles are.
+- Sounds played when they exist: `swim_stroke`, `water_in`, `water_out`, loop `underwater`; `sfx.dull(on)` closes the low-pass. Test: `node tools/play.mjs swim`.

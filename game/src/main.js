@@ -207,7 +207,7 @@ function teleport(x,z,yaw,y){if(W.drive)exitCar();const P=W.player;P.p.set(x,y??
 let BODY=null;function overlaps(P,ms){if(P.inside?W.sf%6:ms<1.2)return;BODY||=new RAPIER.Capsule(.52,.2);const s=new Set();W.phys.w.intersectionsWithShape({x:P.p.x,y:P.p.y+.88,z:P.p.z},{x:0,y:0,z:0,w:1},BODY,c=>{const e=W.phys.map.get(c.handle);if(e?.t==='piece'&&!e.p.sup||e?.t==='debris')s.add(c.handle);return true;},undefined,((G.PLAYER<<16)|G.ALL&~G.PLAYER)>>>0);P.inside=s.size?s:null;}
 // How fast to rise or sink: swimming goes where one looks, Space lifts, Z sinks; left alone the body comes up and lies at the surface
 function swimV(P,I,deep,run){const sp=run?2.5:1.6,look=Math.sin(P.pitch)*I.my*sp;if(I.crouch||look<-.5)P.dive=1;else if(deep<1.7)P.dive=0;const top=(deep-1.44)*3.2+Math.sin(W.t*1.7)*.06;if(!P.dive&&deep<1.75&&!(look<-.5))return clamp(top,-1.4,1.8);
-  return Math.min((look+(I.jump?1.7:0)-(I.crouch?1.6:0)||.16),Math.max(-9,top+.2));}
+  return Math.min((look+(I.jump?1.7:0)-(I.crouch?1.6:0)||.32),Math.max(-9,top+.2));}
 function stepPlayer(dt){if(W.creative?.step(dt))return;
   const P=W.player,I=W.in;P.pp.copy(P.p);const cr=(I.crouch&&!P.swim)||P.stuck;P.eye=damp(P.eye,cr?1.02:1.66,10,dt);if(P.vault>0)P.vault-=dt;const deep=P.wet=wet(P.p.x,P.p.y,P.p.z),swim=P.swim=!(P.vault>0)&&(deep>1.22||P.swim&&deep>1.05),run=I.sprint&&(!cr||swim)&&I.my>.2,wade=clamp(deep/1.2),sp=swim?run?2.3:1.5:(cr?1.35:run?5.2:2.7)*(1-.62*wade);let mx=I.mx,mz=-I.my;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l;}
   if(swim&&P.dive)mz*=Math.cos(P.pitch);const c=Math.cos(P.yaw),s=Math.sin(P.yaw),wx=(mx*c+mz*s)*sp,wz=(-mx*s+mz*c)*sp,k=P.gr?12:swim?3:2;P.v.x=damp(P.v.x,wx,k,dt);P.v.z=damp(P.v.z,wz,k,dt);
