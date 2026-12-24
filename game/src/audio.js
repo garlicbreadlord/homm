@@ -409,7 +409,8 @@ function SYNTH() {
 
   // ---- guns ----
   // cr crack brightness, lo body frequency, d body length, dr drive, tl tail length, th tail level
-  const GUN = { pistol: { cr: 2600, lo: 150, d: .16, dr: 3, tl: 1.3 }, revolver: { cr: 2100, lo: 115, d: .24, dr: 4, tl: 1.8 }, rifle: { cr: 3000, lo: 92, d: .26, dr: 4.5, tl: 2.5 }, shotgun: { cr: 1500, lo: 74, d: .34, dr: 5, tl: 2.1 }, smg: { cr: 3100, lo: 175, d: .1, dr: 2.6, tl: .9 } };
+  const GUN = { pistol: { cr: 2600, lo: 150, d: .16, dr: 3, tl: 1.3 }, revolver: { cr: 2100, lo: 115, d: .24, dr: 4, tl: 1.8 }, rifle: { cr: 3000, lo: 92, d: .26, dr: 4.5, tl: 2.5 }, shotgun: { cr: 1500, lo: 74, d: .34, dr: 5, tl: 2.1 }, smg: { cr: 3100, lo: 175, d: .1, dr: 2.6, tl: .9 },
+    sniper: { cr: 3500, lo: 66, d: .42, dr: 5.6, tl: 3.4 }, magnum: { cr: 2200, lo: 98, d: .28, dr: 4.6, tl: 2 }, assault: { cr: 3300, lo: 128, d: .13, dr: 3.6, tl: 1.3 }, lmg: { cr: 2700, lo: 104, d: .15, dr: 4, tl: 1.4 }, double: { cr: 1350, lo: 62, d: .42, dr: 5.4, tl: 2.4 }, lever: { cr: 2500, lo: 100, d: .25, dr: 4.4, tl: 2.1 }, minigun: { cr: 3400, lo: 140, d: .07, dr: 3.6, tl: .8 } };
   for (const k in GUN) {
     const G = GUN[k];
     def(`gun_${k}`, 4, () => {
@@ -417,11 +418,23 @@ function SYNTH() {
       noise(o, .0004, R(.035, .065), { ty: 'h', f: J(G.cr, .15), g: R(2.1, 3), a: .0002, c: 5 }); noise(o, .0006, G.d * R(.85, 1.2), { f: J(G.cr * .55, .15), f2: J(480, .15), q: .35, g: R(2.6, 3.4), a: .0004, c: 6 }); noise(o, .002, G.d * 2.2, { ty: 'l', f: 900, f2: 160, g: 1.2, a: .002, c: 6 });
       chirp(o, 0, G.d * 1.1, G.lo * 1.9, G.lo * .55, 1.25, { c: 6, k: 2 }); finish(o, 1); sat(o, G.dr);
       modal(o, R(.03, .05), [[J(2700), .09, .05], [J(4100), .07, .035], [J(1350), .08, .05]]); return o;                             // action cycling
-    }, { g: { smg: .95, pistol: 1.1 }[k] || 1.3, ref: 16, core: 1, peak: .97 });
+    }, { g: { smg: .95, pistol: 1.1, assault: 1, lmg: 1.05, minigun: .62, sniper: 1.55 }[k] || 1.3, ref: 16, core: 1, peak: .97 });
     def(`tail_${k}`, 2, () => {       // the shot coming back from the trees
       const o = mk(G.tl); noise(o, .01, G.tl, { ty: 'l', f: 1500, f2: 190, g: .7, a: .03, c: 6 }); for (let i = 0; i < 9; i++) { const t = R(.05, G.tl * .5); noise(o, t, R(.08, .25), { f: R(350, 1500), q: .5, g: .6 * Math.exp(-t * 3), a: .012, c: 5 }); } chirp(o, 0, .6, G.lo, 40, .3); return o;
     }, { g: .42, ref: 22, sr: 24000 });
   }
+  def('gun_glauncher', 4, () => { const o = mk(.9); chirp(o, 0, .16, 240, 70, 1.4); noise(o, 0, .06, { ty: 'l', f: J(1300), g: 1.3, c: 5 }); noise(o, .02, .5, { f: 900, f2: 300, q: .6, g: .5, a: .02, c: 5 }); hit(o, .03, 'metal', 1, .2); return sat(finish(o, 1), 1.8); }, { g: .75, ref: 12 });
+  def('bow_draw', 3, () => { const o = mk(.8); creak(o, .02, .55, 190, .6, [[J(900), 1, .02], [J(1700), .5, .015]]); noise(o, 0, .6, { f: 1500, f2: 2300, q: 1, g: .16, a: .2, c: 2 }); return o; }, { g: .22, ref: 1.8 });
+  def('bow_shot', 4, () => { const o = mk(.6); noise(o, 0, .03, { f: 2400, q: .6, g: 1, a: .0004 }); modal(o, 0, [[J(172), 1, .16], [J(341), .6, .1], [J(640), .3, .06]]); noise(o, .01, .22, { f: 3200, f2: 1100, q: .7, g: .55, a: .01, c: 5 }); return o; }, { g: .5, ref: 4 });
+  def('arrow_hit', 4, () => { const o = mk(.6); hit(o, 0, 'wood', 0, 1); noise(o, 0, .012, { f: 2600, g: .8, a: .0003 }); const f = J(74, .1); for (let i = 0; i < 9; i++) modal(o, .02 + i / f, [[J(420, .03), .35 * .72 ** i, .02]]); return o; }, { g: .5, ref: 3 });
+  def('nock', 3, () => { const o = mk(.2); latch(o, .01, .5, 1.6); hit(o, .01, 'plastic', 0, .5, 1, 1.5); return o; }, { g: .24, ref: 1.6 });
+  def('lever', 3, () => { const o = mk(.55); latch(o, 0, .8, .8); noise(o, .03, .1, { f: 1900, q: .8, g: .4, a: .03 }); latch(o, .14, 1, .7); noise(o, .22, .1, { f: 2300, q: .8, g: .4, a: .03 }); latch(o, .33, 1.2, .6); return o; }, { g: .36, ref: 2 });
+  def('latch_gun', 3, () => { const o = mk(.35); latch(o, 0, 1.1, .6); hit(o, .015, 'metal', 0, .3, .8, .7); hit(o, .02, 'wood', 0, .4); return o; }, { g: .36, ref: 2 });
+  def('gas_twist', 3, () => { const o = mk(.6); for (let i = 0; i < 4; i++) creak(o, i * .1, .07, 420, .5, [[J(2300), 1, .012]]); noise(o, .3, .22, { ty: 'h', f: 4200, g: .5, a: .01, c: 4 }); return o; }, { g: .24, ref: 1.8 });
+  def('scope_click', 3, () => { const o = mk(.08); latch(o, 0, .8, 1.7); return o; }, { g: .16, ref: 1.4 });
+  def('flame_jet', 1, () => { const o = mk(2.6); noise(o, 0, 2.6, { ty: 'l', f: 420, g: 1, c: .01, am: s => .8 + .2 * Math.sin(s * 31) }); noise(o, 0, 2.6, { f: 1900, q: .4, g: .7, c: .01, am: s => .8 + .2 * Math.sin(s * 47 + 2) }); return loopify(o, .4); }, { g: .42, ref: 6, loop: 1 });
+  def('flame_out', 3, () => { const o = mk(.5); noise(o, 0, .4, { ty: 'l', f: 900, f2: 160, g: 1, a: .01, c: 5 }); latch(o, .05, .4, .8); return o; }, { g: .3, ref: 4 });
+  def('minigun_spin', 1, () => { const o = mk(1.6); for (let i = 0; i < 1.6 * 58; i++) modal(o, i / 58, [[J(900, .02), .22, .008], [J(2100, .02), .1, .005]]); noise(o, 0, 1.6, { f: 420, q: 1.4, g: .5, c: .01 }); return loopify(o, .2); }, { g: .3, ref: 5, loop: 1 });
   def('gun_launcher', 3, () => { const o = mk(1.4); chirp(o, 0, .3, 160, 46, 1.4); noise(o, 0, .09, { ty: 'l', f: 1900, g: 1.4, c: 5 }); noise(o, .03, 1.1, { f: 2600, f2: 800, q: .5, g: .7, a: .05, c: 4 }); hit(o, .02, 'metal', 1, .16); return sat(finish(o, 1), 2); }, { g: .85, ref: 12 });
   def('rocket', 1, () => { const o = mk(1.4); noise(o, 0, 1.4, { f: 1300, q: .4, g: 1, c: .01 }); noise(o, 0, 1.4, { ty: 'l', f: 260, g: 1, c: .01 }); return loopify(o, .3); }, { g: .4, ref: 7, loop: 1 });
   def('gun_dry', 3, () => { const o = mk(.15); modal(o, 0, [[J(3100), .8, .02], [J(1500), .6, .03]]); noise(o, 0, .005, { f: 3600, g: 1, a: .0002 }); return o; }, { g: .28, ref: 1.8, core: 1 });
@@ -813,7 +826,7 @@ export class Sfx {
     return this.play((land ? 'land_' : 'step_') + s, { p, occl, v, rate: (run ? 1.06 : crouch ? .92 : 1) * tight, lp: crouch ? 3200 : 20000 });
   }
   gun(kind, { p, occl = 0 } = {}) {
-    if (kind === 'launcher') { this._loud(1); return this.play('gun_launcher', { p, occl, wet: 1.5 }); }
+    if (/launcher$/.test(kind)) { this._loud(1); return this.play('gun_' + kind, { p, occl, wet: 1.5 }); }
     if (!this.meta.has('gun_' + kind)) kind = 'pistol'; const d = p ? this._dist(p) : 0, dl = d > 25 ? d / 343 : 0; this._loud(1); this._duck(.35, .5);
     this.play('tail_' + kind, { p, occl, delay: dl + .015, v: 1 - this.indoors * .6, bus: this.world }); return this.play('gun_' + kind, { p, occl, delay: dl, bus: this.world, wet: 1.6, v: d > 70 ? .7 : 1 });
   }

@@ -8,7 +8,7 @@ S = sys.argv[1]; G = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.
 def step(a):  # columns of bytes, each as the step from the one before
     b = np.frombuffer(a.tobytes(), np.uint8).reshape(len(a), -1).T.astype(np.int16); d = b.copy(); d[:, 1:] -= b[:, :-1]; return (d & 255).astype(np.uint8).tobytes()
 head = {'info': {}, 'parts': {}}; blob = b''
-for f in ('hand_grip', 'hand_trigger', 'hand_support', 'hand_fist', 'hand_relaxed', 'arm'):
+for f in ('hand_grip', 'hand_trigger', 'hand_support', 'hand_fist', 'hand_relaxed', 'hand_pinch', 'arm'):
     m = json.load(open(os.path.join(S, f + '.json'))); k = f.replace('hand_', '')
     if 'grip' in m: head['info'][k] = m['grip']
     for s in ('right', 'left'):

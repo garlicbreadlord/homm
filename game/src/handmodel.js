@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import {loadBytes,unstep} from './blob.js';
 const url=p=>(globalThis.__EMBED&&globalThis.__EMBED[p])||p,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
-export const HANDS=['relaxed','fist','grip','trigger','support'];
+export const HANDS=['relaxed','fist','grip','trigger','support','pinch'];
 
 export async function loadHands(){
   const b=await loadBytes('hands.png'),n=new DataView(b.buffer,b.byteOffset).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n))),d=b.subarray(4+n),A=THREE.BufferAttribute,cache={};
