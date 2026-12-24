@@ -3,7 +3,7 @@
 // parts, so elbows and knees bend smoothly. All people share one mesh: a small data texture holds each person's parts and colours.
 import * as THREE from 'three';
 import {patch} from './shaders.js';
-import {PART,NB,JOINT,PARENT,BIT,MARKS,MK,wears,HIPS,CHEST,HEAD,UAL,UAR,FAL,FAR,HAL,HAR,THL,THR,SHL,SHR,FTL,FTR,ROW,TW,VDEF,VP,POSE,VERT,FP,NRM,buildFigure,textures} from './figure.js';
+import {FRIENDS,PART,NB,JOINT,PARENT,BIT,MARKS,MK,wears,HIPS,CHEST,HEAD,UAL,UAR,FAL,FAR,HAL,HAR,THL,THR,SHL,SHR,FTL,FTR,ROW,TW,VDEF,VP,POSE,VERT,FP,NRM,buildFigure,textures} from './figure.js';
 export * from './figure.js';
 const {sin,cos,abs,min,max,PI,exp,hypot,sqrt,sign,floor}=Math,cl=(v,a=0,b=1)=>min(b,max(a,v)),mixf=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t);},damp=(a,b,k,dt)=>a+(b-a)*(1-exp(-k*dt));
 const L1=.425,L2=.4;
@@ -12,9 +12,9 @@ const L1=.425,L2=.4;
 const SKIN=['#f0c8ae','#e8b596','#d9a07e','#c68a64','#a86f4b','#87543a','#643c2a','#4a2c20'],HAIR=['#17120f','#2a1c14','#3f2a1c','#5a3a22','#7a4f2c','#a87c46','#c9a56a','#7d2f1a','#8c8884','#c9c6c0'],TOP=['#e9e6de','#2d3a52','#7b2e2c','#4a6a55','#c9b48a','#5f7fa3','#22252a','#a8432f','#d9a441','#8a8f94','#6b5877','#b9d0d8','#d98e86','#3d5b3a'],BOT=['#2b3a55','#3a4a68','#1f2530','#6b6250','#a3916d','#4a4a48','#2a2a2c','#54627a'],SKI=['#8c3a3a','#2f4460','#5b6d4e','#b9a27a','#26262a','#a9607a','#3f6f7c'],SHOE=['#2a1d14','#1a1a1c','#e6e3dc','#5a3b22','#7d7f82','#8c2f2a'],HATC=['#24314a','#7b2a26','#2f4a34','#d9cba6','#26262a','#c9b083'];
 const EYE=['#3a2414','#4a321c','#55708c','#5f7a5a','#6b5b3a'];
 const LAST=[]; // what the last few wore: whoever comes next looks different
-export function randomLook(r=Math.random,sex){let L;for(let k=0;k<6;k++){L=roll(r,sex);if(!LAST.some((o,i)=>o.top===L.top||i>LAST.length-5&&(o.bottom===L.bottom||o.f===L.f&&o.hair===L.hair&&o.skin===L.skin)))break;}LAST.push(L);if(LAST.length>7)LAST.shift();return L;}
+export function randomLook(r=Math.random,sex){let L;for(let k=0;k<6;k++){L=roll(r,sex);if(!LAST.some((o,i)=>o.top===L.top||FRIENDS&&o.who===L.who&&i>LAST.length-6||i>LAST.length-5&&(o.bottom===L.bottom||o.f===L.f&&o.hair===L.hair&&o.skin===L.skin)))break;}LAST.push(L);if(LAST.length>7)LAST.shift();return L;}
 const OUTER=['#3a3328','#23272e','#5b4a34','#4c5a45','#6d6a62','#2f3d52','#7a4a2c','#1f1f21'];
-function roll(r,sex){const pick=a=>a[floor(r()*a.length)],f=sex??(r()<.5?1:0),old=r()<.22,L={f,old};
+function roll(r,sex){const pick=a=>a[floor(r()*a.length)],f=FRIENDS?0:sex??(r()<.5?1:0),old=!FRIENDS&&r()<.22,L={f,old};
   // who it is: a face, and the skin and hair that go with it
   const who=old&&r()<.75?3:floor(r()*3),sk=who===0?floor(r()*3):who===1?4+floor(r()*4):who===2?1+floor(r()*3):floor(r()*3);L.skin=SKIN[sk];let bits=BIT['head'+(f?4:0)+0]*0|BIT['head'+((f?4:0)+who)];
   L.hair=old?pick(HAIR.slice(8)):who===1||who===2?pick(HAIR.slice(0,3)):pick(HAIR.slice(0,8));L.eye=who===1||who===2?EYE[floor(r()*2)]:pick(EYE);
@@ -22,9 +22,9 @@ function roll(r,sex){const pick=a=>a[floor(r()*a.length)],f=sex??(r()<.5?1:0),ol
   // clothes: a jacket over a T-shirt, a shirt, a jumper, a T-shirt; or a skirt or a dress with a blouse
   const skirt=f&&r()<.36,dress=skirt&&r()<.55,shorts=!skirt&&r()<.18,t=r();bits|=skirt?BIT.skirt|BIT.blouse:shorts?BIT.shorts|(t<.75?BIT.tee:BIT.shirt):BIT.trousers|(t<.27?BIT.jacket:t<.54?BIT.shirt:t<.74?BIT.sweater:BIT.tee);if(r()<(old?.4:.14))bits|=BIT.glasses;
   L.top=pick(TOP);L.bottom=dress?L.top:skirt?pick(SKI):pick(BOT);L.outer=pick(OUTER);const has=b=>bits&b;L.pattern=dress?pick([0,4,4]):has(BIT.shirt)?pick([0,0,0,2,2]):has(BIT.tee)?pick([0,0,0,1,3]):has(BIT.jacket)?pick([0,0,1]):0;L.denim=!skirt&&(L.bottom===BOT[0]||L.bottom===BOT[1]||L.bottom===BOT[7])?1:0;L.shoe=pick(SHOE);L.hat=pick(HATC);
-  L.tall=(f?.925:1.0)+(r()+r()-1)*.055;L.heavy=max(0,(r()+r()*.7-.65)*.95);L.face=[(r()-.45)*.11+L.heavy*.07,(r()-.4)*.005,(r()-.5)*.16,r()];L.bits=bits;L.voice=(f?196:112)*(.9+r()*.25);return L;}
+  L.tall=(f?.925:1.0)+(r()+r()-1)*.055;L.heavy=max(0,(r()+r()*.7-.65)*.95);L.face=[(r()-.45)*.11+L.heavy*.07,(r()-.4)*.005,(r()-.5)*.16,r()];L.bits=bits;L.who=0;if(FRIENDS){const w=L.who=floor(r()*FRIENDS.length),q=FRIENDS[w];L.skin=q.skin;L.hair=q.hair;L.face=[0,0,0,0];if(r()<.35)L.top=q.top;}L.voice=(f?196:112)*(.9+r()*.25);return L;}
 // Fill in what a caller left out: {sex:'man'|'woman',skin,hair,top,bottom,shoe,hat colours,tall,heavy,bits}
-export function lookOf(o={},r){const L=randomLook(r,o.sex==='woman'?1:o.sex==='man'?0:o.f);for(const k in L)if(o[k]!=null)L[k]=o[k];if(o.bottom!=null||o.bits!=null)L.denim=!(L.bits&BIT.skirt)&&[BOT[0],BOT[1],BOT[7]].includes(L.bottom)?1:0;return L;}
+export function lookOf(o={},r){const L=randomLook(r,o.sex==='woman'?1:o.sex==='man'?0:o.f);for(const k in L)if(o[k]!=null)L[k]=o[k];if(FRIENDS){const q=FRIENDS[L.who%FRIENDS.length];L.skin=q.skin;L.hair=q.hair;L.f=0;L.old=false;L.bits&=~BIT.skirt;}if(o.bottom!=null||o.bits!=null)L.denim=!(L.bits&BIT.skirt)&&[BOT[0],BOT[1],BOT[7]].includes(L.bottom)?1:0;return L;}
 
 // ------------------------------------------------------------------ drawing: one mesh for everybody near, one for everybody far, one for shadows
 const PEOPLE=64;
