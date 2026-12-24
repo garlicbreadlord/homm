@@ -87,7 +87,10 @@ void main(){
     vec3 p=vpos(V,dz),V=normalize(p),w=(uCW*vec4(p,1.)).xyz; float k=min(1.,6./-p.z); vec2 a=w.xz*7.; k*=k; vec3 n=normalize(vec3(.007*sin(a.x*1.3+a.y+uTime*3.)*k*wa,1.,.007*sin(a.y*1.7-a.x+uTime*2.6)*k*wa)); n=transpose(mat3(uCW))*n;
     vec3 r=reflect(V,n); float F=.04+.96*pow(1.-max(dot(-V,n),0.),5.),t=.12+.04*-p.z,st=t,pt=0.; vec2 hu=vec2(-1.); st*=.94+.12*h(gl_FragCoord.xy);
     for(int i=0;i<34;i++){ vec3 q=p+r*t; vec4 c4=uP*vec4(q,1.); vec2 u=c4.xy/c4.w*.5+.5; if(c4.w<=0.||u.x<0.||u.x>1.||u.y>1.||u.y<0.)break; float d=texture2D(tDepth,u).r,z=vpos(u,d).z; if(d<1.&&q.z<z-.02&&q.z>z-max(1.1,st*2.6)){ float lo=pt,hi=t; for(int j=0;j<5;j++){ float m=(lo+hi)*.5; q=p+r*m; c4=uP*vec4(q,1.); u=c4.xy/c4.w*.5+.5; if(q.z<vpos(u,texture2D(tDepth,u).r).z)hi=m; else lo=m; } hu=u; break; } pt=t; st*=1.18; t+=st; }
-    if(hu.x>=0.){ float e=smoothstep(0.,.08,min(hu.x,1.-hu.x))*smoothstep(0.,.10,1.-hu.y),f=min(.94,F*2.3+.06)*wa*e*(1.-.6*smoothstep(25.,60.,t)); float sp_=(.010+.050*(1.-wa))*(1.+.4*h(gl_FragCoord.yx)); vec3 c=vec3(0.); for(int j=0;j<7;j++){float o=float(j)-3.; c+=min(texture2D(tR,clamp(hu+vec2(0.,o*sp_*.5),.002,.998)).rgb,vec3(6.));} c/=7.; s=max(s-uFogC*f*.85,s*(1.-.75*f))+c*f; } } }
+    { // what the picture does not show is taken as the grey sky, so the mirror has no edges
+      float hit=step(0.,hu.x),e=hit*smoothstep(0.,.18,min(hu.x,1.-hu.x))*smoothstep(0.,.30,1.-hu.y)*(1.-.6*smoothstep(25.,60.,t)),f=min(.94,F*2.3+.06)*wa; vec3 c=vec3(0.);
+      if(e>.01){ float sp_=(.010+.050*(1.-wa))*(1.+.4*h(gl_FragCoord.yx)); for(int j=0;j<7;j++){float o=float(j)-3.; c+=min(texture2D(tR,clamp(hu+vec2(0.,o*sp_*.5),.002,.998)).rgb,vec3(6.));} c/=7.; }
+      c=mix(uFogC*.86,c,e); s=max(s-uFogC*f*.85,s*(1.-.75*f))+c*f; } } }
   #endif
   #ifdef LITE
   float ao=1.; vec4 v=vec4(0.);
@@ -104,6 +107,8 @@ void main(){
  
   s*=ex*uExp*(1.-uVig*smoothstep(.08,.62,r2)); s+=uFlash*vec3(1.,.97,.9);
   float l=dot(s,vec3(.2126,.7152,.0722)); s=mix(vec3(l),s,uSat)*uTint;
+  if(uDay>.5){ // leaves are more olive than the light alone makes them, and shade is deep
+    float gk=clamp((s.g-max(s.r,s.b))/max(s.g,1e-4)*2.4,0.,1.); s=mix(s,l*vec3(1.08,1.03,.66),gk*.58); s=.22*pow(max(s,0.)/.22,vec3(1.12)); }
   s=uDay>.5?film(s):aces(s); s+=uLift*vec3(.6,.75,1.)*(1.-s);
   s=mix(s,vec3(dot(s,vec3(.33)))*vec3(1.,.12,.08),uHurt*smoothstep(.0,.5,r2+.12));
   s=pow(max(s,0.),vec3(1./2.2)); s+=(h(gl_FragCoord.xy+fract(uTime)*311.)-.5)*uGrain*(1.-.75*min(l,1.));
