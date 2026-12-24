@@ -22,7 +22,7 @@ vec3 skyR(vec3 d,float r){vec4 s=textureLod(uSkyT,vec2(atan(d.z,d.x)*.15915494+.
 float caus(vec2 q,float t){vec2 w=q*.62+vec2(vn(q*.21+t*.05),vn(q*.21+9.-t*.04))*2.6,p=mod(w,6.28318)-250.,i=p;float c=1.;for(int n=0;n<4;n++){float k=t*(1.-3.5/float(n+1));i=p+vec2(cos(k-i.x)+sin(k+i.y),sin(k-i.y)+cos(k+i.x));c+=1./length(vec2(p.x/(sin(i.x+k)/.005),p.y/(cos(i.y+k)/.005)));}c=1.17-pow(c*.25,1.4);return pow(abs(c),8.);}
 vec3 lit(){return uSkyU*.85+uSunC*(.16+.34*max(uSunD.y,0.))+uAmb;}
 `;
-const UNI=`precision highp float;uniform sampler2D tCol;uniform highp sampler2D tDepth;uniform mat4 uPI;uniform mat4 uCW;uniform mat4 uP;uniform vec3 uCam;uniform sampler2D uSkyT;uniform vec3 uCldR;uniform vec3 uSunD;uniform vec3 uSunC;uniform vec3 uSkyU;uniform vec3 uAmb;uniform vec3 uFogC;uniform vec3 uFogS;uniform float uFogD;uniform float uTime;uniform vec3 uSig;uniform vec3 uSca;uniform float uLvl;uniform vec2 uRes;`;
+const UNI=`precision highp float;uniform sampler2D tCol;uniform highp sampler2D tDepth;uniform mat4 uPI;uniform mat4 uCW;uniform mat4 uP;uniform vec3 uCam;uniform vec4 uRealm;uniform sampler2D uSkyT;uniform vec3 uCldR;uniform vec3 uSunD;uniform vec3 uSunC;uniform vec3 uSkyU;uniform vec3 uAmb;uniform vec3 uFogC;uniform vec3 uFogS;uniform float uFogD;uniform float uTime;uniform vec3 uSig;uniform vec3 uSca;uniform float uLvl;uniform vec2 uRes;`;
 const FS=`${UNI}
 uniform vec4 uRip[${NRIP}];uniform vec4 uLk;uniform vec2 uTop;uniform float uWave;uniform float uRain;uniform float uUnder;uniform vec4 uFoam;uniform vec3 uWind;uniform float uSnow;
 varying vec3 vWP;varying vec2 vFl;
@@ -42,23 +42,24 @@ vec3 waves(vec2 p,float fd,out float ring){
   if(uRain>.02&&fd<40.)for(int k=0;k<2;k++){vec2 u=p*(k==0?2.6:3.7)+float(k)*5.3,id=floor(u);float s=h1(id+float(k)*17.),a=fract(uTime*1.3+s),z=floor(uTime*1.3+s);vec2 c=vec2(h1(id+z),h1(id+z*1.7+4.))*.6+.2,d=fract(u)-c;float l=length(d),f=l-a*.42;g+=d/max(l,.02)*cos(f*60.)*exp(-f*f*900.)*(1.-a)*.38*uRain*(1.-smoothstep(15.,40.,fd));}
   return normalize(vec3(g.x,1.,g.y));}
 void main(){
+  vec3 SC=mix(uSca,vec3(dot(uSca,vec3(.33)))*vec3(.80,.96,1.),.72*uRealm.x)*(1.-.45*uRealm.x); // the other town's water has lost its colour
   vec2 uv=gl_FragCoord.xy/uRes;vec3 tv=vWP-uCam;float fd=length(tv);vec3 V=-tv/fd;float ring;vec3 n=waves(vWP.xz,fd,ring);
   float d0=texture2D(tDepth,uv).r;vec3 s0=(uCW*vec4(vpos(uv,d0),1.)).xyz;
   vec3 nv=mat3(transpose(uCW))*vec3(n.x,0.,n.z);vec3 L=lit();
   if(uUnder>.5){ // seen from below: a bright window straight up, the dark water mirrored round it
     vec3 R=refract(-V,-n,1.33);float c=max(dot(-V,n),0.),r0=.02,F=dot(R,R)<.01?1.:r0+(1.-r0)*pow(1.-clamp(sqrt(max(0.,1.-1.77*(1.-c*c))),0.,1.),5.);
     vec2 u=clamp(uv+nv.xy*.16,.002,.998);if(texture2D(tDepth,u).r<gl_FragCoord.z)u=uv;vec3 up=texture2D(tCol,u).rgb;up=mix(up,min(up,vec3(9.))*1.15,.5);
-    vec3 back=uSca*L*(.55+.6*caus(vWP.xz*.8,uTime*.6));vec3 T=exp(-uSig*fd);vec3 S=mix(uSca,vec3(dot(uSca,vec3(.33))),.22)*L*.26*mix(.35,1.5,smoothstep(-.7,.8,-V.y));float sh_=caus(vWP.xz*.55+n.xz*.6,uTime*.7);vec3 col=mix(up,back*(.5+1.6*sh_),F)*T+S*(1.-exp(-uSig*fd*1.2-fd*.05))+L*vec3(.10,.17,.17)*sh_*exp(-fd*.16)*c;gl_FragColor=vec4(col,1.);return;}
+    vec3 back=SC*L*(.55+.6*caus(vWP.xz*.8,uTime*.6));vec3 T=exp(-uSig*fd);vec3 S=mix(SC,vec3(dot(SC,vec3(.33))),.22)*L*.26*mix(.35,1.5,smoothstep(-.7,.8,-V.y));float sh_=caus(vWP.xz*.55+n.xz*.6,uTime*.7);vec3 col=mix(up,back*(.5+1.6*sh_),F)*T+S*(1.-exp(-uSig*fd*1.2-fd*.05))+L*vec3(.10,.17,.17)*sh_*exp(-fd*.16)*c;gl_FragColor=vec4(col,1.);return;}
   float p0=length(s0-vWP);vec2 off=nv.xy*min(p0,1.6)*.42/max(fd,1.)*vec2(uRes.y/uRes.x,1.);vec2 u=clamp(uv+off,.001,.999);float d1=texture2D(tDepth,u).r;vec3 s1=(uCW*vec4(vpos(u,d1),1.)).xyz;
   if(d1<gl_FragCoord.z||s1.y>vWP.y+.02){u=uv;d1=d0;s1=s0;}
   float path=d1>=.99999?60.:length(s1-vWP),dp=clamp(vWP.y-s1.y,0.,30.);vec3 bed=texture2D(tCol,u).rgb;
   float day=clamp(dot(uSunC,vec3(.33))*max(uSunD.y,0.)*2.,0.,1.);if(dp>.04&&dp<9.&&fd<90.)bed*=1.+(caus(s1.xz+uSunD.xz/max(uSunD.y,.3)*dp*.7,uTime*.9)-.14)*2.4*day*smoothstep(.04,.6,dp)*exp(-dp*.22)*(1.-smoothstep(50.,90.,fd));
-  vec3 T=exp(-uSig*(path+dp*.75)*1.);vec3 col=bed*T+uSca*L*(1.-exp(-(uSig+.05)*(path+dp*.5)*1.15));
+  vec3 T=exp(-uSig*(path+dp*.75)*1.);vec3 col=bed*T+SC*L*(1.-exp(-(uSig+.05)*(path+dp*.5)*1.15));
   // mirror image
   vec3 R=reflect(-V,n);R.y=abs(R.y)+.004;R=normalize(R);float F=.02+.98*pow(1.-clamp(dot(V,n),0.,1.),5.);F*=1.-.25*smoothstep(30.,160.,fd);
   vec3 sky=skyR(R,.04+.10*uWave*smoothstep(10.,120.,fd));vec2 q=(vWP.xz-uLk.xy)/uLk.zw,dv=R.xz/uLk.zw;float A=dot(dv,dv),B=dot(q,dv),C=dot(q,q)-1.3,TT=C<0.?(-B+sqrt(max(0.,B*B-A*C)))/max(A,1e-5):8.;
   vec2 hp=vWP.xz+R.xz*TT;float top=uTop.x*(.72+.75*vn(hp*.07)+.4*vn(hp*.31)),y=R.y/max(length(R.xz),.05)*TT,tr=(1.-smoothstep(top-2.5,top+1.5,y))*mix(1.,smoothstep(.35,.6,vn(hp*.05+3.)+uTop.y-.5),step(uTop.y,.8));
-  vec3 leaf=mix(vec3(.026,.038,.014),vec3(.070,.092,.034),vn(vec2((hp.x+hp.y)*.4,y*.35)))*(uSkyU*.8+uSunC*.22+uAmb);vec3 env=mix(sky,leaf,tr*.96);float shut=tr;
+  vec3 leaf=mix(vec3(.026,.038,.014),vec3(.070,.092,.034),vn(vec2((hp.x+hp.y)*.4,y*.35)))*(uSkyU*.8+uSunC*.22+uAmb);leaf=mix(leaf,uFogC*.85,uRealm.x);vec3 env=mix(sky,leaf,tr*.96);float shut=tr;
   if(F>.03){vec3 p=(viewMatrix*vec4(vWP,1.)).xyz,r=mat3(viewMatrix)*R;float st=.10+.035*-p.z,t=st*(.7+.6*h1(gl_FragCoord.xy)),pt=0.;for(int i=0;i<26;i++){vec3 k=p+r*t;vec4 c4=uP*vec4(k,1.);vec2 w=c4.xy/c4.w*.5+.5;if(c4.w<=0.||w.x<0.||w.x>1.||w.y>1.||w.y<0.)break;float dd=texture2D(tDepth,w).r,z=vpos(w,dd).z;
       if(dd<1.&&z<-1.1&&k.z<z-.02&&k.z>z-max(1.4,st*2.8)){float lo=pt,hi=t;for(int j=0;j<5;j++){float m=(lo+hi)*.5;k=p+r*m;c4=uP*vec4(k,1.);w=c4.xy/c4.w*.5+.5;if(k.z<vpos(w,texture2D(tDepth,w).r).z)hi=m;else lo=m;}
         vec3 hw=(uCW*vec4(vpos(w,texture2D(tDepth,w).r),1.)).xyz;if(hw.y<vWP.y-.05)break;float e=smoothstep(0.,.07,min(w.x,1.-w.x))*smoothstep(0.,.08,1.-w.y);vec3 c=min(texture2D(tCol,w).rgb,vec3(7.));c=c*.5+min(texture2D(tCol,w+vec2(0.,2.5)/uRes).rgb,vec3(7.))*.25+min(texture2D(tCol,w-vec2(0.,2.5)/uRes).rgb,vec3(7.))*.25;env=mix(env,c,e);shut=mix(shut,1.,e);break;}
@@ -104,7 +105,7 @@ export class Water{
   constructor(W,scene,T,ter,post){this.post0=post;
     this.W=W;this.T=T;this.scene=new THREE.Scene();this.scene.matrixWorldAutoUpdate=false;this.on=false;this.bodies=[];this.ri=0;this.low=0;this.t=0;
     this.rip=Array.from({length:NRIP},()=>new THREE.Vector4(0,0,-99,0));this.u={tCol:{value:null},tDepth:post.c.tDepth,uPI:post.c.uPI,uCW:post.c.uCW,uP:post.c.uP,uCam:post.c.uCam,uRes:{value:new THREE.Vector2()},uRip:{value:this.rip},uRain:{value:0},uUnder:{value:0},uSnow:U.uSnow,
-      ...Object.fromEntries(['uSkyT','uCldR','uSunD','uSunC','uSkyU','uAmb','uFogC','uFogS','uFogD','uTime','uWind'].map(k=>[k,U[k]]))};
+      ...Object.fromEntries(['uSkyT','uCldR','uSunD','uSunC','uSkyU','uAmb','uFogC','uFogS','uFogD','uTime','uWind','uRealm'].map(k=>[k,U[k]]))};
     const vec=a=>({value:new V3(...a)}),mat=(look,lk,lvl,o={})=>new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:FS,side:THREE.DoubleSide,depthWrite:true,toneMapped:false,defines:o.flow?{FLOW:1}:{},uniforms:{...this.u,uSig:vec(look.sig),uSca:vec(look.sca),uWave:{value:look.wave},uTop:{value:new THREE.Vector2(...look.top)},uLk:{value:new THREE.Vector4(...lk)},uLvl:{value:lvl},uFoam:{value:new THREE.Vector4(...(o.foam||[0,0,0,0]))}}});
     const add=(P,I,m,look,o={})=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));if(o.flow)g.setAttribute('flow',new THREE.Float32BufferAttribute(o.flow,2));g.setIndex(I);g.computeBoundingSphere();const e=new THREE.Mesh(g,m);this.scene.add(e);const b={m:e,look,...o,far:0};this.bodies.push(b);this.ask(scene,b,g);return e;};
     const sheet=(L,S,n,far)=>{const P=[],I=[],id=new Map(),v=(i,j)=>{const k=i*4096+j;let q=id.get(k);if(q===undefined){id.set(k,q=P.length/3);P.push(L.x+(i-n/2)*S,L.y,L.z+(j-n/2)*S);}return q;};for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(L.d(L.x+(i-n/2+.5)*S,L.z+(j-n/2+.5)*S)<far){const a=v(i,j),b=v(i+1,j),c=v(i,j+1),d=v(i+1,j+1);I.push(a,c,b,b,c,d);}return[P,I];};

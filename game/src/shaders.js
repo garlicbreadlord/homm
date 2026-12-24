@@ -307,7 +307,7 @@ if(uRealm.x>0.){ float K=uRealm.x,L_=dot(diffuseColor.rgb,vec3(.3,.6,.1)),D_=dis
     #ifdef KN
     leafy=diffuseColor.g>max(diffuseColor.r,diffuseColor.b)*1.06;
     #endif
-    if(leafy){ float n_=vn(vWP.xz*1.5+vWP.y*1.7)*.42+vn(vWP.zy*9.+vWP.x*7.)*.58; if(n_<.30+.24*K)discard; diffuseColor.rgb=vec3(L_)*vec3(.62,.52,.44)*(.5+.9*vRnd); gRough=.8; } else diffuseColor.rgb*=.55; }
+    if(leafy){ float n_=vn(vWP.xz*1.5+vWP.y*1.7)*.42+vn(vWP.zy*9.+vWP.x*7.)*.58; if(n_<.30+.24*K)discard; float hz_=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); if(D_<2.4&&hz_>smoothstep(.7,2.4,D_))discard; /* a spray right before the eyes thins out */ diffuseColor.rgb=vec3(L_*1.9+.022)*vec3(.62,.54,.46)*(.55+.9*vRnd); gRough=.8; } else diffuseColor.rgb*=.55; }
   #elif defined(M_GRASS)
   { float a_=vn(vWP.xz*.6),t_=smoothstep(.35,.75,vn(vWP.xz*.17+5.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(L_)*mix(vec3(1.75,1.62,1.38),vec3(.62,.54,.50),t_)*(.65+.6*a_),K*.94); }
   #elif defined(CREATURE)
