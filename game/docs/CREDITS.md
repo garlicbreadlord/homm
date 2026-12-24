@@ -3,6 +3,11 @@
 The sudden sounds of the town are made from real recordings out of the open game and sound collections below. They were cut, pitched, filtered
 and layered by `tools/pack_sounds.py`; `tools/sound_manifest.py` names the files behind each sound. The finished clips are shared under CC BY-SA 3.0.
 
+## OpenSFX (engine starts: “Plane Cessna start stop” by Cheeseheadburger, edited by Wuzzy; “t_start1” by roscoetoon, edited by Janis Lukss; “Circular saw crosscutting” by Benboncan, edited by Wuzzy; “L’ascenseur” by Aldor, edited by Janis Lukss)
+OpenTTD community. CC BY 3.0. https://github.com/OpenTTD/OpenSFX
+
+Files: start_car1.wav, start_car2.wav, start_car3.wav, start_diesel1.wav, start_diesel2.wav, stop_car1.wav, stop_car2.wav, stop_diesel.wav
+
 ## C-Dogs SDL sound set
 many authors, see sounds/*.txt of the project. CC0 1.0, CC BY 3.0 and CC BY 4.0. https://github.com/cxong/cdogs-sdl
 
@@ -31,7 +36,7 @@ Files: debris.ogg, debris2.ogg, debris3.ogg, explode.ogg, explode2.ogg, explode3
 ## Flare: Empyrean Campaign
 the Flare authors. CC BY-SA 3.0. https://flarerpg.org
 
-Files: antlion_critdie.ogg, antlion_die.ogg, antlion_hit.ogg, antlion_phys.ogg, cave_droplets_loop.ogg, cave_wind_loop.ogg, door_open.ogg, falling_rocks.ogg, inventory_cloth.ogg, inventory_coins.ogg, inventory_leather.ogg, inventory_maille.ogg, inventory_metal.ogg, inventory_object.ogg, inventory_page.ogg, inventory_potion.ogg, minotaur_phys.ogg, shock.ogg, step_cloth1.ogg, step_cloth2.ogg, step_cloth3.ogg, step_cloth4.ogg, step_leather1.ogg, step_leather2.ogg, step_leather3.ogg, step_leather4.ogg, teleporter.ogg, warcry.ogg, wood_open.ogg, wyvern_die.ogg, wyvern_hit.ogg, wyvern_ment.ogg, zombie_die.ogg, zombie_hit.ogg, zombie_ment.ogg
+Files: antlion_critdie.ogg, antlion_die.ogg, antlion_hit.ogg, antlion_phys.ogg, cave_droplets_loop.ogg, cave_wind_loop.ogg, door_open.ogg, falling_rocks.ogg, heartbeat.ogg, inventory_cloth.ogg, inventory_coins.ogg, inventory_leather.ogg, inventory_maille.ogg, inventory_metal.ogg, inventory_object.ogg, inventory_page.ogg, inventory_potion.ogg, minotaur_phys.ogg, shock.ogg, step_cloth1.ogg, step_cloth2.ogg, step_cloth3.ogg, step_cloth4.ogg, step_leather1.ogg, step_leather2.ogg, step_leather3.ogg, step_leather4.ogg, teleporter.ogg, warcry.ogg, wood_open.ogg, wyvern_die.ogg, wyvern_hit.ogg, wyvern_ment.ogg, zombie_die.ogg, zombie_hit.ogg, zombie_ment.ogg
 
 ## Unknown Horizons
 the Unknown Horizons team. CC BY-SA 3.0. https://unknown-horizons.org
@@ -43,5 +48,3 @@ Fast Motion. CC0 1.0. https://www.npmjs.com/package/@fastmotion/sfx
 
 Files: foley-paper-slide.flac, foley-paper-touch.flac, props-page-turn.flac
 
-## MakeHuman
-The MakeHuman team. Body, head and face shapes and rig weights of the townspeople, reshaped here. CC0 1.0. http://www.makehumancommunity.org/

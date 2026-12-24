@@ -939,10 +939,11 @@ export class Sfx {
   // vehicle: sedan wagon pickup van sport police tractor. rpm and load 0..1, speed in m/s, skid 0..1
   engine(kind) {
     const k = { sedan: 'sedan', wagon: 'sedan', police: 'van', sport: 'sport', van: 'van', pickup: 'van', tractor: 'tractor', jeep: 'sedan', truck: 'diesel', tank: 'tank' }[kind] || 'sedan', R = { diesel: [620, 1150, 1800, 2500], tank: [560, 1050, 1700, 2400], sedan: [780, 1900, 3600, 5800], sport: [900, 2400, 4600, 7600], van: [680, 1600, 2900, 4600], tractor: [520, 1000, 1600, 2300] }[k];
-    const L = R.map((_, i) => this.loop(`eng_${k}_${i}`, { v: 0 })), air = this.loop('eng_intake', { v: 0 }), road = this.loop('road', { v: 0 }), skid = this.loop('skid', { v: 0 }); let sm = 0, off = false, p0 = null;
+    const L = R.map((_, i) => this.loop(`eng_${k}_${i}`, { v: 0 })), air = this.loop('eng_intake', { v: 0 }), road = this.loop('road', { v: 0 }), skid = this.loop('skid', { v: 0 }); let sm = 0, off = false, p0 = null, t0 = 0, up = 0;
     return {
+      rise: s => { t0 = this.ctx?.currentTime || 0; up = s; },   // comes in under the sound of the start
       set: ({ p = p0, rpm = 0, load = 0, speed = 0, skid: sk = 0, occl = 0, inside = 0 } = {}) => {
-        if (off) return; p0 = p; sm += (load - sm) * .25; const r = R[0] * Math.pow(R[3] / R[0], clamp(rpm)), out = p, lp = (500 + 5200 * sm + 2600 * rpm) * (inside ? .45 : 1), vol = (.42 + .5 * sm + .28 * rpm) * (inside ? .8 : 1);
+        if (off) return; p0 = p; sm += (load - sm) * .25; const r = R[0] * Math.pow(R[3] / R[0], clamp(rpm)), out = p, lp = (500 + 5200 * sm + 2600 * rpm) * (inside ? .45 : 1), vol = (.42 + .5 * sm + .28 * rpm) * (inside ? .8 : 1) * (up ? clamp(((this.ctx?.currentTime || 0) - t0) / up + .06) : 1);
         for (let i = 0; i < 4; i++) { const lo = i ? R[i - 1] : 0, hi = i < 3 ? R[i + 1] : 1e9; let w = r < R[i] ? (i ? Math.log(r / lo) / Math.log(R[i] / lo) : 1) : (i < 3 ? Math.log(hi / r) / Math.log(hi / R[i]) : 1); w = Math.sin(clamp(w) * Math.PI / 2); L[i].set({ p: out, v: w * vol, rate: r / R[i], lp, occl }); }
         air.set({ p: out, v: sm * (.3 + rpm), rate: .6 + rpm * 1.1, occl }); road.set({ p: out, v: Math.pow(clamp(speed / 28), 1.3) * 1.2, rate: .7 + clamp(speed / 30) * .6, occl }); skid.set({ p: out, v: clamp(sk), rate: .86 + clamp(speed / 25) * .22, occl });
       },

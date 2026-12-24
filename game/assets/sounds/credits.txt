@@ -1,4 +1,5 @@
 Sounds made from recordings by:
+- OpenSFX (engine starts: “Plane Cessna start stop” by Cheeseheadburger, edited by Wuzzy; “t_start1” by roscoetoon, edited by Janis Lukss; “Circular saw crosscutting” by Benboncan, edited by Wuzzy; “L’ascenseur” by Aldor, edited by Janis Lukss), OpenTTD community: CC BY 3.0, https://github.com/OpenTTD/OpenSFX
 - C-Dogs SDL sound set, many authors, see sounds/*.txt of the project: CC0 1.0, CC BY 3.0 and CC BY 4.0, https://github.com/cxong/cdogs-sdl
 - 0 A.D., Wildfire Games: CC BY-SA 3.0, https://play0ad.com
 - Lugaru HD, Wolfire Games: CC BY-SA 3.0, https://osslugaru.gitlab.io
