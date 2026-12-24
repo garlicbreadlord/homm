@@ -14,6 +14,7 @@ import {Soundscape} from './soundscape.js';
 import {Physics,RAPIER,G} from './physics.js';
 import {Destruct} from './destruct.js';
 import {Effects} from './effects.js';
+import {Fuel} from './fuel.js';
 import * as town from './townapi.js';
 import {Stream,Site,loadLods} from './stream.js';
 import {Cars} from './cars.js';
@@ -78,7 +79,7 @@ const sfx=W.sfxRaw=new Sfx();
 const occ=p=>{if(!p)return 0;const b=insideOf(p);return b===W.inB?b?otherRoom(b,p):0:W.inB&&b?.75:.5;};
 // the same house: next door a little dull, another floor more so
 function otherRoom(B,p){const R=B.b.rooms,c=cam.position;if(!R||(p.x-c.x)**2+(p.y-c.y)**2+(p.z-c.z)**2<4)return 0;const at=q=>{const l=B.local(q);return R.findIndex(r=>l[0]>r.min[0]-.1&&l[0]<r.max[0]+.1&&l[2]>r.min[2]-.1&&l[2]<r.max[2]+.1&&l[1]>r.min[1]-.4&&l[1]<r.max[1]+.3);},a=at(p),b=at(c);return a<0||b<0||a===b?0:Math.abs(R[a].min[1]-R[b].min[1])>1?.58:.4;}
-W.sfx={tool:(k,m,o={})=>sfx.tool(k,m,{...o,p:A(o.p),occl:occ(o.p)}),step:(s,o={})=>sfx.step(s,{...o,p:A(o.p),occl:occ(o.p)}),impact:(m,e,o={})=>sfx.impact(m,e,{...o,p:A(o.p),occl:occ(o.p)}),breakSnd:(m,s,o={})=>sfx.breakSnd(m,s,{...o,p:A(o.p),occl:occ(o.p)}),touch:(m,o={})=>sfx.touch(m,{...o,p:A(o.p)}),touchPiece:(q,o={})=>sfx.touchPiece(q,{...o,p:A(o.p)}),hitPiece:(q,e,o={})=>sfx.hitPiece(q,e,{...o,p:A(o.p),occl:occ(o.p)}),breakPiece:(q,o={})=>sfx.breakPiece(q,{...o,p:A(o.p),occl:occ(o.p)}),thing:(k,o={})=>sfx.thing(k,{...o,p:A(o.p)}),play:(n,o={})=>n==='explosion'?sfx.explosion({p:A(o.p),occl:occ(o.p)*.5}):sfx.play(n,{...o,p:A(o.p),occl:o.occl??occ(o.p)})};
+W.sfx={tool:(k,m,o={})=>sfx.tool(k,m,{...o,p:A(o.p),occl:occ(o.p)}),step:(s,o={})=>sfx.step(s,{...o,p:A(o.p),occl:occ(o.p)}),impact:(m,e,o={})=>sfx.impact(m,e,{...o,p:A(o.p),occl:occ(o.p)}),breakSnd:(m,s,o={})=>sfx.breakSnd(m,s,{...o,p:A(o.p),occl:occ(o.p)}),touch:(m,o={})=>sfx.touch(m,{...o,p:A(o.p)}),touchPiece:(q,o={})=>sfx.touchPiece(q,{...o,p:A(o.p)}),hitPiece:(q,e,o={})=>sfx.hitPiece(q,e,{...o,p:A(o.p),occl:occ(o.p)}),breakPiece:(q,o={})=>sfx.breakPiece(q,{...o,p:A(o.p),occl:occ(o.p)}),thing:(k,o={})=>sfx.thing(k,{...o,p:A(o.p)}),play:(n,o={})=>n==='explosion'?sfx.explosion({p:A(o.p),occl:occ(o.p)*.5,kind:o.kind,v:o.v}):sfx.play(n,{...o,p:A(o.p),occl:o.occl??occ(o.p)})};
 // Water: how deep a point is under the surface (negative above it, -9 where there is none), and the splash it makes
 const wet=W.wet=(x,y,z)=>{if(town.waterD(x,z)>.6)return-9;const s=town.waterY(x,z);return s===null?-9:s-y;};
 W.splash=(p,big)=>{sfx.splash(big>.5,{p:[p.x,p.y,p.z],v:clamp(.5+big,.4,1.6),occl:occ(p)});for(let i=0,n=8+big*22|0;i<n;i++){const a=Math.random()*6.3,s=(.4+Math.random())*(1+big*1.3);W.fx.p({x:p.x+Math.cos(a)*.15*big,y:p.y+.03,z:p.z+Math.sin(a)*.15*big},{x:Math.cos(a)*s*.6,y:1.2+Math.random()*2.4*(.5+big),z:Math.sin(a)*s*.6},{size:.05+Math.random()*.07*(1+big),grow:.6,life:.45+Math.random()*.45,col:[.75,.8,.82],a:.5,g:9,drag:.4});}};
@@ -149,8 +150,8 @@ function bodyOf(v,rec){const y=rec.y??W.ter.h(rec.x,rec.z)+.12;W.phys.ground([{x
 function wreckCar(v){for(let i=0;i<5;i++)v.dent?.(tv.set((Math.random()-.5)*1.6,.7,-v.size[2]/2*(i%2?1:-1)).clone(),new V3(0,-.3,i%2?1:-1).normalize(),.2);}
 function dropCar(v){scene.remove(v.group);for(const l of[v.hl,v.tl]){l.on=0;l.gone=1;W.lights.splice(W.lights.indexOf(l),1);}W.phys.w.removeVehicleController(v.ctl);for(const c of v.cols||[])W.phys.map.delete(c.handle);W.phys.w.removeRigidBody(v.body3);v.body3=null;W.cars.splice(W.cars.indexOf(v),1);}
 function addCar(kind,color,x,z,yaw,y){const r={kind,hex:color,x,y:y??W.ter.h(x,z)+.12,z,yaw,i:'n'+(W.cn=(W.cn||0)+1),v:null};W.fleet.recs.push(r);return W.fleet.add(r);}
-W.hurtCar=(v,dmg,p,dir)=>{v.hp-=dmg*.5;if(p&&v.dent&&dmg>4){v.group.updateMatrixWorld();const l=v.group.worldToLocal(tv.set(p.x,p.y,p.z).clone());const d=dir?dir.clone().applyQuaternion(tq.copy(v.group.quaternion).invert()):l.clone().multiplyScalar(-1).normalize();const am=clamp(dmg/220,.03,.32);bend(v,l,d,am);if(v.nearestPane&&dmg>45){const i=v.nearestPane(l);if(i>=0&&v.panes[i].center.distanceTo(l)<1.6&&v.breakGlass(i)){W.sfx.breakSnd('glass',.8,{p});W.fx.chips(p,22,[.7,.8,.82],.03,3);}}}
-  if(v.hp<=0&&!v.wreck){v.wreck=1;v.fuse=2.2;}};
+W.hurtCar=(v,dmg,p,dir)=>{v.hp-=dmg*.5;W.fuel?.carHit(v,dmg,p);if(p&&v.dent&&dmg>4){v.group.updateMatrixWorld();const l=v.group.worldToLocal(tv.set(p.x,p.y,p.z).clone());const d=dir?dir.clone().applyQuaternion(tq.copy(v.group.quaternion).invert()):l.clone().multiplyScalar(-1).normalize();const am=clamp(dmg/220,.03,.32);bend(v,l,d,am);if(v.nearestPane&&dmg>45){const i=v.nearestPane(l);if(i>=0&&v.panes[i].center.distanceTo(l)<1.6&&v.breakGlass(i)){W.sfx.breakSnd('glass',.8,{p});W.fx.chips(p,22,[.7,.8,.82],.03,3);}}}
+  if(v.hp<=0&&!v.wreck)W.fuel.wreck(v);};
 // The end of the car that hits something folds up over its whole width; a hard hit lifts the bonnet and cracks the windscreen. One bend a step
 const bend=(v,l,d,am,r)=>{for(let i=0;i<v.parts;i++)W.des.job(()=>v.dent(l,d,am,r,i));};
 const crumple=(v,at,dir,k)=>{if(!v.dent||k<.05)return;v.group.updateMatrixWorld();const l=v.group.worldToLocal(tv.copy(at)).clone(),q=tq.copy(v.group.quaternion).invert(),d=dir.clone().negate().applyQuaternion(q).normalize(),[w,h,L]=v.size,am=clamp(k,.05,.3);if(Math.abs(d.z)>.6){l.z=-Math.sign(d.z)*L*.49;l.x=clamp(l.x,-w*.25,w*.25);l.y=h*.42;}
@@ -184,9 +185,7 @@ function stepCar(v,dt){
   const dv=Math.hypot(lv.x-(v.lv?.x||0),lv.y-(v.lv?.y||0),lv.z-(v.lv?.z||0));if(v.lv&&dv>3.2&&W.t-(v.lc||0)>.3){v.lc=W.t;const d=arr(lv.x-v.lv.x,0,lv.z-v.lv.z).normalize(),at=arr(v.pos.x-d.x*v.size[2]*.45,v.pos.y+.6,v.pos.z-d.z*v.size[2]*.45);{const m=hear.struck(v,at);if(!m&&Math.abs(lv.y-v.lv.y)>dv*.7)sfx.play('car_thump',{p:A(v.pos),v:clamp(dv*.25,.5,1.6)});else sfx.crash(dv*1.4,{p:A(at),mat:m});}W.hurtCar(v,dv*9,at,d);W.fx.sparks(at,dv*2|0,5);if(dr){W.shake(clamp(dv*.08),at);if(dv>9)W.hurt(dv*.02);}}{const s1=Math.hypot(lv.x,lv.z),D=v.hd||(v.hd=new V3());v.hv=(v.hv||0)-24*dt;if(s1>=v.hv){v.hv=s1;if(s1>1)D.set(lv.x/s1,0,lv.z/s1);}else if(v.hv-s1>5&&(s1<v.hv*.3||dv<.8)){const k=v.hv,e=D.clone(),at=v.pos.clone().addScaledVector(e,v.size[2]*.47);at.y+=.6;v.hv=s1;v.ht=W.t+.6;crumple(v,at,e,(k-s1)*.02);punch(v,e,k,s1);}
     if(v.ht>W.t){const b=lv.x*D.x+lv.z*D.z;if(b<-.5){v.body3.setLinvel({x:lv.x-D.x*(b+.5),y:lv.y,z:lv.z-D.z*(b+.5)},true);}}} // folded steel does not spring back // a stop takes a few steps: judge it whole
   v.lv={x:lv.x,y:lv.y,z:lv.z};if(dr)v.settled=v.calm=0;else if(!v.settled){v.calm=Math.hypot(lv.x,lv.y,lv.z)<.06?(v.calm||0)+dt:0;if(v.calm>.7)v.settled=1;}
-  if(dr&&v.hp<150&&!v.fuse&&Math.random()<.14){const s=tv2.set(0,v.size[1]*.55,-v.size[2]*.42).applyQuaternion(v.q);W.fx.p({x:v.pos.x+s.x,y:v.pos.y+s.y,z:v.pos.z+s.z},{x:lv.x*.7,y:1.2,z:lv.z*.7},{size:.22,grow:2.4,life:1.1,col:[.75,.76,.77],a:.2});}
-  if(v.fuse>0){v.fuse-=dt;if(Math.random()<.5)W.fx.p({x:v.pos.x,y:v.pos.y+1.1,z:v.pos.z},{x:0,y:2,z:0},{size:.5,life:1.5,col:[.1,.1,.1],a:.3});if(v.fuse<=0){if(dr)exitCar();W.des.blast(v.pos.clone().add(tv.set(0,.6,0)),6.5,1.1);v.on=false;v.fire=14;v.burnt=1;v.fl=new Light({x:v.pos.x,y:v.pos.y+1.4,z:v.pos.z,c:'#ff8a3a',i:30,r:16,flick:1});W.lights.push(v.fl);v.group.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial&&!o.material.transparent){o.material=patch(o.material.clone(),'plain');o.material.color.multiplyScalar(.07);if(o.material.emissive)o.material.emissive.setScalar(0);}});}}
-  if(v.fire>0){v.fire-=dt;v.fl.i=30*clamp(v.fire/4);if(Math.random()<.35)W.fx.p({x:v.pos.x+(Math.random()-.5),y:v.pos.y+.9,z:v.pos.z+(Math.random()-.5)},{x:0,y:1.6,z:0},{size:.5,grow:1,life:.6,col:[1,.45,.12],a:.35,k:1});if(!v.floop)v.floop=sfx.loop('fire',{p:A(v.pos)});if(v.fire<=0){v.fl.on=0;v.floop.stop(1);}}
+  // smoke, fire and what comes after: fuel.js
 }
 function drawCar(v,a,dt){const t=v.body3.translation(),r=v.body3.rotation();v.pos.set(t.x,t.y,t.z);v.q.set(r.x,r.y,r.z,r.w);const g=v.group;const d=Math.hypot(t.x-cam.position.x,t.z-cam.position.z);g.visible=d<(W.q.low?60:95);const cs=v===W.drive||d<(W.q.low?16:30);if(cs!==v.cs){v.cs=cs;g.traverse(o=>{if(o.isMesh){o.userData.cs??=o.castShadow;o.castShadow=cs&&o.userData.cs;o.layers.mask=3;}});}if(!g.visible&&!v.on)return;
   g.position.lerpVectors(v.pp,v.pos,a);g.quaternion.slerpQuaternions(v.pq,v.q,a);if(v.near)for(let i=0;i<4;i++){const L=v.ctl.wheelSuspensionLength(i)??.2;v.wl[i]=damp(v.wl[i],L,25,dt);const w=v.wheels[i],R=(v.wheelRadii||[])[i]||v.wheelR;v.wa[i]-=(v.fs||0)/R*dt;w.position.y=v.wheelPos[i][1]+.165-v.wl[i];te.set(v.wa[i],i<2?v.steer:0,0,'YXZ');w.quaternion.setFromEuler(te);}
@@ -333,7 +332,7 @@ function around(dt){const c=cam.position;if((earT-=dt)<0){earT=.5;const n=ear={}
     if(W.inB&&W.inB.L)n.shop=/house|row|barn/.test(W.inB.L.l.kind)?0:1;}
   scape.update(dt,{pos:[c.x,c.y,c.z],indoors:W.drive&&W.camMode?.6:W.indoor,time:W.time,weather:W.weather,near:ear,ownRoom:true});}
 function setWorld(k,v){if(k==='time'){W.want=v;(v==='night'?nightReady():Promise.resolve()).then(()=>{if(W.want===v){W.time=v;relight();}});}else if(k==='weather')W.weather=v;else if(k==='fog')W.fog=v;else if(k==='slowmo')W.slow=v?.25:1;else if(k==='repair'){ui.toast('Putting the town back together');setTimeout(repair,50);}}
-function repair(){W.creative?.stash();W.store.reset();W.des.clear();for(const v of W.cars)if(v.fire>0){v.fire=0;v.fl.on=0;v.fl.gone=1;const i=W.lights.indexOf(v.fl);if(i>=0)W.lights.splice(i,1);v.floop?.stop();v.floop=null;}W.fleet.repair();W.stream.repair();W.signs.all(1);W.worn?.reset();W.hot.length=0;W.blood?.clear();W.creative?.restore();relight();W.sfx.play('ui_place');}
+function repair(){W.creative?.stash();W.store.reset();W.des.clear();W.fuel.reset();W.fleet.repair();W.stream.repair();W.signs.all(1);W.worn?.reset();W.hot.length=0;W.blood?.clear();W.creative?.restore();relight();W.sfx.play('ui_place');}
 
 // ------------------------------------------------------------------ frame
 const FD=W.fdir=new V3(0,0,-1);let acc=0,last=0,scale=1;const cpu={};const tick=(n,f)=>{const t=performance.now();f();cpu[n]=lerp(cpu[n]||0,W.cpuT=performance.now()-t,.1);if(W.rec)W.rec[n]=(W.rec[n]||0)+W.cpuT;};
@@ -341,7 +340,7 @@ function fixed(dt){W.t+=dt;W.perf?.lead();for(const v of W.cars){v.pp.copy(v.pos
   tick('player',()=>{if(!W.drive)stepPlayer(dt);});tick('cars',()=>{for(const v of W.cars)stepCar(v,dt);});
   W.doorsOn=0;for(const D of W.doors){if(D.dead)continue;if(D.ang===D.to&&!D.gh)continue;if(D.col){const q=atDoor(D,W.player.p,D.ang*D.sw),y=W.player.p.y-D.wp[1],in_=D.to>0&&!W.drive||(D.gh||D.ang!==D.to)&&!W.drive&&q[0]>-.32&&q[0]<D.d.w+.32&&Math.abs(q[1])<.34&&y>-1.7&&y<D.d.h;if(in_!==!!D.gh){D.gh=in_;D.col.setCollisionGroups((G.DOOR<<16)|(in_?G.ALL&~G.PLAYER:G.ALL));}}else D.gh=0;if(D.ang===D.to)continue;W.doorsOn=1;const s=(D.fast?7:2.7)*dt,o=D.ang;D.ang+=clamp(D.to-D.ang,-s,s);D.sync();if(!D.to&&D.ang<.02&&o>=.02){D.ang=0;const c=D.wc();sfx.door(D.d.glass?'glass':D.snd==='metal'?'metal':'wood',D.fast?'slam':'close',{p:A(c),occl:occ(c)});D.sync();}}
   tick('physics',()=>W.phys.w.step());for(const v of W.cars){const t=v.body3.translation(),r=v.body3.rotation();v.pos.set(t.x,t.y,t.z);v.q.set(r.x,r.y,r.z,r.w);}
-  tick('people',()=>{W.people?.update(dt);W.blood?.update(dt);});tick('destruct',()=>W.des.update(dt));stepProj(dt);W.shots.update(dt);for(let i=W.delay.length-1;i>=0;i--)if((W.delay[i][0]-=dt)<=0)W.delay.splice(i,1)[0][1]();
+  tick('people',()=>{W.people?.update(dt);W.blood?.update(dt);});tick('destruct',()=>W.des.update(dt));tick('fuel',()=>W.fuel.update(dt));stepProj(dt);W.shots.update(dt);for(let i=W.delay.length-1;i>=0;i--)if((W.delay[i][0]-=dt)<=0)W.delay.splice(i,1)[0][1]();
   if(W.reload>0)W.reload-=dt;if(W.trig){W.arms.wait=false;fire();if(!GUNS[W.item?.id]?.auto&&!W.arms.wait)W.trig=0;}
 }
 // The arms and what they hold; returns how the view itself moves with a swing
@@ -428,7 +427,7 @@ async function boot(){
   // ---- made by other files: keep these calls together
   const T=W.ter=new Terrain(scene,w,town.SIZE,town,fk,W.q,R);
   // ----
-  W.phys=new Physics(T,W.q.low);W.prims=new Prims(scene,W.q.low);W.fx=new Effects(scene,W.q,litAt);W.des=new Destruct(W);W.signs=new Signs(scene);
+  W.phys=new Physics(T,W.q.low);W.prims=new Prims(scene,W.q.low);W.fx=new Effects(scene,W.q,litAt);W.des=new Destruct(W);W.fuel=new Fuel(W,{glow,light:o=>{const l=new Light(o);W.lights.push(l);return l;},exitCar:()=>exitCar(),toast:t=>ui.toast(t)});W.signs=new Signs(scene);
   Object.assign(W,{delay:[],next:0,wm:{},am:{},tch:new Map(),uloops:new Set(),tcols:new Map(),solidGrid:new Map(),underGrid:new Map(),up:0,near:[],hot:[]});W.mDark=patch(new THREE.MeshStandardMaterial({color:0x2c3026,roughness:.5}),'plain');
   ui.setProgress(.69,'Building the town');await nap();
   const S2=W.stream=W.phys.stream=new Stream(W,scene,lods,{door:makeDoor,light:makeLight,undoor,unlight});

@@ -16,7 +16,7 @@ export class Destruct{
   massOf(p){return p.mass||Math.min(p.sup?42:160,Math.max(.03,p.s[0]*p.s[1]*p.s[2]*(DENS[p.snd]||400)));}
   // Hit a piece. Returns true when it broke.
   hit(e,dmg,point,dir,power=1){
-    if(!e||e.dead)return false;const w=this.w,p=e.p;
+    if(!e||e.dead)return false;const w=this.w,p=e.p;if(p)w.fuel?.hit(e,dmg,point,dir);
     if(e.t==='debris'){if(e.body)this.free(e);if(e.body)e.body.applyImpulseAtPoint({x:dir.x*power*4,y:dir.y*power*4+power,z:dir.z*power*4},point,true);w.sfx.hitPiece(p,Math.min(1,power*.3),{p:point});return false;}
     if(p.sup==='found'){w.sfx.hitPiece(p,Math.min(1,power*.4),{p:point});return false;}
     e.hp-=dmg;const en=Math.min(1,dmg/80);
@@ -96,7 +96,7 @@ export class Destruct{
     for(const m of ms){this.gone(m,2);const o=inv.clone().multiply(m.wm);o.decompose(V,Q,S);const mh=m.h;if(mh){parts.push({h:w.prims.copy(mh),s:m.p.s,o,p:m.p});w.prims.remove(mh);}if(!m.p.nocol)shapes.push({k:m.p.k,s:m.p.s,p:V.toArray(),q:Q.clone(),v:m.p.s[0]*m.p.s[1]*m.p.s[2]+Math.max(...m.p.s)*.004});w.fx.undecal(m);}
     if(shapes.length>6){shapes.sort((a,b)=>b.v-a.v);shapes.length=6;}if(!shapes.length)shapes.push({k:'box',s:[.1,.1,.1]});for(const l of B.lights)if(l.d.grp===e.p.grp&&l.d.grp)l.on=0,l.dead=1;for(const u of B.uses)if(u.grp&&u.grp===e.p.grp)u.dead=1;
     const d={t:'debris',p:e.p,parts,mass,snd:e.p.snd||'wood',age:0,size:1,obj:1,hp:80,B},k=power,dr=dir||{x:0,y:0,z:0},sc=Math.min(1,14/mass+.25);
-    base.decompose(V,Q,S);d.body=w.phys.dynamic(V.clone(),Q.clone(),shapes,mass,d,{vel:{x:dr.x*k*2.6*sc,y:dr.y*k*2*sc+k*.7*sc,z:dr.z*k*2.6*sc},ang:{x:dr.z*k*1.6*sc,y:(Math.random()-.5)*k,z:-dr.x*k*1.6*sc}});this.live.push(d);this.sync(d);if(B.thing)w.creative?.loosed(d,inv.multiply(B.xf));return d;
+    base.decompose(V,Q,S);d.body=w.phys.dynamic(V.clone(),Q.clone(),shapes,mass,d,{vel:{x:dr.x*k*2.6*sc,y:dr.y*k*2*sc+k*.7*sc,z:dr.z*k*2.6*sc},ang:{x:dr.z*k*1.6*sc,y:(Math.random()-.5)*k,z:-dr.x*k*1.6*sc}});this.live.push(d);this.sync(d);if(B.thing)w.creative?.loosed(d,inv.multiply(B.xf));w.fuel?.loosed(e,d,power);return d;
   }
   shatter(e,point,dir){const s=e.p.s,w=this.w;e.wm.decompose(V,Q,S);const o=V.clone(),n=w.q.low?14:this.fxn++>4?8:30,q=tmp;for(let i=0;i<n;i++){q.set((Math.random()-.5)*s[0],(Math.random()-.5)*s[1],(Math.random()-.5)*s[2]).applyQuaternion(Q).add(o);w.fx.chips(q,1,CHIP.glass,.045,1.6,dir);}}
   // Mark a piece as gone, for good: its site remembers
@@ -126,8 +126,8 @@ export class Destruct{
     if(B.air.length){this.pend.add(B);B.when=this.t+.06;}else B.air=null;}
   // Drawn a little apart from what carries it: does anything stand within reach of it still?
   bare(B,i,f){const b=B.G.bb,o=i*6,m=.4;for(let j=0;j<B.n;j++){if(j===i||f[j]||B.isDead(j))continue;const q=j*6;if(b[o]<b[q+3]+m&&b[o+3]>b[q]-m&&b[o+1]<b[q+4]+m&&b[o+4]>b[q+1]-m&&b[o+2]<b[q+5]+m&&b[o+5]>b[q+2]-m)return false;}return true;}
-  blast(p,r,power=1){const w=this.w;p=p.clone();w.sfx.play('explosion',{p,v:1});w.fx.fire(p,r*.55);w.fx.shock(p,r,w.ter.h(p.x,p.z));w.flash(p,[1,.62,.3],900*power,r*5,.35);w.shake(1.2*power,p);
-    w.hot.push({x:p.x,y:p.y,z:p.z,r:r+1,till:w.t+7});this.wave.push({l:null,i:0,p,r,power,t:0,n:0});this.plume.push({p,r,t:0,e:0});
+  blast(p,r,power=1){const w=this.w;p=p.clone();const T=this.kind;w.sfx.play('explosion',{p,v:T?Math.min(1,.45+power*.5):1,kind:T});w.fx.burst(T||'bomb',p,r,w.ter.h(p.x,p.z));w.flash(p,T==='gas'||T==='electric'?[.7,.8,1]:T==='propane'?[1,.8,.55]:[1,.6,.28],900*power,r*5,T==='fuel'?.7:.3);w.shake(1.2*power,p);
+    w.hot.push({x:p.x,y:p.y,z:p.z,r:r+1,till:w.t+7});this.wave.push({l:null,i:0,p,r,power,t:0,n:0});if(!T||T==='fuel')this.plume.push({p,r,t:0,e:0});
     const pl=w.player,dl=Math.hypot(pl.p.x-p.x,pl.p.y+1-p.y,pl.p.z-p.z);if(dl<r*1.6)w.hurt((1-dl/(r*1.6))*.9);
   }
   // Everything the blast reaches, nearest first
@@ -139,10 +139,10 @@ export class Destruct{
   scorch({p,r}){const w=this.w,g=w.ter.h(p.x,p.z),up=new THREE.Vector3(0,1,0);if(p.y-g<r*.7){const n=new THREE.Vector3(w.ter.h(p.x-.6,p.z)-w.ter.h(p.x+.6,p.z),1.2,w.ter.h(p.x,p.z-.6)-w.ter.h(p.x,p.z+.6)).normalize();w.fx.decal(new THREE.Vector3(p.x,g+.012,p.z),n,r*1.15,1);}
     for(const d of[[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]])this.job(()=>{const m=r*.6,h=w.phys.ray(p,{x:d[0],y:d[1],z:d[2]},m,null);if(!h||h.e?.t!=='piece'||h.e.p.g||h.e.dead)return;const s=[...h.e.p.s].sort((a,b)=>b-a);w.fx.decal(h.p,h.n,Math.min(s[1]*1.05,r*(1.05-h.t/m*.6)),1,h.e);});}
   struck(e,a){const{p,r,power}=a,w=this.w;
-      if(e.t==="car"){if(!e.v.body3)return;w.wakeCar(e.v);const b=e.v.body3,t=b.translation(),d=V.set(t.x-p.x,t.y-p.y+.8,t.z-p.z),l=d.length();b.applyImpulse(d.multiplyScalar(e.v.mass*7*power/(l*l*.4+1)),true);w.hurtCar(e.v,220/(l+1),p);return;}
-      if(e.t==='debris'){if(!e.body||e.age<a.t+.02)return;const t=e.body.translation(),d=V.set(t.x-p.x,t.y-p.y+.5,t.z-p.z),l=d.length();this.free(e);e.body.applyImpulse(d.multiplyScalar(e.mass*9*power/(l*l*.5+1)),true);return;}
+      if(e.t==="car"){if(!e.v.body3)return;w.wakeCar(e.v);const b=e.v.body3,t=b.translation(),d=V.set(t.x-p.x,t.y-p.y+.8,t.z-p.z),l=d.length();b.applyImpulse(d.multiplyScalar(e.v.mass*7*power/(l*l*.4+1)),true);if(w.fuel)w.fuel.jolt=1;w.hurtCar(e.v,220*power/(l+1),p);if(w.fuel)w.fuel.jolt=0;return;}
+      if(e.t==='debris'){if(!e.body||e.age<a.t+.02)return;if(e.obj&&!e.spent&&w.fuel){const q=e.body.translation();w.fuel.shock(e,Math.max(0,1-Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z)/r)*power);}const t=e.body.translation(),d=V.set(t.x-p.x,t.y-p.y+.5,t.z-p.z),l=d.length();this.free(e);e.body.applyImpulse(d.multiplyScalar(e.mass*9*power/(l*l*.5+1)),true);return;}
       if(e.t==='door'){w.breakDoor(e,V.set(e.wp[0]-p.x,.3,e.wp[2]-p.z).normalize().clone(),4);return;}
-      if(e.t!=='piece'||e.dead||e.B.out)return;const d=e.wp.clone().sub(p),l=d.length(),f=Math.max(0,1-l/r);if(f<=0)return;d.y+=.35;d.normalize();const dmg=f*f*420*power;if(e.hp>dmg){e.hp-=dmg;if(dmg>12&&a.n++<10){w.fx.chips(e.wp,3,CHIP[e.p.snd]||CHIP.wood,.03,3,d);w.fx.dust(e.wp,1,.5);}return;}this.break(e,e.wp,d,1+f*3.5*power);}
+      if(e.t!=='piece'||e.dead||e.B.out)return;const d=e.wp.clone().sub(p),l=d.length(),f=Math.max(0,1-l/r);if(f<=0)return;w.fuel?.shock(e,f*power);d.y+=.35;d.normalize();const dmg=f*f*420*power;if(e.hp>dmg){e.hp-=dmg;if(dmg>12&&a.n++<10){w.fx.chips(e.wp,3,CHIP[e.p.snd]||CHIP.wood,.03,3,d);w.fx.dust(e.wp,1,.5);}return;}this.break(e,e.wp,d,1+f*3.5*power);}
   reclaim(){let k=-1,b=-1;const L=this.live;for(let i=0;i<L.length;i++){const d=L[i];if(d.keep||d.age<=1.2)continue;const s0=d.age-(d.obj?8:0)-d.size*2;if(s0+20<=b)continue;const s=(d.fix||d.body?.isSleeping()?20:0)+s0;if(s>b){b=s;k=i;}}if(k<0)return false;const d=L[k];if(d.obj||d.size>1.3||!(d.fix||d.body?.isSleeping())||!this.rest(k))this.drop(k);return true;}
   drop(i){const d=this.live[i];this.w.phys.kill(d);for(const q of d.parts)this.w.prims.remove(q.h);this.live.splice(i,1);}
   sync(d){const t=d.body.translation(),r=d.body.rotation();M.compose(V.set(t.x,t.y,t.z),Q.set(r.x,r.y,r.z,r.w),S.set(1,1,1));for(const q of d.parts){const m=q.m||(q.m=new THREE.Matrix4());m.multiplyMatrices(M,q.o).scale(S.set(...q.s));this.w.prims.setMatrix(q.h,m);S.set(1,1,1);}}
