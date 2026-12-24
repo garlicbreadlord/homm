@@ -1,0 +1,46 @@
+// The detailed head for the one or two people right before the player, over the crowd's body (body.js), which then leaves its own
+// head out. One mesh: kind 0 skin, 1 and 2 the eyeballs, 3 hair, 4 lashes, 5 brows, 6 the wet line of the lids, 7 metal. It is
+// loaded when somebody who has one comes near. tools/people/close.py packs them; without that nobody has one.
+import * as THREE from 'three';
+import {patch} from './shaders.js';
+import {loadBytes,unstep} from './blob.js';
+import {FRIENDS,ROW,TW,HEAD,GLOB,LIT,FIN,PORES} from './figure.js';
+const url=p=>(globalThis.__EMBED&&globalThis.__EMBED[p])||p,V3=THREE.Vector3,NEAR=3.4,FAR=4.0,MOST=2;
+const VPC=`attribute vec3 aB;attribute vec3 aT;attribute vec3 aC;attribute float aK;uniform vec4 uLid;uniform vec3 uE1;uniform vec3 uE2;
+varying vec2 vT;varying vec3 vR;varying vec3 vS;varying vec3 vC;flat varying float vK;varying vec3 vE;
+`;
+const VERTC=`{vec3 q=position+aB*uLid.x,n_=normal;vE=vec3(0.);if(aK>.5&&aK<2.5){vec3 c=aK<1.5?uE1:uE2;q-=c;vE=q;float a=uLid.y,b=uLid.z;mat3 m=mat3(cos(a),0.,sin(a),0.,1.,0.,-sin(a),0.,cos(a))*mat3(1.,0.,0.,0.,cos(b),-sin(b),0.,sin(b),cos(b));q=m*q;n_=m*n_;vE=q;q+=c;}
+ transformed=q;vNormal=normalize(normalMatrix*n_);vT=uv;vR=position;vS=normalMatrix*aT;vC=aC;vK=aK;}
+`;
+const FPC='uniform sampler2D hC;uniform sampler2D hN;uniform sampler2D hM;uniform sampler2D hH;uniform sampler2D hE;uniform vec3 uHair;uniform vec3 uNeck;uniform vec4 uLid;varying vec2 vT;varying vec3 vR;varying vec3 vS;varying vec3 vC;flat varying float vK;varying vec3 vE;\n'+GLOB+PORES;
+const NRMC=`{float k=floor(vK+.5),dist=length(vViewPosition),bump=0.,r1=.5;vec3 c=vec3(.5),V=normalize(vViewPosition);
+ if(k<.5){vec3 m=texture2D(hM,vT).rgb,nt=texture2D(hN,vT).xyz*2.-1.;c=texture2D(hC,vT).rgb*mix(uNeck,vec3(.93,.90,.86),smoothstep(1.465,1.535,vR.y));gAO=m.r;gSk=1.;gSkT=m.b;gNs=normal;vec2 po=pores(vR,dist,bump);bump*=.5;r1=clamp(m.g+po.x*.10-po.y*.04,.2,.95);normal=normalize(tbnOf(-vViewPosition,normal,vT)*nt);gNs=normalize(mix(gNs,normal,.35));}
+ else if(k<2.5){vec3 e=vE/.01558;float lid=smoothstep(.62,.12,e.y+uLid.x*1.1)*smoothstep(-.75,-.30,e.y)*smoothstep(1.05,.55,abs(e.x)),sh=mix(.34,1.,lid);c=texture2D(hE,vT).rgb*sh*1.15;r1=.05;gAO=mix(.5,1.,lid);
+  vec3 r=reflect(-V,normal);vec2 w=(r.xy-vec2(-.42,.50))/vec2(.17,.20);gWet=(smoothstep(1.2,.85,max(abs(w.x),abs(w.y)))*.30+smoothstep(.16,.05,length(r.xy-vec2(.40,-.42)))*.03)*step(0.,r.z)*lid;}
+ else if(k<3.5){vec4 h=texture2D(hH,vT);diffuseColor.a=clamp((h.a-.30)/max(fwidth(h.a),.02)+.5,0.,1.);if(diffuseColor.a<.1)discard;c=uHair*mix(.62,1.38,vC.y)*mix(.8,1.18,vC.z)*(.35+1.1*h.r);gHr=1.;gAO=vC.x;r1=.95;normal=normalize(vNormal);if(dot(normal,V)<0.)normal=normalize(normal-V*dot(normal,V)*1.1);gHt=normalize(normalize(vS)+normal*(vC.y-.5)*.16);}
+ else if(k<5.5){c=k<4.5?vec3(.0035,.0022,.0015):vec3(.050,.030,.022)*mix(.7,1.3,vC.y);gHr=1.;gAO=vC.x;r1=.95;normal=normalize(vNormal);gHt=normalize(vS);}
+ else if(k<6.5){c=vec3(.22,.11,.09);r1=.10;}
+ else{c=vec3(.58,.60,.63);r1=.18;gMetal=1.;}
+ diffuseColor.rgb=c;gRough=r1;
+ if(bump!=0.){vec3 dpx=dFdx(-vViewPosition),dpy=dFdy(-vViewPosition);float bx=dFdx(bump),by=dFdy(bump);vec3 R1=cross(dpy,normal),R2=cross(normal,dpx);float det=dot(dpx,R1);normal=normalize(abs(det)*normal-sign(det)*(bx*R1+by*R2));}
+}
+`;
+async function load(n){const d=await loadBytes(`close_${n}.png`),l=new DataView(d.buffer,d.byteOffset).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(d.subarray(4,4+l))),b=d.subarray(4+l),v=unstep(b.subarray(0,h.n*h.s),h.s),D=new DataView(v.buffer),N=h.n,o=h.o,q=h.q;
+  const P=new Float32Array(N*3),B=new Float32Array(N*3),T=new Uint16Array(N*2),n8=new Int8Array(N*3),t8=new Int8Array(N*3),C=new Uint8Array(N*3),K=new Uint8Array(N);
+  for(let i=0;i<N;i++){const a=i*h.s;for(let k=0;k<3;k++){P[i*3+k]=D.getInt16(a+k*2,true)/q+o[k];B[i*3+k]=D.getInt16(a+10+k*2,true)/q;n8[i*3+k]=D.getInt8(a+16+k);t8[i*3+k]=D.getInt8(a+19+k);C[i*3+k]=v[a+22+k];}T[i*2]=D.getUint16(a+6,true);T[i*2+1]=D.getUint16(a+8,true);K[i]=v[a+25];}
+  const g=new THREE.BufferGeometry(),at=(n_,a,s,z=false)=>g.setAttribute(n_,new THREE.BufferAttribute(a,s,z));at('position',P,3);at('normal',n8,3,true);at('uv',T,2,true);at('aB',B,3);at('aT',t8,3,true);at('aC',C,3,true);at('aK',K,1);g.setIndex(new THREE.BufferAttribute(new Uint16Array(unstep(b.subarray(h.n*h.s,h.n*h.s+h.i*2),2).buffer),1));
+  const tl=new THREE.TextureLoader(),t=(f,cs)=>tl.loadAsync(url(`models/${f}.webp`)).then(x=>{x.colorSpace=cs?THREE.SRGBColorSpace:THREE.NoColorSpace;x.anisotropy=8;return{value:x};}),[hC,hN,hM,hH,hE]=await Promise.all([t(`close_${n}_c`,1),t(`close_${n}_n`),t(`close_${n}_m`),t('close_hair'),t('close_eye',1)]);
+  return{g,eyes:h.eyes,neck:h.neck,uni:{hC,hN,hM,hH,hE}};}
+
+export class CloseHeads{
+  constructor(W,scene,crowd){this.W=W;this.scene=scene;this.crowd=crowd;this.kinds=new Map();this.on=!W.q?.low;this.used=[];}
+  // the head of friend n, ready to be shown, or null while it is on its way
+  kind(n){let k=this.kinds.get(n);if(!k){k={n,free:[],all:[]};this.kinds.set(n,k);load(n).then(async L=>{k.L=L;const m=this.make(k);k.free.push(m);const R=this.W.R;if(R?.compileAsync){for(const u of Object.values(L.uni))R.initTexture(u.value);await R.compileAsync(m,this.W.cam,this.scene).catch(()=>{});if(R.properties?.get(m.material).currentProgram?.diagnostics?.runnable===false)throw new Error('cannot be drawn here');}k.ok=1;}).catch(e=>{console.warn('close head',n,e.message);k.bad=1;});}return k.ok?k:null;}
+  make(k){const L=k.L,u={...L.uni,uLid:{value:new THREE.Vector4()},uE1:{value:new V3(...L.eyes[0])},uE2:{value:new V3(...L.eyes[1])},uNeck:{value:new V3(...L.neck)},uHair:{value:new THREE.Color('#51443d')}};
+    const mat=patch(new THREE.MeshStandardMaterial({roughness:.6,metalness:0,side:THREE.DoubleSide,alphaToCoverage:true}),'plain',{PEOPLE:1},u,{key:'closehead',vp:VPC,vert:VERTC,fp:FPC,nrm:NRMC,lit:LIT,fin:FIN}),m=new THREE.Mesh(L.g,mat);m.name='close head';m.u=u;m.matrixAutoUpdate=false;m.frustumCulled=false;m.receiveShadow=true;m.visible=false;this.scene.add(m);k.all.push(m);return m;}
+  // list: [distance, slot, person] of everybody drawn near by who has such a head. Says for each slot whether the crowd leaves its head out
+  show(list){const C=this.crowd,off=C.bare||(C.bare=new Uint8Array(64)),was=this.used;for(const[m,k]of was){m.visible=false;k.free.push(m);}this.used=[];const old=this.old||(this.old=new Set()),now=new Set();off.fill(0);if(!this.on)return;
+    list.sort((a,b)=>a[0]-b[0]);let n=0;for(const[d,s,q]of list){if(d>9)break;const k=this.kind(FRIENDS[q.L.who%FRIENDS.length].close);if(!k||n>=MOST||d>(old.has(q)?FAR:NEAR))continue;n++;now.add(q);const m=k.free.pop()||this.make(k),a=C.d,o=(s*TW+HEAD*3)*4,r=(s*TW+ROW)*4;
+      m.matrix.set(a[o],a[o+1],a[o+2],a[o+3],a[o+4],a[o+5],a[o+6],a[o+7],a[o+8],a[o+9],a[o+10],a[o+11],0,0,0,1);m.matrixWorldNeedsUpdate=true;m.u.uLid.value.set(Math.min(1,Math.max(0,a[r+3])),a[r+32]/.0135,a[r+33]/.0135,0);m.visible=true;off[s]=1;this.used.push([m,k]);}
+    this.old=now;}
+}

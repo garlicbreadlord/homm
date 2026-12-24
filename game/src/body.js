@@ -27,7 +27,7 @@ function roll(r,sex){const pick=a=>a[floor(r()*a.length)],f=FRIENDS?0:sex??(r()<
 export function lookOf(o={},r){const L=randomLook(r,o.sex==='woman'?1:o.sex==='man'?0:o.f);for(const k in L)if(o[k]!=null)L[k]=o[k];if(FRIENDS){const q=FRIENDS[L.who%FRIENDS.length];L.skin=q.skin;L.hair=q.hair;L.eye=q.eye||L.eye;L.f=0;L.old=false;L.bits&=~BIT.skirt;}if(o.bottom!=null||o.bits!=null)L.denim=!(L.bits&BIT.skirt)&&[BOT[0],BOT[1],BOT[7]].includes(L.bottom)?1:0;return L;}
 
 // ------------------------------------------------------------------ drawing: one mesh for everybody near, one for everybody far, one for shadows
-const PEOPLE=64;
+const PEOPLE=64,HEADBITS=[32,64,128,4096,8192,1<<14,1<<15,1<<16].reduce((a,b)=>a|b);
 const _c=new THREE.Color();
 export const PARTS_GL={VP,VERT,FP,NRM,LIT,FIN}; // for tools/figure.mjs
 export class Crowd{
@@ -57,7 +57,7 @@ export class Crowd{
   // the mouth 0..1 open, and where the eyes turn from straight ahead (radians)
   face(i,open,x=0,y=0){const o=(i*TW+ROW+7)*4;this.d[o+3]=open;this.d[o+4]=x*.0135;this.d[o+5]=y*.0135;}
   // near and far: lists of slots to draw; sh: slots that throw a shadow
-  show(near,far,sh){this.use++;let N=near;if(!this.low){for(const m of this.pool){m.list.length=0;}for(const i of near)this.worn(this.wear[i],FRIENDS&&this.mid?.[i]?1:0).list.push(i);for(const m of this.pool)this.fill(m,m.list);N=null;}for(const[m,l]of[[N&&(this.nearAll||=this.mesh(this.geo,0)),near],[this.far,far],[this.shadow,sh]]){if(m)this.fill(m,l);}this.tex.needsUpdate=true;}
+  show(near,far,sh){this.use++;let N=near;if(!this.low){for(const m of this.pool){m.list.length=0;}for(const i of near)this.worn(this.bare?.[i]?(this.wear[i]&~HEADBITS)>>>0:this.wear[i],FRIENDS&&this.mid?.[i]?1:0).list.push(i);for(const m of this.pool)this.fill(m,m.list);N=null;}for(const[m,l]of[[N&&(this.nearAll||=this.mesh(this.geo,0)),near],[this.far,far],[this.shadow,sh]]){if(m)this.fill(m,l);}this.tex.needsUpdate=true;}
   fill(m,l){m.visible=l.length>0;if(!m.visible)return;const a=m.geometry.attributes.aId;for(let i=0;i<l.length;i++)a.array[i]=l[i];a.needsUpdate=true;m.geometry.instanceCount=l.length;}
 }
 

@@ -64,11 +64,11 @@ if(need!=0&&(has&need)==0)${a}=vec3(0.,-500.,0.);}`;
 export const VERT=POSE('transformed',`if(aS.w>12.5||aS.w>5.5&&aS.w<6.5)no_=normalize(mix(no_,normalize(position-vec3(0.,1.64,-.01)),.72)); // locks take the light as one head of hair
 vec3 n_=bone(aS.x,no_,0.)*(1.-aS.z)+bone(aS.y,no_,0.)*aS.z;vNormal=normalize(normalMatrix*n_);vR=position;vZ=aS.w;vI=aId;vT=uv;`)+'\n';
 // pores and fine lines close by: height in metres; x the pores, y the grain between them
-const PORES=`vec2 pores(vec3 p,float dist,inout float bump){float n=smoothstep(3.2,1.1,dist);if(n<=0.)return vec2(0.);vec2 q=vec2(atan(p.x,-p.z)*.085+p.z*.25,p.y);n*=smoothstep(.0011,.00035,max(length(dFdx(q)),length(dFdy(q))));float a=smoothstep(.56,.86,vn(q*1050.))*n,b=vn(q*vec2(640.,900.)+7.)*n;bump+=b*.00003-a*.000045;return vec2(a,b);}
+export const GLOB='float gSk=0.,gHr=0.,gWet=0.,gSkT=0.;vec3 gNs=vec3(0.,0.,1.),gHt=vec3(0.,1.,0.);\n'; // skin, hair, wet eye, thin skin; the smooth normal; which way the hair runs
+export const PORES=`vec2 pores(vec3 p,float dist,inout float bump){float n=smoothstep(3.2,1.1,dist);if(n<=0.)return vec2(0.);vec2 q=vec2(atan(p.x,-p.z)*.085+p.z*.25,p.y);n*=smoothstep(.0011,.00035,max(length(dFdx(q)),length(dFdy(q))));float a=smoothstep(.56,.86,vn(q*1050.))*n,b=vn(q*vec2(640.,900.)+7.)*n;bump+=b*.00003-a*.000045;return vec2(a,b);}
 `;
 export const FP=PT+`uniform sampler2D pC;uniform sampler2D pN;uniform sampler2D pM;uniform sampler2D pH;flat varying float vI;varying vec3 vR;flat varying float vZ;varying vec2 vT;
-float gSk=0.,gHr=0.,gWet=0.;vec3 gNs=vec3(0.,0.,1.),gHt=vec3(0.,1.,0.); // skin, hair, wet eye; the smooth normal; which way the hair runs
-vec4 pt(int x){return texelFetch(tP,ivec2(x,int(vI+.5)),0);}
+${GLOB}vec4 pt(int x){return texelFetch(tP,ivec2(x,int(vI+.5)),0);}
 ${PORES}vec3 upk(float f){vec3 c=vec3(mod(f,16.),mod(floor(f/16.),16.),floor(f/256.))/15.;return c*c;}
 `;
 // How light meets skin, hair and eyes. Light goes a little way into skin and comes out redder, so its shade is soft and warm;
@@ -82,7 +82,7 @@ void RE_People(const in IncidentLight dl,const in vec3 gp,const in vec3 gn,const
  RE_Direct_Physical(dl,gp,gn,gv,gc,m,r);
  if(gSk>0.){float a=clamp(nl,0.,1.),b=dot(gNs,dl.direction);vec3 q=mix(vec3(b),vec3(nl),vec3(.25,.6,.8)),k=vec3(.21,.09,.05),s=clamp((q+k)/(1.+k),0.,1.);
   r.directDiffuse+=dl.color*RECIPROCAL_PI*m.diffuseContribution*(s*mix(vec3(1.),s,.25)-a)*gSk;
-  vec3 h=normalize(dl.direction+gv);float nh=clamp(dot(gn,h),0.,1.),f=.028+.97*pow(1.-clamp(dot(gv,h),0.,1.),5.);r.directSpecular+=dl.color*a*f*pow(nh,60.)*1.1*gSk;}
+  if(gSkT>0.)r.directDiffuse+=dl.color*RECIPROCAL_PI*m.diffuseContribution*vec3(.9,.22,.1)*gSkT*pow(clamp(dot(gv,-normalize(dl.direction+gn*.35)),0.,1.),3.);vec3 h=normalize(dl.direction+gv);float nh=clamp(dot(gn,h),0.,1.),f=.028+.97*pow(1.-clamp(dot(gv,h),0.,1.),5.);r.directSpecular+=dl.color*a*f*pow(nh,60.)*1.1*gSk;}
 }
 #undef RE_Direct
 #define RE_Direct RE_People

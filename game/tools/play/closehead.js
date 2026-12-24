@@ -1,0 +1,5 @@
+// The detailed head: only right before the player, two at most, the crowd's own head left out just then, all of it put back after
+const M=W.people,out={bad:[]};M.clear();M.on=false;GAME.go&&await GAME.go(-191,-133,0);const mk=(dx,dz)=>M.spawn(P.p.x+dx,P.p.z+dz,{still:1,who:0,yaw:0});if(!mk(0,-2))return{skip:'nobody'};mk(1,-2.2);mk(-1,-2.4);const far=mk(0,-7);P.yaw=0;
+for(let i=0;i<160&&!M.close?.used.length;i++){step(2);M.draw();await sleep(50);}const C=M.close;if(!C){return{skip:'this build has no detailed heads'};}
+step(5);M.draw();out.shown=C.used.length;if(![...C.kinds.values()].some(k=>k.ok||k.bad))return{skip:'pictures are not loaded in this mode; run it through shot.mjs'};if(out.shown!==2)out.bad.push('shown '+out.shown);const bare=[...M.crowd.bare].reduce((a,b)=>a+b);if(bare!==2)out.bad.push('bare '+bare);if(M.crowd.bare[far.slot])out.bad.push('far one is bare');
+out.tris=C.used[0]?.[0].geometry.index.count/3;for(const p of[...M.list])M.remove(p);step(2);M.draw();if(C.used.length||[...C.kinds.values()].some(k=>k.all.some(m=>m.visible)))out.bad.push('left behind');M.on=true;return out;
