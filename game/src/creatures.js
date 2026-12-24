@@ -106,7 +106,7 @@ class Creature{
     this.voice-=dt;if(this.voice<0&&this.state!=='attack'){this.voice=R(6,17);if(this.dn<60&&W.t-(M.lastIdle||-9)>2.2){M.lastIdle=W.t;this.say('idle',.8);}}
     const dp=P?hypot(P.x-this.x,P.z-this.z):1e9,dy=P?P.y-this.y:0;this.dp=dp;
     if(P&&(this.sight=(this.sight||0)-dt)<0){this.sight=.3+random()*.1;this.sees=dp<this.K.see&&(dp<7||M.los(this,P));if(this.sees||T.noise>.9&&dp<this.K.see*1.6){if(!this.passive&&(!this.alert||W.t-this.alert>14)){if(!this.pack||W.t-(this.pack.cry||-9)>2){if(this.pack)this.pack.cry=W.t;this.say('alert');}M.hint(this,dp);}this.alert=W.t;this.lx=P.x;this.lz=P.z;}}
-    if(this.passive&&(dp<11||T.noise>.9&&dp<26))this.passive=0;const hunt=P&&!this.passive&&!(this.blind>W.t)&&!this.burn&&this.alert!=null&&W.t-this.alert<(M.on?30:14)&&!this.still;
+    if(this.passive&&P&&(dp<11||T.noise>.9&&dp<26))this.passive=0;const hunt=P&&!this.passive&&!(this.blind>W.t)&&!this.burn&&this.alert!=null&&W.t-this.alert<(M.on?30:14)&&!this.still;
     if(this.state==='hurt'){this.stop(dt,5);if(this.st>this.dur('hurt')*.9)this.set('idle');this.move(dt);return;}
     if(this.state==='attack'){this.struck(dt,P,dp,dy);return;}
     this[this.kind](dt,hunt?P:null,dp,dy,T);if(this.gone)return;this.move(dt);this.gait(dt);}

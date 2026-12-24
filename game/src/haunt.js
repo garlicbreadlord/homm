@@ -3,11 +3,14 @@
 import * as THREE from 'three';
 const {random,sin,cos,PI,min,max,hypot,atan2}=Math,V3=THREE.Vector3,R=(a,b)=>a+random()*(b-a),pick=a=>a[random()*a.length|0];
 const SAY=['IT STANDS STILL\nWHEN YOU LOOK','THEY HEAR YOU','#','WE NEVER LEFT','DO NOT GO\nNEAR THE WATER','#','NOT MY HOUSE','BEHIND YOU'];
+// letters as strokes on a grid of 4 x 6
+const ABC={A:'062046 1434',B:'0006 00203122030 03334536160'.replace('00203122030','0020312203').replace('03334536160','0333453606'),D:'0006 0020424426 2606',E:'0006 0040 0333 0646',F:'0006 0040 0333',G:'4120000626464323',H:'0006 4046 0343',I:'2026',K:'0006 4003 0346',L:'0006 0646',M:'0600234046',N:'06004640',O:'2002042646442220',R:'0006 0040430303 1346',S:'4010020343451606',T:'0040 2026',U:'000516364540',V:'002640',W:'0016233640',Y:'0023 4023 2326'};
 function sheet(){const C=document.createElement('canvas');C.width=C.height=1024;const g=C.getContext?.('2d');if(!g?.fillText)return C;g.lineCap='round';
   SAY.forEach((s,i)=>{const X=(i%2)*512,Y=(i>>1)*256;g.save();g.beginPath();g.rect(X+4,Y+4,504,248);g.clip();
     if(s==='#')for(let k=0;k<17;k++){const x=X+50+k*25+(k/5|0)*14,five=k%5===4;for(let j=0;j<5;j++){g.strokeStyle=`rgba(${R(10,60)|0},${R(6,22)|0},${R(6,20)|0},${R(.3,.8)})`;g.lineWidth=R(1,3.4);g.beginPath();g.moveTo((five?x-112:x)+R(-4,4),Y+(five?R(140,160):R(62,80)));g.lineTo(x+R(-5,5)-(five?6:0),Y+(five?R(86,104):R(158,186)));g.stroke();}}
-    else{const L=s.split('\n');let f=L.length>1?62:74;g.textAlign='center';g.font=`${f}px "Segoe Print","Comic Sans MS",cursive,sans-serif`;const w=max(...L.map(t=>g.measureText(t).width));if(w>455)g.font=`${f=f*455/w|0}px "Segoe Print","Comic Sans MS",cursive,sans-serif`;
-      L.forEach((t,j)=>{let x=X+256-g.measureText(t).width/2;g.textAlign='left';for(const ch of t){const a=R(-.13,.13),dy=R(-6,6),k=R(.88,1.15);for(let n=0;n<7;n++){g.save();g.translate(x+R(-1.6,1.6),Y+128+(j-(L.length-1)/2)*78+f*.33+dy+R(-1.6,1.6));g.rotate(a+R(-.02,.02));g.scale(1,k);g.strokeStyle=`rgba(${R(14,66)|0},${R(6,20)|0},${R(6,18)|0},${R(.25,.7)})`;g.lineWidth=R(.8,3);g.strokeText(ch,0,0);g.restore();}x+=g.measureText(ch).width;}});
+    else{const L=s.split('\n'),n=max(...L.map(t=>t.length)),u=min(30,440/n),h=L.length>1?58:74; // each letter cut with a few strokes, gone over again and again
+      L.forEach((t,j)=>{let x=X+256-t.length*u/2,y0=Y+128+(j-(L.length-1)/2)*(h+24)-h/2;for(const ch of t){const a=R(-.12,.12),dy=R(-7,7),k=R(.85,1.18);for(const l of(ABC[ch]||'').split(' '))for(let n=0;n<4;n++){g.strokeStyle=`rgba(${R(14,60)|0},${R(6,18)|0},${R(6,16)|0},${R(.35,.8)})`;g.lineWidth=R(1,n?2.4:4.2);g.beginPath();
+          for(let q=0;q<l.length;q+=2){const px=(+l[q]/4-.5)*u*.74,py=(+l[q+1]/6-.5)*h*k,o=q===0||q===l.length-2?3.2:1.8;g.lineTo(x+u/2+px-py*a+R(-o,o)*.7,y0+h/2+dy+py+px*a+R(-o,o));}g.stroke();}x+=u;}});
       for(let k=0;k<9;k++){const x=X+R(70,440),y=Y+R(130,170);g.strokeStyle=`rgba(40,10,10,${R(.2,.5)})`;g.lineWidth=R(1,2.6);g.beginPath();g.moveTo(x,y);g.lineTo(x+R(-2,2),y+R(14,64));g.stroke();}}
     // worn away here and there
     g.globalCompositeOperation='destination-out';for(let k=0;k<420;k++){g.fillStyle=`rgba(0,0,0,${R(.2,.9)})`;g.fillRect(X+R(0,512),Y+R(0,256),R(1,9),R(1,3));}g.restore();});return C;}
