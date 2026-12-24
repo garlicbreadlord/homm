@@ -68,3 +68,11 @@ Open `index.html#test`: nothing is drawn until asked. `GAME.step(1/60,n)`, `GAME
 `src/people.js`: `W.people.spawn(x,z,{sex:'man'|'woman',yaw,still,top,bottom,skin,hair,tall,heavy,bits})`, `.clear()`, `.max=n` (null: the town decides), `.on`.
 Rays return `{e:{t:'person',person,part,hurt(dmg,p,dir,part)}}`.
 `node tools/play.mjs people people_cost people_feet` tests them, `people_fall` writes falls as pictures for figure.mjs; `node tools/figure.mjs out script.js` draws figures in seconds.
+
+## Shadow Realm
+- `src/realm.js`: `W.realm` = `{on, k, rifts, enter(), leave(), toggle(), nearest(x,z)}`. The realm is the time of day `'realm'` (`T.realm` and the `rl` lines in sky.js) and runs on the night programs.
+- What grows on surfaces is `REALM` in shaders.js, inside `#if NUM_SPOT_LIGHTS>0`: daylight programs do not contain it. `uRealm`: x growth (0 = off), y ground height at the player, z ground fog, w seconds. `gGlow` adds light of its own.
+- `Realm.tone/untone` changes lamps and room lights and puts them back; `Scatter.wither(on)` takes most leaves; `uAsh` turns the snow flakes of effects.js into ash.
+- Rifts: `SPOTS` in realm.js, each moves to the nearest free spot. `post.fu.uRif` bends the picture round one, `uTr` is the passage. Both are 0 when unused.
+- Going in or out calls `W.creatures?.realm?.(on)`. Sounds `realm_amb`, `rift_loop` (loops) and `rift_open` are played when they exist.
+- Commands: `/realm`, `/rift`. Menu changes of time or weather made over there are kept for the way back. Test: `node tools/play.mjs realm`.

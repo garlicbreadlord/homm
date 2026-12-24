@@ -80,11 +80,12 @@ export class Scatter{
   bark(layer,tint,mossy,lod,key){const k='b'+layer+(tint||'')+mossy+key;let m=this.mats.get(k);if(!m){m=patch(new THREE.MeshStandardMaterial(),'layer',mossy?{MOSSY:mossy.toFixed(2)}:{},{uLayer:{value:LI[layer]??0},uTint:{value:new THREE.Color(tint||'#ffffff')},uLod:lod},{key:'lod',vp:VP,vert:VERT,fp:FP,nrm:'lodFade();\n'});this.mats.set(k,m);}return m;}
   leaf(name,tint,lod,key,inn=.08){const k='l'+name+(tint||'')+key;let m=this.mats.get(k);if(!m){m=patch(new THREE.MeshStandardMaterial({side:THREE.DoubleSide,alphaToCoverage:true}),'leaf',{CARD:1},{tLeaf:{value:this.tex[name]||this.tex.bush},uLayer:{value:inn},uTint:{value:new THREE.Color(tint||'#ffffff')},uLod:lod},{key:'lod',vp:VP,vert:VERT,fp:FP,map:'lodFade();\n'+LEAF});this.mats.set(k,m);}return m;}
   // leaves are gone in the Shadow Realm, so their shadows thin out as well
-  wither(on){for(const k in this.dm||{})this.dm[k].alphaTest=on?.985:.4;}
+  wither(on){for(const k in this.dm||{})this.dm[k].alphaTest=on?.985:.4;for(const g of this.lv||[]){if(!g.mixed){g.mixed=1;const a=g.index.array,t=[0,0,0];for(let i=a.length/3-1;i>0;i--){const j=Math.floor(hash(i,a.length)*(i+1));for(let c=0;c<3;c++){t[c]=a[i*3+c];a[i*3+c]=a[j*3+c];a[j*3+c]=t[c];}}g.index.needsUpdate=true;} // in any order, so that a part of them is spread over the whole crown
+    g.setDrawRange(0,on?Math.ceil(g.index.count*.42/3)*3:Infinity);}}
   depth(name){this.dm=this.dm||{};return this.dm[name]||(this.dm[name]=new THREE.MeshDepthMaterial({map:this.tex[name]||this.tex.bush,alphaTest:.4,side:THREE.DoubleSide}));}
   async load(fk,get){this.fk=fk;this.tex={};await Promise.all(LEAVES.map(async n=>{const t=await get(n);if(FARLEAF.has(n))this.tex[n+'_far']=leafMips(bunch(t,this.q.low?256:512));this.tex[n]=leafMips(t);}));return this;}
   mesh(geo,mat,cap,{cast=false,leaf=null,layers=0}={}){const m=new THREE.InstancedMesh(geo,mat,1);m.instanceMatrix=new THREE.InstancedBufferAttribute(new Float32Array(cap*16),16);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.count=0;m.frustumCulled=false;m.castShadow=cast;m.receiveShadow=true;m.cap=cap;if(layers)m.layers.mask=layers;if(cast&&leaf)m.customDepthMaterial=this.depth(leaf);
-    this.scene.add(m);return m;}
+    if(mat.alphaToCoverage&&!cast&&geo.index)(this.lv=this.lv||new Set()).add(geo);this.scene.add(m);return m;}
   // ---- filling
   grid(list,set){const g=new Map();list.forEach((t,i)=>{const k=Math.floor(t.x/SQ)*4096+Math.floor(t.z/SQ);let c=g.get(k);if(!c)g.set(k,c={x:(Math.floor(t.x/SQ)+.5)*SQ,z:(Math.floor(t.z/SQ)+.5)*SQ,i:[]});c.i.push(i);});set.cells=[...g.values()];}
   matrices(list){const M=new Float32Array(list.length*16),m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),p=new V3(),s=new V3();list.forEach((t,i)=>{e.set(t.tx||0,t.yaw||0,t.tz||0,'YXZ');m.compose(p.set(t.x,t.y,t.z),q.setFromEuler(e),s.set(t.s,t.s*(t.sy||1),t.s));m.toArray(M,i*16);});return M;}

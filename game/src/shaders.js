@@ -283,7 +283,7 @@ const FMAP=`
 const REALM_P=`
 #if NUM_SPOT_LIGHTS>0
 // distance to the middle of a winding root, as a share of its width: 0 on its back, 1 at its side
-float rootD(vec2 q,float w){ q+=vec2(vn(q*1.9+3.1),vn(q*1.9+17.7))*.55; return abs(vn(q)-.5)/(w*(.35+1.3*vn(q*.7+41.))); }
+float rootD(vec2 q,float w){ q+=vec2(vn(q*1.9+3.1),vn(q*1.9+17.7))*.55; return abs(vn(q)-.5)/(w*clamp(vn(q*.8+41.)*3.4-1.05,.012,1.75)); } // thick here, thin there, and gone in between
 float rootH(vec2 q,out float a){ float A=rootD(q*.42,.050),B=rootD(q*1.25+9.,.052),C=rootD(q*3.7+23.,.060); a=min(A,min(B,C)); float h=sqrt(max(0.,1.-A*A))*.105; h=max(h,sqrt(max(0.,1.-B*B))*.042); h=max(h,sqrt(max(0.,1.-C*C))*.013); return h; }
 #endif
 `;
@@ -295,7 +295,7 @@ if(uRealm.x>0.){ float K=uRealm.x,L_=dot(diffuseColor.rgb,vec3(.3,.6,.1)),D_=dis
     #ifdef KN
     leafy=diffuseColor.g>max(diffuseColor.r,diffuseColor.b)*1.06;
     #endif
-    if(leafy){ float n_=vn(vWP.xz*1.7+vWP.y*1.9)*.6+vn(vWP.zy*4.3+vWP.x*3.)*.4; if(n_<.30+.40*K)discard; diffuseColor.rgb=vec3(L_)*vec3(.34,.29,.27)*(.5+.9*vRnd); gRough=.8; } else diffuseColor.rgb*=.55; }
+    if(leafy){ float n_=vn(vWP.xz*1.5+vWP.y*1.7)*.42+vn(vWP.zy*9.+vWP.x*7.)*.58; if(n_<.30+.24*K)discard; diffuseColor.rgb=vec3(L_)*vec3(.34,.29,.27)*(.5+.9*vRnd); gRough=.8; } else diffuseColor.rgb*=.55; }
   #elif defined(M_GRASS)
   { float a_=vn(vWP.xz*.6),t_=smoothstep(.35,.75,vn(vWP.xz*.17+5.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(L_)*mix(vec3(1.05,1.,.98),vec3(.42,.37,.36),t_)*(.65+.6*a_),K*.94); }
   #elif !defined(VIEWMODEL)&&!defined(IS_GLASS)&&!defined(PEOPLE)&&!defined(WATER)
@@ -313,9 +313,9 @@ if(uRealm.x>0.){ float K=uRealm.x,L_=dot(diffuseColor.rgb,vec3(.3,.6,.1)),D_=dis
       float reg=vn(vWP.xz*.075+vWP.y*.05+11.)*.62+vn(vWP.xz*.31+vWP.y*.22)*.38; float grow=smoothstep(.66-.27*K,.80-.27*K,reg+(ag.y>.6?.05:0.))*(1.-.45*in_);
       if(grow>.01){ float a_; float h_=rootH(q,a_)*grow; float on_=smoothstep(1.05,.80,a_/max(grow,.05)),near_=smoothstep(3.4,1.,a_)*grow;
         // the skin round a root is slick and dark
-        diffuseColor.rgb*=1.-.55*near_*far; gRough=mix(gRough,.32,near_*.7*far); gMetal*=1.-near_*far;
-        if(on_>.0){ float gr_=vn(q*vec2(23.,23.)+vWP.y*3.); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.010,.009,.011),vec3(.050,.026,.030),gr_*gr_)*(.7+.6*m2),on_*far); gRough=mix(gRough,.20+.28*gr_,on_*far); gMetal*=1.-on_; h_+=gr_*.0022*on_; }
-        { vec3 sx=dFdx(vWP),sy=dFdy(vWP),r1=cross(sy,wN),r2=cross(wN,sx); float dt_=dot(sx,r1); vec3 g_=sign(dt_)*(dFdx(h_)*r1+dFdy(h_)*r2); vec3 n2=abs(dt_)*wN-g_*far*1.6; float l2=dot(n2,n2); if(l2>1e-16){wN=normalize(mix(wN,n2*inversesqrt(l2),.92)); normal=normalize((viewMatrix*vec4(wN,0.)).xyz);} }
+        diffuseColor.rgb*=1.-.55*near_*far; { float mo=smoothstep(.40,.78,vn(q*2.3+5.)*.5+vn(q*9.1)*.3+vn(q*31.)*.2+.22*(grow-.5)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.030,.026,.027)*(.6+.9*m2),mo*grow*.80*far); gRough=mix(gRough,.75,mo*grow*far*.6); } gRough=mix(gRough,.32,near_*.7*far); gMetal*=1.-near_*far;
+        if(on_>.0){ float gr_=vn(q*vec2(23.,23.)+vWP.y*3.); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.012,.010,.012),vec3(.088,.040,.042),gr_*gr_)*(.7+.6*m2),on_*far); gRough=mix(gRough,.20+.28*gr_,on_*far); gMetal*=1.-on_; h_+=gr_*.0022*on_; }
+        { vec3 sx=dFdx(vWP),sy=dFdy(vWP),r1=cross(sy,wN),r2=cross(wN,sx); float dt_=dot(sx,r1); vec3 g_=sign(dt_)*(dFdx(h_)*r1+dFdy(h_)*r2); vec3 n2=abs(dt_)*wN-g_*far*2.3; float l2=dot(n2,n2); if(l2>1e-16){wN=normalize(mix(wN,n2*inversesqrt(l2),.92)); normal=normalize((viewMatrix*vec4(wN,0.)).xyz);} }
         // pods that glow, a few to a wall
         vec2 c_=q*1.15,id=floor(c_); float r_=vn(id*7.7+.5); vec2 o_=(c_-id-.5-(vec2(vn(id+.5),vn(id*3.+9.5))-.5)*.5)/1.15; float R_=.035+.055*vn(id*5.+2.5),e_=length(o_)/R_; if(r_>.79&&grow>.55){ float b_=1.-smoothstep(.55,1.,e_),p_=.75+.25*sin(uRealm.w*1.3+id.x*3.+id.y*5.); gGlow=vec3(.72,.22,.62)*(b_*b_*.55*(.35+.65*vn(o_*90.+id))+exp(-e_*1.5)*.030)*p_*far*(K*K); diffuseColor.rgb*=1.-.6*b_; } } }
     #endif
