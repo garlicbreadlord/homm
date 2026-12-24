@@ -1,0 +1,16 @@
+# HŌMM Town for Windows
+
+An Electron window around the built game. It serves the game from its own files, blocks every internet request, keeps saves in
+`%APPDATA%\HOMM Town`, and adds Quit game, Full screen and the graphics card's name to the menus (`page.js`).
+
+## Rebuild from the latest game
+
+1. Merge the game's branch into yours. This folder does not touch the game's own files.
+2. In `game/` run `npm ci`, and in `game/desktop/` run `npm ci`. Install `nsis` for the setup file.
+3. Fill `game/private` (git ignores it): `python3 -I tools/people/friends.py <unzipped heads> private`, run `node tools/build.mjs` once,
+   then `node desktop/faces.mjs` for the eight toolbox pictures.
+4. `node desktop/build.mjs` writes `game/dist-desktop/HOMM-Town-Setup.exe`. It stops with a message if the game's menus changed in a way `page.js` relies on.
+
+`node desktop/build.mjs --linux` makes a copy for testing on Linux; `xvfb-run -a node desktop/check.mjs` plays with it.
+
+**Never commit or publish `game/private` or `game/dist-desktop`.** Both hold faces made from photos of real people.

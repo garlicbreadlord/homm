@@ -1,0 +1,77 @@
+// The Windows app: one window that runs the built game from its own files. Nothing here talks to the internet.
+const { app, BrowserWindow, protocol, session, ipcMain, dialog, Menu } = require('electron');
+const fs = require('node:fs'), path = require('node:path');
+
+const ROOT = path.join(__dirname, 'game'), HOME = 'game://town/index.html';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json' };
+
+app.setName('HOMM Town'); // saves live in %APPDATA%\HOMM Town, so a newer version keeps them
+app.setPath('userData', process.env.HOMM_DATA || path.join(app.getPath('appData'), 'HOMM Town'));
+app.commandLine.appendSwitch('force_high_performance_gpu');
+app.commandLine.appendSwitch('ignore-gpu-blocklist');
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+for (const s of ['disable-background-networking', 'disable-component-update', 'disable-domain-reliability', 'no-pings']) app.commandLine.appendSwitch(s); // nothing calls home
+Menu.setApplicationMenu(null); // also drops Ctrl+W and Ctrl+R: Ctrl is crouch and W is forward
+
+protocol.registerSchemesAsPrivileged([{ scheme: 'game', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
+
+const stateFile = () => path.join(app.getPath('userData'), 'window.json');
+let state = { full: true, width: 1280, height: 720 }, win = null, saveTimer = 0;
+function loadState() {
+  try {
+    const s = JSON.parse(fs.readFileSync(stateFile(), 'utf8'));
+    if (typeof s.full === 'boolean') state.full = s.full;
+    for (const k of ['width', 'height']) if (s[k] >= 480 && s[k] <= 16000) state[k] = Math.round(s[k]);
+  } catch { /* first start */ }
+}
+function saveState() { try { fs.writeFileSync(stateFile(), JSON.stringify(state)); } catch { /* the game still runs */ } }
+
+function serve(req) {
+  const u = new URL(req.url), f = path.normalize(path.join(ROOT, decodeURIComponent(u.pathname)));
+  if (u.host !== 'town' || !f.startsWith(ROOT + path.sep)) return new Response('', { status: 403 });
+  try { return new Response(fs.readFileSync(f), { headers: { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' } }); } catch { return new Response('', { status: 404 }); }
+}
+
+function setFull(on) { state.full = on; saveState(); win?.setFullScreen(on); }
+
+function open() {
+  win = new BrowserWindow({
+    title: 'HŌMM Town', width: state.width, height: state.height, minWidth: 800, minHeight: 500, useContentSize: true, fullscreen: state.full, backgroundColor: '#0f1a22', show: false,
+    icon: process.platform === 'win32' ? undefined : path.join(__dirname, 'icon.png'),
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, devTools: !app.isPackaged || !!process.env.HOMM_DEV },
+  });
+  const wc = win.webContents;
+  win.once('ready-to-show', () => { win.show(); win.focus(); });
+  win.on('resize', () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => { if (!win || win.isFullScreen() || win.isMaximized() || win.isMinimized()) return; [state.width, state.height] = win.getContentSize(); saveState(); }, 400); });
+  for (const [e, on] of [['enter-full-screen', true], ['leave-full-screen', false]]) win.on(e, () => { state.full = on; saveState(); wc.send('full', on); });
+  win.on('closed', () => { win = null; });
+  wc.on('page-title-updated', e => e.preventDefault());
+  wc.on('will-prevent-unload', e => e.preventDefault()); // the game asks before closing while crouched, which only a browser tab needs
+  wc.on('will-navigate', (e, url) => { if (!url.startsWith('game://town/')) e.preventDefault(); });
+  wc.setWindowOpenHandler(() => ({ action: 'deny' }));
+  wc.on('before-input-event', (e, i) => { if (i.type === 'keyDown' && !i.isAutoRepeat && (i.key === 'F11' || (i.key === 'Enter' && i.alt))) { e.preventDefault(); setFull(!win.isFullScreen()); } });
+  wc.on('render-process-gone', async (e, d) => {
+    if (d.reason === 'clean-exit' || !win) return;
+    const r = await dialog.showMessageBox(win, { type: 'error', message: 'The game stopped', detail: `Your story progress and settings are saved. (${d.reason})`, buttons: ['Start again', 'Quit'], noLink: true });
+    if (r.response === 0) wc.reload(); else app.quit();
+  });
+  wc.loadURL(HOME + (process.env.HOMM_HASH || ''));
+}
+
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+  app.whenReady().then(() => {
+    loadState(); const s = session.defaultSession; s.setSpellCheckerEnabled(false); /* it would fetch a dictionary */ protocol.handle('game', serve);
+    s.webRequest.onBeforeRequest((d, go) => go({ cancel: !/^(game|blob|data|devtools):/.test(d.url) }));
+    const may = p => p === 'pointerLock' || p === 'fullscreen' || p === 'keyboardLock';
+    s.setPermissionRequestHandler((w, p, go) => go(may(p))); s.setPermissionCheckHandler((w, p) => may(p));
+    const mine = e => !!win && e.sender === win.webContents;
+    ipcMain.on('quit', e => { if (mine(e)) app.quit(); });
+    ipcMain.on('full', (e, on) => { if (mine(e)) setFull(!!on); });
+    ipcMain.handle('is-full', () => !!win?.isFullScreen());
+    open();
+  });
+  app.on('before-quit', () => session.defaultSession.flushStorageData());
+  app.on('window-all-closed', () => { session.defaultSession.flushStorageData(); app.quit(); });
+}
