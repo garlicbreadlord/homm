@@ -42,14 +42,16 @@ export class TownMap{
     for(const K in KIND){g.beginPath();for(const l of this.lots){if(l.k!==K||b&&(l.x<b[0]-l.r||l.x>b[2]+l.r||l.z<b[1]-l.r||l.z>b[3]+l.r))continue;poly(g,l.q,1);}g.save();g.translate(.9,1.1);g.fillStyle='rgba(70,55,35,.22)';g.fill();g.restore();g.fillStyle=KIND[K][0];g.fill();g.strokeStyle=KIND[K][1];g.lineWidth=Math.max(.35,px*.7);g.stroke();}}
 
   // ---- the small map
-  hud(){const root=this.W.ui?.root;if(!root?.nodeType)return;const d=document.createElement('div');d.className='mini';d.hidden=true;d.innerHTML='<canvas></canvas><i>N</i><svg viewBox="0 0 20 20"><path d="M10 2.500 15.500 17 10 13.700 4.500 17z"/></svg>';const h=document.createElement('div');h.className='way';h.hidden=true;h.innerHTML='<svg viewBox="0 0 20 20"><path d="M10 2.500 15.500 17 10 13.700 4.500 17z"/></svg><span></span>';(this.W.ui.$.hud||root).append(d,h);
-    const f=document.createElement('div');f.className='town';f.hidden=true;f.innerHTML='<canvas></canvas><div class="tkey"></div><p>Drag to move, wheel to zoom, click to set a marker<span></span></p><button aria-label="Close map">Close <kbd>M</kbd></button>';root.append(f);
-    this.el={d,c:d.querySelector('canvas'),n:d.querySelector('i'),h,ha:h.querySelector('svg'),ht:h.querySelector('span'),f,fc:f.querySelector('canvas'),tip:f.querySelector('p span')};f.querySelector('button').onclick=()=>this.toggle(false);
+  hud(){const root=this.W.ui?.root;if(!root?.nodeType)return;const d=document.createElement('div');d.className='mini';d.hidden=true;d.innerHTML='<canvas></canvas><i>N</i><svg viewBox="0 0 20 20"><path d="M10 2.500 15.500 17 10 13.700 4.500 17z"/></svg>';const h=document.createElement('div');h.className='way';h.hidden=true;h.innerHTML='<svg viewBox="0 0 20 20"><path d="M10 2.500 15.500 17 10 13.700 4.500 17z"/></svg><span></span>';const xyz=document.createElement('div');xyz.className='xyz';xyz.hidden=true;(this.W.ui.$.hud||root).append(d,h,xyz);
+    const f=document.createElement('div');f.className='town';f.hidden=true;f.innerHTML='<canvas></canvas><div class="tkey"></div><p>Drag to move, wheel to zoom, click to set a marker<span></span></p><b class="at"></b><button aria-label="Close map">Close <kbd>M</kbd></button>';root.append(f);
+    this.el={xyz,at:f.querySelector('.at'),d,c:d.querySelector('canvas'),n:d.querySelector('i'),h,ha:h.querySelector('svg'),ht:h.querySelector('span'),f,fc:f.querySelector('canvas'),tip:f.querySelector('p span')};f.querySelector('button').onclick=()=>this.toggle(false);
     f.querySelector('.tkey').innerHTML=Object.values(KIND).map(([a,b,n])=>`<div><i style="background:${a};border-color:${b}"></i>${n}</div>`).join('');this.bind();}
   mini(v){this.want=v;if(this.el)this.el.d.hidden=!v||!this.ready;this.sz=0;}
   me(){const W=this.W,v=W.drive;if(!v)return{x:W.player.p.x,z:W.player.p.z,yaw:W.player.yaw,sp:W.player.sp||0};const q=v.q,x=-2*(q.x*q.z+q.w*q.y),z=-(1-2*(q.x*q.x+q.y*q.y));return{x:v.pos.x,z:v.pos.z,yaw:Math.atan2(-x,-z),sp:Math.abs(v.fs||0)};}
   people(f){for(const p of this.W.people?.list||[]){if(!p||p.dead||p.gone)continue;const q=p.pos||p.p||p;if(q.x!=null&&q.z!=null)f(q.x,q.z,p);}}
-  update(dt){if(!this.ready||this.W.paused)return;this.f++;const m=this.me();
+  // Where you are, in metres: X east, Y up, Z south, as the /tp command takes them
+  coords(m){const show=this.W.ui.settings?.coords!==false,e=this.el.xyz;if(e.hidden===show)e.hidden=!show;if(!show||this.f%6)return;const W=this.W,y=W.drive?W.drive.pos.y:W.player.p.y,t=`X ${Math.round(m.x)}   Y ${Math.round(y)}   Z ${Math.round(m.z)}`;if(t!==this.xt)e.textContent=this.xt=t;e.classList.toggle('up',!this.want);}
+  update(dt){if(!this.ready||this.W.paused)return;this.f++;const m=this.me();this.coords(m);
     if(this.mark){const dx=this.mark.x-m.x,dz=this.mark.z-m.z,d=Math.hypot(dx,dz);if(d<(this.W.drive?14:7)){this.mark=null;this.W.ui.toast('You are there');this.W.sfxRaw?.play('ui_tick');}else if(this.f%3===0){const a=Math.atan2(dx,-dz)+m.yaw+(this.W.drive?-(this.W.carYaw||0)*0:0);this.el.ha.style.transform=`rotate(${a.toFixed(2)}rad)`;const t=d<1000?`${Math.round(d/5)*5} m`:`${(d/1000).toFixed(1)} km`;if(t!==this.ht)this.el.ht.textContent=this.ht=t;}}
     if(!!this.mark===this.el.h.hidden)this.el.h.hidden=!this.mark;
     if(this.on){if(this.f%6===0)this.draw();return;}
@@ -73,7 +75,7 @@ export class TownMap{
   at(e){return{x:this.v.x+(e.clientX-this.fw/2)/this.v.k,z:this.v.z+(e.clientY-this.fh/2)/this.v.k};}
   bind(){const c=this.el.fc;let d=null,last=0;
     c.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY,far:0,id:e.pointerId,b:e.button};try{c.setPointerCapture(e.pointerId);}catch{/* pointer gone */}});
-    c.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;const x=e.clientX-d.x,y=e.clientY-d.y;d.far+=Math.abs(x)+Math.abs(y);if(d.far<5)return;d.x=e.clientX;d.y=e.clientY;this.v.x-=x/this.v.k;this.v.z-=y/this.v.k;this.hold();this.soon();c.style.cursor='grabbing';});
+    c.addEventListener('pointermove',e=>{const q=this.at(e);this.el.at.textContent=`X ${Math.round(q.x)}   Z ${Math.round(q.z)}`;if(!d||e.pointerId!==d.id)return;const x=e.clientX-d.x,y=e.clientY-d.y;d.far+=Math.abs(x)+Math.abs(y);if(d.far<5)return;d.x=e.clientX;d.y=e.clientY;this.v.x-=x/this.v.k;this.v.z-=y/this.v.k;this.hold();this.soon();c.style.cursor='grabbing';});
     c.addEventListener('pointerup',e=>{if(!d)return;const far=d.far,b=d.b;d=null;c.style.cursor='';if(far>=5)return;const p=this.at(e),t=performance.now();
       if(b===0&&t-last<340&&this.W.creative){last=0;this.mark=null;const H=this.S/2-12;this.o.teleport(cl(p.x,-H,H),cl(p.z,-H,H));this.W.jumped=1;this.toggle(false);return;}last=t;
       if(b||this.mark&&Math.hypot(this.mark.x-p.x,this.mark.z-p.z)*this.v.k<14&&!this.W.creative)this.mark=null;else this.mark=p;this.W.sfxRaw?.play('ui_tick');this.draw();});
