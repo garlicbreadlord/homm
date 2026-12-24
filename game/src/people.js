@@ -167,7 +167,7 @@ export class People{
     if(q.state==='crawl')q.pose.crawl(D,o);else q.pose.animate(D,o);
     if(q.from_){const f=q.from_,k=f.t*f.t*(3-2*f.t);for(let i=0;i<NB;i++){q.pose.P[i].lerpVectors(f.P[i],q.pose.P[i],k);q0.copy(q.pose.R[i]);q.pose.R[i].copy(f.R[i]).slerp(q0,k);}this.join(q);}
     if(vis||dc<20)q.pose.write(this.crowd.d,q.slot,q.s);
-    if(dc<16){q.blinkT-=D;if(q.blinkT<-.13)q.blinkT=R(1.5,5);this.crowd.blink(q.slot,q.blinkT<0?1:0);if(q.pose.step&&q.v>.35)W.sfxRaw.step?.(this.under(q.x,q.z),{p:[q.x,q.y,q.z],run:q.v>2.4,self:false});if(dc<30&&q.pose.step&&q.v>.2&&W.blood?.on)W.blood.tread(q,q.x,q.y,q.z,q.yaw,q.pose.step===2?1:-1);}
+    if(dc<16){q.blinkT-=D;if(q.blinkT<-.13)q.blinkT=R(1.5,5);this.crowd.blink(q.slot,q.blinkT<0?1:0);if(q.pose.step&&q.v>.35)W.sfxRaw.step?.(this.under(q.x,q.z),{p:[q.x,q.y,q.z],run:q.v>2.4,self:false});if(dc<30&&q.pose.step&&q.v>.2&&W.blood?.on)W.blood.tread(q,q.x,q.y,q.z,q.yaw,q.pose.step===2?1:-1);}}
   // wounds: stains spread, blood drips from those who walk, smears under those who crawl, and gathers under those who lie
   bleeding(q,dt){const W=this.W,B=W.blood;q.bt=(q.bt||0)+dt;if(q.cuts)for(const c of q.cuts)if(c)c.t+=dt;if(q.bt<.1)return;const D=q.bt;q.bt=0;q.stains();const b=q.bleed||0;if(b<.05)return;
     if(q.rag){if(!q.rag.b||q.rag.still>.3){if(!q.pooled&&b>.3){q.pooled=1;const w=q.at&&q.at.part!=null?q.pose.P[q.at.part]:q.pos;B?.pool(w.x*.75+q.pos.x*.25,w.y,w.z*.75+q.pos.z*.25,cl(.16+b*.19,.2,q.hp>0?.42:.72),q);}}
