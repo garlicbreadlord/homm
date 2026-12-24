@@ -52,8 +52,8 @@ export class TownMap{
   // Where you are, in metres: X east, Y up, Z south, as the /tp command takes them
   coords(m){const show=this.W.ui.settings?.coords!==false,e=this.el.xyz;if(e.hidden===show)e.hidden=!show;if(!show||this.f%6)return;const W=this.W,y=W.drive?W.drive.pos.y:W.player.p.y,t=`X ${Math.round(m.x)}   Y ${Math.round(y)}   Z ${Math.round(m.z)}`;if(t!==this.xt)e.textContent=this.xt=t;e.classList.toggle('up',!this.want);}
   update(dt){if(!this.ready||this.W.paused)return;this.f++;const m=this.me();this.coords(m);
-    if(this.mark){const dx=this.mark.x-m.x,dz=this.mark.z-m.z,d=Math.hypot(dx,dz);if(d<(this.W.drive?14:7)){this.mark=null;this.W.ui.toast('You are there');this.W.sfxRaw?.play('ui_tick');}else if(this.f%3===0){const a=Math.atan2(dx,-dz)+m.yaw+(this.W.drive?-(this.W.carYaw||0)*0:0);this.el.ha.style.transform=`rotate(${a.toFixed(2)}rad)`;const t=d<1000?`${Math.round(d/5)*5} m`:`${(d/1000).toFixed(1)} km`;if(t!==this.ht)this.el.ht.textContent=this.ht=t;}}
-    if(!!this.mark===this.el.h.hidden)this.el.h.hidden=!this.mark;
+    if(this.mark){const dx=this.mark.x-m.x,dz=this.mark.z-m.z,d=Math.hypot(dx,dz);if(d<(this.W.drive?14:7)&&!this.mark.story){this.mark=null;this.W.ui.toast('You are there');this.W.sfxRaw?.play('ui_tick');}else if(this.f%3===0){const a=Math.atan2(dx,-dz)+m.yaw+(this.W.drive?-(this.W.carYaw||0)*0:0);this.el.ha.style.transform=`rotate(${a.toFixed(2)}rad)`;const t=d<1000?`${Math.round(d/5)*5} m`:`${(d/1000).toFixed(1)} km`;if(t!==this.ht)this.el.ht.textContent=this.ht=t;}}
+    {const v=!!this.mark&&!(this.mark.story&&Math.hypot(this.mark.x-m.x,this.mark.z-m.z)<5);if(v===this.el.h.hidden)this.el.h.hidden=!v;}
     if(this.on){if(this.f%6===0)this.draw();return;}
     if(!this.want)return;const mv=this.lm&&Math.abs(m.x-this.lm.x)+Math.abs(m.z-this.lm.z)<.04&&Math.abs(m.yaw-this.lm.yaw)<.002;if(this.f&1||mv&&this.f%10)return;this.lm=m;
     const c=this.el.c;if(!this.sz){const r=Math.min(2,globalThis.devicePixelRatio||1);this.css=c.clientWidth||188;this.sz=c.width=c.height=Math.round(this.css*r);}
@@ -69,7 +69,7 @@ export class TownMap{
 
   // ---- the full map
   toggle(on=!this.on){if(!this.ready||on===this.on)return;const ui=this.W.ui;this.on=ui.mapOpen=on;this.el.f.hidden=!on;ui.releaseAll();ui.root.classList.toggle('in-map',on);this.W.sfxRaw?.play('book_touch');this.W.log.push(['map',on]);
-    if(on){if(document.pointerLockElement)document.exitPointerLock();this.size();const m=this.me();if(!this.seen){this.seen=1;this.v.k=this.fit();}this.v.x=m.x;this.v.z=m.z;this.el.tip.textContent=this.W.creative?', double click to go there':'';this.hold();this.draw();}else ui.lock();}
+    if(on){if(document.pointerLockElement)document.exitPointerLock();this.size();const m=this.me();if(!this.seen){this.seen=1;this.v.k=this.fit();}this.v.x=m.x;this.v.z=m.z;this.el.tip.textContent=this.W.creative&&!this.W.story?.on?', double click to go there':'';this.hold();this.draw();}else ui.lock();}
   size(){const c=this.el.fc,r=Math.min(2,globalThis.devicePixelRatio||1);this.fw=innerWidth;this.fh=innerHeight;c.width=this.fw*r;c.height=this.fh*r;this.dpr=r;}
   fit(){return Math.min(this.fw,this.fh)/this.S*1.75;}
   hold(){const v=this.v,H=this.S/2;v.k=cl(v.k,Math.min(this.fw,this.fh)/this.S*.92,7);const ax=Math.max(0,H+50-this.fw/2/v.k),az=Math.max(0,H+50-this.fh/2/v.k);v.x=cl(v.x,-ax,ax);v.z=cl(v.z,-az,az);}
@@ -78,7 +78,7 @@ export class TownMap{
     c.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY,far:0,id:e.pointerId,b:e.button};try{c.setPointerCapture(e.pointerId);}catch{/* pointer gone */}});
     c.addEventListener('pointermove',e=>{const q=this.at(e);this.el.at.textContent=`X ${Math.round(q.x)}   Z ${Math.round(q.z)}`;if(!d||e.pointerId!==d.id)return;const x=e.clientX-d.x,y=e.clientY-d.y;d.far+=Math.abs(x)+Math.abs(y);if(d.far<5)return;d.x=e.clientX;d.y=e.clientY;this.v.x-=x/this.v.k;this.v.z-=y/this.v.k;this.hold();this.soon();c.style.cursor='grabbing';});
     c.addEventListener('pointerup',e=>{if(!d)return;const far=d.far,b=d.b;d=null;c.style.cursor='';if(far>=5)return;const p=this.at(e),t=performance.now();
-      if(b===0&&t-last<340&&this.W.creative){last=0;this.mark=null;const H=this.S/2-12;this.o.teleport(cl(p.x,-H,H),cl(p.z,-H,H));this.W.jumped=1;this.toggle(false);return;}last=t;
+      if(this.W.story?.on)return;if(b===0&&t-last<340&&this.W.creative){last=0;this.mark=null;const H=this.S/2-12;this.o.teleport(cl(p.x,-H,H),cl(p.z,-H,H));this.W.jumped=1;this.toggle(false);return;}last=t;
       if(b||this.mark&&Math.hypot(this.mark.x-p.x,this.mark.z-p.z)*this.v.k<14&&!this.W.creative)this.mark=null;else this.mark=p;this.W.sfxRaw?.play('ui_tick');this.draw();});
     c.addEventListener('wheel',e=>{e.preventDefault();const a=this.at(e);this.v.k*=Math.exp(-cl(e.deltaY,-240,240)*.0016);this.hold();const b=this.at(e);this.v.x+=a.x-b.x;this.v.z+=a.z-b.z;this.hold();this.soon();},{passive:false});
     addEventListener('resize',()=>{this.sz=0;if(this.on){this.size();this.hold();this.draw();}});}

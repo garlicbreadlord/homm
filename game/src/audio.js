@@ -741,10 +741,10 @@ export class Sfx {
 
   // Call from a click, tap or key press. onProgress(0..1). Resolves when the core set can play; the rest arrives in the background.
   init(onProgress) {
-    if (this._init) { this.ctx.resume(); return this._init; }
+    if (this._init) { this.ctx.resume?.(); return this._init; }
     const C = window.AudioContext || window.webkitAudioContext;
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* older browsers */ }
-    this.ctx = new C({ latencyHint: 'interactive' }); this.ctx.resume();
+    this.ctx = new C({ latencyHint: 'interactive' }); this.ctx.resume?.();
     return this._init = this._setup(this.ctx, onProgress);
   }
 
@@ -998,7 +998,7 @@ export class Sfx {
     if (n === 'metal' && !q.sup) { if (q.k === 'cyl' && big < .45 && s[0] > .02) return big > .16 ? 'pan' : null; if (big < .26 && s[1] < .04) return 'cutlery'; if (q.k === 'cyl' && s[0] > .3) return 'drum'; }
     return null;
   }
-  suspend() { if (this.ctx) this.ctx.suspend(); } resume() { if (this.ctx) this.ctx.resume(); }
+  suspend() { if (this.ctx) this.ctx.suspend?.(); } resume() { if (this.ctx) this.ctx.resume?.(); }
 }
 Sfx.materials = MATERIALS; Sfx.things = THINGS;
 Sfx.synth = SYNTH;       // for the offline check

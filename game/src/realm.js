@@ -57,7 +57,7 @@ export class Realm{
   }
   free(x,z){const W=this.W,ok=(x,z)=>{if(waterD(x,z)<4||lotAt(x,z,3.6))return false;for(const o of roadsAt(x,z))if(o.e<2)return false;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const t of W.solidGrid.get(((x>>4)+a)+','+((z>>4)+b))||[])if(Math.hypot(t.x-x,t.z-z)<3.2)return false;return Math.abs(W.ter.h(x+1.5,z)-W.ter.h(x-1.5,z))<1.2;};
     for(let r=0;r<40;r+=1.5)for(let i=0;i<14;i++){const a=i/14*6.283+r,q={x:x+Math.cos(a)*r,z:z+Math.sin(a)*r};if(ok(q.x,q.z))return q;}return{x,z};}
-  nearest(x,z){let b=null,d=1e9;for(const r of this.rifts){const q=Math.hypot(r.x-x,r.z-z);if(q<d){d=q;b=r;}}return b&&{r:b,d};}
+  nearest(x,z){let b=null,d=1e9;for(const r of this.rifts){if(r.shut)continue;const q=Math.hypot(r.x-x,r.z-z);if(q<d){d=q;b=r;}}return b&&{r:b,d};}
   enter(){return this.go(true);}
   leave(){return this.go(false);}
   toggle(){return this.go(!this.on);}
@@ -85,7 +85,7 @@ export class Realm{
     if(this.on){const n=Math.floor(U.uTime.value/6.5);if(n!==this.fn){this.fn=n;if(hash(n*1.7,3.1)>.5)this.boom=1.2+2.5*hash(n,5);}if(this.boom>0&&(this.boom-=dt)<=0&&W.sfxRaw?.meta?.has?.('thunder'))W.sfxRaw.play('thunder',{v:.22,rate:.7});}
     // the rift in front of us: light, sound, bent picture
     const n=this.nearest(P.x,P.z);this.uB.value=this.on?1.3:4.2;let bent=0;
-    for(const r of this.rifts){const q=Math.hypot(r.x-cam.x,r.z-cam.z);r.m.visible=q<(this.on?110:230);r.l.on=q<60?1:0;r.l.i=(this.on?11:240)*(.9+.1*Math.sin(this.t*7+r.x));if(this.on)r.l.col.setRGB(1,.80,.55);else r.l.col.setRGB(.86,.42,.95);
+    for(const r of this.rifts){const q=Math.hypot(r.x-cam.x,r.z-cam.z);r.m.visible=!r.shut&&q<(this.on?110:230);r.l.on=!r.shut&&q<60?1:0;r.l.i=(this.on?11:240)*(.9+.1*Math.sin(this.t*7+r.x));if(this.on)r.l.col.setRGB(1,.80,.55);else r.l.col.setRGB(.86,.42,.95);
       if(r===n?.r){if(q<38&&!this.lp&&W.sfxRaw?.meta?.has?.('rift_loop')){this.lp=W.sfxRaw.loop('rift_loop',{p:[r.x,r.y+1.6,r.z],v:.8});this.lr=r;}if(q<40){const s=this.sp.set(r.x,r.y+1.75,r.z).project(W.cam);if(s.z<1&&Math.abs(s.x)<1.6){F.uRif.value.set(s.x*.5+.5,s.y*.5+.5,1.9/(Math.max(.6,q)*Math.tan(W.cam.fov*Math.PI/360)*2),.020*cl((40-q)/10));bent=1;}}}}
     if(!bent)F.uRif.value.w=0;if(this.lp&&(this.lr!==n?.r||n.d>42)){this.lp.stop(.4);this.lp=null;}
     if(n&&n.d<45&&!this.on&&!this.pre&&W.ready){this.pre=1;this.h.night(true).then(()=>W.creatures?.lay?.()).catch(()=>{this.pre=0;});W.sfxRaw?.preload?.(['rift_open','realm_amb'].filter(k=>W.sfxRaw.meta?.has(k)));}

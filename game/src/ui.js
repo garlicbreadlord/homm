@@ -65,7 +65,7 @@ export class UI {
     this.world.slowmo = false;
   }
   save() {
-    try { localStorage.setItem(SAVE, JSON.stringify({ settings: this.settings, world: this.world, slots: this.slots.map(i => i && i.id), sel: this.sel, seen: this.seen })); } catch { /* storage may be blocked */ }
+    try { localStorage.setItem(SAVE, JSON.stringify({ settings: this.settings, world: this.world, slots: (this.keep || this.slots).map(i => i && i.id), sel: this.sel, seen: this.seen })); } catch { /* storage may be blocked */ }
   }
 
   // ---------- markup
@@ -87,6 +87,7 @@ export class UI {
     <div class="ammo" data-r="ammo" hidden></div>
   </div>
   <div class="cmode" data-r="cmode" hidden></div><div class="chold" data-r="chold" hidden></div><div class="chold tip" data-r="tip" hidden></div>
+  <div class="goal" data-r="goal" hidden><b data-r="gtext"></b><span data-r="ghint"></span></div>
   <div class="dash" data-r="dash" hidden><div class="spd"><b data-r="spd">0</b><span>mph</span></div><div class="rev"><b data-r="rev"></b></div><div class="gear" data-r="gear">P</div></div>
 </div>
 <div class="toasts" data-r="toasts" role="status"></div>
@@ -121,12 +122,21 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   </div>
 </div>
 <div class="title" data-r="title" hidden>
-  <div class="tin"><h1>HŌMM <br>TOWN</h1><p>A small town on a clear summer afternoon. Walk into any house, drive any car, build something or knock it down.</p>
-    <button class="play" data-r="play">Play</button>
-    <div class="q"><span>Picture quality</span>${seg('quality', 'settings', QUALITY)}</div></div>
-  <dl class="how">${(this.touch ? TOUCH : KEYS).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
+  <div class="tin"><h1>HŌMM <br>TOWN</h1>
+    <nav class="mm" aria-label="Main menu"><button data-r="goon" hidden>Continue story<small data-r="goonT"></small></button>
+      <button data-pg="story">Story</button><button class="play" data-r="play">Free play</button>${this.h.friends ? '<button data-pg="friends">Play with friends</button>' : ''}
+      <button data-r="topts">Settings</button><button data-pg="controls">Controls</button><button data-pg="credits">Credits</button></nav></div>
+  <div class="mp" data-r="mp" hidden>
+    <section data-mp="story" hidden><h2>The Other Town</h2><p>Wren went out before sunrise and never came back. The town is as sunny as ever, but somebody has been seeing a second one.</p><div class="chs" data-r="chs"></div></section>
+    <section data-mp="friends" hidden><h2>Play with friends</h2><div data-r="friends"></div></section>
+    <section data-mp="controls" hidden><h2>Controls</h2><dl class="how">${(this.touch ? TOUCH : KEYS).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></section>
+    <section data-mp="credits" hidden><h2>Credits</h2><pre data-r="creds">Loading</pre></section>
+  </div>
 </div>
-<div class="pause" data-r="pause" hidden><div><h2>Paused</h2><button class="play" data-r="resume">Keep playing</button><button class="btn" data-r="opts">Settings</button></div>${this.touch ? '' : `<dl class="how">${KEYS.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`}</div>
+<div class="pause" data-r="pause" hidden><div><h2>Paused</h2><button class="play" data-r="resume">Keep playing</button><button class="btn" data-r="opts">Settings</button><button class="btn" data-r="quit">Main menu</button></div>${this.touch ? '' : `<dl class="how">${KEYS.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`}</div>
+<div class="talk" data-r="talk" hidden><b data-r="who"></b><p data-r="line"></p><i>E</i></div>
+<div class="paper" data-r="paper" hidden><div><h3 data-r="ptitle"></h3><p data-r="ptext"></p><i>E to put it away</i></div></div>
+<div class="chcard" data-r="chcard" hidden><p data-r="cnum"></p><h2 data-r="cname"></h2></div>
 <div class="load" data-r="load"><h1>HŌMM TOWN</h1><div class="lbar"><i data-r="lbar"></i></div><p data-r="ltext">Starting</p></div>
 <div class="ghost" data-r="ghost" hidden></div>`;
   }
@@ -136,16 +146,46 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     this.$.lbar.style.transform = `scaleX(${clamp(p, 0, 1)})`;
     if (label) this.$.ltext.textContent = label;
   }
-  showTitle() { this.$.load.classList.add('gone'); setTimeout(() => { this.$.load.hidden = true; }, 700); this.$.title.hidden = false; }
+  showTitle() { this.$.load.classList.add('gone'); setTimeout(() => { this.$.load.hidden = true; }, 700); this.$.title.hidden = false; this.root.classList.add('at-title'); this.h.onTitle?.(true); }
   bindScreens() {
     this.$.play.onclick = () => this.start();
     this.$.resume.onclick = () => this.resume();
     this.$.opts.onclick = () => { this.setPaused(false); this.openMenu('settings'); };
+    this.$.topts.onclick = () => this.openMenu('settings');
+    this.$.quit.onclick = () => this.toTitle();
+    this.$.goon.onclick = () => this.start('story', this.story?.at);
+    this.root.querySelectorAll('[data-pg]').forEach(b => { b.onclick = () => this.page(b.dataset.pg); });
   }
-  start() {
-    this.$.load.hidden = true; this.$.title.hidden = true; this.playing = true; this.$.hud.hidden = false;
+  // One page of the main menu beside its list; the same button again closes it
+  page(n) {
+    const was = this._page; this._page = n = n === was ? null : n; this.$.mp.hidden = !n;
+    this.root.querySelectorAll('[data-mp]').forEach(e => { e.hidden = e.dataset.mp !== n; });
+    this.root.querySelectorAll('[data-pg]').forEach(b => { b.classList.toggle('on', b.dataset.pg === n); b.setAttribute('aria-expanded', b.dataset.pg === n); });
+    if (n === 'credits' && !this._cr) { this._cr = 1; fetch('credits.txt').then(r => (r.ok ? r.text() : Promise.reject())).then(t => { this.$.creds.textContent = t; }).catch(() => { this._cr = 0; this.$.creds.textContent = 'The list did not load.'; }); }
+    this.h.onPage?.(n);
+  }
+  /** story: {chapters: [name], open: how many can be started, at: the one to go on with, done} */
+  setStory(story) {
+    this.story = story; const { chapters, open, at, done } = story; this.$.goon.hidden = !(at > 0); this.$.goonT.textContent = chapters[at] || '';
+    this.$.chs.replaceChildren(...chapters.map((c, i) => { const b = document.createElement('button'); b.className = 'ch'; b.disabled = i >= open; b.innerHTML = `<em>${i + 1}</em><span>${i < open ? esc(c) : 'Not reached yet'}</span>`; b.onclick = () => this.start('story', i); return b; }));
+    if (done) { const p = document.createElement('p'); p.textContent = 'You have finished the story. Every chapter can be played again.'; this.$.chs.append(p); }
+  }
+  toTitle() {
+    this.setPaused(false); this.closeMenu(true); this.playing = false; this.$.hud.hidden = true; if (this.$.touch) this.$.touch.hidden = true; this.$.toasts.replaceChildren(); this.setGoal(null); this.over = null;
+    for (const k of ['talk', 'paper', 'chcard']) this.$[k].hidden = true;
+    if (document.pointerLockElement) document.exitPointerLock();
+    this.h.onQuit?.(); this.showTitle();
+  }
+  // ---------- story: what to do, who speaks, what is written, and the name of a chapter
+  setGoal(text, hint = '') { const g = this.$.goal; g.hidden = !text; if (!text) return; if (this.$.gtext.textContent !== text) { this.$.gtext.textContent = text; this.replay(g, 'new'); } this.$.ghint.textContent = hint; }
+  setTalk(who, line) { this.$.talk.hidden = !line; this.$.who.textContent = who || ''; this.$.line.textContent = line || ''; this.root.classList.toggle('talking', !!line); }
+  setPaper(title, text) { this.$.paper.hidden = !text; this.$.ptitle.textContent = title || ''; this.$.ptext.textContent = text || ''; }
+  card(num, name, ms = 4200) { const c = this.$.chcard; this.$.cnum.textContent = num; this.$.cname.textContent = name; c.hidden = false; this.replay(c, 'on'); clearTimeout(this._card); this._card = setTimeout(() => { c.hidden = true; }, ms); }
+  start(mode = 'free', arg) {
+    if (this.menuOpen) this.closeMenu(true);
+    this.$.load.hidden = true; this.$.title.hidden = true; this.root.classList.remove('at-title'); this.h.onTitle?.(false); this.playing = true; this.$.hud.hidden = false; document.activeElement?.blur?.();
     if (this.touch) this.$.touch.hidden = false;
-    this.h.onPlay?.();
+    this.h.onPlay?.(mode, arg);
     const it = this.slots[this.sel]; if (it) this.h.onSelect?.(it, this.sel);
     this.tip('start', [['W A S D', 'walk'], ['Shift', 'run'], ['E', 'open, use, drive'], ['Q', 'toolbox'], ['F', 'flashlight'], ['Esc', 'all keys']]);
     this.lock();
@@ -316,12 +356,12 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     setTimeout(() => { this._dragged = false; }, 0);
   }
   openMenu(tab) {
-    if (this.menuOpen || !this.playing) return; this.menuOpen = true; this.releaseAll(); this.$.menu.hidden = false; this.root.classList.add('in-menu');
+    const only = !this.playing || !!this.limited; if (this.menuOpen || (!this.playing && tab !== 'settings')) return; if (only) tab = 'settings'; this.root.classList.toggle('only-set', only); this.menuOpen = true; this.releaseAll(); this.$.menu.hidden = false; this.root.classList.add('in-menu');
     this.$.toasts.replaceChildren(); this.setTab(tab || this.tab); this.h.onMenu?.(true); if (document.pointerLockElement) document.exitPointerLock();
   }
-  closeMenu() {
+  closeMenu(quiet) {
     if (!this.menuOpen) return; this.menuOpen = false; this.$.menu.hidden = true; this.root.classList.remove('in-menu'); this.$.q.value = ''; document.activeElement?.blur?.();
-    this.h.onMenu?.(false); this.lock();
+    this.h.onMenu?.(false); if (this.playing && !quiet) this.lock();
   }
 
   // ---------- input shared by keyboard, mouse and touch
@@ -349,13 +389,14 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       this.setMove(x, y);
     };
     addEventListener('keydown', e => {
-      if (!this.playing) { if (e.code === 'Enter' && !this.$.title.hidden && document.activeElement?.tagName !== 'BUTTON') this.start(); return; }
+      if (!this.playing) { if (e.code === 'Escape') { if (this.menuOpen) this.closeMenu(); else if (this._page) this.page(this._page); } else if (e.code === 'Enter' && !this.menuOpen && !this.$.title.hidden && !/BUTTON|INPUT/.test(document.activeElement?.tagName)) this.start(); return; }
       const typing = e.target.matches?.('input[type=search]');
       if (this.mapOpen) { if (/^(Escape|KeyM|Tab)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) this.h.onMap?.(false); } return; }
       if (e.code === 'KeyM' && !e.repeat && this.live) { e.preventDefault(); this.h.onMap?.(true); return; }
       if (e.code === 'KeyI' && !e.repeat && this.live) { this.h.onPocket?.(); return; }
       if (!typing && !this.menuOpen && !this.paused && !e.metaKey && this.h.onKey?.(e)) { e.preventDefault(); return; }
       if (this.over) return;
+      if (this.limited && !typing && (e.code === 'Tab' || e.code === 'KeyQ') && !this.menuOpen) { e.preventDefault(); if (!e.repeat) this.toast('The toolbox is for free play'); return; }
       if (e.code === 'Tab' || (e.code === 'KeyQ' && !typing)) { e.preventDefault(); if (e.repeat || this.paused || this.over) return; this.menuOpen ? this.closeMenu() : this.openMenu(); return; }
       if (e.code === 'Escape') { if (this.menuOpen) this.closeMenu(); else if (this.paused) { if (!e.repeat && performance.now() - this._pt > 400) this.resume(); } else this.setPaused(true); return; }
       const n = /^Digit([1-9])$/.exec(e.code); if (n && !typing && !this.paused) { e.preventDefault(); this.selectSlot(n[1] - 1); return; }
@@ -402,7 +443,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       else if (d) { const x = e.clientX - d.x, y = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; d.far += Math.abs(x) + Math.abs(y); this.look(x * 1.6, y * 1.6); }
     });
     document.addEventListener('mousedown', e => {
-      if (!this.live || e.target.closest?.('button,.panel,.menu,.pause,.title')) return;
+      if (!this.live || e.target.closest?.('button,input,.panel,.menu,.pause,.title')) return;
       if (document.pointerLockElement) return this.btn(B[e.button], true);
       if (this.lookMode === 'lock') return this.lock();
       if (d && d.b === 2 && e.button === 0) return this.btn('fire', true);
