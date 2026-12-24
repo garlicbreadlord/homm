@@ -12,7 +12,7 @@ const now=()=>performance.now(),clamp=(v,a,b)=>v<a?a:v>b?b:v,GR=((4<<16)|(1|32))
 const FLOAT=/wood|plastic|paper|foliage|fabric|rubber/;
 const STRUCT={found:1,wall:1,floor:1,roof:1};
 export class Destruct{
-  constructor(w){this.w=w;this.live=[];this.max=w.q.low?50:110;this.bits=[];this.maxB=w.q.low?80:260;this.todo=[];this.calm=[];this.plume=[];this.ms=1.4;this.k=0;this.fxn=0;this.ray=new RAPIER.Ray({x:0,y:0,z:0},{x:0,y:-1,z:0});this.pend=new Set();this.wave=[];this.breaks=0;this.snd=0;this.t=0;}
+  constructor(w){this.w=w;this.live=[];this.max=w.q.low?50:88;this.bits=[];this.maxB=w.q.low?80:300;this.todo=[];this.calm=[];this.plume=[];this.ms=1.4;this.k=0;this.fxn=0;this.ray=new RAPIER.Ray({x:0,y:0,z:0},{x:0,y:-1,z:0});this.pend=new Set();this.wave=[];this.breaks=0;this.snd=0;this.t=0;}
   massOf(p){return p.mass||Math.min(p.sup?42:160,Math.max(.03,p.s[0]*p.s[1]*p.s[2]*(DENS[p.snd]||400)));}
   // Hit a piece. Returns true when it broke.
   hit(e,dmg,point,dir,power=1){
@@ -33,7 +33,7 @@ export class Destruct{
     if(size>.5&&!few)w.fx.dust(e.wp,Math.min(8,3+size*3|0),Math.min(1,size*.6),/plaster|wood/.test(p.snd)?[.55,.5,.43]:[.5,.48,.46],1.1);
     this.remove(e);
     if(vol>.0008&&!e.p.nocol){ // split a large panel along its long side
-      const ax=p.s[0]>=p.s[1]&&p.s[0]>=p.s[2]?0:p.s[1]>=p.s[2]?1:2,full=this.live.length/this.max,n=size>.9?(size>1.6&&full<.8?3:2):1,lim=.42+Math.max(0,full-.3)*1.5;
+      const ax=p.s[0]>=p.s[1]&&p.s[0]>=p.s[2]?0:p.s[1]>=p.s[2]?1:2,full=this.live.length/this.max,n=size>.9?(size>1.6&&full<.8?3:2):1,lim=.5+Math.max(0,full-.3)*1.6;
       for(let i=0;i<n;i++){const s=[...p.s],o=[0,0,0];s[ax]=p.s[ax]/n*(n>1?.94:1);o[ax]=((i+.5)/n-.5)*p.s[ax];const q={...p,s,uo:o,p:[...p.p],grp:p.grp,b:p.b};
         if(Math.max(...s)<=lim)this.bit(q,e,o,dir,power);else this.spawnDebris(q,e,o,point,dir,power);}}
     this.after(e);
@@ -149,7 +149,7 @@ export class Destruct{
       if(e.t!=='piece'||e.dead||e.B.out)return;const d=e.wp.clone().sub(p),l=d.length(),f=Math.max(0,1-l/r);if(f<=0)return;w.fuel?.shock(e,f*power);d.y+=.35;d.normalize();const dmg=f*f*420*power;if(e.hp>dmg){e.hp-=dmg;if(dmg>12&&a.n++<10){w.fx.chips(e.wp,3,CHIP[e.p.snd]||CHIP.wood,.03,3,d);w.fx.dust(e.wp,1,.5);}return;}this.break(e,e.wp,d,1+f*3.5*power);}
   reclaim(){let k=-1,b=-1;const L=this.live;for(let i=0;i<L.length;i++){const d=L[i];if(d.keep||d.age<=1.2)continue;const s0=d.age-(d.obj?8:0)-d.size*2;if(s0+20<=b)continue;const s=(d.fix||d.body?.isSleeping()?20:0)+s0;if(s>b){b=s;k=i;}}if(k<0)return false;const d=L[k];if(d.obj||d.size>1.3||!(d.fix||d.body?.isSleeping())||!this.rest(k))this.drop(k);return true;}
   drop(i){const d=this.live[i];this.w.phys.kill(d);for(const q of d.parts)this.w.prims.remove(q.h);this.live.splice(i,1);}
-  sync(d){const t=d.body.translation(),r=d.body.rotation();M.compose(V.set(t.x,t.y,t.z),Q.set(r.x,r.y,r.z,r.w),S.set(1,1,1));for(const q of d.parts){const m=q.m||(q.m=new THREE.Matrix4());m.multiplyMatrices(M,q.o).scale(S.set(...q.s));this.w.prims.setMatrix(q.h,m);S.set(1,1,1);}}
+  sync(d,t=d.body.translation(),r=d.body.rotation()){if(d.parts.length===1&&!d.obj){M.compose(V.set(t.x,t.y,t.z),Q.set(r.x,r.y,r.z,r.w),S.fromArray(d.parts[0].s));this.w.prims.setMatrix(d.parts[0].h,M);S.set(1,1,1);return;}M.compose(V.set(t.x,t.y,t.z),Q.set(r.x,r.y,r.z,r.w),S.set(1,1,1));for(const q of d.parts){const m=q.m||(q.m=new THREE.Matrix4());m.multiplyMatrices(M,q.o).scale(S.set(...q.s));this.w.prims.setMatrix(q.h,m);S.set(1,1,1);}}
   // Debris hits cars from the start, except the bits born inside one: those wait until they are clear of it
   inCar(d){const t=d.body.translation(),r=Math.min(.6,d.size*.35);for(const c of this.w.cars){if(!c.body3||Math.abs(c.pos.x-t.x)+Math.abs(c.pos.z-t.z)>7)continue;V.set(t.x-c.pos.x,t.y-c.pos.y,t.z-c.pos.z).applyQuaternion(Q.copy(c.q).invert());if(Math.abs(V.x)<c.size[0]/2+r&&V.y>-.2-r&&V.y<c.size[1]+r&&Math.abs(V.z)<c.size[2]/2+r)return true;}return false;}
   update(dt){
@@ -170,7 +170,7 @@ export class Destruct{
       // something heavy comes to rest over several steps
       if(d.mass>150){if(v.y<-.5)d.pk=Math.max(d.pk||0,sp);if(d.pk>1.2&&sp<d.pk*.45){dv=Math.max(dv,d.pk-sp);d.pk=0;d.sp=9;}}
       if(d.sp>1.1&&dv>.9&&d.age>.06&&loud<4&&this.t-(d.ls||0)>.09){loud++;d.ls=this.t;const E=Math.min(1,dv*.09*Math.min(2,Math.cbrt(d.mass))),at={p:V.set(t.x,t.y,t.z).clone(),size:d.obj?Math.max(...d.parts.map(q=>Math.max(...q.s))):d.size};if(E>.16&&this.t-(d.lt||-9)>.7){d.lt=this.t;this.w.sfx.hitPiece(d.p||{snd:d.snd},E,at);}else this.w.sfx.impact(d.snd,E,at);V.set(t.x,t.y,t.z);if(dv>4&&d.mass>8)this.w.fx.dust(V,2,.4);}
-      d.sp=sp;this.sync(d);}
+      d.sp=sp;this.sync(d,t);}
     const it=mov>24?2:4;if(it!==this.it)this.w.phys.w.numSolverIterations=this.it=it;
   }
 }
