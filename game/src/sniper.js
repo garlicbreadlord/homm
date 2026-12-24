@@ -8,7 +8,7 @@ export async function loadSniper(){
     for(let i=0;i<p.n;i++){const o=i*14,a=.45+.55*v[o+13]/255;for(let j=0;j<3;j++){P[i*3+j]=D.getInt16(o+j*2,true)/32767*p.p;N[i*3+j]=D.getInt8(o+10+j)/127;C[i*3+j]=a;}for(let j=0;j<2;j++)T[i*2+j]=D.getInt16(o+6+j*2,true)/32767;}
     const g=geo[k]=new THREE.BufferGeometry(),x=unstep(d.subarray(p.x,p.x+p.i*2),2);g.setAttribute('position',new A(P,3));g.setAttribute('normal',new A(N,3));g.setAttribute('uv',new A(T,2));g.setAttribute('color',new A(C,3));g.setIndex(new A(new Uint16Array(x.buffer),1));g.computeBoundingSphere();tris+=p.i/3;}
   let mat=null;const tex=(f,cs)=>{const t=new THREE.TextureLoader().load(url('models/sniper_'+f+'.webp'));t.colorSpace=cs?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=8;return t;};
-  return()=>{if(!mat){const r=tex('r');mat=new THREE.MeshStandardMaterial({map:tex('c',1),normalMap:tex('n'),roughnessMap:r,metalnessMap:r,roughness:1,metalness:.85,vertexColors:true});mat.name='sniper';}
-    const group=new THREE.Group(),parts={};group.name='sniper';for(const k in geo){const m=new THREE.Mesh(geo[k],mat),g=new THREE.Group(),o=h.origin[k];m.name=k;g.name=k;if(o)g.position.set(...o);g.userData.rest=g.position.clone();g.add(m);group.add(g);if(k!=='body')parts[k==='magazine'?'mag':k]=g;}
+  {const r=tex('r');mat=new THREE.MeshStandardMaterial({map:tex('c',1),normalMap:tex('n'),roughnessMap:r,metalnessMap:r,roughness:1,metalness:.85,vertexColors:true});mat.name='sniper';}
+  return()=>{const group=new THREE.Group(),parts={};group.name='sniper';for(const k in geo){const m=new THREE.Mesh(geo[k],mat),g=new THREE.Group(),o=h.origin[k];m.name=k;g.name=k;if(o)g.position.set(...o);g.userData.rest=g.position.clone();g.add(m);group.add(g);if(k!=='body')parts[k==='magazine'?'mag':k]=g;}
     return{kind:'sniper',group,parts,muzzle:h.muzzle,eject:h.eject,support:h.support,aim:h.aim,scopeEye:h.scopeEye,twoHanded:true,stats:()=>({total:tris})};};
 }
