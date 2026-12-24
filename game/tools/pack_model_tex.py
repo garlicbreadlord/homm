@@ -27,9 +27,4 @@ for n, c, d in (('pole', 1024, 1024),):
     xy = a[..., :2] * 2 - 1; z = np.sqrt(np.clip(1 - (xy ** 2).sum(-1), 0, 1))
     nm = np.dstack([a[..., 0], a[..., 1], z * .5 + .5]); rm = np.dstack([np.ones_like(z), a[..., 2], 1 - a[..., 3]])
     for q, e in ((nm, 'n'), (rm, 'r')): Image.fromarray((np.clip(q, 0, 1) * 255 + .5).astype(np.uint8), 'RGB').save(os.path.join(G, 'models', f'{n}_{e}.webp'), quality=84, method=6)
-# Wagon: _c with neutral paint, _n = x, y, roughness, _m = where the paint is, metal. Out: _n plain, _r = paint, roughness, metal
-for n, c, d in (('wagon', 2048, 1024), ('wagon_far', 512, 256)):
-    rd = lambda k, s: np.asarray(Image.open(os.path.join(S, f'{n}_{k}.webp')).convert('RGB').resize((s, s), Image.BOX)).astype(np.float32) / 255
-    out = lambda a, k, q=86: Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8), 'RGB').save(os.path.join(G, 'models', f'{n}_{k}.webp'), quality=q, method=6)
-    a = rd('n', c // 2 if n == 'wagon' else 512); m = rd('m', d); xy = a[..., :2] * 2 - 1
-    out(rd('c', c), 'c', 88); out(np.dstack([a[..., :2], np.sqrt(np.clip(1 - (xy ** 2).sum(-1), 0, 1)) * .5 + .5]), 'n', 90); out(np.dstack([m[..., 0], rd('n', d)[..., 2], m[..., 1]]), 'r')
+# The wagon and the street clutter: tools/pack_street.py

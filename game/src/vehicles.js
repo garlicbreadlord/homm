@@ -589,7 +589,10 @@ function assemble(kind, sp, k, color, o) {
   api.setLights(false, false); return api;
 }
 
-export function makeVehicle(kind = 'sedan', color) {
+// A kind may wear a model from Blender (wagon.js); raw asks for the coded one
+export const SKIN = {};
+export function makeVehicle(kind = 'sedan', color, raw) {
+  if (SKIN[kind] && !raw) return SKIN[kind](() => makeVehicle(kind, color, 1));
   if (kind !== 'tractor' && !SPEC[kind]) kind = 'sedan'; const D = DONE[kind];
   return D ? assemble(kind, D.sp, D.k, color || (kind === 'tractor' ? '#3c5a34' : D.sp.color), D.o) : kind === 'tractor' ? makeTractor(color) : makeCar(kind, color);
 }
