@@ -19,7 +19,7 @@ export const U={
   uL3:{value:v4(NL)}, // room box min relative to the light, cos inner
   uL4:{value:v4(NL)}, // room box max
   uFogC:{value:new THREE.Color(.004,.005,.007)},uFogD:{value:.02},
-  uSnow:{value:0},uWet:{value:.15},uTime:{value:0},uWind:{value:new THREE.Vector3(.8,.6,.35)},
+  uSnow:{value:0},uGore:{value:new THREE.Vector4()},uWet:{value:.15},uTime:{value:0},uWind:{value:new THREE.Vector3(.8,.6,.35)},
   uAmb:{value:new THREE.Color(.012,.015,.02)},uAmbIn:{value:new THREE.Color(.006,.006,.007)},
   uIndoor:{value:0},
   uF0:{value:v4(16)},uF1:{value:v4(16)}, // furniture near the player, for the shade under and behind it (contact.js): centre x, floor, z, strength; half width, half depth, turn, height
@@ -508,6 +508,15 @@ const float TILE_M[${LAYERS.length}]=float[${LAYERS.length}](${LAYERS.map(l=>l.m
 // mode: prim | layer | leaf | grass | terrain | plain. defs: extra #defines. uni: extra uniforms.
 // ext swaps in a module's own GLSL: vp/fp extra declarations, vert after the vertex code, grass or map in place of ours,
 // nrm just before the shared normal code. key must be unique per variant.
+// blood on tools (at the head) and hands, see blood.js
+const GORE=`
+#ifdef HANDS
+{float g=uGore.y,n=vn(vGo.xy*46.+vGo.z*31.)*.6+vn(vGo.zy*120.+3.)*.4;
+#else
+{float g=uGore.x*smoothstep(.26,.46,length(vGo)),n=vn(vGo.xy*26.+vGo.z*19.)*.6+vn(vGo.zy*85.+vGo.x*40.)*.4;
+#endif
+if(g>.004){float a=smoothstep(.80-.55*g,.92-.55*g,n);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.030,.008,.005),vec3(.085,.0035,.003),smoothstep(.2,.8,g)),a*.94);gRough=mix(gRough,mix(.7,.16,smoothstep(.2,.8,g)),a);}}
+`;
 export function patch(mat,mode,defs={},uni={},ext={}){
   const D=`#define M_${mode.toUpperCase()}\n`+Object.entries({NSCALE:'1.0',INFLAG:'0.0',...defs}).map(([k,v])=>`#define ${k} ${v}`).join('\n')+'\n';
   mat.shadowSide=mat.side===THREE.DoubleSide?THREE.DoubleSide:THREE.FrontSide; // back faces let light through at corners
@@ -520,9 +529,9 @@ export function patch(mat,mode,defs={},uni={},ext={}){
     const c2=/layer|leaf|grass/.test(mode);
     s.vertexShader=s.vertexShader
       .replace('#include <normal_pars_vertex>',CH.normal_pars_vertex.replace('varying vec3 vNormal','centroid varying vec3 vNormal')) // thin bevels cover less than a pixel: taken at its middle their normals run wild
-      .replace('#include <common>','#include <common>\n'+D+HEAD+VPARS+(ext.vp||'')+(mode==='grass'?'attribute vec4 color2;':''))
+      .replace('#include <common>','#include <common>\n'+D+HEAD+VPARS+(defs.VIEWMODEL?'varying vec3 vGo;\n':'')+(ext.vp||'')+(mode==='grass'?'attribute vec4 color2;':''))
       .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>'+(mode==='prim'?'\n#if !defined(PRIM_ROUND)&&!defined(LODMESH)\nif(uv.x>1.5)objectNormal*=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));\n#endif\n':'')+(mode==='grass'?'\n#include <begin_vertex>\n'+(ext.grass||VGRASS):''))
-      .replace(/#include <begin_vertex>(?![\s\S]*#include <begin_vertex>)/,mode==='grass'?'':'#include <begin_vertex>\n'+VMAIN+(ext.vert||''))
+      .replace(/#include <begin_vertex>(?![\s\S]*#include <begin_vertex>)/,mode==='grass'?'':'#include <begin_vertex>\n'+VMAIN+(defs.VIEWMODEL?'vGo=position;\n':'')+(ext.vert||''))
       .replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
       { vec4 w=vec4(transformed,1.);
       #ifdef USE_INSTANCING
@@ -534,9 +543,9 @@ export function patch(mat,mode,defs={},uni={},ext={}){
       #endif`);
     s.fragmentShader=s.fragmentShader
       .replace('#include <normal_pars_fragment>',CH.normal_pars_fragment.replace('varying vec3 vNormal','centroid varying vec3 vNormal'))
-      .replace('#include <common>','#include <common>\n'+D+HEAD+FPARS.replace('TILES',TILES())+(ext.fp||''))
+      .replace('#include <common>','#include <common>\n'+D+HEAD+FPARS.replace('TILES',TILES())+(defs.VIEWMODEL?'varying vec3 vGo;uniform vec4 uGore;\n':'')+(ext.fp||''))
       .replace('#include <map_fragment>',mode==='plain'?'#include <map_fragment>\n'+FMAP:ext.map||FMAP)
-      .replace('#include <roughnessmap_fragment>',mode==='plain'?'#include <roughnessmap_fragment>\ngRough=roughnessFactor;':'float roughnessFactor=gRough;')
+      .replace('#include <roughnessmap_fragment>',mode==='plain'?'#include <roughnessmap_fragment>\ngRough=roughnessFactor;'+(defs.VIEWMODEL?GORE:''):'float roughnessFactor=gRough;')
       .replace('#include <metalnessmap_fragment>',mode==='plain'?'#include <metalnessmap_fragment>\ngMetal=metalnessFactor;':'float metalnessFactor=gMetal;')
       .replace('#include <normal_fragment_maps>',(mode==='plain'?'#include <normal_fragment_maps>\n':'')+(ext.nrm||'')+FNORM+'roughnessFactor=gRough; metalnessFactor=gMetal;')
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n#ifdef M_PRIM\ntotalEmissiveRadiance+=diffuseColor.rgb*gEm*mix(uLampK,1.,.12);\n#endif')
