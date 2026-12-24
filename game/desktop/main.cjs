@@ -38,7 +38,7 @@ function setFull(on) { state.full = on; saveState(); win?.setFullScreen(on); }
 function open() {
   win = new BrowserWindow({
     title: 'HŌMM Town', width: state.width, height: state.height, minWidth: 800, minHeight: 500, useContentSize: true, fullscreen: state.full, backgroundColor: '#0f1a22', show: false,
-    icon: process.platform === 'win32' ? undefined : path.join(__dirname, 'icon.png'),
+    ...(process.platform !== 'win32' && { icon: path.join(__dirname, 'icon.png') }),
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, devTools: !app.isPackaged || !!process.env.HOMM_DEV },
   });
   const wc = win.webContents;
@@ -53,6 +53,7 @@ function open() {
   wc.on('before-input-event', (e, i) => { if (i.type === 'keyDown' && !i.isAutoRepeat && (i.key === 'F11' || (i.key === 'Enter' && i.alt))) { e.preventDefault(); setFull(!win.isFullScreen()); } });
   wc.on('render-process-gone', async (e, d) => {
     if (d.reason === 'clean-exit' || !win) return;
+    console.error('page stopped:', d.reason, d.exitCode);
     const r = await dialog.showMessageBox(win, { type: 'error', message: 'The game stopped', detail: `Your story progress and settings are saved. (${d.reason})`, buttons: ['Start again', 'Quit'], noLink: true });
     if (r.response === 0) wc.reload(); else app.quit();
   });
