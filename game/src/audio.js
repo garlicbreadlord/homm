@@ -852,6 +852,7 @@ export class Sfx {
 
   // a voice: source -> lowpass -> gain -> panner -> dry + reverb sends
   _voice(buf, m, { p, v = 1, rate = 1, occl = 0, loop = false, lp = 20000, delay = 0, bus, wet = 1 }) {
+    if (p && !Number.isFinite(p[0] + p[1] + p[2])) return null; // a sound from nowhere stays silent; it must never stop the game
     const c = this.ctx, d = p ? this._dist(p) : 0, ref = m.ref, vol = v * m.g, heard = vol * (p ? ref / (ref + Math.max(0, d - ref)) : 1) * (1 - .6 * occl);
     if (!loop && heard < .0015) return null;
     if (this.voices.length >= MAXV) {
@@ -928,7 +929,7 @@ export class Sfx {
     if (!m) console.warn('Sfx: no loop called', name); else { this.loops.add(L); this._loopUpdate(L); } return h;
   }
   _loopUpdate(L) {
-    if (L.off || !this.ready) return; const m = this.meta.get(L.name), d = L.p ? this._dist(L.p) : 0, vol = L.v * m.g, heard = vol * (L.p ? m.ref / Math.max(m.ref, d) : 1) * (1 - .6 * L.occl), t = this.ctx.currentTime;
+    if (L.off || !this.ready || L.p && !Number.isFinite(L.p[0] + L.p[1] + L.p[2])) return; const m = this.meta.get(L.name), d = L.p ? this._dist(L.p) : 0, vol = L.v * m.g, heard = vol * (L.p ? m.ref / Math.max(m.ref, d) : 1) * (1 - .6 * L.occl), t = this.ctx.currentTime;
     if (L.voice && (L.voice.dead || !this.voices.includes(L.voice))) L.voice = null;
     if (heard < .0025) { if (L.voice) { this._kill(L.voice, .15); L.voice = null; } return; }
     if (!L.voice) { const b = this._get(L.name, 0); if (!b) { if (!L.wait) { L.wait = 1; this._ask(L.name, () => { L.wait = 0; this._loopUpdate(L); }); } return; } L.voice = this._voice(b, m, { p: L.p, v: .0001, rate: L.rate, occl: L.occl, loop: true, bus: L.bus || this.world, wet: L.p ? .7 : 0 }); if (!L.voice) return; }

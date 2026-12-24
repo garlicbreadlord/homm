@@ -64,11 +64,11 @@ if(need!=0&&(has&need)==0)${a}=vec3(0.,-500.,0.);}`;
 export const VERT=POSE('transformed',`if(aS.w>12.5||aS.w>5.5&&aS.w<6.5)no_=normalize(mix(no_,normalize(position-vec3(0.,1.64,-.01)),.72)); // locks take the light as one head of hair
 vec3 n_=bone(aS.x,no_,0.)*(1.-aS.z)+bone(aS.y,no_,0.)*aS.z;vNormal=normalize(normalMatrix*n_);vR=position;vZ=aS.w;vI=aId;vT=uv;`)+'\n';
 // pores and fine lines close by: height in metres; x the pores, y the grain between them
-const PORES=`vec2 pores(vec3 p,float dist,inout float bump){float n=smoothstep(3.2,1.1,dist);if(n<=0.)return vec2(0.);vec2 q=vec2(atan(p.x,-p.z)*.085+p.z*.25,p.y);n*=smoothstep(.0011,.00035,max(length(dFdx(q)),length(dFdy(q))));float a=smoothstep(.56,.86,vn(q*1050.))*n,b=vn(q*vec2(640.,900.)+7.)*n;bump+=b*.00003-a*.000045;return vec2(a,b);}
+export const GLOB='float gSk=0.,gHr=0.,gWet=0.,gSkT=0.;vec3 gNs=vec3(0.,0.,1.),gHt=vec3(0.,1.,0.);\n'; // skin, hair, wet eye, thin skin; the smooth normal; which way the hair runs
+export const PORES=`vec2 pores(vec3 p,float dist,inout float bump){float n=smoothstep(3.2,1.1,dist);if(n<=0.)return vec2(0.);vec2 q=vec2(atan(p.x,-p.z)*.085+p.z*.25,p.y);n*=smoothstep(.0011,.00035,max(length(dFdx(q)),length(dFdy(q))));float a=smoothstep(.56,.86,vn(q*1050.))*n,b=vn(q*vec2(640.,900.)+7.)*n;bump+=b*.00003-a*.000045;return vec2(a,b);}
 `;
 export const FP=PT+`uniform sampler2D pC;uniform sampler2D pN;uniform sampler2D pM;uniform sampler2D pH;flat varying float vI;varying vec3 vR;flat varying float vZ;varying vec2 vT;
-float gSk=0.,gHr=0.,gWet=0.;vec3 gNs=vec3(0.,0.,1.),gHt=vec3(0.,1.,0.); // skin, hair, wet eye; the smooth normal; which way the hair runs
-vec4 pt(int x){return texelFetch(tP,ivec2(x,int(vI+.5)),0);}
+${GLOB}vec4 pt(int x){return texelFetch(tP,ivec2(x,int(vI+.5)),0);}
 ${PORES}vec3 upk(float f){vec3 c=vec3(mod(f,16.),mod(floor(f/16.),16.),floor(f/256.))/15.;return c*c;}
 `;
 // How light meets skin, hair and eyes. Light goes a little way into skin and comes out redder, so its shade is soft and warm;
@@ -82,7 +82,7 @@ void RE_People(const in IncidentLight dl,const in vec3 gp,const in vec3 gn,const
  RE_Direct_Physical(dl,gp,gn,gv,gc,m,r);
  if(gSk>0.){float a=clamp(nl,0.,1.),b=dot(gNs,dl.direction);vec3 q=mix(vec3(b),vec3(nl),vec3(.25,.6,.8)),k=vec3(.21,.09,.05),s=clamp((q+k)/(1.+k),0.,1.);
   r.directDiffuse+=dl.color*RECIPROCAL_PI*m.diffuseContribution*(s*mix(vec3(1.),s,.25)-a)*gSk;
-  vec3 h=normalize(dl.direction+gv);float nh=clamp(dot(gn,h),0.,1.),f=.028+.97*pow(1.-clamp(dot(gv,h),0.,1.),5.);r.directSpecular+=dl.color*a*f*pow(nh,60.)*1.1*gSk;}
+  if(gSkT>0.)r.directDiffuse+=dl.color*RECIPROCAL_PI*m.diffuseContribution*vec3(.9,.22,.1)*gSkT*pow(clamp(dot(gv,-normalize(dl.direction+gn*.35)),0.,1.),3.);vec3 h=normalize(dl.direction+gv);float nh=clamp(dot(gn,h),0.,1.),f=.028+.97*pow(1.-clamp(dot(gv,h),0.,1.),5.);r.directSpecular+=dl.color*a*f*pow(nh,60.)*1.1*gSk;}
 }
 #undef RE_Direct
 #define RE_Direct RE_People
@@ -132,7 +132,7 @@ if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>.79||zn<.5&&((has&16)!=0&&(p.y<.78||!gl_Fron
   float th=smoothstep(yb-.0006,yb,m.y)*smoothstep(.0175,.0155,abs(m.x));c=mix(c,vec3(.50,.45,.37)*(1.-.45*smoothstep(.42,.5,abs(fract(tx)-.5)))*(1.-.55*smoothstep(.006,.017,abs(m.x))),th);}}
  else if(zn<6.5){if(st.a<.42||(has&${BIT.sunhat|BIT.cap})!=0&&p.y>1.70)discard;float g=pow(st.r,1.5);c=pHair.rgb*(.22+1.7*g)*clamp((vZ-5.8)*2.5,0.,1.);r1=.95;gHr=1.;nm=vec2((st.r-.4)*.5,0.);if(!gl_FrontFacing)normal=-normal;}
  else if(zn>12.5){diffuseColor.a=clamp((st.a-.38)/max(fwidth(st.a),.02)+.5,0.,1.);if(diffuseColor.a<.1)discard;c=pHair.rgb*pow(st.r,2.)*1.25*clamp((vZ-12.8)*2.5,.15,1.);r1=.95;gHr=1.;nm=vec2((st.r-.4)*.4,0.);if(!gl_FrontFacing)normal=-normal;}
- else if(zn>11.5){c*=.5;r1=clamp(nt.z,.35,.95);gSk=smoothstep(.72,.58,nt.z); // a head whose picture holds its own colours
+ else if(zn>11.5){c*=.5;r1=clamp(nt.z,.35,.95);gSk=smoothstep(.72,.58,nt.z);float nk=smoothstep(1.545,1.503,p.y)*smoothstep(-.085,-.06,p.z);if(nk>0.&&dist<9.){float lu=dot(pSkin.rgb,vec3(.33));c=mix(c,pSkin.rgb*vec3(1.07,.92,.87)*mix(vec3(.86,1.,1.10),vec3(1.),smoothstep(.05,.32,lu))*mix(vec3(.99,.98,.98),vec3(1.,.965,.955),smoothstep(.10,.5,lu)),nk);r1=mix(r1,.55,nk);gSk=mix(gSk,1.,nk);} // a head whose picture holds its own colours
   vec2 po=pores(p,dist,bump);bump*=gSk;float oil=smoothstep(.034,.010,side)*step(p.z,-.06)*smoothstep(1.57,1.60,p.y),lp=smoothstep(.36,.52,(c.r-c.g)/max(c.r,.01))*smoothstep(.034,.026,side)*smoothstep(1.525,1.535,p.y)*smoothstep(1.572,1.562,p.y)*step(p.z,-.07);
   r1=mix(r1,mix(r1-.03,.36,oil*.5)+po.x*.16-po.y*.05,gSk);c*=1.-po.x*.07*gSk;r1=mix(r1,.33,lp*.7);bump+=lp*smoothstep(1.8,.8,dist)*(vn(vec2(p.x*1500.,p.y*160.))-.5)*.00005;
   vec4 E=pt(${EY});float ey=smoothstep(8.,4.5,dist);if(E.x!=0.&&ey>0.&&p.y>1.60&&p.z<-.07){ // the eyes, drawn anew over the painted ones

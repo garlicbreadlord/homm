@@ -20,6 +20,9 @@
 .hit.broke i{background:var(--red)}
 .hit.on{animation:hit .28s ease-out}@keyframes hit{0%{opacity:1;transform:scale(1.35)}40%{opacity:1;transform:none}to{opacity:0}}
 .hurt{opacity:0;background:radial-gradient(ellipse at center,transparent 42%,rgba(120,6,4,.75) 115%)}
+.from{position:absolute;left:50%;top:50%;width:min(46vh,46vw);height:min(46vh,46vw);margin:calc(min(46vh,46vw)/-2) 0 0 calc(min(46vh,46vw)/-2);opacity:0;pointer-events:none;transform:rotate(var(--r,0rad))}
+.from::before{content:"";position:absolute;left:50%;top:0;width:38%;height:14%;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 100%,transparent 52%,rgba(214,34,22,.95) 56%,rgba(214,34,22,.75) 70%,transparent 74%)}
+.from.on{animation:from 1.5s ease-out}@keyframes from{0%,45%{opacity:1}to{opacity:0}}
 .hurt.on{animation:hurt .9s ease-out}@keyframes hurt{0%{opacity:var(--a)}to{opacity:0}}
 .prompt{position:absolute;left:calc(50% + 26px);top:calc(50% + 14px);display:flex;align-items:center;gap:9px;pointer-events:none;text-shadow:0 1px 3px #000;white-space:nowrap;padding:5px 0!important}
 .prompt kbd{font:600 13px/1 inherit;font-family:inherit;border:1px solid var(--line);background:rgba(0,0,0,.5);padding:5px 7px;border-radius:2px}

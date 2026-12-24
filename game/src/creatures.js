@@ -215,7 +215,7 @@ export class Creatures{
   // places where walls must be solid for them
   spots(o){for(const c of this.list)if(!c.dead&&!c.sub&&!c.demo&&c.dn<60)o.push({x:c.x,y:c.y+1,z:c.z,r:c.climb||c.charge?5:3.6});}
   // ---- what they do to the player
-  strikePlayer(k,d,push,c){const W=this.W,P=W.player;if(W.god&&!c.angry||W.t<this.calm)return;const was=P.hp;W.hurt(k);if(W.drive){W.shake(.6);return;}P.v.x+=d.x*push;P.v.z+=d.z*push;const s=Math.sign(d.x*cos(P.yaw)-d.z*sin(P.yaw))||1;P.pitch=cl(P.pitch+R(.02,.07)+k*.12,-1.5,1.5);P.yaw-=s*(.05+k*.22);W.shake(.35+k);if(P.hp>was&&P.hp>=1&&!W.god){this.calm=W.t+7;for(const q of this.list){q.alert=null;q.angry=0;q.charge=null;}for(const q of[...this.list])if(!q.mine&&q.dist(P.p)<30)this.remove(q);this.fell=W.t;}}
+  strikePlayer(k,d,push,c){const W=this.W,P=W.player;if(W.god&&!c.angry||W.t<this.calm)return;const was=P.hp;W.hurt(k,{x:P.p.x-d.x*3,z:P.p.z-d.z*3},'The '+(c?.K.name||'monster').replace(/^The /,''));if(W.drive){W.shake(.6);return;}P.v.x+=d.x*push;P.v.z+=d.z*push;const s=Math.sign(d.x*cos(P.yaw)-d.z*sin(P.yaw))||1;P.pitch=cl(P.pitch+R(.02,.07)+k*.12,-1.5,1.5);P.yaw-=s*(.05+k*.22);W.shake(.35+k);if(P.hp>was&&P.hp>=1&&!W.god){this.calm=W.t+7;for(const q of this.list){q.alert=null;q.angry=0;q.charge=null;}for(const q of[...this.list])if(!q.mine&&q.dist(P.p)<30)this.remove(q);this.fell=W.t;}}
   slow(k,t){this.sl=max(this.sl,k);this.slT=max(this.slT,t);}
   thud(c,k){this.W.shake(.35*k,c.pos);this.W.fx.dust(v3.set(c.x-sin(c.yaw),c.y+.08,c.z-cos(c.yaw)),6*k,.9,[.34,.31,.27],1.6);}
   say(e,p,v){const s=this.W.sfx;try{if(e.t==='door')s.impact(e.snd||'wood',v,{p});else if(e.t==='car')s.impact('metal',v,{p});else if(e.t==='piece'&&!this.W.des.live)s.hitPiece?.(e.p,v,{p});}catch{/* no sound for it */}}

@@ -110,7 +110,7 @@ export class Net {
       else if (t === 'x') { const q = new V3(num(e[2], -SIZE, SIZE), num(e[3], -60, 400), num(e[4], -SIZE, SIZE)); if (W.des) { W.des.kind = txt(e[7], 12) || null; W.des.blast(q, num(e[5], 0, 14, 3), num(e[6], 0, 2, 1)); W.des.kind = null; } }
       else if (t === 'd') { const B = W.buildings.find(b => b.key === e[2]), D = B?.doors.find(q => q.di === e[3]); if (D) W.setDoor(D, e[4] ? 1 : 0); }
       else if (t === 's') this.fired(p, e);
-      else if (t === 'h' && e[2] === this.me()) { const v = num(e[3], 0, 400); W.player.by = p.name; W.hurt(v / 130); }
+      else if (t === 'h' && e[2] === this.me()) { const v = num(e[3], 0, 400); W.player.by = p.name; W.hurt(v / 130, p.p || p.pos, p.name); }
       else if (t === 'w' && VIEWS[e[2]]?.includes(e[3])) { this.api.setWorld(e[2], e[3]); if (W.ui.world) W.ui.world[e[2]] = e[3]; } else if (t === 'w' && e[2] === 'fog') this.api.setWorld('fog', num(e[3], 0, 1));
       else if (t === 'r') { W.ui.toast(p.name + ' repaired the town'); this.api.repair(); }
       else if (t === 'o') this.build(e); else if (t === 'u') { const T = this.made.get(e[2]); if (T && !T.gone) this.W.creative.unbuild(T); }
