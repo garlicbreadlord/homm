@@ -1,0 +1,16 @@
+// Every kind of creature: made, hunts, strikes the player, is hurt by shots and dies; then a realm, houses, cars, cost.
+const M=W.creatures,out={};await M.preload();P.hp=1;M.max=0;W.god=0;const nap=()=>sleep(2);const kinds=ARG.kinds||Object.keys(M.KINDS);
+const open=ARG.at||[0,-8];const near=async(k,x,z,o)=>{const c=M.spawn(k,x,z,o);await nap();step(2);return c;};
+const lake=(()=>{for(let r=0;r<140;r+=2)for(let a=0;a<6.3;a+=.3){const x=-322+Math.sin(a)*r,z=258+Math.cos(a)*r;if(GAMEQ.waterD?.(x,z)<-5)return[x,z];}return null;})();out.lake=lake;
+for(const k of kinds){M.clear();const water=M.KINDS[k].place==='water';let x=open[0],z=open[1];if(water&&lake){let[lx,lz]=lake,d=GAMEQ.waterD(lx,lz);for(let i=0;i<400&&d<1.2;i++){lx+=.5;d=GAMEQ.waterD(lx,lz);}GAME.teleport(lx,lz,Math.PI/2);x=lx-9;z=lz;}else GAME.teleport(open[0],open[1]+16,0);W.calm=M.calm=0;P.hp=1;step(20);const h0=W.hurt;let hits=0,first=0;W.hurt=v=>{hits++;first=first||W.t;};const c=await near(k,x,z,{one:1}),t0=W.t,seen={};let nan=0,far=0,wall=0;
+  for(let i=0;i<60*24&&hits<2;i++){step(1);seen[c.state+(c.sub?'~':'')+(c.up?'^':'')]=1;if(!Number.isFinite(c.x+c.y+c.z+c.yaw+c.pos.y))nan++;if(!c.sub&&!c.air&&k!=='leviathan'&&!/wraith|watcher/.test(k)&&Math.abs(c.y-M.floor(c.x,c.z))>.7)far++;if(GAMEQ.lotAt(c.x,c.z,.05))wall++;}
+  const r=out[k]={tris:c.L&&[c.L.near.index.count/3,c.L.far.index.count/3],bones:c.bs?.length,hits,after:first?+(first-t0).toFixed(1):null,states:Object.keys(seen).join(' '),nan,far,wall,anim:c.an};W.hurt=h0;
+  // shoot it
+  GAME.select('rifle');step(5);let shots=0;const aim=()=>{const q=c.caps.find(q=>/chest|root|body|eye/.test(q.part))||c.caps[0],o=W.cam.position,a=q.A.clone().add(q.Z).multiplyScalar(.5),dx=a.x-o.x,dy=a.y-o.y,dz=a.z-o.z;P.yaw=Math.atan2(-dx,-dz);P.pitch=Math.atan2(dy,Math.hypot(dx,dz));};W.god=1;c.angry=1;
+  for(let i=0;i<60*40&&!c.dead;i++){aim();if(i%30===0&&!c.sub){W.next=0;W.reload=0;W.am.rifle.c=5;GAME.fire();shots++;}step(1);}r.shots=shots;r.dead=c.dead;const Lx=c;step(60*12);r.gone=!M.list.includes(Lx);W.god=0;P.hp=1;}
+out.err=M.err&&String(M.err.stack).slice(0,300);
+if(!ARG.kinds){ // against a house, a car, by day with people, and in creative mode
+  M.clear();GAME.teleport(0,8,0);step(30);W.god=1;const c=await near('hound',P.p.x+6,P.p.z,{one:1});step(300);out.creativeIgnored=c.state!=='attack'&&!c.angry;W.god=0;
+  M.clear();const car=GAME.addCar('sedan',null,P.p.x+7,P.p.z-9,0);step(60);const v=W.cars.find(c=>c.kind==='sedan'&&Math.hypot(c.pos.x-P.p.x-7,c.pos.z-P.p.z+9)<3),hp=v?.hp,b=await near('brute',P.p.x+7,P.p.z-24,{});b.x=v.pos.x;b.z=v.pos.z-9;GAME.teleport(v.pos.x,v.pos.z+7,0);W.god=0;M.calm=0;const hh=W.hurt;W.hurt=()=>{};step(60*14);out.bruteCar=[hp,v.hp|0];W.hurt=hh;
+  M.clear();M.max=null;M.realm(1);const T0=performance.now();let mx=0;W.hurt=()=>{};const cpu=[];for(let i=0;i<60;i++){step(60);await nap();mx=Math.max(mx,M.list.filter(c=>!c.dead).length);cpu.push(GAME.stats().cpu.creatures||0);}out.realm={max:mx,kinds:[...new Set(M.list.map(c=>c.kind))].join(' '),cpu:+(cpu.reduce((a,b)=>a+b)/cpu.length).toFixed(2),draw:GAME.stats().cpu.monsters};M.realm(0);out.after=M.list.length;W.hurt=hh;out.err=M.err&&String(M.err.stack).slice(0,300);}
+return out;

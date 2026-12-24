@@ -82,3 +82,13 @@ Rays return `{e:{t:'person',person,part,hurt(dmg,p,dir,part)}}`.
 - Rifts: `SPOTS` in realm.js, each moves to the nearest free spot. `post.fu.uRif` bends the picture round one, `uTr` is the passage. Both are 0 when unused.
 - Going in or out calls `W.creatures?.realm?.(on)`. Sounds `realm_amb`, `rift_loop` (loops) and `rift_open` are played when they exist.
 - Commands: `/realm`, `/rift`. Menu changes of time or weather made over there are kept for the way back. Test: `node tools/play.mjs realm`.
+
+## Creatures (src/creatures.js, tools/creatures)
+Ten kinds: walker, hound, wraith, lurker, weaver, warden, dragger, watcher, brute, leviathan. None appear by themselves in the town.
+- `W.creatures.spawn(kind,x,z,{y,yaw,n,still})`, `remove(c)`, `clear()`, `list`, `KINDS`, `max` (null = 7 in the realm), `set(on)` (Settings switch), `preload(kinds)` returns a promise.
+- `W.creatures.realm(true)` keeps up to seven near the player, chosen by place and put down out of sight; `realm(false)` removes those it made. Creative mode is ignored until provoked, spectators always.
+- `hex` slows the player, `dim` weakens the flashlight, `seenBy` 0..1 while the watcher looks at the player (for a screen effect).
+- Sounds `mon_<kind>_<idle|alert|attack|hurt|die|step>` are played if audio.js has them.
+- Files: `cr_<kind>.png` (mesh, bones, clips) and `models/cr_<kind>_{c,n,m,i}.webp`, loaded when a kind is first wanted, about 1 MB each.
+- Make: `python3 tools/creatures/gen.py /tmp/cr/out [kinds]` (needs g++, xatlas, fast-simplification, scipy), then `python3 tools/creatures/pack.py /tmp/cr/out [blender zips]`. `OURS=a,b` names the kinds that keep the generated body when a Blender zip exists; `OURS=` takes every zip.
+- Look: `node tools/creatures/sheet.mjs <made-dir> <picture-dir> kind[:turn|clips|dark|far]`. Test: `node tools/play.mjs creatures`, `node tools/play.mjs creatures_house`.
