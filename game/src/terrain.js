@@ -64,7 +64,7 @@ const TMAP=`
   // bare earth, mulch and gravel; also the dusty strip where asphalt has no kerb
   float kerb=step(.5,Z.b),rd=max(H.r,H.g),sho=(1.-kerb)*smoothstep(-.75,-.1,H.r+nz*.7);
   float wb=smoothstep(-.06-aa,.06+aa,H.a+nz*.22); float gr=max(smoothstep(.3,.6,A.g+nz*.4)*(1.-mown),sho);
-  if(max(wb,gr)>.001){ vec3 c2; vec4 m2; SMP(float(L_GRAVEL),cc,nn) cc=mix(vec3(dot(cc,LW)),cc,.7)*vec3(1.38,1.28,1.12)*(.8+.4*n1); SMP(float(L_DIRT),c2,m2) c2*=vec3(1.05,.92,.8);
+  if(max(wb,gr)>.001){ vec3 c2; vec4 m2; SMP(float(L_GRAVEL),cc,nn) cc=mix(vec3(dot(cc,LW)),cc,.7)*vec3(1.06,.97,.82)*(.62+.6*n1); SMP(float(L_DIRT),c2,m2) c2*=vec3(1.05,.92,.8);
     float gv=max(smoothstep(.3,.6,A.g+.02),sho); cc=mix(c2,cc,gv); nn=mix(m2,nn,gv); float w=max(wb,gr*.92); C=mix(C,cc,w); N_=mix(N_,nn,w); }
   // concrete: slab joints come from the texture, each area a slightly different grey
   float ws=smoothstep(-aa,aa,H.b+nz*.03)*step(H.r,.02);
@@ -98,18 +98,19 @@ const TMAP=`
   float cs_=texture2D(tCan,vSt+uCanO).r; if(cs_>.1){ vec2 w=p+vec2(sin(uTime*.7+p.y*.4),cos(uTime*.6+p.x*.5))*.05; gFleck=fleck(w,cs_)*smoothstep(70.,25.,dist); }
   diffuseColor.rgb=C; gNm=N_.xy*2.-1.; gRough=N_.b; gUv=p; gSpec=mix(.10,1.,hard);
   gShade=max(gShade,smoothstep(.1,.85,texture2D(tCan,vSt).r)); // crowns overhead take away part of the sky
+  { float cn_=texture2D(tCan,vSt).r,lm_=smoothstep(.46,.72,vn(p*.31+90.)*.7+n3*.32)*max(kerb*smoothstep(.75,.10,abs(H.r-.10))*step(-.03,H.r),(1.-kerb)*smoothstep(1.5+n2,.0,H.r)*step(-.6,H.r)*(.35+.65*smoothstep(.1,.5,cn_)))*max(wa,sho); lm_=max(lm_,wa*(1.-kerb)*smoothstep(.12,.5,cn_)*smoothstep(.42,.62,vn(p*.22+61.)*.55+vn(p*1.1+9.)*.3+n3*.2)*.9); lm_=max(lm_,wa*(1.-kerb)*(.30+.30*n2)); diffuseColor.rgb=C=mix(C,vec3(.088,.058,.028)*(.45+1.1*vn(p*31.)),lm_*.80); gSpec*=1.-lm_*.8; }
   // fallen leaves and grit, thickest in the gutter and along the foot of a kerb
-  if(dist<26.){ float near_=max(smoothstep(1.5,.05,abs(H.r-.12))*step(-.5,H.r),smoothstep(.6,.0,abs(H.b))*.55),cn_=texture2D(tCan,vSt).r; near_=max(near_,max(.12*hard,.85*smoothstep(.12,.6,cn_))); float dr=smoothstep(.34,.72,vn(p*.31+90.)*.7+n2*.3)*near_; if(dr>.02)for(int k=0;k<2;k++){ vec2 u=(k==0?p:rt*p+7.3)/.115,id=floor(u); float a=gvh(id+3.),b=gvh(id+19.),c=gvh(id+41.); if(a>dr*.80+.05*near_)continue;
+  if(dist<26.){ float near_=max(smoothstep(1.5,.05,abs(H.r-.12))*step(-.5,H.r),smoothstep(.6,.0,abs(H.b))*.7),cn_=texture2D(tCan,vSt).r; near_=max(near_,(1.-kerb)*smoothstep(1.7,.1,abs(H.r-.1))*.9); near_=max(near_,max(.12*hard,.85*smoothstep(.12,.6,cn_))); float dr=smoothstep(.24,.62,vn(p*.31+90.)*.7+n2*.3)*near_; if(dr>.02)for(int k=0;k<2;k++){ vec2 u=(k==0?p:rt*p+7.3)/.115,id=floor(u); float a=gvh(id+3.),b=gvh(id+19.),c=gvh(id+41.); if(a>dr*.95+.05*near_)continue;
       float t=b*6.283; vec2 q=fract(u)-.5-(vec2(b,c)-.5)*.35; q=mat2(cos(t),sin(t),-sin(t),cos(t))*q*mix(1.15,2.,c); float d=length(q*vec2(1.,1.7+1.2*abs(q.x)))*1.-.36+.05*sin(atan(q.y,q.x)*5.),w_=max(px/.115,.03),m=smoothstep(w_,-w_,d)*smoothstep(26.,14.,dist);
       vec3 lc=c<.4?vec3(.21,.125,.035):c<.7?vec3(.13,.075,.030):c<.9?vec3(.235,.17,.045):vec3(.10,.125,.030); C=mix(C,lc*(.75+.5*b)*(1.-.35*smoothstep(.04,.0,abs(q.y))),m*.92); N_=mix(N_,vec4(.5,.5,.8,1.),m); diffuseColor.rgb=C; gRough=N_.b; gNm*=1.-m; }
     // now and then a scrap of paper that the wind has left at the kerb in town: a receipt, a page, a flattened cup
-    if(kerb>.5&&H.r>-.5&&H.r<1.2){ vec2 u=p/.95,id=floor(u); float a=gvh(id+71.),b=gvh(id+83.),c=gvh(id+97.); if(a<.13*smoothstep(1.1,.1,abs(H.r-.18))){ float t=b*6.283; vec2 q=(fract(u)-.5-(vec2(b,c)-.5)*.6)*.95; q=mat2(cos(t),sin(t),-sin(t),cos(t))*q; q+=(vn(p*9.)-.5)*.025;
+    if(kerb>.5&&H.r>-.5&&H.r<1.2){ vec2 u=p/.95,id=floor(u); float a=gvh(id+71.),b=gvh(id+83.),c=gvh(id+97.); if(a<.24*smoothstep(1.1,.1,abs(H.r-.18))){ float t=b*6.283; vec2 q=(fract(u)-.5-(vec2(b,c)-.5)*.6)*.95; q=mat2(cos(t),sin(t),-sin(t),cos(t))*q; q+=(vn(p*9.)-.5)*.025;
       vec2 hs=c<.35?vec2(.030,.075):c<.75?vec2(.075,.105):vec2(.045,.055); vec2 e2=hs-abs(q); float e=min(e2.x,e2.y),w_=max(px,.002),m=smoothstep(-w_,w_,e)*smoothstep(26.,16.,dist); C*=1.-.45*smoothstep(-.022,.0,e)*(1.-m);
       vec3 pc=(c<.35?vec3(.50,.49,.45):c<.75?vec3(.40,.375,.31):vec3(.36,.25,.14))*(.62+.5*vn(q*34.+b*9.)); pc*=1.-.40*step(.35,c)*step(c,.75)*step(.5,fract(q.y*70.))*step(.3,vn(q*vec2(60.,190.)))*step(.012,e)*smoothstep(.010,.004,px); C=mix(C,pc,m); diffuseColor.rgb=C; gNm*=1.-m; } } }
-  float pn_=vn(p*.45)*.65+vn(p*1.3)*.35,pw_=smoothstep(.25,.9,uWet); float pud=max(smoothstep(.55,.63,pn_+.05*smoothstep(.5,.0,abs(H.r-2.9))*kerb),smoothstep(.95,.15,H.r)*step(.0,H.r)*kerb*smoothstep(.36,.52,pn_))*hard*pw_;
+  float pn_=vn(p*.45)*.65+vn(p*1.3)*.35,pw_=smoothstep(.25,.9,uWet); float pud=max(smoothstep(.50,.68,pn_+.05*smoothstep(.5,.0,abs(H.r-2.9))*kerb),smoothstep(.95,.15,H.r)*step(.0,H.r)*kerb*smoothstep(.36,.52,pn_))*hard*pw_;
   gWetA=hard*pw_*(.50+.50*pud);
   gNm*=mix(1.,mix(.34,1.,smoothstep(.08,.55,uSunD.y)),hard); // grain of the paving would look like cobbles in a low sun
-  gRough=mix(gRough,.06,pud); gNm*=1.-pud*.92; diffuseColor.rgb*=(1.-pud*.55)*(1.-.34*pw_*hard);
+  gRough=mix(gRough,.06,pud); gNm*=(1.-.72*pw_*hard)*(1.-pud*.92); diffuseColor.rgb*=(1.-pud*.55)*(1.-.34*pw_*hard);
   if(kn>.01){ vec2 g=vec2(dFdx(H.r),dFdy(H.r)); gNm*=1.-kn; }
 }
 `;
@@ -123,7 +124,7 @@ const VGR=`
   float fade=smoothstep(uFade.x,uFade.x*.72,dc)*(uFade.y>0.?smoothstep(uFade.y*.8,uFade.y*1.02,dc):1.);
   float cl=gvn(gp*.7+3.),cl2=gvn(gp*.13+8.);
   float tus=smoothstep(.35,.8,gvn(gp*1.15+77.)); float wild=(.16+.30*cl*cl2+.12*r2+.34*tus*(.4+.6*cl2))*mix(.45,1.,smoothstep(.2,2.2,edge)); float hgt=mix(mix(wild,mix(.078,.125,cl)+.045*step(.90,r2)*r1+.05*smoothstep(.12,.0,edge),mown),.80+.12*r2,wheat);
-  float crp=smoothstep(.40,.66,gvn(gp*.55+31.)*.7+gvn(gp*2.1)*.3); hgt=mix(hgt,hgt*(1.+1.1*smoothstep(.55,.8,gvn(gp*.23+44.))*mown)+.17*mown*crp*(.5+r2)*smoothstep(.40,-.05,edge),1.-wheat); float gs=step(r1,max(dens*1.2,.75*crp*step(edge,.1)*step(-.16,edge))*(1.-uSnow*.72))*fade*smoothstep(-.02-.12*crp,.10-.12*crp,edge);
+  float crp=smoothstep(.40,.66,gvn(gp*.55+31.)*.7+gvn(gp*2.1)*.3); hgt=mix(hgt,hgt*(1.+1.1*smoothstep(.55,.8,gvn(gp*.23+44.))*mown)+.17*mown*crp*(.5+r2)*smoothstep(.40,-.05,edge),1.-wheat); float kj=step(.5,ZN.b)*smoothstep(.13,.05,abs(HD.r-.06))*smoothstep(.42,.58,gvn(gp*.8+13.)*.65+gvn(gp*3.1)*.35); hgt=mix(hgt,.07+.20*r2*r2+.05*cl,kj); float gs=step(r1,max(dens*1.2,.75*crp*step(edge,.1)*step(-.16,edge))*(1.-uSnow*.72))*fade*smoothstep(-.02-.12*crp,.10-.12*crp,edge); gs=max(gs,kj*step(r1,.85*(1.-uSnow*.8))*fade*step(dc,uFade.x*.7));
   vec3 lm=lawnMix(gp)*mown*(1.-wheat); float cn_=texture2D(tCan,tuv).r; hgt*=1.+lm.z*(.9+1.3*step(.72,r2)*r1)-.35*max(lm.x,lm.y); gs*=step(fract(r1*7.13+r2),1.-.62*lm.y*smoothstep(.35,.6,cl)-.45*mown*smoothstep(.35,.9,cn_));
   float a=r1*18.85; mat2 rm=mat2(cos(a),sin(a),-sin(a),cos(a)); transformed.xz=rm*transformed.xz; objectNormal.xz=rm*objectNormal.xz;
   vH=uv.y; float h2=color2.g; vec3 q0=transformed;
@@ -136,7 +137,7 @@ const VGR=`
   for(int i=0;i<4;i++){vec2 dv=gp+transformed.xz-uPush[i].xy;float dl=length(dv);float k=smoothstep(uPush[i].z,0.,dl)*uPush[i].w;transformed.xz+=dv/max(dl,.05)*k*.35*vH*min(1.,hgt*3.);transformed.y*=1.-k*.65;}
   transformed.y*=(1.-uSnow*.45); transformed*=gs;
   vec2 wp=gp+transformed.xz; float gy=texture2D(tHgt,wp/uSize*(1.-1./TH)+.5).r; transformed.y+=gy-.012; transformed.xz=wp;
-  transformed.y+=LIFT_H*step(.5,ZN.b)*clamp((HD.r+LIFT_W)/(LIFT_W-.15),0.,1.); // the verge rises to the top of the kerb
+  transformed.y+=LIFT_H*step(.5,ZN.b)*clamp((HD.r+LIFT_W)/(LIFT_W-.15),0.,1.)*(1.-step(-.03,HD.r)); // the verge rises to the top of the kerb
   vec3 gc=grassCol(gp,mown,wheat); float br=color2.r,b2=color2.b;
   float far_=smoothstep(4.,20.,dc); gc*=mix(mix(.66,1.40,br),1.02,far_*.75)*mix(1.,.82+.4*gvh(cell+3.7),wl); gc=mix(gc,gc*vec3(1.55,1.18,.75),step(.86-.35*lm.y,b2)*(1.-wheat)*.8*(1.-.6*far_)); // a few dry blades
   float shd=mix(mix(.30,mix(.62,.92,far_),mown),1.18,smoothstep(0.,.85,vH)); vCol=gc*mix(shd*mix(1.,1.55+.15*far_,mown*(1.-wheat)),1.,smoothstep(uFade.y>0.?uFade.x*.45:uFade.x*2.,uFade.x*.95+step(uFade.y,0.)*uFade.x*2.,dc));
