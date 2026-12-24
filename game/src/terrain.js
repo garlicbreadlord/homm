@@ -99,7 +99,11 @@ const TMAP=`
   diffuseColor.rgb=C; gNm=N_.xy*2.-1.; gRough=N_.b; gUv=p; gSpec=mix(.10,1.,hard);
   gShade=max(gShade,smoothstep(.1,.85,texture2D(tCan,vSt).r)); // crowns overhead take away part of the sky
   // fallen leaves and grit, thickest in the gutter and along the foot of a kerb
-  if(dist<26.){ float near_=max(smoothstep(1.5,.05,abs(H.r-.12))*step(-.5,H.r),smoothstep(.6,.0,abs(H.b))*.55),cn_=texture2D(tCan,vSt).r; near_=max(near_,max(.12*hard,.85*smoothstep(.12,.6,cn_))); float dr=smoothstep(.34,.72,vn(p*.31+90.)*.7+n2*.3)*near_; if(dr>.02)for(int k=0;k<2;k++){ vec2 u=(k==0?p:rt*p+7.3)/.115,id=floor(u); float a=gvh(id+3.),b=gvh(id+19.),c=gvh(id+41.); if(a>dr*.80+.05*near_)continue;
+  if(dist<26.){ float near_=max(smoothstep(1.5,.05,abs(H.r-.12))*step(-.5,H.r),smoothstep(.6,.0,abs(H.b))*.55),cn_=texture2D(tCan,vSt).r; near_=max(near_,max(.12*hard,.85*smoothstep(.12,.6,cn_)));
+    #if NUM_SPOT_LIGHTS>0
+    near_=max(near_,.55*uRealm.x);
+    #endif
+    float dr=smoothstep(.34,.72,vn(p*.31+90.)*.7+n2*.3)*near_; if(dr>.02)for(int k=0;k<2;k++){ vec2 u=(k==0?p:rt*p+7.3)/.115,id=floor(u); float a=gvh(id+3.),b=gvh(id+19.),c=gvh(id+41.); if(a>dr*.80+.05*near_)continue;
       float t=b*6.283; vec2 q=fract(u)-.5-(vec2(b,c)-.5)*.35; q=mat2(cos(t),sin(t),-sin(t),cos(t))*q*mix(1.15,2.,c); float d=length(q*vec2(1.,1.7+1.2*abs(q.x)))*1.-.36+.05*sin(atan(q.y,q.x)*5.),w_=max(px/.115,.03),m=smoothstep(w_,-w_,d)*smoothstep(26.,14.,dist);
       vec3 lc=c<.4?vec3(.21,.125,.035):c<.7?vec3(.13,.075,.030):c<.9?vec3(.235,.17,.045):vec3(.10,.125,.030); C=mix(C,lc*(.75+.5*b)*(1.-.35*smoothstep(.04,.0,abs(q.y))),m*.92); N_=mix(N_,vec4(.5,.5,.8,1.),m); diffuseColor.rgb=C; gRough=N_.b; gNm*=1.-m; }
     // now and then a scrap of paper that the wind has left at the kerb in town: a receipt, a page, a flattened cup
