@@ -54,7 +54,7 @@ varying float vFade;
 void main() {
 #ifdef LODFADE
 if(vFade<.999&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>=vFade)discard;
-#endif`).replace('#include <roughnessmap_fragment>','if(fL.z<-.5){diffuseColor.rgb=vec3(.018,.022,.026);gRough=.07;gNm=vec2(0.);}\n#include <roughnessmap_fragment>').replace('float roughnessFactor=gRough;','if(fL.z<-.5){diffuseColor.rgb=vec3(.018,.022,.026);gRough=.07;gNm=vec2(0.);}float roughnessFactor=gRough;');
+#endif`).replace('#include <roughnessmap_fragment>','if(fL.z<-.5){diffuseColor.rgb=vec3(.018,.022,.026);gRough=.07;gNm=vec2(0.);}\n#include <roughnessmap_fragment>').replace('float roughnessFactor=gRough;','if(fL.z<-.5){diffuseColor.rgb=vec3(.018,.022,.026);gRough=.07;gNm=vec2(0.);\n#if NUM_SPOT_LIGHTS>0\ngGlow+=winGlow(vWP);\n#endif\n}float roughnessFactor=gRough;');
     const D=low?'':'#define LODFADE\n';s.vertexShader=D+s.vertexShader;s.fragmentShader=D+s.fragmentShader;};
   const k=m.customProgramCacheKey();m.customProgramCacheKey=()=>k+(lots?'lots':'')+(low?'low':'');return m;}
 // Shadows of the merged meshes: buildings by the table of lots (g: does it shade cascade 1, b: cascade 2), street furniture unless it was knocked over

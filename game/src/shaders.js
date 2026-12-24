@@ -126,6 +126,11 @@ float gIn=0.; float gRough=.8; float gMetal=0.; vec2 gNm=vec2(0.); vec2 gUv=vec2
 float mTile(float l){return TILES;}
 mat3 tbnOf(vec3 p,vec3 N,vec2 uv){vec3 q0=dFdx(p),q1=dFdy(p);vec2 s0=dFdx(uv),s1=dFdy(uv);vec3 a=cross(q1,N),b=cross(N,q0);vec3 T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y;float d=max(dot(T,T),dot(B,B));float s=d<1e-18?0.:inversesqrt(d);return mat3(T*s,B*s,N);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1,0),vec2(127.1,311.7)),dot(i+vec2(0,1),vec2(127.1,311.7)),dot(i+vec2(1,1),vec2(127.1,311.7))))*43758.5453);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
+#if NUM_SPOT_LIGHTS>0
+// Lamps on behind curtains at night, where the rooms themselves are too far away to be lit. The place decides, so a window stays the same up close and far off
+vec3 winGlow(vec3 p){ if(uRealm.x>0.||uDay>.5)return vec3(0.); float fl=floor(p.y/2.7),k=smoothstep(.50,.60,vn(p.xz*.21+fl*17.3)); if(k<.01)return vec3(0.);
+  float t=vn(p.xz*.13+fl*5.1+40.),cu=.72+.28*sin((p.x+p.z)*46.),y=fract(p.y/2.7); return mix(vec3(1.,.58,.24),vec3(1.,.74,.46),t)*cu*(.55+.6*smoothstep(.15,.75,y))*k*(1.-2.*uDay)*.42; }
+#endif
 #ifdef M_PRIM
 // Print, folds and joints drawn on single pieces (piece field lb: kind + 16 x variant). u, v run 0..1 over the face.
 float h1(float n){return fract(sin(n*12.9898)*43758.5453);}
@@ -442,10 +447,10 @@ const FLIGHTS=`
     for(int i=0;i<NW;i++){ float wt=uW1[i].w; if(wt<=0.)continue; vec3 lv=uW0[i].xyz-wp; vec2 cs=vec2(uW2[i].w,uW3[i].w); vec3 q=of-lv; q=vec3(cs.x*q.x-cs.y*q.z,q.y,cs.y*q.x+cs.x*q.z);
       vec3 e=min(q-uW2[i].xyz,uW3[i].xyz-q); float in_=smoothstep(-.14,-.05,min(e.x,min(e.y,e.z))); if(in_<=0.)continue;
       if(in_>cb){cb=in_;vec3 rn=vec3(cs.x*gN.x-cs.y*gN.z,gN.y,cs.y*gN.x+cs.x*gN.z);ct=mix(1.,cnr(q,uW2[i].xyz,uW3[i].xyz,rn),in_);}
-      float A=uW0[i].w,d2=dot(lv,lv); vec3 l=lv*inversesqrt(d2+1e-4); float cw=saturate(dot(-l,uW1[i].xyz)*.92+.08),ct=saturate(dot(wN,l)*.78+.22);
+      float A=uW0[i].w,d2=dot(lv,lv); vec3 l=lv*inversesqrt(d2+1e-4); float cw=saturate(dot(-l,uW1[i].xyz)*.92+.08),ct=saturate(dot(wN,l)*.90+.10);
       vec3 E=uWinC*(A*cw*ct/(3.1416*d2+A)*in_*wt); am+=E;
       // the same light keeps bouncing round the room
-      am+=uWinC*uW4[i].rgb*(A*in_*wt*uW4[i].w)*(1.-.22*wN.y)*1.22/(1.+d2*.035);
+      am+=uWinC*uW4[i].rgb*(A*in_*wt*uW4[i].w)*(1.-.30*wN.y)*.92/(1.+d2*.055);
       if(gThin>0.)am+=uWinC*diffuseColor.rgb*(gThin*wt*in_*.62*A/(A+d2*1.6)*smoothstep(-.2,.5,dot(gN,uW1[i].xyz)));
       vec3 hv=normalize(l+V_); float sp=pow(saturate(dot(wN,hv)),mix(90.,6.,gRough)); reflectedLight.directSpecular+=uWinC*(A/(d2+A)*sp*in_*wt*(1.-gRough)*(.10+fr));
     }
@@ -609,7 +614,11 @@ export function patch(mat,mode,defs={},uni={},ext={}){
           float top=.13+.17*gh_; top=mix(top,.12+.34*vn(vec2(ga*3.1,1.)),step(.62,fract(gh_*7.3))); float m=smoothstep(top+.03,top-.03,el),wnd=step(.35,fract(ga*3.))*step(.4,fract(el*9.+.2));
           vec3 fc=mix(vec3(.30,.20,.15),vec3(.42,.40,.35),fract(gh_*3.7)); if(fract(gh_*7.3)>.62)fc=vec3(.09,.14,.05)*(.6+.9*vn(vec2(ga*9.,el*30.))); else fc*=1.-.65*wnd; fc=mix(fc,vec3(.16,.155,.15),smoothstep(.02,-.06,el)); float fr_=a/1.6;
           sp=mix(sp,fc*(uSkyS*.8+uSunC*.028)*fr_*1.9,m*.92); float du=smoothstep(.45,.8,vn(vWP.xy*vec2(1.3,1.7)+vWP.z*1.3)*.7+vn(vWP.xy*9.+vWP.z*9.)*.3); sp+=(uSkyS*.5+uSunC*.012)*du*.016; }
-        sp+=reflectedLight.directSpecular; a=min(1.,max(a,.10)); gl_FragColor=vec4(sp/a+reflectedLight.indirectDiffuse*.02,a); }
+        sp+=reflectedLight.directSpecular; a=min(1.,max(a,.10)); gl_FragColor=vec4(sp/a+reflectedLight.indirectDiffuse*.02,a);
+        #if NUM_SPOT_LIGHTS>0
+        if(gIn<.25){ vec3 wg=winGlow(vWP); float wk=max(wg.r,wg.g)>0.?smoothstep(20.,30.,length(vWP-cameraPosition)):0.; if(wk>0.){ float a2=max(a,.9*wk); gl_FragColor=vec4((gl_FragColor.rgb*a+wg*wk)/a2,a2); } }
+        #endif
+      }
       #endif
       vec3 fv=vWP-cameraPosition;float fd=length(fv);float ff=exp(-uFogD*fd*fd/(fd+40.));float fs=pow(max(dot(fv/fd,uSunD),0.),6.);
       #if NUM_SPOT_LIGHTS>0
