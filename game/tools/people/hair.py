@@ -24,10 +24,10 @@ def flow(S,r,comb,length,steps,lift,g,rng,free=0.,face=None):
     if face is not None:k=~brow&~((np.abs(Q[...,0])<.05)&(Q[...,2]<H.CZ+.02)&(Q[...,1]<1.63)).any(1);Q,N=Q[k],N[k];flow.keep=k
     else:k=~brow&(far.max(1)<.028);Q,N=Q[k],N[k];flow.keep=k
     return Q,N
-def strips(Q,N,w,rng,centre):
+def strips(Q,N,w,rng,centre,round_=.35):
     """a strip along every strand, w wide; shaded like the whole head of hair, not like single strips"""
     n,m=Q.shape[:2];T=U(np.gradient(Q,axis=1));out=U(Q-centre);nn=U(N*.55+out*.75);X=U(np.cross(T,nn));tw=rng.normal(size=(n,1,1))*.16;X=U(X+nn*tw);taper=np.interp(np.linspace(0,1,m),[0,.12,.7,1],[.8,1,1,.55])[None,:,None];W=w[:,None,None]*taper
-    A=Q-X*W/2-nn*.0015;B=Q+X*W/2-nn*.0015;V=np.stack([A,B],2).reshape(-1,3);nr=U(np.stack([nn-X*.35,nn+X*.35],2)).reshape(-1,3);c=rng.integers(0,8,n)
+    A=Q-X*W/2-nn*.0015;B=Q+X*W/2-nn*.0015;V=np.stack([A,B],2).reshape(-1,3);nr=U(np.stack([nn-X*round_,nn+X*round_],2)).reshape(-1,3);c=rng.integers(0,8,n)
     uv=np.zeros((n,m,2,2));uv[...,0]=(c[:,None,None]+np.array([.04,.96]))/8;uv[...,1]=1-np.linspace(0,1,m)[None,:,None];tone=np.repeat(rng.random(n),m*2);f=[]
     for i in range(n):
         for j in range(m-1):a=(i*m+j)*2;f+=[[a,a+1,a+2],[a+1,a+3,a+2]]
@@ -45,11 +45,11 @@ def styles(S):
     def tang(d,n):return U(d-n*(d*n).sum(1,keepdims=True))
     # short, parted at the side, combed over
     def cs(p,n):s=np.where(p[:,0]>part,1.,-1.)[:,None];a=np.concatenate([s,np.full((len(p),1),-.2),np.full((len(p),1),.45)],1);b=np.tile([0,-1.,.55],(len(p),1));t=top(p)[:,None];return tang(a*t+b*(1-t),n)
-    a=lambda n,k,comb,L,st,li,g,w,**o:(lambda r:strips(*flow(S,r,comb,L,st,li,g,rng,**o),w(S.p[r])[flow.keep],rng,C))(pickroots(S,n,rng,k))
+    a=lambda n,k,comb,L,st,li,g,w,rd=.35,**o:(lambda r:strips(*flow(S,r,comb,L,st,li,g,rng,**o),w(S.p[r])[flow.keep],rng,C,rd))(pickroots(S,n,rng,k))
     ang=lambda p:np.arctan2(np.abs(p[:,0]),-(p[:,2]-H.CZ));al=lambda p:~((ang(p)>1.05)&(ang(p)<1.85)&(H.scalp(p)<.014));fr=lambda p:al(p)&~((ang(p)<.75)&(H.scalp(p)<.016))
-    O['short']=join([a(110,al,cs,lambda p:.030+.042*top(p),3,lambda p:.003+.009*top(p),.05,lambda p:.022+.008*top(p))])
+    O['short']=join([a(150,al,cs,lambda p:(.036+.040*top(p))*(.45+.55*ss(1.59,1.65,p[:,1])),3,lambda p:.0025+.009*top(p),.05,lambda p:.022+.008*top(p),.10)])
     def cm(p,n):f=np.stack([np.sin(p[:,0]*70+p[:,2]*30),0*p[:,0]-.25,-.7+.9*back(p)+.5*np.sin(p[:,0]*90)],1);b=np.tile([0,-1.,.35],(len(p),1));t=top(p)[:,None];return tang(f*t+b*(1-t),n)
-    O['messy']=join([a(120,al,cm,lambda p:.045+.035*top(p),3,lambda p:.007+.015*top(p),.12,lambda p:.022+.007*top(p))])
+    O['messy']=join([a(120,al,cm,lambda p:.045+.035*top(p),3,lambda p:.007+.015*top(p),.12,lambda p:.022+.007*top(p),.16)])
     def cl(p,n):s=np.where(p[:,0]>part,1.,-1.)[:,None];a=np.concatenate([s*1.0,np.full((len(p),1),-.35),np.full((len(p),1),.30)],1);f=np.concatenate([s*.3,np.full((len(p),1),-1.),np.full((len(p),1),.40)],1);t=top(p)[:,None];return tang(a*t+f*(1-t),n)
     O['bob']=join([a(66,fr,cl,lambda p:.11+np.clip(p[:,1]-1.585,0,1)*.95,5,lambda p:.008+.010*top(p),.75,lambda p:.040+0*p[:,0],free=.8,face=.98)])
     near=lambda p:(np.abs(p[:,0]-part)<.03)&(p[:,1]>1.73)

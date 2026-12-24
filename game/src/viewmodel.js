@@ -161,7 +161,7 @@ export class ViewModel {
     const dy = this.yaw == null ? 0 : Math.atan2(Math.sin(P.yaw - this.yaw), Math.cos(P.yaw - this.yaw)), dp = this.pitch == null ? 0 : P.pitch - this.pitch; this.yaw = P.yaw; this.pitch = P.pitch; const inv = dt > 0 ? .016 / dt : 0; this.sx = damp(this.sx, clamp(dy * inv * .5, -.045, .045), 10, dt); this.sy = damp(this.sy, clamp(dp * inv * .5, -.04, .04), 10, dt); this.air = damp(this.air, P.gr || drv ? 0 : clamp(-P.v.y * .012, -.05, .05), 8, dt);
     // spring that shakes the view after contact
     { const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n; for (let j = 0; j < n; j++) { this.kv += (-this.kp * 420 - this.kv * 24) * h; this.kp += this.kv * h; } } this.c.set(0, 0, 0);
-    this.W.vm = this.cur && !drv ? this.cur : null; if (this.cur) this.cur.g.visible = !drv; this.round.visible = this.rounds.brass.visible = this.rounds.nade.visible = false; rig.visible = !drv || !!i.wheel;
+    this.W.vm = this.cur && !drv ? this.cur : null; if (this.cur) this.cur.g.visible = !drv; this.round.visible = this.rounds.brass.visible = this.rounds.nade.visible = false; rig.visible = (!drv || !!i.wheel) && !this.W.creative?.spec;
     this.k = drv ? 1 : i.kfov; if (drv) this.driver(i); else { if (rig.parent !== this.cam) { this.cam.add(rig); rig.position.set(0, 0, 0); rig.quaternion.identity(); } rig.scale.set(this.k, this.k, 1);
       const bs = Math.sin(P.bob), bc = Math.abs(Math.cos(P.bob)), sw = V(this.sx + bs * .009 * move * (1 + run), -.012 * bc * move * (1 + run) + Math.sin(T * 1.7) * .0028 - this.sy * .6 + this.air - this.draw * .34 - i.zoom * .12, 0).multiplyScalar(1 - aim * .75);
       const pt = -P.pitch, cp = Math.cos(pt), sp = Math.sin(pt), body = (x, y, z) => V(x, y * cp - z * sp, y * sp + z * cp); // the body does not nod with the head
@@ -170,7 +170,8 @@ export class ViewModel {
     this.legsUpdate(i); this.c.x += this.kp * .06; return this.c; }
   relaxed(a, sw, run, body, k = 1) { // a hand that holds nothing
     const P = this.W.player, s = a.s, dn = clamp(-P.pitch / .9), ph = Math.sin(P.bob) * s, m = clamp(P.sp / 3), T = this.t; a.pose(run > .5 ? 'fist' : 'relaxed');
-    const x = lerp(.245, .185, dn), y = lerp(-.425, -.47, dn) + run * .1, z = lerp(-.43, -.33, dn) + ph * (.035 + .1 * run) * m; const p = body(x * s, y + Math.sin(T * 1.7 + s * .5) * .004 + (run ? ph * .05 * run : 0), z); if (P.pitch > 0) p.lerp(V(x * s, y, z), .85); p.add(sw); p.y -= (1 - k) * .2;
+    const lv = clamp((P.pitch + 1.02) / .22); // looking ahead they hang below the view, as arms do
+    const x = lerp(.25, .225, dn), y = -.60 + run * .22 - .2 * lv * (1 - run), z = lerp(-.36, -.245, dn) - run * .08 + ph * (.035 + .1 * run) * m; const p = body(x * s, y + Math.sin(T * 1.7 + s * .5) * .004 + (run ? ph * .05 * run : 0), z); if (P.pitch > 0) p.lerp(V(x * s, y, z), .85); p.add(sw); p.y -= (1 - k) * .2;
     const n = euler(lerp(.06, .12, dn) + run * .5 + ph * .1 * m, s * (.06 + run * .1), -s * (.62 - .3 * dn + run * .5)); if (P.pitch < 0) n.premultiply(new Q().setFromAxisAngle(X1, -P.pitch)); a.wp.copy(p); a.wq.copy(n); a.pole.applyAxisAngle(X1, -P.pitch); }
   fists(sw, run, body, i) {
     const { R, L } = this, A = this.act; this.calm = (this.calm ?? 9) + this.dt; this.gk = damp(this.gk, A || this.charge ? 1 : this.calm < 1.3 ? 1 : 0, A || this.charge ? 26 : 5, this.dt); const g = this.gk;

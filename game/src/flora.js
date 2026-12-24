@@ -376,7 +376,7 @@ function makeShrub({ seed, h, w, d = w, n, size, leaf, boxy = 0, bloom, up = .35
       const lay = boxy ? .95 : .55, t = V(r.range(-1, 1), r.range(-.2, 1), r.range(-1, 1)); t.addScaledVector(nn, -t.dot(nn) * lay); const dir = t.addScaledVector(nn, up * r.range(.2, 1)).normalize(), side = dir.clone().cross(nn.clone().add(V(r.range(-.5, .5), r.range(-.5, .5), r.range(-.5, .5)))).normalize(), z = z0 * r.range(.75, 1.2), H = clamp(p.y / h);
       card(F, p.addScaledVector(dir, -z * .5), dir, side, z, z, () => nn.clone().add(V(0, .3, 0)).normalize(), lerp(.4, 1, Math.pow(H, .7)) * r.range(.8, 1) * (boxy ? 1 : lerp(.5, 1, clamp(lb * 1.4))), .08 + .2 * H, r(), lod ? 0 : .8);
     }
-    if (core) { const g = new THREE.IcosahedronGeometry(1, lod ? 1 : 2).attributes.position; for (let i = 0; i < g.count; i += 3) { const v = [0, 1, 2].map(j => { const o = V().fromBufferAttribute(g, i + j), p = at(o, boxy ? (lod ? .5 : .62) : .7 * (.62 + .46 * lobe(o))); p.y = Math.max(-.05, p.y); return K.vert(p, o, .5 + .08 * o.x, .5 + .08 * o.z, boxy ? .62 : .3, .05, .2) }); K.tri(...v) } }
+    if (core) { const g = new THREE.IcosahedronGeometry(1, lod ? 1 : 2).attributes.position; for (let i = 0; i < g.count; i += 3) { const v = [0, 1, 2].map(j => { const o = V().fromBufferAttribute(g, i + j), p = at(o, boxy ? .66 : .7 * (.62 + .46 * lobe(o))); p.y = Math.max(-.05, p.y); return K.vert(p, o, boxy ? (p.x + p.z) * .8 : .5 + .08 * o.x, boxy ? (p.y + p.z * .3) * .8 : .5 + .08 * o.z, boxy ? .5 : .3, .05, .2) }); K.tri(...v) } }
     const P = [{ geo: F.geo(), leaf }]; if (core) P.push({ geo: K.geo(), layer: 'moss', tint: '#8fa07a', cast: true });
     if (bloom) { // flower heads: a domed picture of florets facing out, crossed by a second one for depth
       const B = new Mesh(); for (let k = 0; k < bloom.n; k++) { const y = r.range(-.1, .95), f = k * 2.39996, c = Math.sqrt(1 - y * y), o = V(Math.cos(f) * c, y, Math.sin(f) * c), p = at(o, (.64 + .46 * lobe(o)) * 1.06), R = bloom.r * r.range(1.5, 2.4), t = r();
@@ -486,7 +486,7 @@ export function* floraSteps() {
     boxwood: makeShrub({ seed: 61, h: .8, w: .95, n: 190, size: .3, leaf: 'box' }), yew: makeShrub({ seed: 62, h: 1.25, w: 1.5, d: 1.2, n: 280, size: .4, leaf: 'box', up: .6 }),
     shrub: makeShrub({ seed: 63, h: 1.2, w: 1.5, n: 230, size: .46, leaf: 'bush', up: .8 }), burgundy: makeShrub({ seed: 64, h: 1, w: 1.25, n: 200, size: .36, leaf: 'plum', up: .8 }),
     hydrangea: makeShrub({ seed: 65, h: 1.05, w: 1.35, n: 170, size: .44, leaf: 'hydr', up: .5, bloom: { n: 34, r: .1, c: '#b9c4e6' } }), hydrangeaPink: makeShrub({ seed: 66, h: 1, w: 1.3, n: 165, size: .44, leaf: 'hydr', up: .5, bloom: { n: 34, r: .095, c: '#e2a9bd' } }),
-    hedge: makeShrub({ seed: 67, h: 1.15, w: 2.1, d: .72, n: 340, size: .36, leaf: 'box', boxy: 1, up: .25 }), hedgeTall: makeShrub({ seed: 68, h: 2, w: 2.1, d: .85, n: 470, size: .42, leaf: 'box', boxy: 1, up: .3 }),
+    hedge: makeShrub({ seed: 67, h: 1.15, w: 2.1, d: .72, n: 430, size: .285, leaf: 'box', boxy: 1, up: .25 }), hedgeTall: makeShrub({ seed: 68, h: 2, w: 2.1, d: .85, n: 600, size: .335, leaf: 'box', boxy: 1, up: .3 }),
     hosta: makeHosta(71), reeds: makeReeds(72, 1.7, 1.5, 7), tallGrass: makeReeds(73, 1, 1, 6), ivyWall: makeIvyWall(74, 2, 3),
     rocks: [
       makeRock({ seed: 2, size: [1.7, 1.15, 1.35], cuts: 8, rough: .13 }),

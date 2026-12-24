@@ -1,6 +1,7 @@
 // Creative and spectator mode, flying, and taking things out of the toolbox: ghost, placing, picking, deleting, undo.
 // A "thing" is anything placed or picked up here. It is a normal site of the stream (or a loose body, car, plant or lot),
 // so it breaks, falls and sounds like the rest of the town; this file only remembers how to build it again.
+import{PICS}from'./peoplepics.js';
 import * as THREE from 'three';
 import {F,LAYERS_,pack,packOne,boxes,floats,lin,hex} from './lod.js';
 import {ren} from './scatter.js';
@@ -37,7 +38,7 @@ export class Creative{
     this.items=toolboxItems(W);const g=new THREE.BufferGeometry().setFromPoints([[0,0],[1,0],[1,1],[0,1]].flatMap(([a,b],i,l)=>{const[c,d]=l[(i+1)%4];return[[a,0,b],[c,0,d],[a,1,b],[c,1,d],[a,0,b],[a,1,b]].map(p=>new V3(p[0]-.5,p[1]-.5,p[2]-.5));}));
     const line=this.line=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:new THREE.Color(1.2,1.25,1.3),transparent:true,opacity:.75,depthWrite:false}));line.visible=false;line.frustumCulled=false;line.renderOrder=9;line.matrixAutoUpdate=false;W.scene.add(line);}
   // The people of the town, once whoever makes them has said so: W.people.spawn(x,z,{y,yaw,sex,still}) and remove(person); W.people.kinds [{id,name,icon,opt}] if it wants a list of its own
-  addPeople(){this.ppl=1;const ic='<svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><path d="M12 9.500v6M7 12.500h10M9 21l3-5.500 3 5.500"/></svg>';for(const k of this.W.people?.kinds||[{id:'walk',name:'Person out walking'},{id:'woman',name:'Woman',opt:{sex:'woman'}},{id:'man',name:'Man',opt:{sex:'man'}},{id:'still',name:'Person standing still',opt:{still:1}}]){const o=typeof k==='string'?{id:k,name:k.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase())}:k;if(!this.items.some(i=>i.id==='p_'+o.id))this.items.push({id:'p_'+o.id,person:o.id,opt:o.opt,name:o.name,tab:'people',still:1,icon:o.icon||ic});}}
+  addPeople(){this.ppl=1;const ic=k=>`<img alt="" style="width:100%;height:100%" src="data:image/webp;base64,${PICS[k]||PICS.walk}">`;for(const k of this.W.people?.kinds||[{id:'walk',name:'Person out walking'},{id:'woman',name:'Woman',opt:{sex:'woman'}},{id:'man',name:'Man',opt:{sex:'man'}},{id:'still',name:'Person standing still',opt:{still:1}}]){const o=typeof k==='string'?{id:k,name:k.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase())}:k;if(!this.items.some(i=>i.id==='p_'+o.id))this.items.push({id:'p_'+o.id,person:o.id,opt:o.opt,name:o.name,tab:'people',still:1,icon:o.icon||ic(o.id)});}}
   toast(s,ms){this.W.ui.toast(s,ms);}
   get aloft(){return this.spec||this.flying;}
 

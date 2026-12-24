@@ -679,11 +679,11 @@ Object.assign(B.prototype,{
   display(W,d,b){let s=0;for(const c of this.name)s=(s*31+c.charCodeAt(0))|0;const R=()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0),((s^s>>>14)>>>0)/4294967296),e={in:1,sup:'trim',nocol:1,hp:6},nm=this.name,z1=d-.2,y=b+.6,C=['#b8432f','#d8b04a','#3f6a58','#e2d8c0','#42597c','#8a5a38','#c98a5a'];
     const solid=this.pieces.filter(p=>p.in&&p.p[2]>d-1.3&&p.p[1]<2.4&&p.sup!=='floor'&&p.sup!=='wall'),free=(x0,x1)=>!solid.some(p=>{const q=Math.max(p.s[0],p.s[2])/2;return p.p[0]+q>x0&&p.p[0]-q<x1&&p.p[2]+q>d-.55&&p.p[1]+p.s[1]/2>b+.4});
     (this.shopW||[]).forEach((q,i)=>{const L=q.b-q.a,m=(q.a+q.b)/2;
-      if(free(q.a,q.b)){this.bb('wood_worn','#8a6a48',q.a+.02,q.b-.02,y-.03,y,z1-.36,z1-.006,{...e,hp:20});let x=q.a+.12+R()*.1;while(x<q.b-.3){const k=R(),c=C[R()*7|0],z=z1-.14-R()*.08;let w;
-          if(/Book/.test(nm)){w=.15+R()*.05;this.add('box','paper',c,w,.23+R()*.05,.03,x+w/2,y+.127,z,{...e,r:[-.22,0,0],lb:LB.packet})}
-          else if(k<.4){w=.14+R()*.16;const h=.14+R()*.22;this.bb('cardboard',c,x,x+w,y,y+h,z-.09,z+.03,{...e,lb:LB.packet})}
-          else if(k<.75){w=.1+R()*.05;const h=.14+R()*.14;this.add('cyl','plastic',c,w,h,w,x+w/2,y+h/2,z,{...e,lb:LB.jar})}
-          else{w=.24;for(let j=0;j<2;j++)this.bb('cardboard',C[(j+(k*50|0))%7],x+j*.03,x+w-j*.03,y+j*.12,y+.12+j*.12,z-.12,z+.02,{...e,lb:LB.packet})}
+      if(free(q.a,q.b)){this.bb('wood_worn','#8a6a48',q.a+.02,q.b-.02,y-.03,y,z1-.36,z1-.006,{...e,in:0,hp:20});if(R()<.72)this.bb('painted_wood',['#e9e2d2','#dfe3dc','#e6d9c2','#cfd8d6'][R()*4|0],q.a+.02,q.b-.02,y,y+.52+R()*.2,z1-.385,z1-.36,{...e,in:0,hp:14});let x=q.a+.12+R()*.1;while(x<q.b-.3){const k=R(),c=C[R()*7|0],z=z1-.14-R()*.08;let w;
+          if(/Book/.test(nm)){w=.15+R()*.05;this.add('box','paper',c,w,.23+R()*.05,.03,x+w/2,y+.127,z,{...e,in:0,r:[-.22,0,0],lb:LB.packet})}
+          else if(k<.4){w=.14+R()*.16;const h=.14+R()*.22;this.bb('cardboard',c,x,x+w,y,y+h,z-.09,z+.03,{...e,in:0,lb:LB.packet})}
+          else if(k<.75){w=.1+R()*.05;const h=.14+R()*.14;this.add('cyl','plastic',c,w,h,w,x+w/2,y+h/2,z,{...e,in:0,lb:LB.jar})}
+          else{w=.24;for(let j=0;j<2;j++)this.bb('cardboard',C[(j+(k*50|0))%7],x+j*.03,x+w-j*.03,y+j*.12,y+.12+j*.12,z-.12,z+.02,{...e,in:0,lb:LB.packet})}
           x+=w+.05+R()*.22}}
       const n=R()<.45?2:1;for(let j=0;j<n;j++){const w=.26+R()*.12,h=w*1.42,sd=(i+j)%2?1:-1,x=m+sd*(L/2-.1-w/2-R()*.12);this.add('box','paper',['#e8dfc8','#d9b65a','#c9d2d0','#e6e0d2'][R()*4|0],w,h,.003,x,b+.72+h/2+R()*.5,d-.121,{...e,in:0,r:[0,0,(R()-.5)*.07],b:0,lb:LB.poster})}});
     const D=this.R[0].ops.find(q=>q.s==='z1'&&q.door);if(D){const x=D.a-.12;this.add('box','paper','#ece6d6',.1,.16,.004,x,b+1.5,d+.228,{...e,in:0,b:0,lb:LB.board(1)})}},
