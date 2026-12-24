@@ -23,7 +23,7 @@ export const RECIPES=[
   {id:'charm',n:'Shadow charm',d:'Creatures ignore you for one minute',need:{essence:2,silk:1},do:(W,c)=>{if(W.creatures)W.creatures.calm=Math.max(W.creatures.calm||0,W.t+60);c.say('The creatures cannot see you for a minute');}},
   {id:'tonic',n:'Bone tonic',d:'Run faster for a minute and a half',need:{bone:2,food:1,essence:1},do:(W,c)=>{W.player.swift=W.t+90;c.say('You feel light on your feet');}}
 ];
-const DROPS={walker:['cloth','claw','essence'],hound:['claw','claw','hide'],wraith:['essence','essence','cloth'],lurker:['essence','claw'],weaver:['silk','silk','claw'],warden:['wood','wood','essence'],dragger:['hide','claw'],watcher:['essence','glasses'],brute:['hide','hide','claw'],leviathan:['hide','claw','essence']};
+const DROPS={zombie:['cloth','cloth','scrap'],walker:['cloth','claw','essence'],hound:['claw','claw','hide'],wraith:['essence','essence','cloth'],lurker:['essence','claw'],weaver:['silk','silk','claw'],warden:['wood','wood','essence'],dragger:['hide','claw'],watcher:['essence','glasses'],brute:['hide','hide','claw'],leviathan:['hide','claw','essence']};
 const POCKET=['cash','cash','cash','keys','watch','photo','matches','lighter','bandage','ammo_pistol','glasses','cards','pills','battery','apple','coins'];
 export class Craft{
   constructor(W,api){this.W=W;this.api=api;this.on=false;const root=W.ui?.root;if(!root?.nodeType)return;const e=this.el=document.createElement('div');e.className='craft';e.hidden=true;e.innerHTML='<header><h2>Crafting</h2><button type="button">Close</button></header><p></p><div class="recipes"></div>';root.append(e);e.querySelector('button').onclick=()=>this.toggle(false);
