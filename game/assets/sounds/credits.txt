@@ -1,0 +1,11 @@
+Sounds made from recordings by:
+- C-Dogs SDL sound set, many authors, see sounds/*.txt of the project: CC0 1.0, CC BY 3.0 and CC BY 4.0, https://github.com/cxong/cdogs-sdl
+- 0 A.D., Wildfire Games: CC BY-SA 3.0, https://play0ad.com
+- Lugaru HD, Wolfire Games: CC BY-SA 3.0, https://osslugaru.gitlab.io
+- Minetest Game, the Minetest Game authors: CC BY-SA 3.0 and CC BY 3.0, some CC0, https://github.com/minetest/minetest_game
+- Red Eclipse, the Red Eclipse team: CC BY-SA 3.0, some CC BY 3.0, https://redeclipse.net
+- Flare: Empyrean Campaign, the Flare authors: CC BY-SA 3.0, https://flarerpg.org
+- Unknown Horizons, the Unknown Horizons team: CC BY-SA 3.0, https://unknown-horizons.org
+- @fastmotion/sfx, Fast Motion: CC0 1.0, https://www.npmjs.com/package/@fastmotion/sfx
+Changed: cut, pitched, filtered and layered. The finished clips are shared under CC BY-SA 3.0.
+Licences: https://creativecommons.org/licenses/by-sa/3.0/ https://creativecommons.org/licenses/by/3.0/ https://creativecommons.org/licenses/by/4.0/ https://creativecommons.org/publicdomain/zero/1.0/
