@@ -11,15 +11,15 @@ import {KIND} from './clutter.js';
 import {waterD,lotAt,roadsAt} from './town.js';
 const V3=THREE.Vector3,{cos,sin,hypot,PI,min,max,abs,atan2}=Math,M0=new THREE.Matrix4(),Q0=new THREE.Quaternion(),UP=new V3(0,1,0),v0=new V3(),v1=new V3();
 const url=p=>(globalThis.__EMBED&&globalThis.__EMBED[p])||p;
-// near: drawn in full, far: drawn at all, cap: at most so many in full
-const SHOW={deadtree:{near:22,far:150,cap:6},swamptree:{near:30,far:190,cap:6,two:1},standstone:{near:18,far:120,cap:10},bonepile:{near:12,far:62,cap:5},eggsacs:{near:14,far:75,cap:6},riftarch:{near:26,far:210,cap:2},cattails:{near:11,far:85,cap:12,two:1,sway:1}};
+// tone: the picture made lighter, near: drawn in full, far: drawn at all, cap: at most so many in full
+const SHOW={deadtree:{near:22,far:150,cap:6},swamptree:{near:30,far:190,cap:6,two:1,tone:2},standstone:{near:18,far:120,cap:10},bonepile:{near:12,far:62,cap:5},eggsacs:{near:14,far:75,cap:6},riftarch:{near:26,far:210,cap:2},cattails:{near:11,far:85,cap:12,two:1,sway:1}};
 const SITE=36,GONE=48,GLOW={deadtree:0,standstone:1.6,eggsacs:.9,riftarch:2.2};
 export class Scenery{
   constructor(W,scene,stand){this.W=W;this.on=false;this.recs=[];this.live=new Set();this.sets={};this.key='';this.at=new V3(1e9,0,0);this.n=0;const M=stand.M,cl=this.cl=stand.clutter,tl=new THREE.TextureLoader();
     const tex=(f,cs)=>{const t=tl.load(url('models/'+f+'.webp'));t.colorSpace=cs?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=8;return t;};
     for(const k in SHOW){const S=SHOW[k],m=KIND[k].m,g=M.info.scenery[m].glow,ext={key:'scenery'+(S.sway?1:0),vp:'attribute vec4 color2;varying float vAo;\n'+(S.sway?'uniform float uSw;\n':''),vert:'vAo=color2.r;\n'+(S.sway?'{vec3 w_=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float b_=max(0.,transformed.y);b_*=b_*.035;transformed.x+=b_*(sin(uSw*1.7+w_.x*.6+transformed.x*2.)+.4*sin(uSw*3.9+w_.z));transformed.z+=b_*.6*cos(uSw*1.3+w_.z*.7);}\n':''),fp:'varying float vAo;uniform vec3 uGl;\n',nrm:'gAO=vAo;gGlow=uGl*texture2D(roughnessMap,vRoughnessMapUv).r;\n'};
       const c=new THREE.Color(g||'#000');if(!GLOW[k])c.set(0);else c.multiplyScalar(GLOW[k]);const uni={uGl:{value:new V3(c.r,c.g,c.b)}};if(S.sway)uni.uSw=this.sw={value:0};
-      const mat=n=>patch(new THREE.MeshStandardMaterial({map:tex(n+'_c',1),normalMap:tex(n+'_n'),roughnessMap:tex(n+'_r'),metalnessMap:tex(n+'_r'),roughness:1,metalness:1,side:S.two?THREE.DoubleSide:THREE.FrontSide}),'plain',{},uni,ext);
+      const mat=n=>patch(new THREE.MeshStandardMaterial({color:new THREE.Color().setScalar(S.tone||1),map:tex(n+'_c',1),normalMap:tex(n+'_n'),roughnessMap:tex(n+'_r'),metalnessMap:tex(n+'_r'),roughness:1,metalness:1,side:S.two?THREE.DoubleSide:THREE.FrontSide}),'plain',{},uni,ext);
       const mk=(geo,m,cap,mask)=>{const i=new THREE.InstancedMesh(geo,m,cap);i.instanceMatrix.setUsage(THREE.DynamicDrawUsage);i.count=0;i.visible=false;i.frustumCulled=false;i.receiveShadow=true;i.castShadow=mask!==1;i.layers.mask=mask;scene.add(i);return i;};
       const a=mat(m),b=mat(m+'_far'),G=cl.geo(m),F=cl.geo(m+'_far');this.sets[k]={mat:a,near:mk(G,a,S.cap,3),far:mk(F,b,96,1),shade:mk(F,b,96,k==='cattails'?2:12),a:[],b:[]};}
     this.place();}
