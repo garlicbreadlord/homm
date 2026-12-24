@@ -6,6 +6,7 @@ import {patch} from './shaders.js';
 import {RAPIER} from './physics.js';
 import {Feet} from './feet.js';
 import {Sever} from './sever.js';
+import {Powers} from './powers.js';
 import {loadBytes,unstep} from './blob.js';
 import {lotAt,roadsAt} from './town.js';
 import {waterD,waterY,forestAt,SIZE} from './townapi.js';
@@ -67,16 +68,16 @@ class Creature{
   say(what,v=1){const n=`mon_${this.K.voice||this.kind}_${what}`,s=this.W.sfx;if(!s?.meta?.has(n))return;s.play(n,{p:this.pos.clone(),v,rate:R(.94,1.06)*(this.K.pitch||1)*(1.04-(this.s-1))});}
   dist(p){return hypot(p.x-this.x,p.z-this.z);}
   // ---- moving: feelers in front, slide along what is touched, stand on what is below
-  clear(a,d,h=.75){const y=this.y+h*(this.K===KINDS.dragger?.55:1);return this.M.hit(this.x,y,this.z,-sin(a),0,-cos(a),d);}
+  clear(a,d,h=.75){if(this.phase)return null;const y=this.y+h*(this.K===KINDS.dragger?.55:1);return this.M.hit(this.x,y,this.z,-sin(a),0,-cos(a),d);}
   steer(tx,tz,sp,dt,turn=5){if(this.legs_)sp*=max(.45,1-.14*this.legs_);const want=atan2(-(tx-this.x),-(tz-this.z));if((this.think-=dt)<0||this.go==null){this.think=.16+random()*.05;const L=min(3.2,max(1.3,sp*.7))+this.K.r,far=hypot(tx-this.x,tz-this.z);let best=0,bs=-9;this.block=null;
       for(const o of[0,.5,-.5,1.05,-1.05,1.7,-1.7]){const h=o===0||bs<.75?this.clear(want+o,min(L,far+.3),this.ghost?2.1:.75):null;let c=1;if(o===0)this.block=h&&h.t<this.K.r+.75?h:null;if(h)c=cl((h.t-this.K.r)/L);if(this.W.people?.hitOb(this.x-sin(want+o)*1.2,this.z-cos(want+o)*1.2,this.K.r*.7))c*=.5;if(!this.wet&&this.kind!=='lurker'&&!this.fly&&waterD(this.x-sin(want+o)*2,this.z-cos(want+o)*2)<-.6)c*=.3;const s=c*(1-abs(o)*.17)+(Math.sign(o)===this.side?.06:0);if(s>bs+1e-3){bs=s;best=o;}if(o===0&&c>.98)break;}
       if(best)this.side=Math.sign(best);this.go=best;}
     const a=want+this.go,k=wrap(a-this.yaw);this.yaw=wrap(this.yaw+cl(k,-turn*dt,turn*dt)*min(1,.35+abs(k)));const v=sp*cl(1.25-abs(k)*.75,.12,1);this.vx+=(-sin(this.yaw)*v-this.vx)*min(1,7*dt);this.vz+=(-cos(this.yaw)*v-this.vz)*min(1,7*dt);}
   face(p,dt,turn=5){const k=wrap(atan2(-(p.x-this.x),-(p.z-this.z))-this.yaw);this.yaw=wrap(this.yaw+cl(k,-turn*dt,turn*dt)*min(1,.3+abs(k)));return abs(k);}
   stop(dt,k=8){const f=exp(-k*dt);this.vx*=f;this.vz*=f;}
-  move(dt){const M=this.M;let mx=this.vx*dt,mz=this.vz*dt;const l=hypot(mx,mz),near=this.dn<46;this.touch=null;
+  move(dt){const M=this.M;let mx=this.vx*dt,mz=this.vz*dt;const l=hypot(mx,mz),near=this.dn<46;this.touch=null;if(this.phase){this.ash=this.phase>this.M.W.t?min(.4,this.ash+dt*1.6):max(0,this.ash-dt*1.2);if(this.phase<this.M.W.t){if(this.M.hit(this.x-.3,this.y+1,this.z,1,0,0,.6)||this.M.hit(this.x,this.y+1,this.z-.3,0,0,1,.6))this.phase=this.M.W.t+.2;else if(this.ash<=0)this.phase=0;}}
     if(this.sub||this.kind==='leviathan'){const nx=this.x+mx,nz=this.z+mz,m=this.kind==='leviathan'?-1.3:-.5;if(waterD(nx,nz)<m||waterD(nx,nz)<waterD(this.x,this.z)){this.x=nx;this.z=nz;}else{this.vx*=.5;this.vz*=.5;}return;}
-    if(l>1e-5&&near){const r=this.K.r,dx=mx/l,dz=mz/l;for(const h of this.ghost?[2.1]:this.kind==='dragger'?[.45]:[.5,1.15]){const q=M.hit(this.x,this.y+h,this.z,dx,0,dz,r+l);if(!q)continue;this.touch=q;const n=q.n,d=mx*n.x+mz*n.z,g=q.t-r;if(d<0){const u=hypot(n.x,n.z)||1,nx=n.x/u,nz=n.z/u,e=mx*nx+mz*nz;mx-=nx*(e-min(0,-g*.0));mz-=nz*e;if(g<0){mx+=nx*min(.06,-g);mz+=nz*min(.06,-g);}}}
+    if(l>1e-5&&near&&!this.phase){const r=this.K.r,dx=mx/l,dz=mz/l;for(const h of this.ghost?[2.1]:this.kind==='dragger'?[.45]:[.5,1.15]){const q=M.hit(this.x,this.y+h,this.z,dx,0,dz,r+l);if(!q)continue;this.touch=q;const n=q.n,d=mx*n.x+mz*n.z,g=q.t-r;if(d<0){const u=hypot(n.x,n.z)||1,nx=n.x/u,nz=n.z/u,e=mx*nx+mz*nz;mx-=nx*(e-min(0,-g*.0));mz-=nz*e;if(g<0){mx+=nx*min(.06,-g);mz+=nz*min(.06,-g);}}}
       const sx=mx,sz=mz,l2=hypot(sx,sz);if(l2>1e-5&&this.touch){const q=M.hit(this.x,this.y+.6,this.z,sx/l2,0,sz/l2,r*.8+l2);if(q)mx=mz=0;}}
     this.x+=mx;this.z+=mz;if(!this.ghost){const o=this.W.people?.hitOb(this.x,this.z,this.K.r*.55);if(o&&o.r<.9){const d=hypot(this.x-o.x,this.z-o.z)||1,p=o.r+this.K.r*.55-d;this.x+=(this.x-o.x)/d*p;this.z+=(this.z-o.z)/d*p;}}
     const S=SIZE/2-4;this.x=cl(this.x,-S,S);this.z=cl(this.z,-S,S);
@@ -97,7 +98,7 @@ class Creature{
     if((this.ow=(this.ow||0)*.8+d)>this.K.hp*.2&&W.t>(this.stag||0)&&this.state!=='rise'){this.ow=0;this.stag=W.t+2.4;if(!this.low){this.set('hurt');this.play('hurt',.06);}}
     if(this.pack)for(const q of this.pack)q.alert=W.t,q.angry=1;}
   die(dir,o={}){this.hp=0;this.back=this.kind==='zombie'&&!this.rose&&!this.low&&!this.cut?.has('head')&&o.kind!=='blast'&&!this.burn?R(3,5.5):0;this.set('die');this.play(this.low?'flat':'die',.12);this.M.sever.last(this,dir,o);if(this.legs_)this.back=0;this.say('die');if(this.pack)this.pack=this.pack.filter(q=>q!==this);this.M.killed(this);}
-  set(s){this.state=s;this.st=0;}
+  set(s){if(this.X&&s!=='power')this.M.powers.stop(this);this.state=s;this.st=0;}
   // ---- a blow it gives
   hitPlayer(k=1,push=2){const W=this.W,P=W.player,d=v1.set(P.p.x-this.x,0,P.p.z-this.z).normalize();this.M.strikePlayer(this.K.dmg*k*(W.drive?.5:1),d,push,this);}
   hitThing(q,k=1){const W=this.W,e=q?.e,b=this.K.bash*k;if(!e||!b)return;const d=v2.set(-sin(this.yaw),.05,-cos(this.yaw)).clone();this.M.say(e,q.p,min(1,b/60));if(e.t==='door')this.M.api.hitDoor(e,b,q.p,d,2+b/40);else if(e.t==='piece'){if(b>30||e.p.g||e.p.snd==='wood'&&!/^(wall|floor|roof)$/.test(e.p.sup||''))W.des.hit(e,b,q.p,d,2+b/40);if(b>60)for(let i=0;i<3;i++){const a=this.yaw+R(-.4,.4),u=this.M.hit(this.x,this.y+R(.5,2.2),this.z,-sin(a),0,-cos(a),this.K.reach+.6);if(u?.e?.t==='piece')W.des.hit(u.e,b,u.p,d,3);}}
@@ -114,6 +115,7 @@ class Creature{
     if(this.state==='rise'){this.stop(dt,6);this.move(dt);if(this.st>this.dur('rise'))this.set('idle');return;}
     if(this.state==='hurt'){this.stop(dt,5);if(this.st>this.dur('hurt')*.9)this.set('idle');this.move(dt);return;}
     if(this.state==='attack'){this.struck(dt,P,dp,dy);return;}
+    if(this.state==='power'){this.M.powers.go(this,dt,P,dp);return;}if(hunt&&this.M.powers.may(this,P,dp,dy,T,dt))return;
     this[this.kind](dt,hunt?P:null,dp,dy,T);if(this.gone)return;this.move(dt);this.gait(dt);}
   struck(dt,P,dp,dy){const h=this.hitAt,lunge=/hound|dragger|weaver/.test(this.kind);if(P&&this.st<h*1.05&&!this.wreck_)this.face(P,dt,this.K.m>2?2.4:6);
     if(this.kind==='leviathan'||this.sub){this.stop(dt);}else if(lunge&&this.st>h*.45&&this.st<h*1.1){const v=dp>this.K.reach*.62?5.5:dp<.9?-1:.4;this.vx=-sin(this.yaw)*v;this.vz=-cos(this.yaw)*v;}else this.stop(dt,this.st<h?3:7);
@@ -172,12 +174,12 @@ class Creature{
     this.steps(dt);}
   steps(){if(this.feet?.w>.9&&this.dn<34)return;if(!this.anim||this.fly||this.sub||this.dn>32||!/walk|run/.test(this.an)||this.kind==='leviathan')return;const t=this.anim.time/this.anim.getClip().duration,h=(t*2|0);if(h===this.step_)return;this.step_=h;this.tread();}
   tread(x=this.x,z=this.z){if(this.dn>32||this.W.t-(this.tr||0)<.06)return;this.tr=this.W.t;const n=`mon_${this.K.voice||this.kind}_step`,s=this.W.sfx,v=cl(.35+this.K.m*.2+(this.an==='run'?.2:0));if(s?.meta?.has(n))s.play(n,{p:new V3(x,this.y+.1,z),v,rate:R(.92,1.08)});if(this.K.m>2&&this.dn<16)this.W.shake(.09*(this.an==='run'?1.6:1),this.pos);if(this.K.m>2||this.an==='run')this.W.fx.dust(v1.set(x,this.y+.06,z),2,.3,[.3,.28,.25],.4);}
-  remove(){this.M.sever?.gone(this);if(this.light){this.light.on=0;this.light.gone=1;const L=this.W.lights,i=L.indexOf(this.light);if(i>=0)L.splice(i,1);}if(this.g){this.W.scene.remove(this.g);this.mix.stopAllAction();this.sk.dispose();this.mn.dispose();this.mf.dispose();}this.gone=1;}
+  remove(){this.M.sever?.gone(this);if(this.X)this.M.powers.stop(this);if(this.light){this.light.on=0;this.light.gone=1;const L=this.W.lights,i=L.indexOf(this.light);if(i>=0)L.splice(i,1);}if(this.g){this.W.scene.remove(this.g);this.mix.stopAllAction();this.sk.dispose();this.mn.dispose();this.mf.dispose();}this.gone=1;}
 }
 
 // ------------------------------------------------------------------ all of them
 export class Creatures{
-  constructor(W,api){this.W=W;this.api=api;this.list=[];this.KINDS=KINDS;this.max=null;this.on=false;this.enabled=true;this.a=1;this.gloom=this.dim=0;this.eye=this.seenBy=0;this.sl=0;this.slT=0;this.hex=1;this.nt=0;this.calm=0;this.glow=1;this.T={p:null};this.sever=new Sever(this);const M=this;
+  constructor(W,api){this.W=W;this.api=api;this.list=[];this.KINDS=KINDS;this.max=null;this.on=false;this.enabled=true;this.a=1;this.gloom=this.dim=0;this.eye=this.seenBy=0;this.sl=0;this.slT=0;this.hex=1;this.nt=0;this.calm=0;this.glow=1;this.T={p:null};this.sever=new Sever(this);this.powers=new Powers(this);const M=this;
     const ph=W.phys;this.raw=Object.getPrototypeOf(ph).ray;const ray=ph.ray.bind(ph);ph.ray=(o,d,m,skip)=>{const h=ray(o,d,m,skip);if(!M.list.length)return h;return M.ray(o,d,h?h.t:m,skip)||h;};
     const de=W.des,bl=de.blast.bind(de);de.blast=(p,r,k=1)=>{const q=p.clone?.()||p;bl(p,r,k);M.blast(q,r,k);};
     this.items=NAMES.map(k=>({id:'cr_'+k,creature:k,name:KINDS[k].name,tab:'creatures',still:1,icon:`<img alt="" src="${url(`models/cr_${k}_i.webp`)}">`}));}
@@ -196,7 +198,7 @@ export class Creatures{
   warm(c){if(this.ok||!this.W.R?.compileAsync)return;this.ok=1;const n=c.near.visible,f=c.far.visible;c.near.visible=c.far.visible=true;try{this.W.R.compileAsync(c.g,this.W.cam,this.W.scene).catch(()=>{});}catch{/* it will be made when drawn */}c.near.visible=n;c.far.visible=f;}
   preload(ks=NAMES){return Promise.all(ks.flatMap(k=>KINDS[k]?.looks||[k]).map(k=>loadKind(k).catch(()=>null)));}
   remove(c){const i=this.list.indexOf(c);if(i>=0)this.list.splice(i,1);c.remove();}
-  clear(){for(const c of[...this.list])this.remove(c);}
+  clear(){for(const c of[...this.list])this.remove(c);this.powers.clear();}
   set(on){this.enabled=!!on;if(!on)this.clear();}
   realm(on){this.on=!!on;this.nt=1;this.since=this.W.t;this.act=null;this.fear=0;if(!on)this.follow();if(!on)for(const c of[...this.list])if(!c.mine)this.remove(c);if(on)this.lay();}
   // bodies and voices of all kinds, one after the other while nobody is looking, so that the first of a kind does not stop the game
@@ -219,7 +221,7 @@ export class Creatures{
   // ---- every step
   update(dt){const W=this.W,L=this.list;this.gloom=0;this.eye=0;if(!L.length&&!this.on){this.dim=this.seenBy=0;this.hex=1;return;}const P=W.player;
     for(let i=L.length-1;i>=0;i--){const c=L[i];if(!c)continue;try{c.update(dt);}catch(e){if(!this.err){this.err=e;console.error('creature',c.kind,e);}c.gone=1;}if(c.gone)this.remove(c);}
-    this.sever.step(dt);
+    this.sever.step(dt);this.powers.update(dt);
     // keep out of each other
     for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(a.dead||b.dead||abs(a.y-b.y)>2)continue;const dx=b.x-a.x,dz=b.z-a.z,d=hypot(dx,dz)||.01,m=a.K.r+b.K.r+.15-d;if(m>0){const k=m*.12/d,s=b.K.m/(a.K.m+b.K.m);a.x-=dx*k*s;a.z-=dz*k*s;b.x+=dx*k*(1-s);b.z+=dz*k*(1-s);}}
     for(const v of W.cars){if(v.frozen||!v.body3)continue;const l=v.body3.linvel(),s=hypot(l.x,l.z);if(s<3)continue;for(const c of L){if(c.dead||c.sub||abs(c.y-v.pos.y)>2)continue;const dx=c.x-v.pos.x,dz=c.z-v.pos.z,f=(dx*l.x+dz*l.z)/s,o=abs(dx*l.z-dz*l.x)/s;if(f<0||f>v.size[2]/2+c.K.r+.2||o>v.size[0]/2+c.K.r*.7||(c.run||0)>W.t)continue;c.run=W.t+.6;const d=new V3(l.x/s,.25,l.z/s);c.hurt(s*s*.9+s*4,c.pos.clone(),d,{kind:'car'});W.sfx.play('body_fall',{p:c.pos,v:cl(s/9)});if(!c.dead){c.vx+=l.x*.7/c.K.m;c.vz+=l.z*.7/c.K.m;if(c.K.m<2){c.vy=2.2;c.air=1;}}const m=min(.8,.12*c.K.m);v.body3.setLinvel({x:l.x*(1-m),y:l.y,z:l.z*(1-m)},true);W.hurtCar(v,s*2*c.K.m,c.pos,d.clone().negate());}}

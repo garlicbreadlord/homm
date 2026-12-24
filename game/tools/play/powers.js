@@ -1,0 +1,8 @@
+// every kind uses its own power in open ground, it does something to the player or the world, and leaves nothing behind
+const C=W.creatures,out={bad:[]},nap=()=>sleep(1);await C.preload();C.max=0;W.weather='clear';
+const AT={leviathan:[10,'lake'],lurker:[7],hound:[6.5],warden:[10],dragger:[7],watcher:[11],brute:[15],weaver:[11],walker:[16],wraith:[9],zombie:[8]};
+for(const k in C.KINDS){const D=C.powers.ALL[k];if(!D){out.bad.push(k+' has no power');continue;}if(!D.start)continue;C.clear();GAME.teleport(0,8,0);step(5);await nap();P.hp=1;W.god=false;W.calm=C.calm=0;let hurt=0,slow=0;const hh=W.hurt,sl=C.slow.bind(C);W.hurt=v=>{hurt+=v;};C.slow=(a,b)=>{slow=Math.max(slow,a);sl(a,b);};
+  const c=C.spawn(k,0,8-AT[k][0],{one:1,yaw:Math.PI,y:k==='leviathan'?P.p.y:undefined});await nap();step(8);c.alert=W.t;c.sees=1;const p0=[P.p.x,P.p.z],at=[c.x,c.z],ok=C.powers.use(c,P.p),was=c.state;let far=0,ups=0;for(let i=0;i<60*4;i++){P.p.y;step(1);far=Math.max(far,Math.hypot(P.p.x-p0[0],P.p.z-p0[1]));ups=Math.max(ups,P.v.y);if(c.state!=='power'&&!C.powers.shots.length&&i>20&&was==='power'){c.still=1;break;}}
+  out[k]=[ok,'hurt '+hurt.toFixed(2),'slow '+slow.toFixed(2),'moved player '+far.toFixed(1),'went '+Math.hypot(c.x-at[0],c.z-at[1]).toFixed(1)];if(!ok||!(hurt||slow||c.phase||k==='walker'))out.bad.push(k+' did nothing');if(C.err){out.bad.push(k+': '+String(C.err.stack).slice(0,300));C.err=null;}W.hurt=hh;C.slow=sl;
+  c.hurt(1e5,c.pos.clone(),null,{kind:'rifle'});step(60*8);if(C.powers.shots.length)out.bad.push(k+' shots left');C.remove(c);step(60*4);if(C.powers.objs.size)out.bad.push(k+' left '+C.powers.objs.size+' things');}
+return out;
