@@ -1,0 +1,4 @@
+// The player hides in a house: who gets in, and how long it takes.
+const M=W.creatures,out={};await M.preload();M.max=0;W.god=0;W.hurt=()=>{W.hit_=1;};const L=lots().find(l=>/house/.test(l.l?.kind||l.kind||'house')&&Math.hypot(l.x-P.p.x,l.z-P.p.z)<80);
+for(const k of['walker','hound','dragger','weaver','warden','brute','wraith','watcher']){M.clear();const B=await visit(L);const r=B.b.rooms[0],c=B.world([(r.min[0]+r.max[0])/2,r.min[1]+.1,(r.min[2]+r.max[2])/2]);GAME.teleport(c.x,c.z,0,c.y);step(20);W.hit_=0;const q=M.spawn(k,L.x-Math.sin(L.yaw)*-15,L.z+Math.cos(L.yaw)*15,{one:1});await sleep(3);q.angry=1;let t=0,near=99;for(;t<60*45&&!W.hit_;t++){q.alert=W.t;step(1);near=Math.min(near,q.dist(P.p));}out[k]=[W.hit_?'got in':'kept out',+(t/60).toFixed(1),+near.toFixed(1),'inB '+!!W.inB,(B.dead?.filter(Boolean).length||0)+' broken'];}
+out.err=M.err&&String(M.err.stack).slice(0,300);return out;
