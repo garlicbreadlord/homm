@@ -38,11 +38,19 @@ export class Net {
     if (this.busy) return; const name = txt(this.fName.value, 18) || 'Player', code = this.fCode.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24); if (!code) { this.msg('Type a room word first.'); this.fCode.focus(); return; }
     this.busy = true; this.fGo.disabled = true; this.msg('Joining ' + code); this.name = name; try { localStorage.setItem('homm-friends-1', JSON.stringify({ name })); } catch { /* storage may be blocked */ }
     try {
-      const lobby = await this.lobby(); if (!lobby) throw new Error('none'); const room = await lobby.join('town-' + code); this.enter(room, code); this.msg(''); this.W.ui.start('friends');
+      const lobby = await this.lobby(); if (!lobby) throw new Error('none'); const room = await this.party(lobby, code); this.enter(room, code); this.msg(''); this.W.ui.start('friends');
     } catch (e) { console.warn('room', e?.code || e?.message); this.msg({ not_permitted: 'This account cannot join rooms on this page. Ask the owner to invite you with Share.', not_granted: 'This account cannot join rooms on this page. Ask the owner to invite you with Share.', revoked: 'Access to this page was changed. Reload it.', limit_reached: 'The room service is full right now. Try again in a minute.' }[e?.code] || (e?.message === 'none' ? 'Playing together only works on claude.ai, signed in, on the shared page.' : 'The room did not answer. Try again.')); }
     this.busy = false; this.fGo.disabled = false;
   }
   lobby() { if (globalThis.__room) return globalThis.__room; if (!globalThis.claude?.use) return null; return Promise.race([globalThis.claude.use('room'), new Promise(r => setTimeout(() => r(null), 20000))]); }
+
+  // A room of its own where the page may have one; otherwise the page's one room, where each keeps to those with the same word
+  async party(lobby, code) {
+    try { return await lobby.join('town-' + code); } catch (e) { if (e?.code !== 'not_permitted') throw e; }
+    const mine = l => l.filter(q => q.sameTab || q.presence?.r === code); let sent = {};
+    return { presence: o => { sent = o; return lobby.presence({ ...o, r: code }); }, onPeers: (f, bad) => lobby.onPeers(c => f({ ...c, peers: mine(c.peers) }), bad), onConnection: (f, bad) => lobby.onConnection?.(f, bad), peers: () => mine(lobby.peers()),
+      leave: async () => lobby.presence(Object.fromEntries([...Object.keys(sent), 'r'].map(k => [k, null]))) };
+  }
 
   // ---------- in and out
   enter(room, code) {
