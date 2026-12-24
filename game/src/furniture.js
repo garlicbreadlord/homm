@@ -9,7 +9,7 @@ export const sndOf=m=>SND[m]||'wood';
 export const hpOf=s=>HP[s]||25;
 
 // how a flat blade lies that leans by t toward (ca,sa)
-const turn=(ca,sa,t)=>{const c=Math.cos(t),s=Math.sin(t);return[Math.atan2(-s,-sa*c),Math.asin(-ca*c),Math.atan2(-s*ca,-sa)];};
+const turn=(ca,sa,t)=>[t,Math.atan2(ca,sa),0]; // pieces turn in the order Y, X, Z
 export function kit(w,d,h){
   const ps=[],use=[],lights=[];
   const add=(k,m,c,sx,sy,sz,x,y,z,o={})=>{if(m==='tile_white'&&!o.lb){m='plastic';o={snd:'ceramic',...o}}/* glazed china has no joints */const snd=o.snd||sndOf(m);const p={k,p:[x,y,z],s:[sx,sy,sz],m,c,in:1,snd,hp:hpOf(snd),...o};ps.push(p);return p};

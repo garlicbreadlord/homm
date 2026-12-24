@@ -107,7 +107,7 @@ export const NRM=`{ float zn=floor(vZ+.5),r1=.85,ns=1.,dist=length(vViewPosition
   if(hr>.5)ns=.6;if(k.r>.5){c*=.96+.08*vn(p.xy*420.+p.z*300.);ns=.8;}
   if(k.r>.3){ // blood under the skin, and what the texture leaves out: lips, brows, stubble, freckles
    float lum=dot(pSkin.rgb,vec3(.33)),pale=smoothstep(.12,.55,lum),wm=pHair.w,sd=fract(pTop.r*7.3+pBot.g*13.7+pSkin.g*5.1);
-   vec3 flush=mix(vec3(1.02,.86,.86),vec3(1.05,.80,.74),pale);float mot=vn(p.xy*70.+p.zz*50.)*.6+vn(p.xy*190.+p.zz*90.)*.4,fl=.30*mot;
+   c*=mix(vec3(.86,1.,1.10),vec3(1.),smoothstep(.05,.32,lum)); vec3 flush=mix(vec3(.98,.91,.91),vec3(1.05,.80,.74),pale);float mot=vn(p.xy*70.+p.zz*50.)*.6+vn(p.xy*190.+p.zz*90.)*.4,fl=.30*mot;
    if(zn<1.5){float fz=step(p.z,-.03);
     fl+=fz*(.85*exp(-pow((side-.042)/.020,2.)-pow((hy-.133)/.020,2.))+.8*exp(-pow(side/.013,2.)-pow((hy-.137)/.013,2.)))+.9*smoothstep(.070,.082,side)*smoothstep(-.03,.0,p.z)*step(.1,hy)*step(hy,.2);
     fl+=fz*.55*exp(-pow((side-.033)/.017,2.)-pow((hy-.163)/.007,2.));
