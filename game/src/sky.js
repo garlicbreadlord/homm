@@ -18,7 +18,7 @@ const T={
   dawn:   {el:5,az:-82,cover:.30,d:.0019,turb:2.2,key:.19,ex:1.15,ad:.6,lo:.5,hi:2.6,lamp:.6,moon:0,sat:.96,tint:[1.01,1,1],vig:.12,grain:.012},
   night:  {el:-14,az:60,cover:.35,d:.0085,turb:1,  key:.1, ex:1,ad:0,lo:1,hi:1,lamp:1,moon:1,sat:.95,tint:[.98,1,1.05],vig:.5,grain:.026},
   // the Shadow Realm (realm.js): a night with an eclipse for a sun
-  realm:  {el:-14,az:60,cover:.35,d:.012,turb:1,  key:.1, ex:1,ad:0,lo:1,hi:1,lamp:1,moon:1,sat:.92,tint:[1,1,1.02],vig:.42,grain:.022,rl:1}
+  realm:  {el:-14,az:60,cover:.35,d:.012,turb:1,  key:.1, ex:1.9,ad:0,lo:1,hi:1,lamp:1,moon:1,sat:.98,tint:[1,1,1.02],vig:.42,grain:.022,rl:1}
 };
 const SUN=20,NU=96,NV=64;
 
