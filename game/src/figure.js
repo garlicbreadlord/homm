@@ -62,7 +62,7 @@ export function buildFigure(q){
 
 // ------------------------------------------------------------------ drawing
 // A person's row in the table: NB x 3 texels of pose, then skin+blink, top+pattern, bottom+kind, hair+womanly, shoe+stout, hat+bits, face, 4 marks (place, size of the hole), 4 stains (size, how fresh, how far it ran, seed)
-export const ROW=NB*3,MARKS=4,TW=ROW+7+MARKS*2;
+export const ROW=NB*3,MARKS=6,TW=ROW+7+MARKS*2;
 const PT='uniform highp sampler2D tP;\n';
 export const VDEF=PT+`attribute vec4 aS;attribute float aV;attribute vec3 aF;attribute vec3 aH;attribute float aId;
 vec4 pt(int x){return texelFetch(tP,ivec2(x,int(aId+.5)),0);}
@@ -115,7 +115,7 @@ export const NRM=`{ float zn=floor(vZ+.5),r1=.85,ns=1.,dist=length(vViewPosition
  else if(zn<5.5){c=mix(vec3(.02),pHat.rgb*.25,.3);r1=.25;nm=vec2(0.);}
  else{if(st.a<.4||(has&1024)!=0&&p.y>1.705)discard;c=pow(st.rgb,vec3(2.2))*pHair.rgb*3.*(.35+.65*clamp((vZ-5.8)*2.5,0.,1.));r1=.6;nm=vec2(0.);if(!gl_FrontFacing||dot(normal,normalize(vViewPosition))<0.)normal=-normal;}
  // where a shot went in: a small dark hole with a frayed edge, and the blood round it, which spreads, runs down and dries
- for(int i=0;i<4;i++){vec4 m=pt(${ROW+7}+i);if(m.w==0.)continue;vec3 e=p-m.xyz;vec4 b=pt(${ROW+7+4}+i);
+ int mk=int(pt(${ROW+6}).w+.5);for(int i=0;i<6;i++){if(i>=mk)break;vec4 m=pt(${ROW+7}+i);vec3 e=p-m.xyz;vec4 b=pt(${ROW+7+MARKS}+i);
   if(b.x>0.&&dot(e,e)<b.x*b.x*9.){vec3 q=e;q.y*=q.y<0.?1./(1.+b.z*(.6+.9*vn(vec2(atan(p.x,p.z)*22.,b.w)))):1.1;float n_=vn(p.xy*34.+vec2(p.z*30.,b.w))*.6+vn(p.xy*120.+p.zx*90.)*.4,l=length(q)/b.x+(n_-.5)*.75,a=smoothstep(1.,.74,l),core=smoothstep(.9,.2,l);
    vec3 bl=mix(vec3(.030,.0055,.004),vec3(.105,.0045,.004),b.y)*(1.15-.5*core);c=mix(c,bl+c*.05*(1.-core),a*.95);r1=mix(r1,mix(.8,.24,b.y*(.45+.55*core)),a);ns*=1.-.5*a*b.y;}
   if(m.w>0.){float d=length(e)/m.w;if(d<4.){d*=.8+.4*vn((p.xy+p.zz)*900.);c=mix(c,c*.45,smoothstep(3.,1.,d)*.7);c=mix(c,vec3(.012,.004,.004),smoothstep(1.1,.8,d));}}}

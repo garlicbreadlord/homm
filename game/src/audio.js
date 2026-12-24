@@ -314,6 +314,12 @@ function SYNTH() {
   def('voice_hello', 5, () => say(pick([[[.10, 165, 172, 3, 3], [.24, 190, 135, 3, 4]], [[.30, 200, 140, 0, 1]], [[.13, 150, 175, 5, 1], [.22, 185, 130, 0, 5]]])), { g: .30, ref: 2.4 });
   def('voice_fright', 6, () => { const p = R(1.45, 1.9); return say([[R(.26, .42), 170 * p, 150 * p * R(1, 1.25), pick([0, 3, 6]), pick([0, 6]), 1, .5]]); }, { g: .42, ref: 4 });
   def('voice_ouch', 6, () => { const p = R(1.0, 1.35); return say([[R(.13, .24), 175 * p, 118 * p, pick([0, 5, 6]), pick([4, 5]), 1, .4]]); }, { g: .40, ref: 3 });
+  def('voice_pain', 6, () => { const p = R(1.15, 1.5), a = pick([0, 5]); return say([[R(.05, .09), 150 * p, 215 * p, a, a, .8, .5], [R(.32, .6), 215 * p, 105 * p, a, pick([4, 5, 6]), 1, .55]]); }, { g: .46, ref: 4 });
+  def('voice_scream', 6, () => { const p = R(2.1, 2.7), a = pick([0, 6]); return say([[R(.06, .1), 150 * p, 195 * p, 3, a, .7, .5], [R(.5, .95), 198 * p, 160 * p, a, a, 1, .7]]); }, { g: .46, ref: 6 });
+  def('voice_groan', 5, () => { const p = R(.72, .95); return say([[R(.5, .95), 132 * p, 88 * p, pick([4, 5]), pick([2, 4]), .8, 1.1]]); }, { g: .34, ref: 2.2 });
+  // a bullet or blade in cloth and flesh: a dull smack with something wet in it; a blunt blow: lower, and air leaving
+  def('flesh_hit', 6, () => { const o = mk(.34); chirp(o, 0, R(.05, .08), J(190, .2), 70, 1); noise(o, 0, R(.02, .035), { ty: 'l', f: 2600, f2: 500, g: 1.1, c: 5 }); noise(o, R(.012, .03), R(.07, .12), { f: J(900, .25), f2: 420, q: 1.1, g: .55, a: .004, c: 4 }); for (let i = 0; i < 4; i++) noise(o, R(.03, .16), R(.008, .02), { f: R(700, 1900), q: 2.2, g: R(.12, .35), a: .002, c: 5 }); return o; }, { g: .5, ref: 2.6 });
+  def('flesh_thud', 6, () => { const o = mk(.42); chirp(o, 0, R(.09, .14), J(120, .2), 46, 1.2); hit(o, 0, 'fabric', 2, .9); noise(o, 0, .05, { ty: 'l', f: 1500, f2: 260, g: .9, c: 5 }); noise(o, R(.02, .05), R(.1, .18), { f: J(620, .25), f2: 300, q: .8, g: .4, a: .01, c: 4 }); if (rnd() < .5) modal(o, .004, [[J(310, .2), .22, .03], [J(560, .2), .12, .02]]); return o; }, { g: .5, ref: 2.6 });
   def('tv_static', 1, () => { const o = mk(1.6); noise(o, 0, 1.6, { f: 4200, q: .3, g: .8, c: .01 }); const l = loopify(o, .2), w = TAU * 60 / SR; for (let i = 0; i < l.length; i++) l[i] *= .85 + .15 * Math.sin(i * w); return l; }, { g: .1, ref: 1.6, loop: 1 });
   def('tv_on', 2, () => { const o = mk(.6); latch(o, 0, .7, .8); chirp(o, .02, .4, 60, 118, .5, { a: .05, c: 3 }); noise(o, .03, .25, { ty: 'h', f: 5000, g: .25, a: .02 }); return o; }, { g: .28, ref: 1.8 });
 
