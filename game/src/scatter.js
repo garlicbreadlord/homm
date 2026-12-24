@@ -23,7 +23,8 @@ vLod=distance(cameraPosition,instanceMatrix[3].xyz);
 `;
 const FP=`varying float vLod; uniform vec4 uLod;
 float ignz(){return fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));}
-void lodFade(){ float n=ignz(); if(uLod.y>0.&&n>smoothstep(uLod.x,uLod.y,vLod))discard; if(n<smoothstep(uLod.z,uLod.w,vLod))discard; }
+// the next level is complete before the last one starts to go, so a crown never turns to mesh
+void lodFade(){ float n=ignz(); if(uLod.y>0.&&n>smoothstep(uLod.x,mix(uLod.x,uLod.y,.5),vLod))discard; if(n<smoothstep(mix(uLod.z,uLod.w,.5),uLod.w,vLod))discard; }
 // one hue per tree, one tone per cluster of leaves
 vec3 treeTint(float r,float tone){ vec3 t=mix(vec3(.80,.92,.80),vec3(1.08,1.02,.84),r); t=mix(t,vec3(1.5,1.12,.55),smoothstep(.965,1.,fract(r*7.13))*.7); return t*mix(.80,1.22,tone); }
 `;

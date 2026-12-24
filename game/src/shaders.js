@@ -21,7 +21,7 @@ export const U={
   uFogC:{value:new THREE.Color(.004,.005,.007)},uFogD:{value:.02},
   uSnow:{value:0},uGore:{value:new THREE.Vector4()},uWet:{value:.15},uTime:{value:0},uWind:{value:new THREE.Vector3(.8,.6,.35)},
   uAmb:{value:new THREE.Color(.012,.015,.02)},uAmbIn:{value:new THREE.Color(.006,.006,.007)},
-  uIndoor:{value:0},uRealm:{value:new THREE.Vector4(0,0,.075,0)}, // the Shadow Realm (realm.js): growth, ground height, ground fog
+  uBolt:{value:0},uIndoor:{value:0},uRealm:{value:new THREE.Vector4(0,0,.075,0)}, // the Shadow Realm (realm.js): growth, ground height, ground fog
   uF0:{value:v4(16)},uF1:{value:v4(16)}, // furniture near the player, for the shade under and behind it (contact.js): centre x, floor, z, strength; half width, half depth, turn, height
   // daylight, filled in by sky.js. Sky terms are irradiance / pi for surfaces facing up, sideways and down.
   uSunD:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Vector3()},uSkyU:{value:new THREE.Vector3()},uSkyS:{value:new THREE.Vector3()},uGnd:{value:new THREE.Vector3()},uFogS:{value:new THREE.Vector3()},
@@ -298,6 +298,8 @@ if(uRealm.x>0.){ float K=uRealm.x,L_=dot(diffuseColor.rgb,vec3(.3,.6,.1)),D_=dis
     if(leafy){ float n_=vn(vWP.xz*1.5+vWP.y*1.7)*.42+vn(vWP.zy*9.+vWP.x*7.)*.58; if(n_<.30+.24*K)discard; diffuseColor.rgb=vec3(L_)*vec3(.34,.29,.27)*(.5+.9*vRnd); gRough=.8; } else diffuseColor.rgb*=.55; }
   #elif defined(M_GRASS)
   { float a_=vn(vWP.xz*.6),t_=smoothstep(.35,.75,vn(vWP.xz*.17+5.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(L_)*mix(vec3(1.05,1.,.98),vec3(.42,.37,.36),t_)*(.65+.6*a_),K*.94); }
+  #elif defined(CREATURE)
+  { vec3 v_=normalize(cameraPosition-vWP),n_=normalize((vec4(normal,0.)*viewMatrix).xyz); float f_=pow(1.-clamp(abs(dot(v_,n_)),0.,1.),3.2),u_=.35+.65*clamp(n_.y*.6+.5,0.,1.); gGlow+=vec3(.20,.215,.26)*f_*u_*(.5+.9*smoothstep(2.,22.,D_)); } // the pale sky catches their outline
   #elif !defined(VIEWMODEL)&&!defined(IS_GLASS)&&!defined(PEOPLE)&&!defined(WATER)
   { vec3 gn=normalize((vec4(nonPerturbedNormal,0.)*viewMatrix).xyz),ag=abs(gn); float in_=step(.25,gIn);
     #ifdef M_TERRAIN
@@ -308,6 +310,9 @@ if(uRealm.x>0.){ float K=uRealm.x,L_=dot(diffuseColor.rgb,vec3(.3,.6,.1)),D_=dis
     float m1=vn(vWP.xz*.33+vWP.y*.4),m2=vn(vWP.xz*1.9+vWP.y*2.3);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(L_)*vec3(.98,1.,1.04),ds*K)*mix(1.,.58+.35*m1,K); // colour has drained out, damp has come in
     float ash=smoothstep(.55,.9,gn.y)*(1.-.75*in_)*smoothstep(.30,.72,m1*.6+m2*.4); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.195,.19)*(.7+.6*m2),ash*.62*K); gRough=mix(gRough,.95,ash*.62*K);
+    #ifdef M_TERRAIN
+    if(D_<55.){ vec2 q_=vWP.xz+(vec2(vn(vWP.xz*.9),vn(vWP.xz*.9+31.))-.5)*1.7; float rg=smoothstep(.50,.68,vn(vWP.xz*.09+3.)*.7+m1*.3)*smoothstep(55.,30.,D_)*K; if(rg>.01){ float c1=abs(vn(q_*.55)-.5),c2=abs(vn(q_*1.6+7.)-.5); float ck=max(1.-smoothstep(.006,.034,c1),(1.-smoothstep(.01,.045,c2))*.55); float pl=vn(floor(q_*2.)+.5); diffuseColor.rgb*=mix(1.,.80+.35*pl,rg); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.010,.008,.010),ck*rg*.92); gRough=mix(gRough,.5,ck*rg); gGlow+=vec3(.30,.09,.24)*(1.-smoothstep(.0,.012,c1))*rg*smoothstep(.55,.8,vn(vWP.xz*.21+uRealm.w*.05))*.5; } } // the ground has cracked, and something glows below
+    #endif
     #ifndef DECAL
     if(D_<62.){ vec2 q=ag.y>.6?vWP.xz:ag.x>ag.z?vWP.zy+vec2(0.,vWP.x*.13):vWP.xy+vec2(0.,vWP.z*.13); float far=smoothstep(62.,34.,D_);
       float reg=vn(vWP.xz*.075+vWP.y*.05+11.)*.62+vn(vWP.xz*.31+vWP.y*.22)*.38; float grow=smoothstep(.66-.27*K,.80-.27*K,reg+(ag.y>.6?.05:0.))*(1.-.45*in_);
@@ -317,7 +322,7 @@ if(uRealm.x>0.){ float K=uRealm.x,L_=dot(diffuseColor.rgb,vec3(.3,.6,.1)),D_=dis
         if(on_>.0){ float gr_=vn(q*vec2(23.,23.)+vWP.y*3.); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.012,.010,.012),vec3(.088,.040,.042),gr_*gr_)*(.7+.6*m2),on_*far); gRough=mix(gRough,.20+.28*gr_,on_*far); gMetal*=1.-on_; h_+=gr_*.0022*on_; }
         { vec3 sx=dFdx(vWP),sy=dFdy(vWP),r1=cross(sy,wN),r2=cross(wN,sx); float dt_=dot(sx,r1); vec3 g_=sign(dt_)*(dFdx(h_)*r1+dFdy(h_)*r2); vec3 n2=abs(dt_)*wN-g_*far*2.3; float l2=dot(n2,n2); if(l2>1e-16){wN=normalize(mix(wN,n2*inversesqrt(l2),.92)); normal=normalize((viewMatrix*vec4(wN,0.)).xyz);} }
         // pods that glow, a few to a wall
-        vec2 c_=q*1.15,id=floor(c_); float r_=vn(id*7.7+.5); vec2 o_=(c_-id-.5-(vec2(vn(id+.5),vn(id*3.+9.5))-.5)*.5)/1.15; float R_=.035+.055*vn(id*5.+2.5),e_=length(o_)/R_; if(r_>.79&&grow>.55){ float b_=1.-smoothstep(.55,1.,e_),p_=.75+.25*sin(uRealm.w*1.3+id.x*3.+id.y*5.); gGlow=vec3(.72,.22,.62)*(b_*b_*.55*(.35+.65*vn(o_*90.+id))+exp(-e_*1.5)*.030)*p_*far*(K*K); diffuseColor.rgb*=1.-.6*b_; } } }
+        vec2 c_=q*1.15,id=floor(c_); float r_=vn(id*7.7+.5); vec2 o_=(c_-id-.5-(vec2(vn(id+.5),vn(id*3.+9.5))-.5)*.5)/1.15; float R_=.035+.055*vn(id*5.+2.5),e_=length(o_)/R_; if(r_>.79&&grow>.55){ float b_=1.-smoothstep(.55,1.,e_),p_=.75+.25*sin(uRealm.w*1.3+id.x*3.+id.y*5.); gGlow+=vec3(.72,.22,.62)*(b_*b_*.55*(.35+.65*vn(o_*90.+id))+exp(-e_*1.5)*.030)*p_*far*(K*K); diffuseColor.rgb*=1.-.6*b_; } } }
     #endif
   }
   #endif
