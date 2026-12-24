@@ -25,7 +25,11 @@ async function parse(b){
   const raw=await unzip(z,(w+1)*h);for(let y=0;y<h;y++){if(raw[y*(w+1)])throw new Error('repacked');raw.copyWithin(y*w,y*(w+1)+1,(y+1)*(w+1));}return raw.subarray(0,w*h);}
 // If a host packed the picture anew, the browser still knows how to read it
 async function draw(b){const im=await createImageBitmap(new Blob([b],{type:'image/png'}),{premultiplyAlpha:'none',colorSpaceConversion:'none'}),c=document.createElement('canvas'),w=c.width=im.width,h=c.height=im.height,g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);im.close();const o=new Uint8Array(w*h);for(let y=0;y<h;y+=512){const n=Math.min(512,h-y),d=g.getImageData(0,y,w,n).data;for(let i=0;i<w*n;i++)o[y*w+i]=d[i*4];}c.width=c.height=0;return o;}
-export async function loadBytes(path){const r=await fetch(url(path));if(!r.ok)throw new Error(`could not load ${path} (${r.status})`);const b=new Uint8Array(await r.arrayBuffer());let d;try{d=await parse(b);}catch(e){console.warn(path,e.message);d=await draw(b);}
+// early([...]) starts downloads while other work goes on; loadBytes picks them up
+export const got=new Map();
+export const raw=async path=>{const r=await fetch(url(path));if(!r.ok)throw new Error(`could not load ${path} (${r.status})`);return new Uint8Array(await r.arrayBuffer());};
+export function early(L){for(const f of L){const p=raw(f);p.catch(()=>{});got.set(f,p);}}
+export async function loadBytes(path){const b=await(got.get(path)?.catch(()=>raw(path))||raw(path));got.delete(path);let d;try{d=await parse(b);}catch(e){console.warn(path,e.message);d=await draw(b);}
   const n=(d[0]|d[1]<<8|d[2]<<16|d[3]<<24)>>>0;if(n>d.length-4)throw new Error(path+' is damaged');return d.subarray(4,4+n);}
 
 // Geometry that never changes again: let go of the page's copy once the graphics card has its own

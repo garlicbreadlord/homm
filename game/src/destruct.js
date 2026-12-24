@@ -5,7 +5,7 @@ import * as THREE from 'three';
 const V=new THREE.Vector3(),V2=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),M=new THREE.Matrix4(),tmp=new THREE.Vector3();
 const CHIP={wood:[.42,.3,.18],glass:[.7,.8,.82],metal:[.4,.4,.42],concrete:[.5,.49,.47],brick:[.45,.2,.14],fabric:[.4,.38,.34],ceramic:[.8,.8,.77],plastic:[.6,.6,.6],paper:[.8,.77,.7],foliage:[.15,.24,.08],plaster:[.75,.73,.68],rubber:[.05,.05,.05],dirt:[.3,.24,.17]};
 const DENS={wood:480,glass:900,metal:900,concrete:1700,brick:1500,fabric:120,ceramic:900,plastic:300,paper:260,foliage:60,plaster:520,rubber:600,dirt:900};
-import {F,solve,floating} from './lod.js';
+import {F,solve,floating,floats} from './lod.js';
 import {onRamp} from './stream.js';
 import {RAPIER} from './physics.js';
 const now=()=>performance.now(),clamp=(v,a,b)=>v<a?a:v>b?b:v,GR=((4<<16)|(1|32))>>>0,A3=new THREE.Vector3(),Q1=new THREE.Quaternion(),ONE=new THREE.Vector3(1,1,1);
@@ -103,6 +103,8 @@ export class Destruct{
   gone(e,how=1){const B=e.B;if(this.bits.length||this.live.length)this.unrest(e);if(e.p.grp&&this.w.store){const S=this.w.store;this.calm.push(()=>{if(!e.B.out)S.broke(e);});} /* the first time in a house this looks through all its furniture */e.dead=how;B.kill(e.i);B.cols.delete(e.i);this.w.phys.dropCol(e);this.w.worn?.broke(e);if(e.p.txt)this.w.signs.show(B.key+':'+e.i,0);if(B.rec)this.w.stream.hurtProp(B.rec);}
   remove(e){if(e.dead)return;this.gone(e);const h=e.h;if(h)this.w.prims.remove(h);for(const l of e.B.lights)if(l.d.grp&&l.d.grp===e.p.grp&&e.p.e){l.on=0;l.dead=1;}}
   // ---- support. The graph belongs to the plan (lod.js); the site only counts what still holds what
+  // before play: the sums of a falling house are done a few times on whole ones, so that the first crash finds them compiled
+  *warm(L){for(let k=0,t=performance.now();k<24&&L.length&&performance.now()-t<900;k++){const B=L[k%L.length],G=B.G,d=Uint8Array.from({length:B.n},(_,i)=>(i*7+k)%11?0:1),H=new Int16Array(B.n);for(let j=0;j<B.n;j++)for(let q=G.ro[j];q<G.ro[j+1];q++)H[G.R[q]]++;solve(G,B.ps,d);yield;floats(G,B.ps,d);yield;}}
   holds(B){if(B.hold)return B.hold;const G=B.G,H=B.hold=new Int16Array(B.n);for(let j=0;j<B.n;j++)if(!B.isDead(j)||B.lost.includes(j))for(let k=G.ro[j];k<G.ro[j+1];k++)H[G.R[k]]++;return H;}
   after(e){const B=e.B;if(B.isProp)return;if(e.p.sup==='floor')for(const r of B.ramps)if(!r.off&&onRamp(e.p,r.s)&&++r.n>7){r.off=1;if(r.c){this.w.phys.drop(r.c);r.c=null;}}B.lost.push(e.i);if(!this.pend.has(B)){this.pend.add(B);B.when=this.t+.28;}/* a moment in which it still seems to hold */}
   forget(B){this.pend.delete(B);B.fl=null;B.hold=null;B.air=null;B.left=null;}
@@ -153,11 +155,11 @@ export class Destruct{
   update(dt){
     const P=this.w.drive?this.w.drive.pos:this.w.player.p;
     this.t+=dt;this.k++;this.fxn=0;const t0=now(),left=()=>this.ms-(now()-t0);
-    while(this.todo.length){this.todo.shift()();if(left()<0)break;}
+    const busy=this.todo.length||this.pend.size;while(this.todo.length){this.todo.shift()();if(left()<0)break;}
     if(this.wave.length)this.surge(dt,Math.max(.4,left()));
     if(this.pend.size&&(left()>this.ms*.5||(this.late=(this.late||0)+1)>3))for(const B of[...this.pend])if(this.t>B.when){this.pend.delete(B);if(B.fl&&!B.lost.length)this.hanging(B);else this.collapse(B);this.late=0;if(left()<this.ms*.5)break;}
     for(let i=this.plume.length-1;i>=0;i--){const a=this.plume[i];a.t+=dt;if((a.e-=dt)<0){a.e=.11+a.t*.03;this.w.fx.smoke(a.p,a.r,1-a.t/6);}if(a.t>6)this.plume.splice(i,1);}
-    if(this.calm.length&&(left()>this.ms*.6||this.calm.length>40))this.calm.shift()(); // what nobody sees at once
+    if(this.calm.length&&(!busy&&left()>this.ms*.6||this.calm.length>40||this.calm.length&&(this.cw=(this.cw||0)+1)>30&&!(this.cw=0)))this.calm.shift()(); // what nobody sees at once
     this.stepBits(dt);if(this.k%6===0&&(this.live.length||this.bits.length))this.under();let mov=0;
     const C=this.w.drive&&Math.abs(this.w.drive.fs||0)>.4;let loud=0;for(let i=this.live.length-1;i>=0;i--){const d=this.live[i];d.age+=dt;const b=d.body;if(d.fix||b.isSleeping()){d.sl=(d.sl||0)+dt;if(d.keep)continue;if(d.fix&&C&&Math.abs(d.px-P.x)<5&&Math.abs(d.pz-P.z)<5){this.free(d);continue;}if(d.sl>2.5&&!d.obj&&!d.item&&!d.kept&&d.size<.75&&d.parts.length===1&&this.rest(i))continue;if(d.sl>2&&Math.hypot(d.body.translation().x-P.x,d.body.translation().z-P.z)>110){this.drop(i);continue;}continue;}d.sl=0;mov++;
       if(!d.old&&d.age>2.5&&!d.keep&&!d.wet){d.old=1;b.setAngularDamping(3);b.setLinearDamping(.5);} // nothing rolls about for ever

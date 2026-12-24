@@ -97,3 +97,12 @@ Ten kinds: walker, hound, wraith, lurker, weaver, warden, dragger, watcher, brut
 ## Scenery (scenery.js)
 `W.scenery` draws and places the Blender scenery: `recs` {k,x,y,z,yaw,s,solid,dark}; `dark` ones exist only in the realm (`realm(on)`, called by realm.js), swamp trees, cattails and the arch round each rift (`rift.yaw`) in both worlds. Within 36 m a solid one is a real prop (`stream.prop`, pieces in world.js `P`: deadtree, swamptree, standstone, bonepile, eggsacs, riftarch, cattails). Kinds with `own:1` in clutter.js `KIND` are drawn here, from the toolbox too. Shapes and pictures: tools/pack_street.*; play test `scenery`.
 Carrier (`apc`) and helicopter (`heli`) come from army.bin: tools/pack_army.mjs with the tank, jeep, truck, carrier and scout folders.
+
+## Keeping frames short (round 11)
+- `src/late.js`: `later(file,srgb,wrap)` makes a texture whose picture is fetched after the title is on screen (army, Shadow Realm scenery); `go(R,busy)` hands one per frame to the card. In `#test` pages they load at once. `early([...])` (blob.js) starts data downloads before their turn.
+- `W.des.job(f)` one job per calm step; `des.calm` holds what may wait longest (spilled drawers). `des.warm()` and a few dents at boot compile the code of the first crash.
+- `phys.ground` measures far tiles five rows per step; only a tile within 9 m is made at once.
+- Night and realm shaders: `nightMake` covers every material with its attributes and instancing. `Creatures.model()` keeps one undrawn body per make, `wear(g)` compiles it by day, by night and for shadow maps. New materials that only show over there must be in the scene (hidden is fine) before a rift is near. A test page skips all this unless `globalThis.__NIGHT=1`.
+- `Water.ask/hid`: occlusion queries tell whether lake or creek is really seen; after 8 empty answers the copy pass is skipped.
+- Widest sun shadow draws six-triangle trunks (`post()` in scatter.js).
+- Tests: `play.mjs hitch` takes `ARG` `comp` (slowest parts), `calls` (names every call over that many ms), `seed`, `dump`; `play.mjs tri_by` lists triangles by owner.

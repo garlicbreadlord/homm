@@ -186,7 +186,9 @@ export class Creatures{
   set(on){this.enabled=!!on;if(!on)this.clear();}
   realm(on){this.on=!!on;this.nt=1;this.since=this.W.t;if(!on)for(const c of[...this.list])if(!c.mine)this.remove(c);if(on)this.lay();}
   // bodies and voices of all kinds, one after the other while nobody is looking, so that the first of a kind does not stop the game
-  async lay(){if(this.laid)return;this.laid=1;for(const k of ['walker','hound','dragger','wraith',...NAMES]){await loadKind(k).catch(()=>null);this.W.sfxRaw?.preload?.(['idle','alert','attack','hurt','die','step'].map(a=>`mon_${k}_${a}`).filter(n=>this.W.sfxRaw.meta?.has(n)));await new Promise(r=>setTimeout(r,250));}}
+  async lay(){if(this.laid)return;this.laid=1;for(const k of ['walker','hound','dragger','wraith',...NAMES]){const L=await loadKind(k).catch(()=>null);if(L)await this.model(L).catch(()=>{});this.W.sfxRaw?.preload?.(['idle','alert','attack','hurt','die','step'].map(a=>`mon_${k}_${a}`).filter(n=>this.W.sfxRaw.meta?.has(n)));await new Promise(r=>setTimeout(r,250));}}
+  // one body of each make is kept, never drawn: its shaders are ready before the first creature and stay when the last one is gone
+  async model(L){const k=!!L.H.double,m=this.models||(this.models={});if(m[k]||!this.api?.wear)return;m[k]=1;const g=m[k]=new THREE.Group(),c=Object.create(Creature.prototype);c.M={W:{q:this.W.q,scene:{add(){}}}};c.kind='walker';c.K={place:''};c.state='idle';c.pose=()=>{};c.play=()=>{};c.body(L);for(const o of[c.near,c.far]){g.add(o);const d=new THREE.SkinnedMesh(o.geometry,new THREE.MeshDepthMaterial({side:k?THREE.DoubleSide:THREE.FrontSide}));d.bind(o.skeleton,o.bindMatrix);g.add(d);}await this.api.wear(g);}
   // places where walls must be solid for them
   spots(o){for(const c of this.list)if(!c.dead&&!c.sub&&!c.demo&&c.dn<60)o.push({x:c.x,y:c.y+1,z:c.z,r:c.climb||c.charge?5:3.6});}
   // ---- what they do to the player

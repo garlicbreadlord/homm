@@ -135,7 +135,7 @@ export class Stream{
     for(const s of m.solidRamps||[]){let n=0;if(B.dead)B.ps.forEach((p,i)=>{if(B.dead[i]&&onRamp(p,s))n++;});B.ramps.push({s,n,off:n>7,c:null});}
     yield;this.wipe(B,bl);for(const[,b]of bl){W.prims.pre(b);yield;}if(L.gone){this.fell(L);return;}for(const b of B.blocks)if(b)W.prims.show(b,1);for(const D of B.doors)D.show(1);
     if(L.gone){this.fell(L);return;}B.ready=1;W.buildings.push(B);L.up=1;}
-  *rooms(L){const W=this.W,B=L.B,m=B.b;B.inner=1;const bl=yield*this.fill(B,[2],L.l.pal);if(L.B!==B||!B.ready)return;for(const[i,b]of bl){B.blocks[i]=b;}
+  *rooms(L){const W=this.W,B=L.B;if(!B)return;const m=B.b;B.inner=1;const bl=yield*this.fill(B,[2],L.l.pal);if(L.B!==B||!B.ready)return;for(const[i,b]of bl){B.blocks[i]=b;}
     for(let i=0;i<(m.doors||[]).length;i++)if(!m.doors[i].ext&&!L.sv.doors[i]){this.hooks.door(B,m.doors[i],i);yield;if(L.B!==B)return;}
     for(const u of m.use||[])B.uses.push({...u,wp:B.world(u.p),B,dead:u.grp&&B.dead&&(B.grp[u.grp]||[]).some(i=>B.dead[i])?1:0});yield;if(L.B!==B)return;
     (m.lights||[]).forEach((l,i)=>this.hooks.light(B,l,0,i));yield;this.wipe(B,bl);for(const[,b]of bl){W.prims.pre(b);yield;if(L.B!==B||!B.ready)return;}this.wipe(B,bl);for(const[,b]of bl)W.prims.show(b,1);for(const D of B.doors)D.show(1);B.gI.vis=1;B.inner=2;B.seen=null;}
