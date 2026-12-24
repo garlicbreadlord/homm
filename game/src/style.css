@@ -282,3 +282,10 @@
 .chcard p{color:#b9c1c6;font-size:17px}.chcard h2{font-weight:200;font-size:clamp(34px,5vw,64px);letter-spacing:.05em}
 @media (max-width:900px){.mp{flex:none;max-height:none}}
 @media (prefers-reduced-motion:reduce){.goal.new{animation:none}}
+
+/* Friends */
+.fl{display:grid;gap:6px;margin-top:16px}.fl span{font-size:14px;color:var(--dim)}.mp .btn.main{margin-top:18px;background:var(--w);color:#0a0c0e;font-weight:600;font-size:17px;padding:0 26px}.mp .btn:disabled{opacity:.5;cursor:default}
+.ui .mp .fmsg{min-height:1.5em;margin-top:12px;color:#f0c987}.ui .mp .fnote{margin-top:10px;font-size:14px;color:#aeb8be}
+.names{position:absolute;inset:0;overflow:hidden}.names span{position:absolute;left:0;top:0;font-weight:600;font-size:15px;white-space:pre;text-shadow:0 0 3px #000,0 1px 3px #000}
+.chatlog{position:absolute;left:24px;bottom:calc(120px + var(--sb));width:min(380px,40vw);display:grid;gap:4px;font-size:16px;text-shadow:0 1px 3px #000,0 0 6px #000;overflow-wrap:anywhere}
+.ui .say{position:absolute;left:24px;bottom:calc(64px + var(--sb));width:min(380px,70vw);background:rgba(8,10,12,.8);pointer-events:auto;z-index:6}

@@ -86,7 +86,7 @@ export class People{
         a2.subVectors(a1,a0);const wx=o.x-a0.x,wy=o.y-a0.y,wz=o.z-a0.z,uu=a2.lengthSq(),ud=a2.x*d.x+a2.y*d.y+a2.z*d.z,uw=a2.x*wx+a2.y*wy+a2.z*wz,dw=d.x*wx+d.y*wy+d.z*wz,den=uu-ud*ud;let k=den>1e-9?cl((uw-ud*dw)/den):0;const t=k*ud-dw,ex=wx+d.x*t-a2.x*k,ey=wy+d.y*t-a2.y*k,ez=wz+d.z*t-a2.z*k,g=ex*ex+ey*ey+ez*ez;if(g>R0*R0)continue;const T=t-sqrt(R0*R0-g);if(T<.05||T>=bt)continue;bt=T;const p=new V3(o.x+d.x*T,o.y+d.y*T,o.z+d.z*T);b={t:T,p,n:new V3(p.x-a0.x-a2.x*k,p.y-a0.y-a2.y*k,p.z-a0.z-a2.z*k).normalize(),e:q.ent(i),part:i};}}
     return b;}
   // thrown outwards: what is nearer gets more, so a body turns over as it flies
-  blast(p,r,k){for(const q of[...this.list]){const dx=q.x-p.x,dy=q.pos.y+.9-p.y,dz=q.z-p.z,l=hypot(dx,dy,dz);if(l>=r*1.25)continue;const f=cl(1.15-l/(r*1.25))*k;q.hp-=f*150;q.bleed=min(3,(q.bleed||0)+f);
+  blast(p,r,k){for(const q of[...this.list]){if(q.net)continue;const dx=q.x-p.x,dy=q.pos.y+.9-p.y,dz=q.z-p.z,l=hypot(dx,dy,dz);if(l>=r*1.25)continue;const f=cl(1.15-l/(r*1.25))*k;q.hp-=f*150;q.bleed=min(3,(q.bleed||0)+f);
       const at=(i,P,o)=>{a1.set(P.x-p.x,0,P.z-p.z);const d=hypot(P.x-p.x,P.y-p.y,P.z-p.z),h=a1.length()||1,v=f*9.5*cl(1.5*l/(l+(d-l)*2.6+.35),.45,1.9);o.x+=a1.x/h*v;o.z+=a1.z/h*v;o.y+=(1.6+f*4.2)*cl(l/(d+.2),.6,1.5);};
       if(q.rag){q.thaw();for(const e of q.rag.b||[])if(e){const t=e.b.translation(),v=e.b.linvel();a2.set(v.x,v.y,v.z);at(e.i,t,a2);e.b.setLinvel(a2,true);}q.rag.still=0;q.soft(0);}else{q.fall({x:0,y:0,z:0},null,null,0,{at,spin:R(-3,3),tone:q.hp>0?.6:.2});if(q.hp>0)this.voice(q,'voice_pain');}
       if(f>.35)for(let i=0;i<2;i++){a2.set(q.x+R(-.15,.15),q.pos.y+R(.7,1.3),q.z+R(-.15,.15));q.wound(i?CHEST:THL,a2,-1,.05+f*.06,f);}if(q.hp>0)q.scare(p,14,1);}
@@ -119,7 +119,7 @@ export class People{
     if(q.rag){if(!q.rag.b)this.stir(q,cars,dt);const d=this.dist(q);if(q.rag?.b){q.stepRag(dt);if(!q.rag)return;}else{q.rag.t+=dt;if(q.hp>0&&d<60)q.rag.t=min(q.rag.t,30);if(q.rag.t>75){q.fade=(q.fade||0)+dt*.5;}if(q.fade>=1||q.rag.t>12&&d>35&&!this.seen(q.x,q.z,W.cam.position)){q.gone=1;return;}}if(!q.rag)return; /* just got up */if(q.rag.b||!q.rag.wrote||q.fade){q.rag.wrote=!q.rag.b;q.pose.write(this.crowd.d,q.slot,q.s);if(q.fade)this.sink(q);}return;}
     const dx=q.x-P.x,dz=q.z-P.z,dp=hypot(dx,dz),far=dp>55;
     // a body led by the story or by another player goes where it is told
-    if(q.pup){const u=q.pup,o=q.yaw;q.fear=0;q.state='stand';q.vx=(u.x-q.x)/dt||0;q.vz=(u.z-q.z)/dt||0;q.x=u.x;q.z=u.z;q.y=u.y;q.yaw=u.yaw;q.v+=(u.v-q.v)*(1-exp(-12*dt));q.pos.set(q.x,q.y,q.z);this.cars_(q,cars,dt);if(!q.rag&&!q.gone)this.show_(q,dt,P,dp,wrap(q.yaw-o));return;}
+    if(q.pup){const u=q.pup,o=q.yaw;q.fear=0;q.state='stand';q.vx=(u.x-q.x)/dt||0;q.vz=(u.z-q.z)/dt||0;q.x=u.x;q.z=u.z;q.y=u.y;q.yaw=u.yaw;q.v+=(u.v-q.v)*(1-exp(-12*dt));q.pos.set(q.x,q.y,q.z);if(!q.net)this.cars_(q,cars,dt);if(!q.rag&&!q.gone)this.show_(q,dt,P,dp,wrap(q.yaw-o));return;}
     // thinking happens five times a second, each at their own moment
     if((q.think-=dt)<0){q.think+=.2;this.mind(q,P,dp,cars);}
     if(q.fear>0){q.fear-=dt;if(q.fear<=0){q.fear=0;if(q.state==='run'||q.state==='cower')q.state=q.still?'stand':'walk';q.cool=R(10,25);}}
@@ -167,7 +167,7 @@ export class People{
     const o=q.anim;let ly=0,lp=0;const at=(x,z,y=1.6)=>{ly=wrap(atan2(-(x-q.x),-(z-q.z))-q.yaw);lp=atan2(y+(0)-1.6,1);};if(dp<4.2&&(q.lt=(q.lt||0)-D)<0){q.lm=!q.lm&&random()<.55;q.lt=q.lm?R(.9,2.4):R(1.8,5);} /* people glance at whoever is near, they do not stare */
     if(q.greet>0||q.lm&&dp<4.2&&!W.drive&&q.state!=='run'&&q.state!=='chat'){at(P.x,P.z);if(abs(ly)>1.75)ly=0;lp=cl(((W.player.p.y||0)-q.y)*.4,-.4,.4);}else if(q.state==='chat'&&q.mate)at(q.mate.x,q.mate.z);else{q.gz=(q.gz||0)-D;if(q.gz<0){q.gz=R(1.2,5);q.gy=random()<.45?R(-.8,.8):0;q.gp=R(-.12,.06);}ly=q.gy||0;lp=q.gp||0;}
     q.look[0]=ly;q.look[1]=lp;o.x=q.x;o.y=q.y;o.z=q.z;o.yaw=q.yaw;o.v=q.v;o.turn=dy;o.sit=q.state==='sit'?1:0;o.wave=q.greet>.5&&q.state!=='chat'?1:0;o.fear=q.fear>0?1:0;o.limp=q.limp||0;o.limpL=q.limpL;o.arm=q.arm;o.duck=q.duck>0||q.state==='cower'?1:q.state==='rise'&&q.from_&&q.from_.t<.55?1:0;o.hold=q.hold>0&&q.at&&q.state!=='run'?q.at:null;if(q.hold>0){q.hold-=D;if(o.hold&&q.at.k==null){const l=q.at.part;q.at.k=l===UAL||l===FAL?1:l===UAR||l===FAR?0:q.arm?.[1]?0:q.arm?.[0]?1:random()<.6?1:0;if(l>=SHL)q.at.k=l%2?0:1;}}if(q.state!=='chat'&&!q.pup)o.talk=0;o.ground=dc<18?q.gf||(q.gf=(a,b)=>this.floor(a,b)):null;
-    if(q.state==='crawl')q.pose.crawl(D,o);else q.pose.animate(D,o);
+    if(q.state==='crawl')q.pose.crawl(D,o);else q.pose.animate(D,o);if(q.pup?.arm)W.net?.arms(q);
     if(q.from_){const f=q.from_,k=f.t*f.t*(3-2*f.t);for(let i=0;i<NB;i++){q.pose.P[i].lerpVectors(f.P[i],q.pose.P[i],k);q0.copy(q.pose.R[i]);q.pose.R[i].copy(f.R[i]).slerp(q0,k);}this.join(q);}
     if(vis||dc<20)q.pose.write(this.crowd.d,q.slot,q.s);
     if(dc<16){q.blinkT-=D;if(q.blinkT<-.17)q.blinkT=random()<.15?.12:R(1.8,6);this.crowd.blink(q.slot,q.blinkT<0?1-abs(q.blinkT+.07)/.10*.95:abs(ly-q.pose.look)>.5?.35:0);

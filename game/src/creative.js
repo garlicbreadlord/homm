@@ -81,7 +81,7 @@ export class Creative{
       for(const f of cy?[1]:[1,-1]){const m=new THREE.Mesh(new THREE.PlaneGeometry(h*512/80,h*96/80),mat);m.matrixAutoUpdate=false;m.renderOrder=2;m.userData.o=cy?new THREE.Matrix4().makeRotationX(-PI/2).setPosition(0,p.s[1]/2+.004,0):new THREE.Matrix4().makeRotationY(f>0?0:PI).setPosition(0,0,f*(p.s[2]/2+.004));m.userData.i=i;m.matrix.multiplyMatrices(T.B.ent(i).wm,m.userData.o);this.W.scene.add(m);T.txt.push(m);}}}
   unletter(T){for(const m of T.txt||[]){this.W.scene.remove(m);m.geometry.dispose();m.material.map.dispose();m.material.dispose();}T.txt=null;}
   // Takes a thing out of the world but keeps what is needed to build it again
-  unbuild(T){const W=this.W;this.pose(T);this.unletter(T);T.gone=1;const i=this.things.indexOf(T);if(i>=0)this.things.splice(i,1);
+  unbuild(T){const W=this.W;if(T.nid)W.net?.taken(T);this.pose(T);this.unletter(T);T.gone=1;const i=this.things.indexOf(T);if(i>=0)this.things.splice(i,1);
     if(T.B){this.leave(T.B);T.B=null;}if(T.d){const k=W.des.live.indexOf(T.d);if(k>=0)W.des.drop(k);T.d=null;}
     if(T.v){if(T.v===W.drive)this.api.exitCar();if(W.fleet.recs.includes(T.v.rec))W.fleet.remove(T.v);T.v=null;}if(T.o){if(!T.o.gone)(T.mon?W.creatures:W.people).remove(T.o);T.o=null;}if(T.plant)this.plants.drop(T);if(T.L)this.unlot(T);}
   leave(B){const W=this.W,i=W.buildings.indexOf(B);if(i>=0)W.buildings.splice(i,1);W.stream.clear(B);B.lights.length=0;B.thing=null;W.near=(W.near||[]).filter(b=>b!==B);}
@@ -148,7 +148,7 @@ export class Creative{
     if(T.L){const L=T.L,y=yawOf(T.q),c=Math.cos(y),s=Math.sin(y);Object.assign(L,{x:T.x,y:T.y,z:T.z,yaw:y,mat:[c,0,-s,0,0,1,0,0,s,0,c,0,T.x,T.y,T.z,1]});Object.assign(L.l,{x:T.x,y:T.y,z:T.z,yaw:y});W.stream.plan(L.plan).mid.key=0;}
     this.outline(T);}
   outline(T){const l=this.line,b=T.bb,k=T.sc;l.visible=true;m1.compose(v1.set(T.x,T.y,T.z),T.q,v2.set(k,k,k));m2.makeScale(b[3]-b[0]+.02,b[4]-b[1]+.02,b[5]-b[2]+.02).setPosition((b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2);l.matrix.multiplyMatrices(m1,m2);l.matrixWorldNeedsUpdate=true;}
-  place(){const H=this.held;if(!H)return null;this.aim();const T=this.clone(H.T);T.it=H.it.id==='copy'?null:H.it;if(H.it.tab==='people'&&!this.W.people?.spawn){this.toast('People are not ready yet');return null;}this.build(T);if(T.gone)return null;if(H.phys&&T.ps){this.free(T,1);T.d?.body.setLinvel({x:0,y:-.2,z:0},true);}
+  place(){const H=this.held;if(!H)return null;this.aim();const T=this.clone(H.T);T.it=H.it.id==='copy'?null:H.it;if(H.it.tab==='people'&&!this.W.people?.spawn){this.toast('People are not ready yet');return null;}this.build(T);if(T.gone)return null;if(H.phys&&T.ps){this.free(T,1);T.d?.body.setLinvel({x:0,y:-.2,z:0},true);}this.W.net?.placed(T,H.phys&&T.ps?1:0);
     this.undo.push(()=>{if(!T.gone)this.unbuild(T);});this.W.sfx.play('ui_place');this.say(T);return T;}
   // what a thing is made of, heard when it is put down, copied or taken away
   say(T,v){const s=T.ps?.[0]?.snd||(T.car?'metal':T.person||T.mon?'fabric':T.plant&&T.plant.tree==null?T.S?.snd||'foliage':'wood'),p=new V3(T.x,T.y+.2,T.z);if(v)this.W.sfx.touch(s,{p,v});else this.W.sfx.impact(s,.5,{p,size:T.bb?Math.max(...[0,1,2].map(i=>T.bb[i+3]-T.bb[i]))*T.sc:undefined});}
