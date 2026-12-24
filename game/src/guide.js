@@ -1,0 +1,23 @@
+// A first visit to free play: four small things to do, one after another, in the box where the story puts its goals. Each goes on when it is
+// done, or by itself after a while, and never comes back once seen. Also says what a rift is to whoever comes near one.
+// W.guide = new Guide(W); update(dt)
+const STEPS = [
+  { t: 'Open the toolbox', h: 'Press Q. Cars, guns, furniture, people and monsters are all in there', done: W => W.ui.menuOpen },
+  { t: 'Go for a drive', h: 'Walk up to any car and press E to get in', done: W => W.drive, wait: 150 },
+  { t: 'Try to break something', h: 'Every wall, window and tree in town can come down. An axe, a car or a grenade will do', done: (W, g) => g.broken > 2, wait: 60 },
+  { t: 'Have a look at the black arch', h: 'It is a rift to the Shadow Realm. Walk in when you feel brave, and walk through another one to get back', done: W => W.realm?.on, wait: 45, arch: 1 },
+  { t: 'The town is yours', h: 'M is the map, K is crafting and V shows you from outside. Esc has the rest of the keys', wait: 14 },
+];
+export class Guide {
+  constructor(W) { this.W = W; this.t = 0; this.up = null; this.broken = 0; const de = W.des, gone = de.gone.bind(de); de.gone = (e, how) => { gone(e, how); this.broken++; }; }
+  at() { return this.W.ui.seen?.guide | 0; }
+  set(i) { const u = this.W.ui; (u.seen ||= {}).guide = i; u.save(); this.t = 0; this.broken = 0; if (i >= STEPS.length) this.hide(); }
+  hide() { if (this.up) { this.up = null; this.W.ui.setGoal(null); if (this.W.map.mark?.guide) this.W.map.mark = null; } }
+  update(dt) {
+    const W = this.W, u = W.ui; if (u.touch || W.story?.on || !u.playing) { if (W.story?.on) this.up = null; else this.hide(); return; }
+    if (!W.realm?.on && W.play) { const r = W.realm?.nearest(W.player.p.x, W.player.p.z); if (r && r.d < 9 && !W.drive && u.tip('rift', [['Walk in', 'the arch leads to the Shadow Realm']])) this.t = 0; }
+    const i = this.at(), s = STEPS[i]; if (!s) return; if (this.up !== s) { this.up = s; u.setGoal(s.t, s.h);
+      if (s.arch) { const r = W.realm?.nearest(W.player.p.x, W.player.p.z)?.r; if (r) W.map.mark = { x: r.x, z: r.z, story: 1, guide: 1 }; } }
+    this.t += dt; if (s.done?.(W, this) || s.wait && this.t > s.wait) { if (s.done && !W.ui.menuOpen) W.sfx.play('ui_place'); if (W.map.mark?.guide) W.map.mark = null; this.set(i + 1); }
+  }
+}

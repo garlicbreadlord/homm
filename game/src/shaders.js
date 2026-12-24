@@ -5,7 +5,7 @@ import {LI} from './texlist.js';
 
 export const NL=navigator.maxTouchPoints>1&&Math.min(screen.width,screen.height)<900?6:10;
 export const NW=NL<10?4:8;
-export const OUTDIM='.5';
+export const OUTDIM='.2';
 // Set by main.js: phones whose driver cannot take flat values from the first corner get smooth ones, which are the same here
 // (every corner holds the same value) and much faster on Apple's chips.
 export const GLX={smooth:0};
@@ -631,7 +631,7 @@ export function patch(mat,mode,defs={},uni={},ext={}){
           vec3 gv=normalize(vWP-cameraPosition),gn=normalize((vec4(nonPerturbedNormal,0.)*viewMatrix).xyz),gr=reflect(gv,gn); gr.xy+=(vec2(vn(vWP.xy*1.3+vWP.z),vn(vWP.zy*1.1))-.5)*.035; float ga=atan(gr.z,gr.x)*9.+dot(vWP.xz,vec2(.23,.19)),gi=floor(ga),gh_=fract(sin(gi*12.9898)*43758.5),el=gr.y/max(length(gr.xz),.05);
           float top=.08+.13*gh_; top=mix(top,.08+.24*vn(vec2(ga*3.1,1.)),step(.62,fract(gh_*7.3))); float m=smoothstep(top+.03,top-.03,el),wnd=step(.35,fract(ga*3.))*step(.4,fract(el*9.+.2));
           vec3 fc=mix(vec3(.39,.375,.36),vec3(.55,.58,.60),fract(gh_*3.7)); if(fract(gh_*7.3)>.62)fc=vec3(.09,.14,.05)*(.6+.9*vn(vec2(ga*9.,el*30.))); else fc*=1.-.65*wnd; fc=mix(fc,vec3(.15,.155,.16),smoothstep(.02,-.06,el)); float fr_=a/1.6;
-          sp=mix(max(sp,mix(uSkyS*1.15,vec3(dot(uSkyS,vec3(.4)))*1.5,smoothstep(.55,.0,el)*.6)*fr_*1.7),fc*(uSkyS*.95+uSunC*.036)*fr_*1.9,m*.92); float du=smoothstep(.45,.8,vn(vWP.xy*vec2(1.3,1.7)+vWP.z*1.3)*.7+vn(vWP.xy*9.+vWP.z*9.)*.3); sp+=(uSkyS*.5+uSunC*.012)*du*.016; }
+          sp=mix(max(sp,mix(uSkyS*1.15,vec3(dot(uSkyS,vec3(.4)))*1.5,smoothstep(.55,.0,el)*.6)*fr_*1.7),fc*(uSkyS*.95+uSunC*.036)*fr_*1.9,m*.92); sp*=mix(.22,1.,smoothstep(1.5,9.,length(vWP-cameraPosition))); float du=smoothstep(.45,.8,vn(vWP.xy*vec2(1.3,1.7)+vWP.z*1.3)*.7+vn(vWP.xy*9.+vWP.z*9.)*.3); sp+=(uSkyS*.5+uSunC*.012)*du*.016; }
         sp+=reflectedLight.directSpecular; a=min(1.,max(a,.10)); gl_FragColor=vec4(sp/a+reflectedLight.indirectDiffuse*.02,a);
         #if NUM_SPOT_LIGHTS>0
         // panes of the realm: nailed up, smashed, or blind with dirt

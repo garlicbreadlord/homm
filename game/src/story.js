@@ -65,14 +65,15 @@ export class Story {
   }
   enter(i) { this.i = i; const s = this.steps[i]; this.step = s; this.took = 0; this.clearFoes(); for (const q of [...this.things]) if (q.step === s && !q.broken) this.dropThing(q); s.begin?.(); this.goal(s); const P = this.W.player.p; this.back = s.back || [P.x, P.z, this.W.player.yaw]; }
   goal(s) { this.W.ui.setGoal(typeof s.do === 'function' ? s.do() : s.do, s.hint || ''); this.W.map.mark = s.mark ? { x: s.mark[0], z: s.mark[1], story: 1 } : null; }
+  aimAt(x, z) { const m = this.W.map.mark; if (m?.story) { m.x = x; m.z = z; } else this.W.map.mark = { x, z, story: 1 }; }
   advance() { const s = this.step; if (!s) return; s.end?.(); if (!this.on || this.step !== s) return; if (this.i + 1 < this.steps.length) { this.W.sfx.play('ui_place'); this.enter(this.i + 1); } else if (this.ch + 1 < CHAPTERS.length) { this.step = null; this.chapter(this.ch + 1); } else this.finish(); }
   finish() {
     const W = this.W, id = this.run; this.step = null; this.save = { at: 0, open: 6, done: true }; this.keep(); W.ui.setGoal(null); W.map.mark = null; W.ui.card('The end', 'HŌMM Town', 7000); setTimeout(() => { if (this.on && this.run === id) W.ui.toTitle(); }, 6600);
   }
   // Knocked out: the step begins again. True when the story took care of it
-  fell() {
+  fell(by) {
     if (!this.on || !this.back) return false; const W = this.W, P = W.player; if (W.drive) this.api.exitCar(); P.hp = 1; P.black = 1.4; W.creatures.calm = W.t + 3; this.api.teleport(...this.back);
-    for (const k in W.am) W.am[k].s += W.am[k].s < 12 ? 12 : 0; const i = this.i; W.ui.toast('You come to, and it is still here', 3000); setTimeout(() => { if (this.on && this.steps && this.i === i) this.enter(i); }, 0); return true;
+    for (const k in W.am) W.am[k].s += W.am[k].s < 12 ? 12 : 0; const i = this.i; W.ui.card(by ? by + ' got you' : 'You were knocked out', 'Try again', 3000); setTimeout(() => { if (this.on && this.steps && this.i === i) this.enter(i); }, 0); return true;
   }
 
   // ---------- speech and paper: E, Space, Enter or a click goes on
@@ -103,7 +104,7 @@ export class Story {
     const W = this.W, y = o.y ?? W.people.floor(x, z), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = o.yaw || 0; const q = { kind, g, x, y, z, r: .5, h: .15, step: this.step, ...o };
     const M = (c, r = .85, m = 0) => W.patch(new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m })), add = (geo, mat, px, py, pz, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.rotation.set(rx, ry, rz); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
     if (kind === 'note') { add(new THREE.BoxGeometry(.22, .004, .3), M('#e9e1cc'), 0, .012, 0, .03, .3, .02); for (let i = 0; i < 7; i++) add(new THREE.BoxGeometry(i === 6 ? .07 : .15, .001, .005), M('#3a4660'), 0, .016 + i * .0001, -.09 + i * .028, .03, .3, .02); }
-    if (kind === 'pack') { const c = M('#7a4a2c', .9), d = M('#4c2e1c', .8); add(new THREE.CapsuleGeometry(.15, .2, 6, 16), c, 0, .22, 0, .12).scale.set(1.1, 1, .72); add(new THREE.CapsuleGeometry(.09, .1, 5, 12), d, 0, .16, -.11, 0, 0, PI / 2).scale.z = .6; add(new THREE.SphereGeometry(.16, 16, 8, 0, PI * 2, 0, PI / 2), d, 0, .32, .01).scale.set(1.12, .55, .8); for (const s of [-1, 1]) add(new THREE.TorusGeometry(.13, .016, 6, 14, PI), d, s * .09, .22, .1, 0, PI / 2, -PI / 2); q.h = .25; }
+    if (kind === 'pack') { const c = M('#d9a02e', .85), d = M('#a8531f', .8); g.scale.setScalar(1.35); add(new THREE.CapsuleGeometry(.15, .2, 6, 16), c, 0, .22, 0, .12).scale.set(1.1, 1, .72); add(new THREE.CapsuleGeometry(.09, .1, 5, 12), d, 0, .16, -.11, 0, 0, PI / 2).scale.z = .6; add(new THREE.SphereGeometry(.16, 16, 8, 0, PI * 2, 0, PI / 2), d, 0, .32, .01).scale.set(1.12, .55, .8); for (const s of [-1, 1]) add(new THREE.TorusGeometry(.13, .016, 6, 14, PI), d, s * .09, .22, .1, 0, PI / 2, -PI / 2); q.h = .25; }
     if (kind === 'stone' || kind === 'heart') {
       const S = W.scenery?.sets?.standstone; if (kind === 'stone') { S ? add(S.near.geometry, S.mat, 0, -.05, 0) : add(new THREE.CylinderGeometry(.24, .42, 2.3, 7), M('#5a5752', .95), 0, 1.15, 0); q.h = 1.35; }
       q.core = add(new THREE.IcosahedronGeometry(kind === 'heart' ? .34 : .13, 0), new THREE.MeshBasicMaterial({ color: kind === 'heart' ? '#c56be0' : '#ff9a3c' }), 0, kind === 'heart' ? 1.05 : 2.62, 0); q.core.castShadow = false;
@@ -135,6 +136,8 @@ export class Story {
       u.v = 0; const face = atan2(-dx, -dz); if (d < 7) { let a = face - u.yaw; a = atan2(sin(a), cos(a)); u.yaw += Math.max(-2.6 * dt, Math.min(2.6 * dt, a)); }
       if (f.follow && !this.lines) { if (d > 45) { const y = W.player.yaw; u.x = P.x + sin(y) * 4; u.z = P.z + cos(y) * 4; } else if (d > 2.6) this.walk(u, dx / d, dz / d, Math.min(5.2, d > 6 ? 4.6 : 1.7), dt, face); } u.y = W.people.floor(u.x, u.z); }
     if (this.lines || this.reading || !this.step) return; const s = this.step;
+    // the arrow points at whatever hunts the player, or it bites out of the dark unseen
+    { let n = null, b = 1e9; for (const c of this.foes) if (!c.dead && !c.gone) { const d = hypot(c.x - P.x, c.z - P.z); if (d < b) { b = d; n = c; } } if (n && b < 45) { this.aimAt(n.x, n.z); this.hunted = 1; } else if (this.hunted) { this.hunted = 0; this.goal(s); } }
     if (s.near && hypot(P.x - s.mark[0], P.z - s.mark[1]) < s.near && (!s.realmOnly || W.realm.on)) return this.advance(); if (s.done?.(dt)) this.advance();
   }
   // one step on foot that slides along whatever is in the way
@@ -147,23 +150,24 @@ export class Story {
     const W = this.W, S = this, A = AT, rift = n => W.realm.rifts.find(r => r.name.startsWith(n)) || W.realm.rifts[0], maple = rift('Maple'), mainR = rift('Main'), at = (q, d = 2.4) => [q[0] + sin(q[2]) * -d, q[1] + cos(q[2]) * -d];
     const stones = [[A.hall, ['walker']], [A.church, ['weaver']], [A.grocery, ['dragger', 'dragger']]], open = () => { for (const r of W.realm.rifts) r.shut = 0; };
     const near = (r, d = 5) => { const y = r.yaw || 0; return [r.x + sin(y) * d, r.z + cos(y) * d]; }, nm = near(mainR, 7), np = near(maple, 9);
-    const car = () => { const s = A.spawn, o = roadsAt(s[0], s[1])[0]; if (S.car) return; let x = s[0] + 6, z = s[1] + 2, yaw = 0; if (o?.x !== undefined) { const dx = s[0] - o.x, dz = s[1] - o.z, l = hypot(dx, dz) || 1; x = o.x + dx / l * 1.6; z = o.z + dz / l * 1.6; yaw = atan2(dx, dz) + PI / 2; } S.car = S.api.addCar('wagon', '#7a2620', x, z, yaw)?.rec; };
+    const car = () => S.wagon(A.spawn);
     return [
       { start: A.spawn, world: { time: 'morning', weather: 'clear', fog: 0 }, kit: [], steps: [
         { do: 'Read the note on the front path', mark: A.home, begin: () => { car(); S.thing('note', A.home[0], A.home[1], { label: 'Read the note', act: q => S.read('Back by breakfast', 'You were asleep, so I took the map and left the wagon.\n\nI found the third stone. If I am right they are not graves at all. Mae knows where I am going.\n\nDo not follow me before it is light.\n\nWren', () => { S.dropThing(q); S.advance(); }) }); } },
-        { do: 'Ask Mae at the diner', hint: 'Wren left the red wagon by your house. M opens the map', mark: at(A.diner, 3), begin: () => { car(); S.person('Mae', ...at(A.diner, 3), A.diner[2] + PI); }, talk: ['Mae', [['Mae', 'You look like you slept in a hedge. Coffee?'], ['', 'Wren did not come home.'], ['Mae', 'Oh. They were in at five, soaked to the knee, with an old box under one arm. It had stones in it. Carved ones.'], ['Mae', 'They said the lagoon was humming. I laughed. I should not have laughed.'], ['Mae', 'Turquoise Lagoon, south of the school. Take the road past the gas pumps and keep the water in front of you.']]] },
+        { do: 'Ask Mae at the diner', hint: 'It is a long way on foot. Take Wren\'s red wagon by your house: E gets in. M opens the map', mark: at(A.diner, 3), begin: () => { car(); S.person('Mae', ...at(A.diner, 3), A.diner[2] + PI); }, talk: ['Mae', [['Mae', 'You look like you slept in a hedge. Coffee?'], ['', 'Wren did not come home.'], ['Mae', 'Oh. They were in at five, soaked to the knee, with an old box under one arm. It had stones in it. Carved ones.'], ['Mae', 'They said the lagoon was humming. I laughed. I should not have laughed.'], ['Mae', 'Turquoise Lagoon, south of the school. Take the road past the gas pumps and keep the water in front of you.']]] },
       ] },
       { start: [A.diner[0] - 3, A.diner[1] - 5, 0], world: { time: 'day', weather: 'clear', fog: .1 }, kit: [], steps: [
-        { do: 'Look for Wren at Turquoise Lagoon', hint: 'Follow the arrow. Any car in town will do', mark: A.lagoon, begin: () => { S.pack(); } , done: () => S.packed },
-        { do: 'Take what you found to Officer Hale', hint: 'The police station, across from the library', mark: at(A.police, 0), begin: () => { S.api.setWorld('time', 'dusk'); S.api.setWorld('fog', .25); S.person('Hale', ...at(A.police, 0), A.police[2] + PI); }, talk: ['Hale', [['Hale', 'We are closed. Go home and lock your door.'], ['', 'This is Wren\'s pack. It was by the water.'], ['Hale', 'Then that makes four this month. All of them left something wet behind, and nobody drowned.'], ['Hale', 'I have stood outside your place at night. On Maple. There is a place in the air there that gives off cold, like an open cellar.'], ['Hale', 'I never told anybody. Who would I tell? Here. It is loaded. Bring it back, and bring yourself back with it.']]], end: () => S.give('pistol', 12, 36) },
+        { do: 'Look for Wren at Turquoise Lagoon', hint: 'Take the red wagon outside the diner and follow the arrow', mark: A.lagoon, begin: () => { S.wagon(A.diner); S.pack(); } , done: () => { const P = W.player.p; if (!S.shore && hypot(P.x - A.lagoon[0], P.z - A.lagoon[1]) < 45) { S.shore = 1; W.ui.setGoal('Search the shore', 'Something yellow lies by the water'); } return S.packed; } },
+        { do: 'Take what you found to Officer Hale', hint: 'Drive to the police station, across from the library', mark: at(A.police, 0), begin: () => { S.api.setWorld('time', 'dusk'); S.api.setWorld('fog', .25); S.person('Hale', ...at(A.police, 0), A.police[2] + PI); }, talk: ['Hale', [['Hale', 'We are closed. Go home and lock your door.'], ['', 'This is Wren\'s pack. It was by the water.'], ['Hale', 'Then that makes four this month. All of them left something wet behind, and nobody drowned.'], ['Hale', 'I have stood outside your place at night. On Maple. There is a place in the air there that gives off cold, like an open cellar.'], ['Hale', 'I never told anybody. Who would I tell? Here. It is loaded. Bring it back, and bring yourself back with it.']]], end: () => S.give('pistol', 12, 36) },
       ] },
       { start: [A.police[0], A.police[1] + 3, 0], world: { time: 'night', weather: 'clear', fog: .2 }, kit: [['flashlight'], ['pistol', 12, 36]], steps: [
-        { do: 'Go home to Maple', hint: 'F turns the flashlight on. The cold place is beside your house', mark: np, near: 16, begin: () => S.home() },
-        { do: () => 'Fight them off', hint: 'Aim for the head', mark: np, begin: () => { open(); maple.shut = 1; S.play('mon_hound_alert', 1, [maple.x, maple.y + 1, maple.z]); const p = near(maple, 2.5); for (let i = 0; i < 2; i++) S.foe('hound', p[0] + i * 1.6, p[1] + i, { hunt: 1 }); }, done: () => { const n = S.left; if (n !== S.n0) { S.n0 = n; if (n === 1) W.ui.setGoal('Fight them off', 'One left'); } return S.foes.length && !n; }, end: () => { S.n0 = null; } },
+        { do: 'Go home to Maple', hint: 'The red wagon is outside. F turns the flashlight on. The cold place is beside your house', mark: np, near: 16, begin: () => { S.wagon(A.police); S.home(); } },
+        { do: () => 'Fight them off', hint: 'The arrow shows where they are. Aim for the head', mark: np, begin: () => { open(); maple.shut = 1; S.play('mon_hound_alert', 1, [maple.x, maple.y + 1, maple.z]); const p = near(maple, 2.5); for (let i = 0; i < 2; i++) S.foe('hound', p[0] + i * 1.6, p[1] + i, { hunt: 1 }); }, done: () => { const n = S.left; if (n !== S.n0) { S.n0 = n; if (n === 1) W.ui.setGoal('Fight them off', 'One left'); } return S.foes.length && !n; }, end: () => { S.n0 = null; } },
         { do: 'Look at what they came out of', mark: near(maple, 2), near: 4.5, begin: () => { maple.shut = 0; }, end: () => { S.talk([['', 'They walked out of the air.'], ['', 'On the other side there is a street. It is this street. The lamps are the wrong color.'], ['', 'There is a light on in the library. Wren always hides in libraries.']], () => {}); } },
         { do: 'Walk through the arch', mark: [maple.x, maple.z], begin: () => { maple.shut = 0; }, done: () => W.realm.on },
       ] },
-      { realm: 1, start: [...near(maple, 6), (maple.yaw || 0) + PI], kit: [['flashlight'], ['pistol', 12, 48], ['axe']], steps: [
+      { realm: 1, start: [-36, -100, -1.57], // the streets are shorter on this side: it is only a few steps from the arch to the town hall
+        kit: [['flashlight'], ['pistol', 12, 48], ['axe']], steps: [
         ...stones.map(([p, k], i) => ({ do: `Break the standing stones (${i} of 3)`, hint: ['They glow, and something guards them. An axe works as well as a bullet', 'It climbs walls. Look up', 'Two of them. They rest between rushes'][i], mark: at(p, 0), begin: () => { for (const q of [...S.things]) if (!q.broken) S.dropThing(q); const a = at(p, 1.2); S.thing('stone', a[0], a[1], { yaw: p[2] }); S.lay = 0; }, done: () => { const P = W.player.p, a = at(p, 0), q = S.things.find(t => !t.broken); if (!S.lay && hypot(P.x - a[0], P.z - a[1]) < 30) { S.lay = 1; k.forEach((n, j) => S.foe(n, a[0] + 5 * (j ? -1 : 1) + p[2], a[1] + 4 * cos(p[2]) * -1, { hunt: i > 0 })); } return !q; }, end: () => { if (i === 0) { S.give('shotgun', 6, 18); W.ui.toast('Somebody left a shotgun by the stone', 4000); } if (i === 2) S.give('pistol', 0, 24); } })),
         { do: 'Find Wren in the library', hint: 'The stones are out. Something big heard it', mark: at(A.library, 0), begin: () => S.person('Wren', ...at(A.library, 0), A.library[2] + PI), talk: ['Wren', [['Wren', 'Do not shine that in my face. Is it you? Say something only you would say.'], ['', 'You left the wagon with no gas in it.'], ['Wren', 'It is you.'], ['Wren', 'I moved the stones, so the doors opened. I thought it was a map. It is a lock, and I took it apart.'], ['Wren', 'You broke the ones on this side. Good. That leaves one, in our own Main Street, and we have to get there first.'], ['Wren', 'The arch is by the shops. There is a thing with antlers that walks round it. It is slow. The fire in its chest is not armor, it is a mouth.']]] },
       ] },
@@ -178,9 +182,15 @@ export class Story {
       ] },
     ];
   }
+  // the red wagon at the side of the road by a place, clear of every other car
+  wagon(q) {
+    if (this.car) return; const o = roadsAt(q[0], q[1])[0]; let x = q[0] + 6, z = q[1] + 2, yaw = 0; if (o?.x !== undefined) { const dx = q[0] - o.x, dz = q[1] - o.z, l = hypot(dx, dz) || 1, X = o.x + dx / l * 1.6, Z = o.z + dz / l * 1.6; yaw = atan2(dx, dz) + PI / 2;
+      for (const t of [0, 5, -5, 10, -10, 15, -15, 20, -20]) { x = X + dz / l * t; z = Z - dx / l * t; if (!this.W.fleet.recs.some(r => { const p = r.v?.pos || r; return hypot(p.x - x, p.z - z) < 6.2; })) break; } }
+    this.car = this.api.addCar('wagon', '#7a2620', x, z, yaw)?.rec;
+  }
   home() { const r = this.W.realm.rifts[0]; if (r) r.shut = 1; }
   lead() { const u = this.W.player.p, q = this.folk.Wren; if (!q) { const y = this.W.player.yaw; this.person('Wren', u.x + sin(y) * 2.5, u.z + cos(y) * 2.5, y); } const f = this.folk.Wren; if (f) { f.follow = 1; f.small = 'I am right behind you.'; } }
   pack() {
-    this.packed = 0; const [x, z] = AT.lagoon; this.thing('pack', x, z, { label: 'Look in the pack', r: .7, act: q => { this.dropThing(q); this.give('flashlight'); this.read('From Wren\'s journal', 'The stones stand in a ring that is bigger than the town. There is another ring on the inside of it, and I do not mean the middle.\n\nI put my hand in the water and somebody else\'s street was at the bottom, with its lamps on.\n\nIt is easier to go in at night. It is easier to come out at dawn.', () => { this.packed = 1; }); } });
+    this.packed = this.shore = 0; const [x, z] = AT.lagoon; this.thing('pack', x, z, { label: 'Look in the pack', r: .7, act: q => { this.dropThing(q); this.give('flashlight'); this.read('From Wren\'s journal', 'The stones stand in a ring that is bigger than the town. There is another ring on the inside of it, and I do not mean the middle.\n\nI put my hand in the water and somebody else\'s street was at the bottom, with its lamps on.\n\nIt is easier to go in at night. It is easier to come out at dawn.', () => { this.packed = 1; }); } });
   }
 }

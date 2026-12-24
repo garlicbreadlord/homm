@@ -76,7 +76,7 @@ export class UI {
     const tb = (n, cls, label) => `<button class="tb ${cls}" data-b="${n}" aria-label="${label}">${ICON[n]}</button>`;
     return `
 <div class="hud" data-r="hud" hidden>
-  <div class="hurt" data-r="hurt"></div>
+  <div class="hurt" data-r="hurt"></div><div class="from" data-r="from"></div>
   <div class="dot"></div>
   <div class="hit" data-r="hit"><i></i><i></i><i></i><i></i></div>
   <button class="prompt" data-r="prompt" hidden><kbd data-r="pkey"></kbd><span data-r="plabel"></span></button>
@@ -219,7 +219,8 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   }
   replay(e, cls) { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
   hitMarker(broke = false) { this.$.hit.classList.toggle('broke', broke); this.replay(this.$.hit, 'on'); }
-  damage(v = .5) { this.$.hurt.style.setProperty('--a', clamp(v, .15, 1)); this.replay(this.$.hurt, 'on'); }
+  /** from: the way the blow came, in radians clockwise from straight ahead */
+  damage(v = .5, from) { if (from != null) { this.$.from.style.setProperty('--r', from + 'rad'); this.replay(this.$.from, 'on'); } this.$.hurt.style.setProperty('--a', clamp(v, .15, 1)); this.replay(this.$.hurt, 'on'); }
   subtitle(text, ms = 2600) { // what somebody says
     let e = this._sub; if (!e) { e = this._sub = document.createElement('div'); e.className = 'sub'; e.setAttribute('role', 'status'); this.$.hud.append(e); }
     e.textContent = text; e.classList.add('on'); clearTimeout(this._subT); this._subT = setTimeout(() => e.classList.remove('on'), ms);

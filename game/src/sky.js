@@ -125,13 +125,13 @@ export class Daylight{
     this.tex.needsUpdate=true;
     // irradiance over pi for three facings, plus how much stronger it is towards the sun
     const f=1/Math.PI;U.uSkyU.value.set(up[0]*f,up[1]*f,up[2]*f);U.uSkyS.value.set((side[0]*f+gE[0]*.5),(side[1]*f+gE[1]*.5),(side[2]*f+gE[2]*.5));U.uGnd.value.set(...gE);
-    const out=[0,1,2].map(q=>(up[q]+C[q]*Math.max(0,key.y)*.6)*f);U.uAmbIn.value.setRGB(...out.map((v,q)=>v*[.050,.048,.045][q]+[.0035,.0037,.0044][q]*night));U.uWinC.value.set(...[0,1,2].map(q=>(side[q]*f*1.1+gE[q]*.5)*1.9));
+    const out=[0,1,2].map(q=>(up[q]+C[q]*Math.max(0,key.y)*.6)*f);U.uAmbIn.value.setRGB(...out.map((v,q)=>v*[.19,.182,.170][q]*(1-night)+v*[.050,.048,.045][q]*night+[.0035,.0037,.0044][q]*night));U.uWinC.value.set(...[0,1,2].map(q=>(side[q]*f*1.1+gE[q]*.5)*lerp(4.4,1.9,night)));
     U.uAmb.value.setRGB(...[0,1,2].map(q=>(up[q]*f*.6+C[q]*f*.5)*.5+(rl?[.004,.005,.008]:[.009,.0115,.017])[q]*night));
     // haze: colour of the air at the horizon
     const dsc=1+w.rain*16+w.snow*19+w.fog*w.fog*72;U.uFogD.value=n.d*(rl?1:night>.5?.35+w.fog*2.2+w.snow*1.2+w.rain*.8:dsc);const fg=rl?[.096,.128,.132]:night>.5?[.0026+w.snow*.012,.0033+w.snow*.019,.0048+w.snow*.029]:HZ.map((v,q)=>lerp(v,(up[q]*f*.75+C[q]*.03),cl(w.fog*.8)));U.uFogC.value.setRGB(...fg);U.uFogS.value.set(...C.map(v=>v*f*(.045+.04*cl(n.el/30)+.05*cl((24-n.el)/14))*(1-ov)));if(rl){U.uFogS.value.set(.125,.150,.150);for(const u of[U.uSkyU,U.uSkyS,U.uGnd])u.value.multiplyScalar(2.15);U.uAmbIn.value.setRGB(.013,.013,.0155);U.uWinC.value.multiplyScalar(1.7);this.su.uStar.value=0;}
     U.uCld.value.z=lerp(n.cover,1.75,ov)*.36+.33;U.uCld.value.w=night>.5?0:.9*cl(ov*1.6);this.su.uCb.value.x=(1-cl(ov*1.3))*(night>.5?.75:1);U.uCsh.value=night>.5?0:.35*(1-ov);
     this.su.uCldL.value.set(...C.map(v=>v*f*(night>.5?.5:.80)));this.su.uCldS.value.set(...[0,1,2].map(q=>(up[q]*f*.62+gE[q]*.5)*(1+.85*ov)));U.uCldR.value.copy(this.su.uCldS.value).addScaledVector(this.su.uCldL.value,.55);this.su.uStar.value=night>.5&&!rl?1-ov:0;this.su.uDisc.value=night>.5?0:1-ov;
-    U.uLampK.value=night>.5?1:lerp(n.lamp,.4,ov*(n.lamp<.4?1:0));U.uDay.value=1-night;
+    U.uLampK.value=U.uLampK.base=night>.5?1:lerp(n.lamp,.4,ov*(n.lamp<.4?1:0));U.uDay.value=1-night;
   }
   // Openings that let daylight into a building: centre, inward direction, area and the room they light.
   windowsOf(B){
