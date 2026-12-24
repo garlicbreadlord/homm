@@ -74,3 +74,11 @@ Rays return `{e:{t:'person',person,part,hurt(dmg,p,dir,part)}}`.
 - `water.js` `Water` (`W.sea`, not on phones, which keep `water()` in extras.js): drawn by `post.js` after everything solid into a copy of the picture (`post.pool()`), which also holds the depth that haze and shade use. `LOOK` sets colour, clearness and waves. `W.sea.ripple(x,z,s)`, `W.sea.under` (the water over the eye, or null), `P.breath`.
 - See-through things that must show in front of water have to be drawn in `W.sea.scene` too (`over(mesh)`), as the particles are.
 - Sounds played when they exist: `swim_stroke`, `water_in`, `water_out`, loop `underwater`; `sfx.dull(on)` closes the low-pass. Test: `node tools/play.mjs swim`.
+
+## Shadow Realm
+- `src/realm.js`: `W.realm` = `{on, k, rifts, enter(), leave(), toggle(), nearest(x,z)}`. The realm is the time of day `'realm'` (`T.realm` and the `rl` lines in sky.js) and runs on the night programs.
+- What grows on surfaces is `REALM` in shaders.js, inside `#if NUM_SPOT_LIGHTS>0`: daylight programs do not contain it. `uRealm`: x growth (0 = off), y ground height at the player, z ground fog, w seconds. `gGlow` adds light of its own.
+- `Realm.tone/untone` changes lamps and room lights and puts them back; `Scatter.wither(on)` takes most leaves; `uAsh` turns the snow flakes of effects.js into ash.
+- Rifts: `SPOTS` in realm.js, each moves to the nearest free spot. `post.fu.uRif` bends the picture round one, `uTr` is the passage. Both are 0 when unused.
+- Going in or out calls `W.creatures?.realm?.(on)`. Sounds `realm_amb`, `rift_loop` (loops) and `rift_open` are played when they exist.
+- Commands: `/realm`, `/rift`. Menu changes of time or weather made over there are kept for the way back. Test: `node tools/play.mjs realm`.
