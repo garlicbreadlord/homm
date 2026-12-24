@@ -7,7 +7,7 @@ An Electron window around the built game. It serves the game from its own files,
 
 1. Merge the game's branch into yours. This folder does not touch the game's own files.
 2. In `game/` run `npm ci`, and in `game/desktop/` run `npm ci`. Install `nsis` for the setup file.
-3. Fill `game/private` (git ignores it): `python3 -I tools/people/friends.py <unzipped heads> private` and `python3 -I tools/people/eyes.py private`, run `node tools/build.mjs` once,
+3. Fill `game/private` (git ignores it): `sh tools/people/private.sh <unzipped heads> <unzipped close head 1> ...`, run `node tools/build.mjs` once,
    then `node desktop/faces.mjs` for the eight toolbox pictures.
 4. `node desktop/build.mjs` writes `game/dist-desktop/HOMM-Town-Setup.exe`; `--small` makes it a fifth smaller but takes about five minutes. It stops with a message if the game's menus changed in a way `page.js` relies on.
 
