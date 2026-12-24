@@ -8,12 +8,14 @@ import {patch} from './shaders.js';
 import {dentGeo,ownGeo} from './dent.js';
 const V3=THREE.Vector3,E=new THREE.Euler(),M0=new THREE.Matrix4(),M1=new THREE.Matrix4(),v0=new V3(),v1=new V3(),Q0=new THREE.Quaternion(),hyp=Math.hypot;
 // m: the model, r: how far it is drawn in full, yaw: how the coded one stands to it, bend: how easily it bends
-export const KIND={bin:{m:'trash_can',r:17,bend:1},hydrant:{m:'hydrant',r:18,bend:0},newsbox:{m:'news_box',r:20,bend:.6},meter:{m:'parking_meter',r:15,bend:.7},bench:{m:'bench',r:20,bend:.3},bike:{m:'bicycle',r:15,yaw:Math.PI/2,bend:1},dumpster:{m:'dumpster',r:26,bend:.35},aframe:{m:'sidewalk_sign',r:16,bend:0},gasmeter:{m:'gas_meter',r:14,bend:.7},windowac:{m:'air_conditioner',r:20,bend:.6},woodcrates:{m:'crates',r:18,bend:.2},can:{m:'litter_can',lit:1,bend:.4},cup:{m:'litter_cup',lit:1,bend:.4},wad:{m:'litter_paper',lit:1,bend:0}};
-const NEARS=Object.keys(KIND).filter(k=>!KIND[k].lit),LIT=24;
+export const KIND={bin:{m:'trash_can',r:17,bend:1},hydrant:{m:'hydrant',r:18,bend:0},newsbox:{m:'news_box',r:20,bend:.6},meter:{m:'parking_meter',r:15,bend:.7},bench:{m:'bench',r:20,bend:.3},bike:{m:'bicycle',r:15,yaw:Math.PI/2,bend:1},dumpster:{m:'dumpster',r:26,bend:.35},aframe:{m:'sidewalk_sign',r:16,bend:0},gasmeter:{m:'gas_meter',r:14,bend:.7},windowac:{m:'air_conditioner',r:20,bend:.6},woodcrates:{m:'crates',r:18,bend:.2},can:{m:'litter_can',lit:1,bend:.4},cup:{m:'litter_cup',lit:1,bend:.4},wad:{m:'litter_paper',lit:1,bend:0},
+  // own: its own picture and its own draws, see scenery.js
+  deadtree:{m:'dead_tree',own:1},swamptree:{m:'swamp_tree',own:1},standstone:{m:'standing_stone',own:1},bonepile:{m:'bone_pile',own:1},eggsacs:{m:'egg_sacs',own:1},riftarch:{m:'rift_arch',own:1},cattails:{m:'reeds',own:1}};
+const NEARS=Object.keys(KIND).filter(k=>!KIND[k].lit&&!KIND[k].own),LIT=24;
 // From the first piece of a prop to the whole model: undo that piece's own place and turn
 export function rel(mk,sc,out){const r=mk.r||[0,0,0];out.makeRotationFromEuler(E.set(r[0],r[1],r[2],'YXZ')).invert().multiply(M1.makeTranslation(-mk.p[0]*sc,-mk.p[1]*sc,-mk.p[2]*sc));const y=KIND[mk.k].yaw;if(y)out.multiply(M1.makeRotationY(y));return out.scale(v1.set(sc,sc,sc));}
 export class Clutter{
-  constructor(W,scene,M,tex,AO){this.W=W;this.scene=scene;this.M=M;this.sites=[];this.k=0;this.key='';this.loose=new Map();this.jets=[];this.low=W.q.low;
+  constructor(W,scene,M,tex,AO){this.W=W;this.scene=scene;this.M=M;this.sites=[];this.k=0;this.key='';this.loose=new Map();this.jets=[];this.own=[];this.low=W.q.low;
     this.geo=k=>M.geo('s.'+k,'color2');this.far=k=>this.geo(M.has('s.'+k+'_far')?k+'_far':k);
     const mat=this.mat=patch(new THREE.MeshStandardMaterial({map:tex('street_c',1),normalMap:tex('street_n'),roughnessMap:tex('street_r'),metalnessMap:tex('street_r'),roughness:1,metalness:1}),'plain',{},{},AO);
     this.near={};for(const k of NEARS){const i=new THREE.InstancedMesh(this.geo(KIND[k].m),mat,24);i.instanceMatrix.setUsage(THREE.DynamicDrawUsage);i.count=0;i.visible=false;i.frustumCulled=false;i.castShadow=i.receiveShadow=true;i.layers.mask=3;scene.add(i);this.near[k]=i;}
@@ -22,14 +24,14 @@ export class Clutter{
   show(B,v){for(const b of B.blocks)if(b)this.W.prims.show(b,v);this.W.prims.fresh=1;}
   // Which sites near by have a model, and are they still whole?
   scan(){const L=this.sites;L.length=0;for(const B of this.W.buildings){if(!B.isProp||!B.ready)continue;const mk=B.ps[0].mk;if(mk&&KIND[mk.k]&&B.ps[0].c===mk.c)L.push(B);}}
-  update(){const W=this.W,t=W.t,dt=Math.min(.1,Math.max(0,t-(this.t||t)));this.t=t;if(this.k++%6===0||W.jumped)this.scan();const cam=W.cam.position;let key=0,n=0;
+  update(){const W=this.W,t=W.t,dt=Math.min(.1,Math.max(0,t-(this.t||t)));this.t=t;if(this.k++%6===0||W.jumped)this.scan();const cam=W.cam.position;let key=0,n=0;this.own.length=0;
     for(const B of this.sites){if(B.out)continue;const bad=B.dead&&B.dead.some(v=>v);if(bad){if(B.mdl){B.mdl=0;this.show(B,1);this.lost(B);}continue;}
       if(!B.mdl){B.mdl=1;this.show(B,0);if(!B.mm){const p=B.ps[0];B.mm=new THREE.Matrix4().copy(B.ent(0).wm).multiply(rel(p.mk,p.s[0]/p.mk.s,M0));}}
-      const K=KIND[B.ps[0].mk.k],d=hyp(B.x-cam.x,B.y-cam.y,B.z-cam.z),z=K.lit?(d<LIT+(B.lod?2:0)?2:0):d<K.r+(B.lod===1?1.5:0)?1:2;B.lod=z;n++;key=(Math.imul(key,31)+(B.cid||(B.cid=++ID))*4+z)|0;}
+      const K=KIND[B.ps[0].mk.k],d=hyp(B.x-cam.x,B.y-cam.y,B.z-cam.z);if(K.own){this.own.push(B);continue;}const z=K.lit?(d<LIT+(B.lod?2:0)?2:0):d<K.r+(B.lod===1?1.5:0)?1:2;B.lod=z;n++;key=(Math.imul(key,31)+(B.cid||(B.cid=++ID))*4+z)|0;}
     key=key+':'+n;if(key!==this.key){this.key=key;this.fill();}
     this.knocked(dt);if(this.jets.length)this.spray(dt);this.kick();this.walls();}
   fill(){const N={};for(const k of NEARS)N[k]=0;let nv=0,ni=0,first=0;const A=[],Z=[];
-    for(const B of this.sites){if(B.out||!B.mdl||!B.lod)continue;const k=B.ps[0].mk.k;if(B.lod===1){const m=this.near[k];if(N[k]<24)m.setMatrixAt(N[k]++,B.mm);Z.push(B);}else A.push(B);}
+    for(const B of this.sites){if(B.out||!B.mdl||!B.lod||KIND[B.ps[0].mk.k].own)continue;const k=B.ps[0].mk.k;if(B.lod===1){const m=this.near[k];if(N[k]<24)m.setMatrixAt(N[k]++,B.mm);Z.push(B);}else A.push(B);}
     for(const k of NEARS){const m=this.near[k];if(!N[k]&&!m.count)continue;m.count=N[k];m.visible=N[k]>0;m.instanceMatrix.needsUpdate=true;}
     for(const B of A.concat(Z)){const g=this.far(KIND[B.ps[0].mk.k].m);nv+=g.attributes.position.count;ni+=g.index.count;}if(nv>this.cap||ni>this.ic)this.grow(Math.ceil(Math.max(nv,ni/2)*1.4));
     const P=this.at.position.array,R=this.at.normal.array,T=this.at.uv.array,C=this.at.color2.array,I=this.ix.array;let v=0,q=0;
@@ -38,7 +40,7 @@ export class Clutter{
     for(const k in this.at){const a=this.at[k];a.clearUpdateRanges();a.addUpdateRange(0,v*a.itemSize);a.needsUpdate=true;}this.ix.clearUpdateRanges();this.ix.addUpdateRange(0,q);this.ix.needsUpdate=true;
     this.soup.geometry.setDrawRange(0,first);this.soup.visible=first>0;this.shade.geometry.setDrawRange(0,q);this.shade.visible=q>0;this.tris=[first/3,q/3];this.W.prims.fresh=1;}
   // Knocked over: the body made by destruct.js carries the model
-  knocked(dt){const W=this.W,L=W.des.live;for(const d of L){if(d.lm!==undefined)continue;const i=d.parts.findIndex(q=>q.p?.mk&&KIND[q.p.mk.k]&&q.p.c===q.p.mk.c);d.lm=null;if(i<0)continue;const q=d.parts[i],mk=q.p.mk,sc=q.p.s[0]/mk.s,K=KIND[mk.k],m=new THREE.Mesh(this.geo(K.m),this.mat);m.castShadow=m.receiveShadow=true;m.layers.mask=3;m.matrixAutoUpdate=false;
+  knocked(dt){const W=this.W,L=W.des.live;for(const d of L){if(d.lm!==undefined)continue;const i=d.parts.findIndex(q=>q.p?.mk&&KIND[q.p.mk.k]&&q.p.c===q.p.mk.c);d.lm=null;if(i<0)continue;const q=d.parts[i],mk=q.p.mk,sc=q.p.s[0]/mk.s,K=KIND[mk.k],m=new THREE.Mesh(this.geo(K.m),K.own&&W.scenery?W.scenery.sets[mk.k].mat:this.mat);m.castShadow=m.receiveShadow=true;m.layers.mask=3;m.matrixAutoUpdate=false;
       d.lm={m,K,k:mk.k,rel:q.o.clone().multiply(rel(mk,sc,M0)),sp:0,n:0};for(const p of d.parts)W.prims.show(p.h.b,0);this.scene.add(m);this.loose.set(d,d.lm);if(d.thing)d.lm.calm=1;}
     for(const[d,o]of this.loose){if(!d.body||!L.includes(d)){this.scene.remove(o.m);if(o.m.geometry.userData.tpl)o.m.geometry.dispose();this.loose.delete(d);continue;}const t=d.body.translation(),r=d.body.rotation();M0.compose(v0.set(t.x,t.y,t.z),Q0.set(r.x,r.y,r.z,r.w),v1.set(1,1,1));o.m.matrix.multiplyMatrices(M0,o.rel);o.m.matrixWorldNeedsUpdate=true;
       const v=d.body.linvel(),s=hyp(v.x,v.y,v.z),first=!o.n&&s>2.2&&!o.calm,dv=o.sp-s;if(o.K.bend&&o.n<5&&(first||dv>2.6)){o.n++;this.bend(o,first?v:{x:0,y:-1,z:0},Math.min(.16,(first?s:dv)*.022)*o.K.bend,first);}o.sp=s;}}

@@ -1,4 +1,4 @@
-// node tools/pack_models.mjs <folder with (maple|oak|elm)_(near|mid|far).json pole.json wagon.json wagon_far.json shrub.json grass_clump.json grass_wide.json>
+// node tools/pack_models.mjs <folder with (maple|oak|elm|birch|spruce|pine)_(near|mid|far).json pole.json wagon.json wagon_far.json shrub.json grass_clump.json grass_wide.json>
 // Packs models made in Blender into assets/models/models.bin: positions, normals, texture places and colours as whole numbers,
 // column by column (see unstep in src/blob.js). tools/build.mjs puts the file into a plain picture, src/models.js reads it.
 // The shrub also gets its simpler version here, out of the same leaves, so that shape and colour stay the same.
@@ -18,9 +18,7 @@ const every=(a,n)=>Array.from({length:Math.min(n,a.length)},(_,i)=>a[Math.floor(
 const uvBy=(p,k)=>{p.uv=p.uv.map(v=>v*k);return p;};
 // ---- the models
 const parts={},info={};
-// The simpler levels carry less leaf than the near one (up to a quarter less): their cards of four corners grow until the crowns are equally full
-const GROW={maple_far:1.1,oak_far:1.13,elm_mid:1.04,elm_far:1.17},grow=(p,z)=>{const a=p.position;for(let i=0;i<a.length;i+=12)for(let k=0;k<3;k++){const m=(a[i+k]+a[i+3+k]+a[i+6+k]+a[i+9+k])/4;for(let v=0;v<4;v++)a[i+v*3+k]=m+(a[i+v*3+k]-m)*z;}return p;};
-for(const t of['maple','oak','elm'])for(const l of['near','mid','far']){const m=rd(t+'_'+l);parts[`${t}.trunk.${l}`]=m.trunk;parts[`${t}.leaves.${l}`]=grow(m.leaves,GROW[t+'_'+l]||1);info[t]=info[t]||{h:m.h,r:m.r,spread:m.spread,crown:m.crown,layer:m.layer};} // bark places are in tiles already
+for(const t of['maple','oak','elm','birch','spruce','pine'])for(const l of['near','mid','far']){const m=rd(t+'_'+l);parts[`${t}.trunk.${l}`]=m.trunk;parts[`${t}.leaves.${l}`]=m.leaves;info[t]=info[t]||{h:m.h,r:m.r,spread:m.spread,crown:m.crown,layer:m.layer};} // bark places are in tiles already
 {const m=rd('shrub'),b=pieces(m.stems).sort((a,b)=>size(m.stems,b)-size(m.stems,a)),c=pieces(m.leaves);parts['shrub.leaves']=m.leaves;parts['shrub.stems']=join(uvBy(m.stems,.6),b.slice(0,26));parts['shrub.far']=join(m.leaves,every(c,74),1.75,1);info.shrub={h:m.h,r:m.r};}
 for(const n of['grass_clump','grass_wide']){const m=rd(n);parts[n+'.leaves']=m.leaves;info[n]={h:m.h,r:m.r};}
 {const m=rd('pole');parts['pole.body']=m.body;info.pole={h:m.h,wires:m.wires};}

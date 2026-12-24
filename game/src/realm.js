@@ -54,7 +54,7 @@ export class Realm{
       const m=new THREE.Mesh(g,new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:FS,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,toneMapped:false,uniforms:{uTime:U.uTime,uFogC:U.uFogC,uFogD:U.uFogD,uB:this.uB,tPan:{value:this.pan},uSide:this.uSide,uOpen:{value:1},uSeed:{value:hash(x,z)*40}}}));
       m.position.set(p.x,y,p.z);m.renderOrder=7;m.visible=false;scene.add(m);const l=h.light({x:p.x,y:y+1.5,z:p.z,r:15,i:1,kind:0,c:'#c77bd8',prio:0,on:0});this.rifts.push({name,x:p.x,y,z:p.z,m,l});}
   }
-  free(x,z){const W=this.W,ok=(x,z)=>{if(waterD(x,z)<2.5||lotAt(x,z,2.2))return false;for(const o of roadsAt(x,z))if(o.e<1.2)return false;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const t of W.solidGrid.get(((x>>4)+a)+','+((z>>4)+b))||[])if(Math.hypot(t.x-x,t.z-z)<1.9)return false;return Math.abs(W.ter.h(x+1.5,z)-W.ter.h(x-1.5,z))<1.2;};
+  free(x,z){const W=this.W,ok=(x,z)=>{if(waterD(x,z)<4||lotAt(x,z,3.6))return false;for(const o of roadsAt(x,z))if(o.e<2)return false;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const t of W.solidGrid.get(((x>>4)+a)+','+((z>>4)+b))||[])if(Math.hypot(t.x-x,t.z-z)<3.2)return false;return Math.abs(W.ter.h(x+1.5,z)-W.ter.h(x-1.5,z))<1.2;};
     for(let r=0;r<40;r+=1.5)for(let i=0;i<14;i++){const a=i/14*6.283+r,q={x:x+Math.cos(a)*r,z:z+Math.sin(a)*r};if(ok(q.x,q.z))return q;}return{x,z};}
   nearest(x,z){let b=null,d=1e9;for(const r of this.rifts){const q=Math.hypot(r.x-x,r.z-z);if(q<d){d=q;b=r;}}return b&&{r:b,d};}
   enter(){return this.go(true);}
@@ -66,7 +66,7 @@ export class Realm{
   swap(to){const W=this.W;this.on=to;
     if(to){this.back={time:W.time,weather:W.weather,fog:W.fog,snow:W.snow};W.want=null;W.time='realm';W.weather='clear';W.fog=0;this.k=0;}
     else{const b=this.back||{time:'day',weather:'clear',fog:0};W.time=b.time;W.weather=b.weather;W.fog=b.fog;this.k=0;for(const L of W.lights)this.untone(L);}
-    this.uSide.value=to?1:0;U.uRealm.value.x=this.k;W.fx.wu.uAsh.value=to?1:0;W.scat?.wither?.(to);
+    W.scenery?.realm(to);this.uSide.value=to?1:0;U.uRealm.value.x=this.k;W.fx.wu.uAsh.value=to?1:0;W.scat?.wither?.(to);
     if(W.people){if(to){this.pOn=W.people.on;W.people.clear();}W.people.on=to?false:this.pOn!==false;if(!to)W.people.first=null;}
     this.h.mood();this.h.relight();if(to){for(const L of W.lights)this.tone(L);W.scape?.stop();W.sfxRaw?.ambience?.({day:0,night:0,dusk:0,wind:.12,trees:0,meadow:0,town:0,shop:0,indoors:W.indoor||0});}
     const v=W.post.volU;v.uHaze.value=to?.055:.02;v.uHazeIn.value=to?.012:.004;this.amb?.stop?.(.6);this.amb=null;W.creatures?.realm?.(to);W.log.push(['realm',to]);this.cool=2.5;W.ui?.root?.classList?.toggle('in-realm',to);}
@@ -88,7 +88,7 @@ export class Realm{
       if(r===n?.r){if(q<38&&!this.lp&&W.sfxRaw?.meta?.has?.('rift_loop')){this.lp=W.sfxRaw.loop('rift_loop',{p:[r.x,r.y+1.6,r.z],v:.8});this.lr=r;}if(q<40){const s=this.sp.set(r.x,r.y+1.75,r.z).project(W.cam);if(s.z<1&&Math.abs(s.x)<1.6){F.uRif.value.set(s.x*.5+.5,s.y*.5+.5,1.9/(Math.max(.6,q)*Math.tan(W.cam.fov*Math.PI/360)*2),.020*cl((40-q)/10));bent=1;}}}}
     if(!bent)F.uRif.value.w=0;if(this.lp&&(this.lr!==n?.r||n.d>42)){this.lp.stop(.4);this.lp=null;}
     if(n&&n.d<45&&!this.on&&!this.pre){this.pre=1;this.h.night(true).then(()=>W.creatures?.lay?.()).catch(()=>{this.pre=0;});W.sfxRaw?.preload?.(['rift_open','realm_amb'].filter(k=>W.sfxRaw.meta?.has(k)));}
-    if(n&&!this.tr&&this.cool<0&&n.d<(d?2.4:.95)&&Math.abs(P.y-n.r.y)<4&&W.play)this.toggle();
+    if(n&&!this.tr&&this.cool<0&&n.d<(d?Math.max(2.4,(d.L||d.size?.[2]||4.6)/2+.9):.95)&&Math.abs(P.y-n.r.y)<4&&W.play)this.toggle();
     // stay clear of the tear for a moment after coming through, or it would take us straight back
     if(this.cool>0&&n&&n.d<1.8&&!this.tr)this.cool=Math.max(this.cool,.4);
     const T=this.tr;if(T){T.t+=T.ready||T.t<.42?dt:0;if(!T.done&&T.t>=.5&&T.ready){T.done=1;this.swap(T.to);}if(T.t>=1.15)this.tr=null;const a=T.t<.5?T.t/.5:cl(1-(T.t-.5)/.65);F.uTr.value=this.tr?a:0;}else F.uTr.value=0;}

@@ -1,17 +1,20 @@
-// The station wagon from Blender with its parts: doors on hinges, wheels on hubs, panes that crack and break, bodywork that bends.
-// It wears the skin over the coded wagon of vehicles.js, which still gives the seats, the steering wheel and the measures, so the
+// The cars from Blender (station wagon, sedan, pickup) with their parts: doors on hinges, wheels on hubs, panes that crack and break, bodywork that bends.
+// They wear the skin over the coded car of vehicles.js, which still gives the seats, the steering wheel and the measures, so the
 // rest of the game sees an ordinary vehicle. Untouched parked ones are drawn instanced in one piece (Stand in models.js), same shape.
-//   v.doors[i]            fl fr rl rr: {ang,to,free,off}     v.useDoor(i,open)   v.doorAt(point) -> i or -1
+//   v.doors[i]            fl fr rl rr (the pickup has two): {ang,to,free,off}     v.useDoor(i,open)   v.doorAt(point) -> i or -1
 //   v.tick(dt)            doors swing; free ones by the car's own movement
 import * as THREE from 'three';
 import {patch} from './shaders.js';
 import {SKIN} from './vehicles.js';
 import {dentGeo,undent,ownGeo} from './dent.js';
-const V3=THREE.Vector3,OPEN=1.13,NM=['fl','fr','rl','rr'],clamp=(v,a,b)=>v<a?a:v>b?b:v,A=p=>({x:p.x,y:p.y,z:p.z}),v1=new V3(),v2=new V3(),q1=new THREE.Quaternion(),C0=new THREE.Color();
+const V3=THREE.Vector3,OPEN=1.13,WH=['fl','fr','rl','rr'],clamp=(v,a,b)=>v<a?a:v>b?b:v,A=p=>({x:p.x,y:p.y,z:p.z}),v1=new V3(),v2=new V3(),q1=new THREE.Quaternion(),C0=new THREE.Color();
 export const PAINT=['#34493d','#a89468','#2d4a6e','#7a2620','#8b8f8d','#5a3b28','#3d6066','#cfc6b0','#2a2d31'],TONE=1.8;
+// Where the lamps sit: x, y, z of the right one, width, height; head, then tail
+const LAMPS={wagon:[[.625,.627,-2.462,.2,.105],[.772,.76,2.462,.09,.15]],sedan:[[.625,.627,-2.462,.2,.105],[.772,.76,2.462,.09,.15]],pickup:[[.66,.80,-2.63,.2,.13],[.80,.90,2.63,.09,.2]]};
 let made=0;
-export function wagonSkin(W,M,tex,AO){
-  const O=M.info.wagon.origin,geo=k=>M.geo('w.'+k,'color2'),t={c:tex('wagon_c',1),n:tex('wagon_n'),r:tex('wagon_r')};
+export function carSkins(W,M,tex,AO){for(const k of M.info.cars)skin(k,W,M,tex,AO);}
+function skin(kind,W,M,tex,AO){
+  const O=M.info[kind].origin,NM=WH.filter(n=>O['door_'+n]),LP=LAMPS[kind],geo=k=>M.geo(kind+'.p.'+k,'color2'),t={c:tex(kind+'_c',1),n:tex(kind+'_n'),r:tex(kind+'_r')};
   const PX={key:'wagon1',vp:AO.vp.replace('vAo;','vAo;varying float vSc;'),vert:AO.vert+'vSc=1.-color2.a;\n',fp:AO.fp+'varying float vSc;uniform vec3 uTone;\n',
     nrm:AO.nrm+`{float pt=texture2D(roughnessMap,vRoughnessMapUv).r,sc=smoothstep(.12,.42,vSc*(.55+.9*vn(vRoughnessMapUv*260.)));diffuseColor.rgb*=mix(vec3(1.),uTone*${TONE.toFixed(2)},pt);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.195,.19),sc*.75);gRough=mix(gRough,.55,sc);gMetal=mix(gMetal,.6,sc);}\n`};
   // aCk: where a pane was struck and how badly; cracks run out from there and rings join them
@@ -23,23 +26,24 @@ export function wagonSkin(W,M,tex,AO){
   const inM=patch(glassM.clone(),'plain',{},{},GX);inM.opacity=.2;inM.userData.keep=1;const paints=new Map();
   const paint=hex=>{let m=paints.get(hex);if(!m){m=patch(new THREE.MeshStandardMaterial({map:t.c,normalMap:t.n,roughnessMap:t.r,metalnessMap:t.r,roughness:1,metalness:1}),'plain',{},{uTone:{value:new THREE.Color(hex)}},PX);m.userData.keep=1;paints.set(hex,m);}return m;};
   const pane0=k=>{const g=geo(k);if(!g.attributes.aCk)g.setAttribute('aCk',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*4),4));return g;};
-  // the four fixed panes of the body are islands of one mesh
+  // the fixed panes of the body are islands of one mesh
   let isl=null;const islands=()=>{if(isl)return isl;const g=pane0('glass'),P=g.attributes.position,ix=g.index.array,U=Array.from({length:P.count},(_,i)=>i),f=i=>{while(U[i]!==i)i=U[i];return i;},m=new Map();for(let i=0;i<P.count;i++){const k=[P.getX(i),P.getY(i),P.getZ(i)].map(v=>Math.round(v*500)).join();if(m.has(k))U[f(i)]=f(m.get(k));else m.set(k,i);}for(let i=0;i<ix.length;i+=3){U[f(ix[i+1])]=f(ix[i]);U[f(ix[i+2])]=f(ix[i]);}
     const o=new Map();for(let i=0;i<P.count;i++){const r=f(i);(o.get(r)||o.set(r,[]).get(r)).push(i);}return isl=[...o.values()].map(vs=>{const b=new THREE.Box3();for(const i of vs)b.expandByPoint(v1.fromBufferAttribute(P,i));return{vs,center:b.getCenter(new V3()),size:b.getSize(new V3())};}).sort((a,b)=>a.center.z-b.center.z);};
   const lampM=(c,k)=>new THREE.MeshStandardMaterial({color:0x111111,emissive:c,emissiveIntensity:k,roughness:.4});const headM=lampM('#fff1d6',9),tailM=lampM('#ff0a06',.7),stopM=lampM('#ff0a06',2.4);
 
-  SKIN.wagon=raw=>{const v=raw(),body=v.body,inner=v.meshes.interior,mesh=(k,m,p)=>{const o=new THREE.Mesh(k.startsWith('glass')?pane0(k):geo(k),m);o.name=k==='body'?'paint':k;o.userData.k=k;o.castShadow=o.receiveShadow=true;p.add(o);return o;};
+  const NF=islands().length;
+  SKIN[kind]=raw=>{const v=raw(),body=v.body,inner=v.meshes.interior,mesh=(k,m,p)=>{const o=new THREE.Mesh(k.startsWith('glass')?pane0(k):geo(k),m);o.name=k==='body'?'paint':k;o.userData.k=k;o.castShadow=o.receiveShadow=true;p.add(o);return o;};
     for(const k of['paint','trim','glass','head','tail'])if(v.meshes[k]){body.remove(v.meshes[k]);v.meshes[k].geometry.dispose();}
     let tint=PAINT[made++%PAINT.length];const pm=()=>paint(tint),B=mesh('body',pm(),body),G=mesh('glass',glassM,body);G.renderOrder=2;
-    const doors=NM.map((n,i)=>{const g=new THREE.Group();g.position.fromArray(O['door_'+n]);body.add(g);const m=mesh('door_'+n,pm(),g),p=mesh('glass_'+n,glassM,g);p.renderOrder=2;return{n,i,g,m,p,sg:i%2?-1:1,ang:0,to:0,av:0,free:0,off:null,hold:0};});
-    NM.forEach((n,i)=>{const w=v.wheels[i];w.clear();mesh('wheel_'+n,pm(),w);});
+    const doors=NM.map((n,i)=>{const g=new THREE.Group();g.position.fromArray(O['door_'+n]);body.add(g);const m=mesh('door_'+n,pm(),g),p=mesh('glass_'+n,glassM,g);p.renderOrder=2;return{n,i,g,m,p,sg:i%2?1:-1,ang:0,to:0,av:0,free:0,off:null,hold:0};});
+    WH.forEach((n,i)=>{const w=v.wheels[i];w.clear();mesh('wheel_'+n,pm(),w);});
     const lamp=(x,y,z,w,h,m)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);o.position.set(x,y,z);if(z<0)o.rotation.y=Math.PI;o.visible=false;o.name='lamp';o.userData.cs=false;body.add(o);return o;};
-    const heads=[-1,1].map(s=>lamp(s*.625,.627,-2.462,.2,.105,headM)),tails=[-1,1].map(s=>lamp(s*.772,.76,2.462,.09,.15,tailM));
+    const heads=[-1,1].map(s=>lamp(s*LP[0][0],...LP[0].slice(1),headM)),tails=[-1,1].map(s=>lamp(s*LP[1][0],...LP[1].slice(1),tailM));
     const panes=[...islands().map(q=>({m:G,vs:q.vs,center:q.center,size:q.size})),...doors.map(D=>{const g=pane0('glass_'+D.n);g.computeBoundingBox();const c=g.boundingBox.getCenter(new V3());return{m:D.p,D,at:c,vs:[...Array(g.attributes.position.count).keys()],center:c.clone().add(D.g.position),size:g.boundingBox.getSize(new V3())};})].map(p=>({...p,broken:false,crack:0}));
     const own=o=>{if(!o.geometry.userData.tpl)o.geometry=ownGeo(o.geometry);return o.geometry;},world=p=>v.group.localToWorld(v1.copy(p)).clone();
     const crack=(i,at)=>{const p=panes[i];if(!p||p.broken)return;p.crack=1;const g=own(p.m),a=g.attributes.aCk,c=v2.copy(at||p.center);if(p.D)c.sub(p.D.g.position);const lo=p.D?p.at:p.center;for(const k of['x','y','z'])c[k]=clamp(c[k],lo[k]-p.size[k]*.4,lo[k]+p.size[k]*.4);const kind=p.size.x>p.size.z*1.3||p.size.x>.8?2:1;if(kind===2)c.z=lo.z-(c.y-lo.y);for(const j of p.vs)a.setXYZW(j,c.x,c.y,c.z,kind);a.needsUpdate=true;};
     let last=null,jolt=-9;const lamps=[0,0];
-    Object.assign(v,{wagon:1,doors,panes,glass:[G,...doors.map(D=>D.p)],parts:6,bent:0,
+    Object.assign(v,{wagon:1,doors,panes,glass:[G,...doors.map(D=>D.p)],parts:2+doors.length,bent:0,
       meshes:{paint:B,interior:inner},
       plain:raw,
       setPaint(hex){if(hex&&hex!=='#ffffff')tint=hex;v.tint=tint;const m=pm();for(const o of[B,...doors.map(D=>D.m),...v.wheels.map(w=>w.children[0])])o.material=m;},
@@ -49,12 +53,12 @@ export function wagonSkin(W,M,tex,AO){
       breakGlass(i,sure){const p=panes[i];if(!p||p.broken||p.D?.off)return false;if(!sure&&!p.crack&&Math.random()<.7){crack(i);W.sfx.touch('glass',{p:A(world(p.center)),v:1.4});W.sfx.impact('glass',.5,{p:A(world(p.center))});return false;}
         p.broken=true;const g=own(p.m),ix=g.index,s=new Set(p.vs);for(let j=0;j<ix.count;j+=3)if(s.has(ix.getX(j))){ix.setX(j,0);ix.setX(j+1,0);ix.setX(j+2,0);}ix.needsUpdate=true;return true;},
       // part 0 body, 1 fixed glass, 2..5 the doors with their panes
-      dent(point,dir,amount,radius=.3+amount*1.6,part=-1){const c=new V3().copy(point),d=new V3().copy(dir).normalize();let n=0;v.bent=1;for(let k=0;k<6;k++){if(part>=0&&k!==part)continue;
+      dent(point,dir,amount,radius=.3+amount*1.6,part=-1){const c=new V3().copy(point),d=new V3().copy(dir).normalize();let n=0;v.bent=1;for(let k=0;k<v.parts;k++){if(part>=0&&k!==part)continue;
           if(k===0){n+=dentGeo(own(B),c,d,amount,radius,{scuff:.9});if(W.t-jolt>.25){jolt=W.t;v.shock(c,amount);}}else if(k===1){for(const p of panes)if(!p.D&&!p.broken&&!p.crack&&p.center.distanceTo(c)<radius*.8+.25&&amount>.06)crack(panes.indexOf(p),c);n+=dentGeo(own(G),c,d,amount*.5,radius);}
-          else{const D=doors[k-2];if(D.off)continue;q1.setFromAxisAngle(v2.set(0,1,0),-D.ang*D.sg);const e=c.clone().sub(D.g.position).applyQuaternion(q1),f=d.clone().applyQuaternion(q1),m=dentGeo(own(D.m),e,f,amount,radius,{scuff:.9,lim:.3});if(m){n+=m;dentGeo(own(D.p),e,f,amount,radius,{lim:.3});const p=panes[4+D.i];if(!p.broken&&!p.crack&&amount>.07)crack(4+D.i,c);}}}
+          else{const D=doors[k-2];if(D.off)continue;q1.setFromAxisAngle(v2.set(0,1,0),-D.ang*D.sg);const e=c.clone().sub(D.g.position).applyQuaternion(q1),f=d.clone().applyQuaternion(q1),m=dentGeo(own(D.m),e,f,amount,radius,{scuff:.9,lim:.3});if(m){n+=m;dentGeo(own(D.p),e,f,amount,radius,{lim:.3});const p=panes[NF+D.i];if(!p.broken&&!p.crack&&amount>.07)crack(NF+D.i,c);}}}
         return n;},
       // a hard blow springs latches; a very hard one near a hinge takes the door away
-      shock(c,amount){if(amount<.13)return;for(const D of doors){if(D.off)continue;const near=v2.copy(D.g.position).setZ(D.g.position.z+.45).setY(.7).distanceTo(c)<1.3;if(D.free?near&&amount>.2&&Math.random()<.5:near&&amount>.26&&Math.random()<.4)v.shed(D);else if(!D.free&&Math.random()<(amount-.1)*(near?4:1.8)){D.free=1;D.av=2+Math.random()*3;D.ang=Math.max(D.ang,.05);if(v.body3)W.sfx.play('cardoor_open',{p:A(world(D.g.position)),v:.7});}}},
+      shock(c,amount){if(amount<.13)return;for(const D of doors){if(D.off)continue;const near=v2.copy(D.g.position).setZ(D.g.position.z+.45).setY(v.size[1]*.48).distanceTo(c)<1.3;if(D.free?near&&amount>.2&&Math.random()<.5:near&&amount>.26&&Math.random()<.4)v.shed(D);else if(!D.free&&Math.random()<(amount-.1)*(near?4:1.8)){D.free=1;D.av=2+Math.random()*3;D.ang=Math.max(D.ang,.05);if(v.body3)W.sfx.play('cardoor_open',{p:A(world(D.g.position)),v:.7});}}},
       shed(D){if(D.off||!v.body3||!v.group.parent)return;v.group.updateMatrixWorld(true);const e=new THREE.Matrix4().copy(D.g.matrixWorld),pos=new V3(),q=new THREE.Quaternion();e.decompose(pos,q,v2);const sz=[.1,.98,.92],p={k:'box',m:'metal_painted',c:tint,s:sz,p:[0,0,0],snd:'metal',b:.01,hp:90,kind:'car'},h=W.prims.one(p);W.prims.show(h.b,0);
         const off=new V3(0,.8,.45),lv=v.body3.linvel(),out=new V3(-D.sg*2.2,1.6,0).applyQuaternion(v.group.quaternion),d={t:'debris',p,parts:[{h,s:sz,o:new THREE.Matrix4().makeTranslation(...off)}],mass:24,snd:'metal',age:0,quiet:0,size:1.4,hold:D};
         d.body=W.phys.dynamic(pos.addScaledVector(out,.08),q,[{k:'box',s:sz,p:off.toArray()}],24,d,{vel:{x:lv.x*.8+out.x,y:lv.y+out.y,z:lv.z*.8+out.z},ang:{x:Math.random()*4-2,y:D.sg*3,z:Math.random()*4-2}});W.des.live.push(d);body.remove(D.g);W.scene.add(D.g);D.g.matrixAutoUpdate=false;D.off=d;D.lost=0;W.sfx.breakSnd('metal',1,{p:A(pos)});W.fx.sparks(pos,8,4);},
@@ -63,7 +67,7 @@ export function wagonSkin(W,M,tex,AO){
       useDoor(i,open=!doors[i].to){const D=doors[i];if(!D||D.off)return;D.free=0;D.to=open?OPEN:0;D.hold=0;if(open||D.ang>.02)v.ajar=1;W.sfx.play(open?'cardoor_open':'cardoor_close',{p:A(world(D.g.position)),v:open?1:.35});},
       // the driver getting in or out: opens, then shuts by itself (main.js makes the sounds)
       swing(i,t){const D=doors[i];if(D.off)return;D.free=0;D.to=OPEN;D.ang=Math.max(D.ang,.35);D.hold=t;D.still=1;v.ajar=1;},
-      doorAt(p){const l=v.group.worldToLocal(v1.copy(p));if(l.y<.2||l.y>1.45||l.z<-.69||l.z>1.2||Math.abs(l.x)<.45)return-1;const i=(l.z<.29?0:2)+(l.x>0?1:0);return doors[i].off?-1:i;},
+      doorAt(p){const l=v.group.worldToLocal(v1.copy(p));const z0=O.door_fl[2];if(l.y<.2||l.y>v.size[1]-.02||l.z<z0-.06||l.z>(NM[2]?O.door_rl[2]+.91:z0+1)||Math.abs(l.x)<.45)return-1;const i=(NM[2]&&l.z>=O.door_rl[2]?2:0)+(l.x>0?1:0);return doors[i].off?-1:i;},
       tick(dt){const inside=v===W.drive&&W.camMode,gm=inside?inM:glassM;if(G.material!==gm)for(const o of v.glass)if(!v.burnt)o.material=gm;
         for(const D of doors)if(D.off){const b=D.off.body;if(!b||!W.des.live.includes(D.off)){if(!D.lost){D.lost=1;W.scene.remove(D.g);}continue;}const t=b.translation(),r=b.rotation();D.g.matrix.compose(v1.set(t.x,t.y,t.z),q1.set(r.x,r.y,r.z,r.w),v2.set(1,1,1));D.g.matrixWorldNeedsUpdate=true;}
         if(!v.ajar&&!doors.some(D=>D.free))return;const lv=v.body3?.linvel();let ax=0,az=0;if(lv&&dt>0){if(last){v1.set((lv.x-last.x)/dt,0,(lv.z-last.z)/dt).applyQuaternion(q1.copy(v.group.quaternion).invert());ax=clamp(-v1.x,-30,30);az=clamp(v1.z,-30,30);}last={x:lv.x,z:lv.z};}

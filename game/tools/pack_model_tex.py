@@ -12,12 +12,13 @@ def leaf(src, dst, k, size=1024):
     im = Image.fromarray((a * 255 + .5).astype(np.uint8), 'RGBA')
     if size != 1024: im = im.resize((size, size), Image.BOX)
     im.save(os.path.join(G, 'tex', dst), quality=86, method=6, alpha_quality=92)
-def tree(n, want):
+def tree(n, want, spray=1024):
     """Near twig and the spray of the simpler trees, both brought to the same mean colour, so that levels swap unseen"""
     for src, dst in (('sprig', ''), ('spray', '_spray')):
         a = np.asarray(Image.open(os.path.join(S, f'leaf_{n}_{src}.webp')).convert('RGBA')).astype(np.float32) / 255
-        leaf(f'leaf_{n}_{src}.webp', f'leaf_{n}{dst}.webp', np.array(want) / (a[a[..., 3] > .5][:, :3] ** 2.2).mean(0))
+        leaf(f'leaf_{n}_{src}.webp', f'leaf_{n}{dst}.webp', np.array(want) / (a[a[..., 3] > .5][:, :3] ** 2.2).mean(0), spray if dst else 1024)
 tree('maple', (.080, .126, .0175)); tree('oak', (.066, .106, .0155)); tree('elm', (.080, .128, .019))
+tree('birch', (.098, .150, .026), 512); tree('spruce', (.050, .082, .028), 512); tree('pine', (.055, .097, .028), 512)
 leaf('leaf_bush_sprig.webp', 'leaf_sprig.webp', (.56, .56, .6))
 leaf('leaf_weeds.webp', 'leaf_weeds.webp', (.80, .86, .7))
 for n, c, d in (('pole', 1024, 1024),):
