@@ -47,21 +47,41 @@ def follow(B,v,w,k):
     """cloth that has come down moves with what it hangs on now, not with what it was cut from"""
     if k in('trousers','shorts','skirt'):return w
     y=v[:,1]-B.J['thigh_l'][1];a=(ss(.16,.06,y)*(w[:,3:9].sum(1)<.3))[:,None];d,i=B.tree.query(v,k=12);n=B.w[i].mean(1);n[:,3:9]=0;c0=ss(.0,.075,np.abs(v[:,0]))[:,None];n[:,0:1]+=(n[:,9:].sum(1,keepdims=True))*(1-c0);n[:,9:]*=c0;n/=np.maximum(n.sum(1,keepdims=True),1e-6);return w*(1-a)+n*a
+LIE=dict(blouse=.006,tee=.007,shirt=.007,sweater=.010,jacket=.019)
+def neckband(B,v,f,lie):
+    """the edge round the neck lies on the shoulders and does not stand up or fold"""
+    N=B.J['neck_01'];l=[l for l in c.loops(f) if len(l)>20 and np.hypot(*(v[l].mean(0)-N)[[0,1]])<.16 or len(l)>20 and lie>.015]
+    e=np.concatenate(l);e=e[(np.abs(v[e,0])<.13)&(v[e,1]>N[1]-.10)]
+    if not len(e):return v
+    from scipy.spatial import cKDTree
+    d=cKDTree(v[e]).query(v)[0];a=ss(.05,.012,d);v=v.copy()
+    fix=np.zeros(len(v),bool);b=ss(.075,.02,d)
+    if lie<.015: # a round, even edge, the same on both sides; the cloth round it is laid out again
+        for q in l:
+            g=v[q]
+            for _ in range(80):g=.5*g+.25*(np.roll(g,1,0)+np.roll(g,-1,0))
+            m=g*[-1,1,1];g=.5*g+.5*m[cKDTree(m).query(g)[1]]
+            for _ in range(10):g=.5*g+.25*(np.roll(g,1,0)+np.roll(g,-1,0))
+            v[q]=g;fix[q]=True
+        for _ in range(40):s=c.soft(v,f,1,.6);v+=(s-v)*(b*~fix)[:,None]
+    for _ in range(6):
+        s=c.soft(v,f,1,.5);v+=(s-v)*(a*~fix*.6)[:,None];q,i=B.tree.query(v,k=6);o=np.einsum('ijk,ijk->ij',v[:,None]-B.P[i],B.N[i]).mean(1);n=B.N[i].mean(1);n/=np.linalg.norm(n,axis=1,keepdims=True);t=np.clip(o,lie*.8,lie*1.25);v+=n*((t-o)*a)[:,None]
+    return v
 def make(Bs,only=None,G=None):
     G=G or {};K={};T=time.time()
     def put(k,F):
-        V,f,w=F() if not only or k in only or k not in G else (G[k][3],G[k][1],G[k][2]);w=follow(Bs[0],V[0],w,k);K[k]=V;G[k]=([B.down(v,w) for B,v in zip(Bs,V)],f,w,V);print(k,len(f),'faces',round(time.time()-T),'s',flush=True)
+        V,f,w=F() if not only or k in only or k not in G else (G[k][3],G[k][1],G[k][2]);U=V;V=[neckband(B,v,f,LIE[k]) for B,v in zip(Bs,V)] if k in LIE else V;w=follow(Bs[0],V[0],w,k);K[k]=V;G[k]=([B.down(v,w) for B,v in zip(Bs,V)],f,w,U);print(k,len(f),'faces',round(time.time()-T),'s',flush=True)
     on=lambda *n:[B.over(*[(K[k][i],G[k][1]) for k in n]) for i,B in enumerate(Bs)]
     leg=dict(off=lambda B,v:.004+.016*ss(.0,-.5,v[:,1]-B.J['thigh_l'][1]),pin=belt(.075))
     put('trousers',lambda:c.fit(Bs,legs(.10,1.88),ease=(1.02,1.0),bend=.2,fine=(1.02,1.02),**leg))
     put('shorts',lambda:c.fit(Bs,legs(.10,.80),ease=(1.05,1.0),bend=.2,fine=(1.02,1.0),**leg))
-    put('blouse',lambda:c.fit(Bs,top(.94,.50,.075,.085),ease=(1.03,1.0),off=thick(.007,.008)))
+    put('blouse',lambda:c.fit(Bs,top(.94,.50,.060,.078),ease=(1.03,1.0),off=thick(.007,.008)))
     O=on('trousers')
-    put('shirt',lambda:c.fit(O,top(.975,1.84,.085,.073),snug=cuffs(.92),ease=(1.06,1.0),off=thick(.016,.006),fine=(1.03,1.01)))
-    put('tee',lambda:c.fit(O,top(.985,.62,0,.084),ease=(1.06,1.0),off=thick(.014,.010),fine=(1.03,1.005)))
-    put('sweater',lambda:c.fit(O,top(.99,1.86,0,.080),snug=cuffs(.86),ease=(1.09,1.02),off=thick(.02,.010),bend=.3,fine=(1.02,1.02)))
+    put('shirt',lambda:c.fit(O,top(.955,1.84,.060,.066),snug=cuffs(.92),ease=(1.06,1.0),off=thick(.016,.006),fine=(1.03,1.01)))
+    put('tee',lambda:c.fit(O,top(.965,.62,0,.070),ease=(1.06,1.0),off=thick(.014,.010),fine=(1.03,1.005)))
+    put('sweater',lambda:c.fit(O,top(.97,1.86,0,.070),snug=cuffs(.86),ease=(1.09,1.02),off=thick(.02,.010),bend=.3,fine=(1.02,1.02)))
     O=on('trousers','tee')
-    put('jacket',lambda:c.fit(O,top(.97,1.85,0,.088,.05),pin=lapel,snug=cuffs(.92),ease=(1.06,1.0),off=thick(.022,.014),bend=.5,fine=(1.015,1.01)))
+    put('jacket',lambda:c.fit(O,top(.95,1.85,0,.080,.05),pin=lapel,snug=cuffs(.92),ease=(1.06,1.0),off=thick(.022,.014),bend=.5,fine=(1.015,1.01)))
     def sk():s=[skirt(B,.44,.30,.03) for B in Bs];return c.finish(on('blouse'),[x[0] for x in s],s[0][1],s[0][2],ease=(1.,1.),off=0.,pin=belt(.105),bend=.08,fine=(1.0,1.0),steps=120)
     put('skirt',sk)
     return G

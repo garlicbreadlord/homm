@@ -37,7 +37,7 @@ const q0=new THREE.Quaternion(),q1=new THREE.Quaternion(),q2=new THREE.Quaternio
 
 let ID=0;
 class Person{
-  constructor(M,x,z,o={}){this.M=M;this.id=++ID;this.t='person';this.snd='fabric';this.L=lookOf(o);this.s=cl(this.L.tall,.85,1.15);this.x=x;this.z=z;this.y=M.floor(x,z);this.yaw=o.yaw??R(-PI,PI);this.v=0;this.vx=0;this.vz=0;this.pace=(this.L.old?1.0:1.28)+R(-.14,.22);this.pose=new Pose();this.hp=100;this.state=o.still?'stand':'walk';this.still=!!o.still;this.till=0;this.lane=R(-.8,.8);this.slot=M.crowd.take(this.L);this.think=random()*.2;this.cool=R(3,14);this.look=[0,0];this.stuck=0;this.px=x;this.pz=z;this.wt=0;this.age=0;this.mine=!!o.mine;this.blinkT=R(1,4);
+  constructor(M,x,z,o={}){this.M=M;this.id=++ID;this.t='person';this.snd='fabric';this.L=lookOf(o);this.s=cl(this.L.tall,.85,1.15);this.x=x;this.z=z;this.y=M.floor(x,z);this.yaw=o.yaw??R(-PI,PI);this.v=0;this.vx=0;this.vz=0;this.pace=(this.L.old?1.0:1.28)+R(-.14,.22);this.pose=new Pose();this.pose.f=this.L.f;this.hp=100;this.state=o.still?'stand':'walk';this.still=!!o.still;this.till=0;this.lane=R(-.8,.8);this.slot=M.crowd.take(this.L);this.think=random()*.2;this.cool=R(3,14);this.look=[0,0];this.stuck=0;this.px=x;this.pz=z;this.wt=0;this.age=0;this.mine=!!o.mine;this.blinkT=R(1,4);
     this.pos=new V3(x,this.y,z);this.parts={};this.anim={x,y:0,z,yaw:0,s:this.s,v:0,look:this.look,ground:(a,b)=>M.floor(a,b)};this.go(null);}
   get p(){return undefined;} // pieces of the town have p; people do not
   get dead(){return this.hp<=0;}

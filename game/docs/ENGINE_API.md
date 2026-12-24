@@ -64,7 +64,7 @@ Open `index.html#test`: nothing is drawn until asked. `GAME.step(1/60,n)`, `GAME
 - `node tools/vm_sheet.mjs out [axe punch c_shotgunL ...]` draws contact sheets of the hands in seconds, without the town. `node tools/play.mjs hands contact` checks the logic.
 
 ## People
-`src/figure.js`: the figure, from Blender parts (`python3 tools/pack_people.py <folder>` packs them; one mesh for all, `aS` = two parts, their share and what it is, `aV` = clothing bits, `aF`/`aH` = womanly and stout shape) and its shader. `src/body.js`: looks, `Pose` (walk, run, sit, wave), `Crowd` (one draw near, one far, one per shadow cascade; `mark()` leaves a shot's mark).
+`src/figure.js`: the figure, made offline in `tools/people/` from MakeHuman's CC0 bodies (`garments.py g.pkl` hangs the clothes, `pack.py g.pkl <old Blender people>` writes `assets/models/people*`; one mesh for all, `aS` = two parts, their share and what it is, `aV` = clothing bits, `aF`/`aH` = womanly and stout shape) and its shader. `src/body.js`: looks, `Pose` (walk, run, sit, wave), `Crowd` (one draw near, one far, one per shadow cascade; `mark()` leaves a shot's mark).
 `src/people.js`: `W.people.spawn(x,z,{sex:'man'|'woman',yaw,still,top,bottom,skin,hair,tall,heavy,bits})`, `.clear()`, `.max=n` (null: the town decides), `.on`.
 Rays return `{e:{t:'person',person,part,hurt(dmg,p,dir,part)}}`.
 `node tools/play.mjs people people_cost people_feet` tests them, `people_fall` writes falls as pictures for figure.mjs; `node tools/figure.mjs out script.js` draws figures in seconds.

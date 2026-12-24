@@ -243,7 +243,7 @@ for p in list(PIECES):
     if 'sub' in p:a=p['sub'];u,i=np.unique(p['f'][a],return_inverse=True);PIECES.append({**{k:(p[k][u] if k in('p','n','n2','dF','dH','r','b','tone','uv') else p[k]) for k in p if k!='sub'},'f':i.reshape(-1,3),'name':'under','bit':BIT['jacket']})
 i=distance_transform_edt(~DONE,return_distances=False,return_indices=True);srgb=lambda l:np.clip(np.where(l<=.0031308,l*12.92,1.055*np.maximum(l,1e-9)**(1/2.4)-.055),0,1)
 fill=lambda a:a[i[0],i[1]];sv=lambda a,n,**k:Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).save(f'{out}/people_{n}.webp',**k)
-np.save('/tmp/f12/w/im.npy',IM.astype(np.float32));sv(srgb(fill(IC)),'c',quality=88,method=6);sv(fill(IN),'n',quality=90,method=6);sv(fill(IM),'m',quality=82,method=6);t=hair.texture();sv(np.concatenate([np.repeat(t[...,:1],3,2),t[...,1:]],2),'h',quality=86,method=6,exact=True)
+sv(srgb(fill(IC)),'c',quality=88,method=6);sv(fill(IN),'n',quality=90,method=6);sv(fill(IM),'m',quality=82,method=6);t=hair.texture();sv(np.concatenate([np.repeat(t[...,:1],3,2),t[...,1:]],2),'h',quality=86,method=6,exact=True)
 # ---- shapes
 head=[];blob=b''
 step=lambda a:np.concatenate([np.diff(a[:,k].astype(np.int16),prepend=0).astype(np.uint8) for k in range(a.shape[1])]).tobytes()
