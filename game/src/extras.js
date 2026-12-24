@@ -26,7 +26,7 @@ export function wires(scene,list){if(!list?.length)return;const seg=scene.userDa
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Array(P.length/3*2).fill(0),2));g.setIndex(I);const m=new THREE.Mesh(g,patch(new THREE.MeshStandardMaterial({color:0x111111,roughness:.6,side:THREE.DoubleSide}),'plain'));scene.add(m);return m;}
 // Water. Shallow water shows its bed and gets darker and greener with depth. The surface mirrors the sky and, on the lake,
 // the trees of the far shore: the mirrored ray is followed to the shore line, and below the tree tops it finds leaves.
-function waterMat(W,ter){const L=W.lake,m=patch(new THREE.MeshStandardMaterial({color:0x1b2b24,roughness:.08,metalness:0,transparent:true,depthWrite:false}),'plain',{WATER:1},{tHgt:{value:ter.W.tH},uLk:{value:new THREE.Vector4(L.x,L.z,L.rx,L.rz)},uTn:{value:new THREE.Vector2(ter.SIZE,1-1/ter.W.n)}}),o=m.onBeforeCompile;
+function waterMat(L,ter){const m=patch(new THREE.MeshStandardMaterial({color:0x1b2b24,roughness:.08,metalness:0,transparent:true,depthWrite:false}),'plain',{WATER:1},{tHgt:{value:ter.W.tH},uLk:{value:new THREE.Vector4(L.x,L.z,L.rx,L.rz)},uTn:{value:new THREE.Vector2(ter.SIZE,1-1/ter.W.n)}}),o=m.onBeforeCompile;
   m.onBeforeCompile=q=>{o(q);q.fragmentShader=q.fragmentShader.replace('uniform float uIndoor;','uniform float uIndoor;uniform float uTime;uniform sampler2D tHgt;uniform vec4 uLk;uniform vec2 uTn;')
     .replace('vec3 wN=normalize(',`{vec2 w=vWP.xz;float t=uTime*.35,fd=length(vWP-cameraPosition),k1=1.-smoothstep(12.,60.,fd),k2=1.-.8*smoothstep(40.,220.,fd);vec2 e=vec2(.07,0.);
 #define WH(p) (vn((p)*1.1+t)*.5*k2+vn((p)*3.3-t*1.4)*.2*k2+vn((p)*9.+t*2.3)*.05*k1)
@@ -42,12 +42,12 @@ vec3 wN=normalize(`)
 const plainMesh=(scene,P,I,m)=>{const g=new THREE.BufferGeometry(),n=P.length/3,N=new Float32Array(P.length);for(let i=0;i<n;i++)N[i*3+1]=1;g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));g.setIndex(I);const o=new THREE.Mesh(g,m);o.receiveShadow=true;scene.add(o);return o;};
 // The lake is a grid cut to its shore, the creeks are ribbons. Both run a little under the bank, which hides their edge.
 export function water(scene,W,ter){
-  const m=waterMat(W,ter),out=[],L=W.lake,S=6,P=[],I=[],id=new Map(),v=(i,j)=>{const k=i*4096+j;let n=id.get(k);if(n===undefined){id.set(k,n=P.length/3);P.push(L.x+(i-64)*S,L.y,L.z+(j-64)*S);}return n;};
-  for(let i=0;i<128;i++)for(let j=0;j<128;j++)if(L.d(L.x+(i-63.5)*S,L.z+(j-63.5)*S)<8){const a=v(i,j),b=v(i+1,j),c=v(i,j+1),d=v(i+1,j+1);I.push(a,c,b,b,c,d);}
-  out.push(plainMesh(scene,P,I,m));
+  const out=[];for(const L of[W.lake,...(W.lagoons||[])]){if(L.r)Object.assign(L,{rx:L.r+3,rz:L.r+3});const m=waterMat(L,ter),S=L.r?2:6,P=[],I=[],id=new Map(),v=(i,j)=>{const k=i*4096+j;let n=id.get(k);if(n===undefined){id.set(k,n=P.length/3);P.push(L.x+(i-64)*S,L.y,L.z+(j-64)*S);}return n;};
+  for(let i=0;i<128;i++)for(let j=0;j<128;j++)if(L.d(L.x+(i-63.5)*S,L.z+(j-63.5)*S)<(L.r?3:8)){const a=v(i,j),b=v(i+1,j),c=v(i,j+1),d=v(i+1,j+1);I.push(a,c,b,b,c,d);}
+  out.push(plainMesh(scene,P,I,m));}const m=out[0].material;
   for(const c of W.creeks){const P=[],I=[],n=c.pts.length;for(let i=0;i<n;i++){const a=c.pts[Math.max(0,i-1)],b=c.pts[Math.min(n-1,i+1)],p=c.pts[i],l=Math.hypot(b[0]-a[0],b[2]-a[2])||1,w=c.w[i]/2+3.4,nx=-(b[2]-a[2])/l*w,nz=(b[0]-a[0])/l*w;P.push(p[0]-nx,p[1],p[2]-nz,p[0]+nx,p[1],p[2]+nz);if(i<n-1){const k=i*2;I.push(k,k+1,k+2,k+1,k+3,k+2);}}
     out.push(plainMesh(scene,P,I,m));}
-  m.side=THREE.DoubleSide;for(const o of out)o.renderOrder=1;return out;}
+  for(const o of out){o.material.side=THREE.DoubleSide;o.renderOrder=1;}return out;}
 // Concrete kerbs along the streets, in 120 m tiles so only nearby ones are drawn, let down where a drive or a crossing meets
 // them. The ground right behind is flat in the height map, so a strip of the same ground is laid from the kerb's top down to it.
 export function kerbs(scene,list,ter){

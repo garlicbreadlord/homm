@@ -51,6 +51,12 @@ const TMAP=`
   float wf=smoothstep(.42,.86,max(A.b,Z.a)+nz*.6)*(1.-mown),wd=smoothstep(.35,.8,A.r+nz*.7);
   if(wf>.001){ SMP(float(L_FOREST),cc,nn) cc=mix(cc*1.7,gc*.8,smoothstep(.45,.8,vn(p*.27+50.)*.7+n2*.3)*.5); C=mix(C,cc,wf); N_=mix(N_,nn,wf); }
   if(wd>.001){ SMP(float(L_DIRT),cc,nn) C=mix(C,cc*1.5,wd); N_=mix(N_,nn,wd); }
+  // shores: pale sand at the clear lagoon, mud and leaves at the dark one, pebbles under the fall; wet and dark just above the water
+  for(int i=0;i<4;i++){ vec4 q=uLag[i]; vec2 g=p-q.xy; float R=abs(q.z); if(dot(g,g)>R*R)continue; float h=vWP.y-q.w+nz*.07,below=smoothstep(.02,-.10,h),k=wd*smoothstep(3.2,1.4,h); vec4 m3; vec3 sd;
+    if(i==0){ SMP(float(L_DIRT),cc,nn) float gr_=vn(p*46.)*.5+vn(p*93.)*.5,rp=sin((p.x*.8+p.y*.5+vn(p*.9)*1.6)*9.)*.5+.5; sd=vec3(.46,.385,.270)*(.80+.22*n1+.20*(gr_-.5)*smoothstep(.012,.003,px)+.10*n3); sd*=mix(1.,.86+.22*rp,below*(1.-smoothstep(.02,.08,px))); sd=mix(sd,cc*1.6,.10+.25*smoothstep(.55,.8,n2)*(1.-below)); m3=mix(nn,vec4(.5,.5,.86,1.),.72); C=mix(C,sd,smoothstep(.25,.75,k)); N_=mix(N_,m3,k); }
+    else if(i==1){ sd=mix(vec3(.060,.046,.030),vec3(.095,.070,.038),n2)*(.7+.6*n3); C=mix(C,sd,k*.8); }
+    else if(i==2){ SMP(float(L_GRAVEL),cc,nn) cc=mix(cc,vec3(dot(cc,LW)),.45)*mix(vec3(1.),vec3(.62,.82,.42),smoothstep(.40,.68,vn(p*.8+14.)*.7+n3*.3)); k*=smoothstep(1.0,.35,h); C=mix(C,cc*1.15,k*.9); N_=mix(N_,nn,k); }
+    float wet_=smoothstep(.34,.05,h)*k; C*=1.-.42*wet_; N_.b=mix(N_.b,.30,wet_*(1.-below)); }
   float aa=max(px*.7,.012);
   // bare earth, mulch and gravel; also the dusty strip where asphalt has no kerb
   float kerb=step(.5,Z.b),rd=max(H.r,H.g),sho=(1.-kerb)*smoothstep(-.75,-.1,H.r+nz*.7);
@@ -174,8 +180,8 @@ export class Terrain{
     this.W=W;this.SIZE=SIZE;this.q=q;this.half=SIZE/2;this.R=R;this.scene=scene;const plan=this.plan=groundPlan(town.PLAN||town.TOWN||{roads:town.ROADS});
     this.maps(plan);
     const none=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);none.needsUpdate=true;
-    this.uni={tSpA:{value:W.tA},uSize:{value:SIZE},tHardW:{value:this.rtW.texture},tHardN:{value:this.rtN.texture},tZone:{value:this.rtZ.texture},uNear:{value:new THREE.Vector4(0,0,NEAR,0)},tCan:{value:none},uCanO:{value:new THREE.Vector2()},uCanD:{value:new THREE.Vector2(q.low?60:120,q.low?90:170)}};
-    this.mat=patch(new THREE.MeshStandardMaterial(),'terrain',{NSCALE:'1.0'},this.uni,{key:'v2',fp:HARD+GREEN+'uniform sampler2D tCan;uniform vec2 uCanO;uniform vec2 uCanD;uniform float uTime;\n'+CRK+'\n#ifndef HAS_SHADE\n#endif\n',map:TMAP.replaceAll('L_CONC',LI.concrete+'')});
+    this.uni={tSpA:{value:W.tA},uSize:{value:SIZE},tHardW:{value:this.rtW.texture},tHardN:{value:this.rtN.texture},tZone:{value:this.rtZ.texture},uNear:{value:new THREE.Vector4(0,0,NEAR,0)},tCan:{value:none},uLag:{value:[0,1,2,3].map(i=>{const w=(town.MAP?.water||{}),l=w.lagoons?.[i],L=w.lake;return l?new THREE.Vector4(l.x,l.z,l.r*1.3+9,l.y):i===3&&L?new THREE.Vector4(L.x,L.z,L.rx*1.3+8,L.y):new THREE.Vector4(0,0,0,0);})},uCanO:{value:new THREE.Vector2()},uCanD:{value:new THREE.Vector2(q.low?60:120,q.low?90:170)}};
+    this.mat=patch(new THREE.MeshStandardMaterial(),'terrain',{NSCALE:'1.0'},this.uni,{key:'v2',fp:HARD+GREEN+'uniform sampler2D tCan;uniform vec4 uLag[4];uniform vec2 uCanO;uniform vec2 uCanD;uniform float uTime;\n'+CRK+'\n#ifndef HAS_SHADE\n#endif\n',map:TMAP.replaceAll('L_CONC',LI.concrete+'')});
     this.index(plan);this.mesh(scene,W,q);this.lines(scene,plan.roads);if(flora)this.grass(scene,flora,q);
   }
   // ---- distance maps

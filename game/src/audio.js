@@ -751,7 +751,7 @@ export class Sfx {
     const pre = G(1 / 1.5, clip), lim = ctx.createDynamicsCompressor(), cmp = ctx.createDynamicsCompressor();
     lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .09;
     cmp.threshold.value = -16; cmp.knee.value = 12; cmp.ratio.value = 3.5; cmp.attack.value = .004; cmp.release.value = .22;
-    this.out = G(this.volume, cmp); cmp.connect(lim); lim.connect(pre); clip.connect(ctx.destination);
+    this.mud = ctx.createBiquadFilter(); this.mud.type = 'lowpass'; this.mud.frequency.value = 20000; this.mud.Q.value = .5; this.mud.connect(cmp); /* closes under water */ this.out = G(this.volume, this.mud); cmp.connect(lim); lim.connect(pre); clip.connect(ctx.destination);
     this.world = G(1, this.out); this.ui = G(1, this.out); this.bed = G(.6, this.out);
     this.sendOut = G(.2); this.sendIn = G(0); this.revOut = ctx.createConvolver(); this.revIn = ctx.createConvolver(); this.revOut.normalize = this.revIn.normalize = false; this.sendHall = G(0); this.revHall = ctx.createConvolver(); this.revHall.normalize = false; this.sendHall.connect(this.revHall); this.revHall.connect(this.out);
     this.sendOut.connect(this.revOut); this.sendIn.connect(this.revIn); this.revOut.connect(this.out); this.revIn.connect(this.out);
@@ -971,6 +971,7 @@ export class Sfx {
     if (pc && pc.sup === 'wall' && size > .9 && Math.random() < .3 || pc && pc.snd === 'plaster') this.play('dust_fall', { ...o, v: .6, delay: .15 });
   }
   splash(big, o = {}) { return this.play(big ? 'splash_l' : 'splash_s', o); }
+  dull(on) { this.mud?.frequency.setTargetAtTime(on ? 420 : 20000, this.ctx.currentTime, on ? .04 : .09); }
   setVolume(v) { this.volume = v; if (this.out) this.out.gain.setTargetAtTime(v, this.ctx.currentTime, .05); }
   // which thing a piece is, worked out from its texture, shape and role
   static kindOf(q) {

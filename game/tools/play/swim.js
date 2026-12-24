@@ -1,0 +1,18 @@
+// Walks into every lagoon and the lake, swims across, dives to the bed, runs out of breath, comes up and climbs out: `node tools/play.mjs swim`
+const o={bad:[]},I=W.in,T=W.town.water,hurt0=W.hurt,key=(k={})=>Object.assign(I,{mx:0,my:0,jump:0,crouch:0,sprint:0},k),deep=()=>W.wet(P.p.x,P.p.y,P.p.z);let harm=0;W.hurt=v=>{harm+=v;};
+const list=[...T.lagoons.map(l=>({n:l.id,d:l.d,x:l.x,z:l.z,y:l.y,a:l.way+(l.id==='falls'?0:.35),depth:l.depth,R:l.r})),{n:'lake',d:T.lake.d,x:T.lake.x,z:T.lake.z,y:T.lake.y,a:.35,depth:3,R:110}];
+for(const L of list){const r=o[L.n]={},c=Math.cos(L.a),s=Math.sin(L.a);let q=2;while(L.d(L.x+c*q,L.z+s*q)<5)q+=.5;const yaw=Math.atan2(c,s);key();GAME.teleport(L.x+c*q,L.z+s*q,yaw);await GAME.settleWorld();GAME.select('pistol');GAME.look(yaw,0);step(30);
+  const wade=[];key({my:1});let t=0;for(;t<900&&!P.swim;t++){step(1);const w=deep();if(w>.4&&w<.9)wade.push(P.sp);}r.in=+(t/60).toFixed(1);if(!P.swim){o.bad.push(L.n+' never swims, deep '+deep().toFixed(2)+' at '+P.p.x.toFixed(0)+','+P.p.z.toFixed(0));continue;}r.wade=+(wade.reduce((a,b)=>a+b,0)/Math.max(1,wade.length)).toFixed(2);if(!(r.wade<2.4))o.bad.push(L.n+' wading does not slow');
+  step(240);r.speed=+P.sp.toFixed(2);r.eye=+(W.cam.position.y-L.y).toFixed(2);if(W.sea?.under||r.eye<.05||r.eye>.5)o.bad.push(L.n+' does not float, eye '+r.eye);{const n=SND.length;W.trig=1;step(3);W.trig=0;if(SND.slice(n).some(x=>/^gun/.test(x.n)))o.bad.push('fires while swimming');}
+  key({crouch:1});step(420);r.bed=+(P.p.y-L.y).toFixed(2);r.floor=+(W.ter.h(P.p.x,P.p.z)-L.y).toFixed(2);if(!W.sea?.under)o.bad.push(L.n+' cannot dive');if(P.p.y<W.ter.h(P.p.x,P.p.z)-.2)o.bad.push('through the bed');
+  // look down and up while swimming
+  key();step(40);const y0=P.p.y;GAME.look(yaw,.9);key({my:1});step(60);r.lookUp=+(P.p.y-y0).toFixed(2);if(r.lookUp<.3)o.bad.push(L.n+' does not swim up where one looks');
+  if(L.n==='blue'){harm=0;key({crouch:1});GAME.look(yaw,-.4);step(60*46);r.breath=+P.breath.toFixed(2);r.harm=+harm.toFixed(2);if(!(harm>.1))o.bad.push('no harm without breath');W.creative.on=true;const h=harm;step(180);if(harm>h)o.bad.push('drowns in creative');W.creative.on=false;}
+  key({jump:1});step(400);r.up=+(W.cam.position.y-L.y).toFixed(2);if(W.sea?.under)o.bad.push(L.n+' does not come up');if(r.up>.8)o.bad.push(L.n+' leaps out '+r.up);
+  // climb out in eight directions
+  let out=0;for(let i=0;i<8;i++){const a=i/8*6.283+.2,k=Math.max(0,L.R*.7);GAME.teleport(L.x+Math.cos(a)*k,L.z+Math.sin(a)*k,Math.atan2(-Math.cos(a),-Math.sin(a)),L.y-1.4);if(!i)await GAME.settleWorld();GAME.look(Math.atan2(-Math.cos(a),-Math.sin(a)),0);key({my:1});let t=0;for(;t<60*(L.n==='lake'?40:18);t++){I.jump=t%50<25;step(1);if(P.gr&&deep()<.05)break;}if(P.gr&&deep()<.05)out++;else(r.stuck??=[]).push(i+': '+deep().toFixed(1)+' '+L.d(P.p.x,P.p.z).toFixed(1));}
+  r.out=out;if(out<(L.n==='falls'?6:7))o.bad.push(L.n+' only '+out+' of 8 ways out');}
+key();
+// a car driven in floods and sinks, and the driver can get out
+{const l=T.lagoons[0],a=l.way,x=l.x+Math.cos(a)*(l.r+9),z=l.z+Math.sin(a)*(l.r+9),yaw=Math.atan2(Math.cos(a),Math.sin(a));GAME.teleport(x+Math.cos(a)*3,z+Math.sin(a)*3,yaw);await GAME.settleWorld();const v=GAME.addCar('wagon',null,x,z,yaw);step(40);GAME.enterCar(v);key({my:1});step(60*9);o.car={flood:!!v.flood,y:+(v.pos.y-l.y).toFixed(2),d:+l.d(v.pos.x,v.pos.z).toFixed(1)};if(!v.flood)o.bad.push('car does not flood');key();GAME.exitCar();step(120);o.car.swim=!!P.swim;key({jump:1});step(200);o.car.up=!W.sea?.under;if(!o.car.up)o.bad.push('stuck in the car');}
+key();W.hurt=hurt0;o.people=W.people.nav.N.filter(n=>!n.off&&T.lagoons.some(l=>l.d(n.x,n.z)<.2)).length;if(o.people)o.bad.push('people walk into the water');return o;
