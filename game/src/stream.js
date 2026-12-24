@@ -88,6 +88,9 @@ export async function loadLods(){const b=await loadBytes('lod.png'),n=new DataVi
   h.worker=URL.createObjectURL(new Blob([await(await fetch(url('worker.js'))).text()],{type:'text/javascript'}));return h;}
 
 const NOP=[];
+// Places that lie wholly within another one add nothing: blasts and falling rubble leave many
+const LONE=[];const lone=a=>{if(a.length<3)return a;LONE.length=0;for(let i=0;i<a.length;i++){const s=a[i];let k=1;for(let j=0;j<a.length&&k;j++){const o=a[j];if(j===i||o.r<s.r||o.r===s.r&&j>i)continue;const x=s.x-o.x,y=s.y-o.y,z=s.z-o.z,m=o.r-s.r+.3;if(x*x+y*y+z*z<=m*m)k=0;}if(k)LONE.push(s);}return LONE;};
+const still=(A,S)=>{if(A.length!==S.length)return false;for(let i=0;i<S.length;i++){const a=A[i],s=S[i],x=s.x-a[0],y=s.y-a[1],z=s.z-a[2];if(a[3]!==s.r||x*x+y*y+z*z>.1225)return false;}return true;};
 export class Stream{
   // hooks: door(B,d,i) makes a door, light(B,l,ext) a lamp, undoor(D), unlight(L)
   constructor(W,scene,lods,hooks){
@@ -187,14 +190,14 @@ export class Stream{
 
   // ---- colliders: only around the player, cars on the move and blasts. spots [{x,y,z,r}]
   uncol(B,i){const e=B.ents[i];B.cols.delete(i);if(e)this.W.phys.dropCol(e);}
-  solid(spots,max=260){const W=this.W,t0=now();let n=0;for(const B of W.buildings){let hot=0;if(n>11&&max<1e4&&now()-t0>1.2){B.more=1;break;}for(const s of spots)if(hyp(B.x-s.x,B.z-s.z)<B.r+s.r+1){hot=1;break;}
+  solid(all,max=260){const W=this.W,t0=now(),spots=lone(all),lim=(W.des?.mc||0)>.4?.7:1.2;this.sk=(this.sk||0)+1;let n=0;for(const B of W.buildings){let hot=0;if(n>11&&max<1e4&&now()-t0>lim){B.more=1;break;}for(const s of spots)if(hyp(B.x-s.x,B.z-s.z)<B.r+s.r+1){hot=1;break;}
       if(!hot){if(B.cols.size&&(max>1e4||now()-t0<.8)&&spots.every(s=>hyp(B.x-s.x,B.z-s.z)>B.r+s.r+6)){let u=0;for(const i of B.cols){if(max<1e4&&++u>40)break;this.uncol(B,i);}if(B.cols.size)continue;for(const r of B.ramps)if(r.c){W.phys.drop(r.c);r.c=null;}for(const D of B.doors)D.solid(0);}B.seen=null;continue;}
-      if(max<1e4&&!B.more&&B.seen&&B.seen.length===spots.length&&B.deadN===(B.hurts||0)&&spots.every((s,i)=>{const a=B.seen[i];return a[3]===s.r&&hyp(s.x-a[0],s.y-a[1],s.z-a[2])<.35;}))continue;B.seen=spots.map(s=>[s.x,s.y,s.z,s.r]);B.deadN=B.hurts||0;B.more=0;
-      const q=spots.map(s=>[...B.local(s),s.r+.4]),b=B.G.bb,qn=Math.min(24,q.length);for(let j=0;j<qn;j++)for(let k=0;k<4;k++)SQ[j*4+k]=q[j][k];
-      for(const D of B.doors)D.solid(q.some(s=>hyp(D.d.p[0]-s[0],D.d.p[2]-s[2])<s[3]+2)?1:0);
+      if(max<1e4&&!B.more&&B.seen&&(B.deadN===(B.hurts||0)||(this.sk+B.n)%6)&&still(B.seen,spots))continue; /* a house that is falling is looked over every sixth step only */B.seen=spots.map(s=>[s.x,s.y,s.z,s.r]);B.deadN=B.hurts||0;B.more=0;
+      const b=B.G.bb,qn=Math.min(24,spots.length);for(let j=0;j<qn;j++){const s=spots[j],l=B.local(s);SQ[j*4]=l[0];SQ[j*4+1]=l[1];SQ[j*4+2]=l[2];SQ[j*4+3]=s.r+.4;}
+      for(const D of B.doors){let k=0;for(let j=0;j<qn&&!k;j++)if(hyp(D.d.p[0]-SQ[j*4],D.d.p[2]-SQ[j*4+2])<SQ[j*4+3]+2)k=1;D.solid(k);}
       for(const r of B.ramps)if(!r.c&&!r.off)r.c=W.phys.fixed('box',r.s.s,B.world(r.s.p).toArray(),r.s.r,{t:'ramp',m:r.s.m||'floor_wood',snd:'wood'},B.yaw,32);
       for(let i=0;i<B.n;i++){const best=apart(b,i*6,qn);if(best>=0&&(best<=90||!B.cols.size))continue;
-        const has=B.cols.has(i);if(best<0){if(!has&&!B.isDead(i)&&!B.ps[i].nocol){if(n>=max||n>11&&!(n&3)&&max<1e4&&now()-t0>1.2){B.more=1;break;}B.cols.add(i);W.phys.addStatic(B.ent(i));n++;}}else if(has&&best>90)this.uncol(B,i);}
+        const has=B.cols.has(i);if(best<0){if(!has&&!B.isDead(i)&&!B.ps[i].nocol){if(n>=max||n>11&&!(n&3)&&max<1e4&&now()-t0>lim){B.more=1;break;}B.cols.add(i);W.phys.addStatic(B.ent(i));n++;}}else if(has&&best>90)this.uncol(B,i);}
       if(B.more)break;}
     return n;}
   // Pieces within r of a point, whether they have a collider or not

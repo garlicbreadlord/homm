@@ -732,6 +732,10 @@ function furn(q) {
   return null;
 }
 
+// Decibels that bring single sounds onto their rung of the ladder (tools/sound_levels.mjs measures it): steps and touches quiet, doors and
+// hits moderate, breaks and voices louder, crashes, then guns, blasts the loudest. Nothing here touches the ambience.
+const TRIM = [[/^(impact|bullet)_foliage/, -5.5], [/^break_paper_s/, -4], [/^break_plastic_[ml]/, 4.5], [/^step_(leaves|water)/, -4], [/^step_(concrete|tile|carpet)/, 3], [/^touch_/, 3],
+  [/^toilet/, -8], [/^whoosh/, -4], [/^(flashlight|light_switch|gun_dry|shell_casing)$/, 3], [/^mon_brute_idle/, -6], [/^explosion(_(fuel|propane|gas))?$/, 5], [/^transformer_blow/, 3], [/^gun_(smg|minigun|glauncher|launcher)$/, 2.5]];
 export class Sfx {
   constructor() { this.ready = false; this.volume = .9; this.buf = new Map(); this.meta = new Map(); this.voices = []; this.loops = new Set(); this.lp = [0, 0, 0]; this.lf = [0, 0, -1]; this.indoors = 0; this.amb = {}; this.quiet = 0; this._last = {}; this._next = {}; }
 
@@ -751,7 +755,7 @@ export class Sfx {
     const clip = ctx.createWaveShaper(), curve = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 1.5, a = Math.abs(x); curve[i] = a < .7 ? x : Math.sign(x) * (.7 + .28 * Math.tanh((a - .7) / .28)); } clip.curve = curve;
     const pre = G(1 / 1.5, clip), lim = ctx.createDynamicsCompressor(), cmp = ctx.createDynamicsCompressor();
     lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .09;
-    cmp.threshold.value = -16; cmp.knee.value = 12; cmp.ratio.value = 3.5; cmp.attack.value = .004; cmp.release.value = .22;
+    cmp.threshold.value = -16; cmp.knee.value = 12; cmp.ratio.value = 3.5; cmp.attack.value = .004; cmp.release.value = .22; this.cmp = cmp; this.lim = lim;
     this.mud = ctx.createBiquadFilter(); this.mud.type = 'lowpass'; this.mud.frequency.value = 20000; this.mud.Q.value = .5; this.mud.connect(cmp); /* closes under water */ this.out = G(this.volume, this.mud); cmp.connect(lim); lim.connect(pre); clip.connect(ctx.destination);
     this.world = G(1, this.out); this.ui = G(1, this.out); this.bed = G(.6, this.out);
     this.sendOut = G(.2); this.sendIn = G(0); this.revOut = ctx.createConvolver(); this.revIn = ctx.createConvolver(); this.revOut.normalize = this.revIn.normalize = false; this.sendHall = G(0); this.revHall = ctx.createConvolver(); this.revHall.normalize = false; this.sendHall.connect(this.revHall); this.revHall.connect(this.out);
@@ -762,7 +766,7 @@ export class Sfx {
     // milliseconds) and the least recently used of those are dropped again when the memory budget is reached.
     this.cap = this.touchDevice ? 22050 : 1e9; this.budget = (this.touchDevice ? 36 : 84) * 1e6; this.bytes = 0; this.used = new Map(); this.asked = new Set();
     this.synth = SYNTH(); for (const m of this.synth.meta) { m.sr = Math.min(m.sr, this.cap); if (this.touchDevice && m.n > 2 && !/^(piano|thunder|step_|bird_)/.test(m.name)) m.n = m.name.startsWith('break_') || m.name.startsWith('crash_') ? 2 : 3; this.meta.set(m.name, m); this.buf.set(m.name, new Array(m.n).fill(null)); }
-    this._records(ctx);
+    this._records(ctx); for (const m of this.meta.values()) { let d = 0; for (const [re, db] of TRIM) if (re.test(m.name)) d += db; if (d && !m.trim) { m.trim = 1; m.g *= 10 ** (d / 20); } }
     const jobs = []; for (const m of this.synth.meta) if (m.core) for (let i = 0; i < m.n; i++) jobs.push([m.name, i]);
     // one variation of everything important first, so the wait is short
     jobs.sort((a, b) => a[1] - b[1]); const firstN = jobs.filter(j => j[1] < 2).length; let got = 0, done; const core = new Promise(r => done = r);
