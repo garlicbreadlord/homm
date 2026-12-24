@@ -7,7 +7,7 @@ import {lotAt,waterD} from './town.js';
 const {random,min,max,hypot,abs,sin,cos,PI,floor}=Math,V3=THREE.Vector3,cl=(v,a=0,b=1)=>min(b,max(a,v)),R=(a,b)=>a+random()*(b-a);
 const SPLAT=0,DROP=1,STREAK=2,POOL=3,SMEAR=4,SOLE=5,RUN=6;
 const VP='attribute vec4 aB;attribute float aS;varying vec2 vQ;varying vec4 vB;varying float vS;\n',VERT='vQ=position.xy*2.;vB=aB;vS=aS;\n';
-const FP='uniform vec4 uB;varying vec2 vQ;varying vec4 vB;varying float vS;\nfloat h1_(float n){return fract(sin(n*12.9898)*43758.5453);}\n';
+const FP='uniform vec4 uB;varying vec2 vQ;varying vec4 vB;varying float vS;\nfloat h1_(float n){return fract(sin(n*12.9898)*43758.5453);}\nfloat h2_(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\n';
 // vB: kind + seed, when it was made, how long it grows, rain that had fallen by then (-1 under a roof). vS: how much blood
 const NRM=`{vec2 p=vQ;float kd=floor(vB.x+.0001),sd=fract(vB.x)*91.,age=max(0.,uB.x-vB.y),r=length(p),g=vB.z>0.?1.-exp(-3.*age/vB.z):1.,a=0.,th=.6;vec2 dr=r>1e-4?p/r:vec2(1.,0.);
  float n1=vn(dr*1.6+sd),n2=vn(dr*5.5+sd*1.7),px=max(fwidth(p.x)+fwidth(p.y),.004);

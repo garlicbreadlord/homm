@@ -3,6 +3,7 @@
 // Sources go 1 leaking (hiss, spray) -> 2 burning (flames, the warning) -> 3 done. Blasts wait in this.q and go off one at a time.
 //   W.fuel.hit(e,dmg,point,dir)  loosed(e,d,power)  shock(e,f)  wreck(v)  ignite(p,{e,s,life})  boom(type,p,r,power)  reset()
 import * as THREE from 'three';
+import {ownGeo} from './dent.js';
 import {patch} from './shaders.js';
 const V3=THREE.Vector3,R=(a,b)=>a+Math.random()*(b-a),cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,hyp=Math.hypot,A=new V3(),B0=new V3(),Q=new THREE.Quaternion(),Q1=new THREE.Quaternion(),UP=new V3(0,1,0),ZERO={x:0,y:0,z:0};
 // hp: what it takes before it leaks. leak, burn: seconds. type, r, k: the blast. fire: seconds the place burns on. hose: how the leak looks
@@ -140,7 +141,7 @@ export class Fuel{
     const off=[0,1,2,3].filter(()=>Math.random()<.62);if(!off.length)off.push(1);for(const i of off.slice(0,3))J(()=>{const q=v.wheels[i];if(!q||!q.visible)return;q.visible=false;const r=(v.wheelRadii?.[i]||v.wheelR),s=Math.sign(v.wheelPos[i][0])||1;this.fling(v,[{k:'cyl',m:'rubber',c:'#121211',s:[r*2,.2,r*2],p:[0,0,0],r:[0,0,Math.PI/2],snd:'rubber',b:.02},{k:'cyl',m:'rust',c:'#4a4440',s:[r*1.2,.212,r*1.2],p:[0,0,0],r:[0,0,Math.PI/2],snd:'metal',b:.01}],[v.wheelPos[i][0]+s*.2,r,v.wheelPos[i][2]],[s*R(4,8),R(4,8),R(-3,3)],17);});J(()=>this.sink(v));
     J(()=>v.dent?.(new V3(0,h,0),UP,.16,1.1,0));this.later(.25,()=>{if(!v.body3)return;for(const[x,y,z,s]of[[0,.45,-.3,1.1],[0,.6,.02,1.25],[.1,.5,.3,1]])this.carFire(v,x,y,z,s,v.fire*R(.75,1));this.spill(v.pos,10,.7,2);});}
   // take the triangles of one region out of the bodywork
-  cut(v,f){for(const n of['paint','trim']){const m=v.meshes?.[n];if(!m)continue;const g=m.geometry,P=g.attributes.position.array,ix=g.index,a=ix.array;let c=0;for(let i=0;i<a.length;i+=3){const A=a[i]*3,B=a[i+1]*3,C=a[i+2]*3;if(A===B)continue;if(f((P[A]+P[B]+P[C])/3,(P[A+1]+P[B+1]+P[C+1])/3,(P[A+2]+P[B+2]+P[C+2])/3)){a[i+1]=a[i+2]=a[i];c++;}}if(c)ix.needsUpdate=true;}}
+  cut(v,f){for(const n of['paint','trim']){const m=v.meshes?.[n];if(!m)continue;if(v.wagon&&!m.geometry.userData.tpl)m.geometry=ownGeo(m.geometry);const g=m.geometry,P=g.attributes.position.array,ix=g.index,a=ix.array;let c=0;for(let i=0;i<a.length;i+=3){const A=a[i]*3,B=a[i+1]*3,C=a[i+2]*3;if(A===B)continue;if(f((P[A]+P[B]+P[C])/3,(P[A+1]+P[B+1]+P[C+1])/3,(P[A+2]+P[B+2]+P[C+2])/3)){a[i+1]=a[i+2]=a[i];c++;}}if(c)ix.needsUpdate=true;}}
   // a loose thing made of pieces, thrown from a place on the car
   fling(v,ps,at,vel,mass){const W=this.W,D=W.des;if(D.live.length>=D.max&&!D.reclaim())return;const q=Q.copy(v.q).clone(),c=new V3(...at).applyQuaternion(q).add(v.pos),u=new V3(...vel).applyQuaternion(q),parts=ps.map(p=>{const o=new THREE.Matrix4();if(p.r)o.makeRotationZ(p.r[2]);o.setPosition(...p.p);return{h:W.prims.one(p),s:p.s,o};}),d={t:'debris',p:ps[0],parts,mass,snd:ps[0].snd,age:0,size:Math.max(...ps[0].s),obj:1,spent:1};
     d.body=W.phys.dynamic(c,q,[{k:ps[0].k,s:ps[0].s,q:ps[0].r?Q1.setFromAxisAngle(new V3(0,0,1),ps[0].r[2]).clone():undefined}],mass,d,{vel:u,ang:{x:R(-9,9),y:R(-5,5),z:R(-9,9)}});D.live.push(d);D.sync(d);return d;}
