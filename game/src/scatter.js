@@ -57,7 +57,7 @@ export function leafMips(t){const im=t.image;if(!im?.data||t.mipmaps.length)retu
 
 // Cards of the simpler trees are two to three times larger. Their picture holds eight small sprays instead of one big one,
 // so leaves keep their size and the outline stays loose.
-const FARLEAF=new Set(['pine','elm','birch','plum','blossom','box']);
+const FARLEAF=new Set(['elm','plum','blossom','box']);
 function bunch(t,S){const im=t.image,w=im.width,h=im.height,d=im.data,o=new Uint8Array(S*S*4),A=[[.5,.30,0,.50],[.27,.40,.75,.50],[.73,.40,-.75,.50],[.36,.62,.35,.50],[.66,.62,-.4,.50],[.5,.74,.05,.5],[.24,.66,1.1,.44],[.77,.66,-1.1,.44],[.5,.5,-.1,.48]];
   for(const[cx,cy,a,k]of A){const c=Math.cos(a),s=Math.sin(a);for(let y=0;y<S;y++)for(let x=0;x<S;x++){const p=(x+.5)/S-cx,q=(y+.5)/S-cy,u=(c*p+s*q)/k+.5,v=(-s*p+c*q)/k+.5;if(u<0||v<0||u>=1||v>=1)continue;const i=((v*h|0)*w+(u*w|0))*4;if(d[i+3]<108)continue;const j=(y*S+x)*4;o[j]=d[i];o[j+1]=d[i+1];o[j+2]=d[i+2];o[j+3]=d[i+3];}}
   const n=new THREE.DataTexture(o,S,S);n.colorSpace=t.colorSpace;n.minFilter=t.minFilter;n.magFilter=t.magFilter;n.anisotropy=t.anisotropy;n.needsUpdate=true;return n;}
@@ -89,7 +89,7 @@ export class Scatter{
   // ---- filling
   grid(list,set){const g=new Map();list.forEach((t,i)=>{const k=Math.floor(t.x/SQ)*4096+Math.floor(t.z/SQ);let c=g.get(k);if(!c)g.set(k,c={x:(Math.floor(t.x/SQ)+.5)*SQ,z:(Math.floor(t.z/SQ)+.5)*SQ,i:[]});c.i.push(i);});set.cells=[...g.values()];}
   matrices(list){const M=new Float32Array(list.length*16),m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),p=new V3(),s=new V3();list.forEach((t,i)=>{e.set(t.tx||0,t.yaw||0,t.tz||0,'YXZ');m.compose(p.set(t.x,t.y,t.z),q.setFromEuler(e),s.set(t.s,t.s*(t.sy||1),t.s));m.toArray(M,i*16);});return M;}
-  kindOf(t){const T=this.fk.trees;if(typeof t.k==='number'){const r=hash(t.x,t.z);if(t.yard&&r<.34)return 8+Math.floor(r*8.7);if(t.k===3&&r>.7)return 7;return t.k%T.length;}const n=KIND[t.k]||[t.k],w=n[(t.v??Math.floor(hash(t.x,t.z)*97))%n.length],i=T.findIndex(k=>k.name===w);return i<0?4:i;}
+  kindOf(t){const T=this.fk.trees,one=i=>T[i].name==='pine_bent'&&T[i].leafMid?0:i; /* both pines share one model */if(typeof t.k==='number'){const r=hash(t.x,t.z);if(t.yard&&r<.34)return 8+Math.floor(r*8.7);if(t.k===3&&r>.7)return 7;return one(t.k%T.length);}const n=KIND[t.k]||[t.k],w=n[(t.v??Math.floor(hash(t.x,t.z)*97))%n.length],i=T.findIndex(k=>k.name===w);return i<0?4:one(i);}
   trees(src,h){const T=this.fk.trees,list=src.map(t=>({...t,y:(h?h(t.x,t.z):t.y)-.05,k:this.kindOf(t),s:t.s||1})).map(t=>{if(T[t.k].leafMid){const a=hash(t.x+3.1,t.z),b=hash(t.x,t.z+7.7);t.s*=.86+.28*a;t.sy=t.sy||.93+.16*b;t.tx=(a-.5)*.07;t.tz=(b-.5)*.07;}return t;}),low=this.q.low,D=this.D,S=this.T={list,M:this.matrices(list),K:new Uint8Array(list.map(t=>t.k))};this.grid(list,S);
     const nl=this.lod(null,D.near),ml=this.lod(D.near,D.mid),b0=this.lod(null,D.b0),b1=this.lod(D.b0,D.b1),b2=this.lod(D.b1,D.mid),wide=this.lod(null,[1e6,1e6+1]);S.kinds=T.map((k,i)=>{const n=list.reduce((a,t)=>a+(t.k===i),0),fl=this.farLeaf(k);if(!n)return null;
       if(k.leafMid&&this.tex[k.leafMid])return this.levels(k,n,[b0,b1,b2],nl,ml,wide);const cn=Math.min(n,low?60:160),cm=Math.min(n,low?260:900),L=k.leaves?.attributes.position.count,tg=ren(k.trunk),tl=ren(k.trunkLod),lg=L&&ren(k.leaves),ll=L&&ren(k.leavesLod),lm=L&&ren(k.leavesMid||k.leavesLod);

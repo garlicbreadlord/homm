@@ -1,4 +1,4 @@
-// Parked cars: real ones near the player, light shells further away, driven or hurt ones remembered.
+// Parked cars (alt: those with a model from Blender, see Stand.cars): real ones near the player, light shells further away, driven or hurt ones remembered.
 import * as THREE from 'three';
 import {patch} from './shaders.js';
 import {makeVehicle,VEHICLE_KINDS} from './vehicles.js';
@@ -17,10 +17,10 @@ export class Cars{
   // make(v,rec) gives a vehicle its body; drop(v) takes it away; adopt(group) prepares its materials
   constructor(W,scene,list,adopt,make,drop){Object.assign(this,{W,scene,make,drop,adopt});this.R=W.q.low?34:58;this.far=W.q.low?120:300;this.mid=W.q.low?45:95;this.pool={};this.kinds={};this.paint=new Map();this.busy=false;
     this.recs=list.map((c,i)=>({...c,i,v:null}));for(const r of this.recs)r.hex=r.color;}
-  *warm(){const low=this.W.q.low,used=new Set(this.recs.map(r=>r.kind));for(const k of VEHICLE_KINDS){const v=makeVehicle(k);yield;if(!v)continue;this.adopt(v.group);v.hex0??='#'+v.meshes.paint.material.color.getHexString();(this.pool[k]=[]).push(v);if(!used.has(k))continue;const sv=v.plain?v.plain():v,X=v.far?.(),a=X?X.geo:shell(sv,low?.2:.115);yield;const b=X?X.geo.clone():shell(sv,.3);yield;
+  *warm(){const low=this.W.q.low,used=new Set(this.recs.map(r=>r.kind));for(const k of VEHICLE_KINDS){const v=makeVehicle(k);yield;if(!v)continue;this.adopt(v.group);v.hex0??='#'+v.meshes.paint.material.color.getHexString();(this.pool[k]=[]).push(v);if(!used.has(k))continue;const Y=this.alt?.[k],sv=v.plain&&!Y?v.plain():v,X=Y?{geo:Y.geo(),mat:Y.mat}:v.far?.(),a=X?X.geo:shell(sv,low?.2:.115);yield;const b=X?X.geo.clone():shell(sv,.3);yield;
       const n=this.recs.filter(r=>r.kind===k).length+12,mt=X?X.mat:this.mat||(this.mat=farMat()),mk=(g,cast,m=mt)=>{const i=new THREE.InstancedMesh(g,m,n);i.instanceMatrix.setUsage(THREE.DynamicDrawUsage);i.frustumCulled=false;i.castShadow=cast;i.receiveShadow=true;i.count=0;i.visible=false;if(cast)i.layers.set(1);else g.setAttribute('aTone',i.tone=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3));this.scene.add(i);return i;};
       // three lists: shells, coarser shells further off, and what throws a shadow into the wide sun cascades (real cars nearby too)
-      this.kinds[k]={m:[mk(a),mk(b)],sh:low?[mk(b,1)]:[mk(b,1),mk(b,1)],l:[[],[]],key:[0,0],base:v.hex0};this.kinds[k].sh.forEach((m,i)=>m.layers.set(i+2));if(this.alt?.kind===k){const A=this.alt,g=A.geo();this.kinds[A.key]={m:[mk(g,0,A.mat),mk(g.clone(),0,A.mat)],sh:low?[mk(g,1,A.mat)]:[mk(g,1,A.mat),mk(g,1,A.mat)],l:[[],[]],key:[0,0],base:v.hex0};this.kinds[A.key].sh.forEach((m,i)=>m.layers.set(i+2));}this.tris=(this.tris||0)+a.index.count/3;
+      this.kinds[k]={m:[mk(a),mk(b)],sh:low?[mk(b,1)]:[mk(b,1),mk(b,1)],l:[[],[]],key:[0,0],base:v.hex0};this.kinds[k].sh.forEach((m,i)=>m.layers.set(i+2));this.tris=(this.tris||0)+a.index.count/3;
       for(let i=0;i<(low?1:2)&&/sedan|wagon|pickup|van/.test(k);i++){const u=makeVehicle(k);this.adopt(u.group);u.hex0=v.hex0;this.pool[k].push(u);yield;}}}
   // Crashed cars are bent at the start: it takes too long on the way
   bend(){for(const r of this.recs)if(r.wreck&&!r.bent){const v=this.get(r.kind,r.hex);this.dent(v);r.bent=1;r.v0=v;}}
@@ -36,14 +36,13 @@ export class Cars{
   update(cam,fx,fz,cone,ahead){const P=this.W.drive?this.W.drive.pos:this.W.player.p;let best=null,bd=1e9,ch=0;for(const k in this.kinds)for(const l of this.kinds[k].l)l.length=0;
     for(const r of this.recs){if(r.v){const p=r.v.pos;if(r.v!==this.W.drive&&hyp(p.x-P.x,p.z-P.z)>this.R+14&&clear(p,ahead))this.leave(r.v);continue;}
       let d=hyp(r.x-P.x,r.z-P.z);for(const a of ahead)d=Math.min(d,hyp(r.x-a.x,r.z-a.z)+14);if(d<this.R&&d<bd){bd=d;best=r;}
-      const dx=r.x-cam.x,dz=r.z-cam.z,e=hyp(dx,dz);if(e<this.far&&(e<25||(dx*fx+dz*fz)/e>cone-3/e))this.kinds[this.look(r)]?.l[e<this.mid?0:1].push(r);}
+      const dx=r.x-cam.x,dz=r.z-cam.z,e=hyp(dx,dz);if(e<this.far&&(e<25||(dx*fx+dz*fz)/e>cone-3/e))this.kinds[r.kind]?.l[e<this.mid?0:1].push(r);}
     if(best){this.add(best);this.W.prims.fresh=1;}
     for(const k in this.kinds){const K=this.kinds[k];for(let q=0;q<2;q++){const L=K.l[q],x=K.m[q];let key=L.length;for(const r of L)key=(Math.imul(key,31)+(r.id||(r.id=++ID))*4+(r.v0?.wreck?2:0)+(r.q?1:0)+(r.bl?0:7))|0;if(key!==K.key[q]){K.key[q]=key;L.forEach((r,i)=>{x.setMatrixAt(i,this.mtx(r));C0.set(r.v0?.wreck?'#0a0a0a':r.tint||r.hex||K.base).toArray(x.tone.array,i*3);});this.up(x,L.length);x.tone.needsUpdate=true;}}}}
-  look(r){return this.alt&&r.kind===this.alt.kind?this.alt.key:r.kind;} // parked wagons are drawn from a Blender model
   mtx(r){const v=r.v;return v?T0.compose(V0.copy(v.group.position),v.group.quaternion,S0):T0.compose(V0.set(r.x,r.y,r.z),r.q?Q0.copy(r.q):Q0.setFromAxisAngle(UP,r.yaw),ONE);}
   up(x,n){x.count=n;x.visible=n>0;x.instanceMatrix.clearUpdateRanges();x.instanceMatrix.addUpdateRange(0,n*16);x.instanceMatrix.needsUpdate=true;}
   // Cars that shade sun cascade i (1 and up; the nearest cascade uses the real ones)
-  cascade(i,c){if(!i)return;for(const k in this.kinds)this.kinds[k].n=0;for(const r of this.recs){const K=this.kinds[this.look(r)];if(!K)continue;const p=r.v?r.v.pos:r;if(hyp(p.x-c.eye.x,p.z-c.eye.z)<this.far&&c.hit(p.x,p.y+.7,p.z,3)&&K.n<K.sh[i-1].instanceMatrix.count)K.sh[i-1].setMatrixAt(K.n++,this.mtx(r));}
+  cascade(i,c){if(!i)return;for(const k in this.kinds)this.kinds[k].n=0;for(const r of this.recs){const K=this.kinds[r.kind];if(!K)continue;const p=r.v?r.v.pos:r;if(hyp(p.x-c.eye.x,p.z-c.eye.z)<this.far&&c.hit(p.x,p.y+.7,p.z,3)&&K.n<K.sh[i-1].instanceMatrix.count)K.sh[i-1].setMatrixAt(K.n++,this.mtx(r));}
     for(const k in this.kinds){const K=this.kinds[k];this.up(K.sh[i-1],K.n);}}
 }
 const hyp=(a,b)=>Math.sqrt(a*a+b*b),clear=(p,l)=>{for(const a of l)if(hyp(p.x-a.x,p.z-a.z)<=40)return false;return true;};let ID=0;const T0=new THREE.Matrix4(),Q0=new THREE.Quaternion(),V0=new THREE.Vector3(),C0=new THREE.Color(),ONE=new THREE.Vector3(1,1,1),S0=new THREE.Vector3(.95,.96,.95),UP=new THREE.Vector3(0,1,0);
