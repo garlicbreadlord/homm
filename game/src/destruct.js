@@ -33,7 +33,7 @@ export class Destruct{
     if(size>.5&&!few)w.fx.dust(e.wp,Math.min(8,3+size*3|0),Math.min(1,size*.6),/plaster|wood/.test(p.snd)?[.55,.5,.43]:[.5,.48,.46],1.1);
     this.remove(e);
     if(vol>.0008&&!e.p.nocol){ // split a large panel along its long side
-      const ax=p.s[0]>=p.s[1]&&p.s[0]>=p.s[2]?0:p.s[1]>=p.s[2]?1:2,full=this.live.length/this.max,n=size>.9?(size>1.6&&full<.8?3:2):1,lim=.5+Math.max(0,full-.3)*1.6;
+      const ax=p.s[0]>=p.s[1]&&p.s[0]>=p.s[2]?0:p.s[1]>=p.s[2]?1:2,full=Math.max(this.live.length/this.max,(this.mov||0)/52),n=size>.9?(size>1.6&&full<.8?3:2):1,lim=.5+Math.max(0,full-.3)*1.6;
       for(let i=0;i<n;i++){const s=[...p.s],o=[0,0,0];s[ax]=p.s[ax]/n*(n>1?.94:1);o[ax]=((i+.5)/n-.5)*p.s[ax];const q={...p,s,uo:o,p:[...p.p],grp:p.grp,b:p.b};
         if(Math.max(...s)<=lim)this.bit(q,e,o,dir,power);else this.spawnDebris(q,e,o,point,dir,power);}}
     this.after(e);
@@ -154,13 +154,13 @@ export class Destruct{
   inCar(d){const t=d.body.translation(),r=Math.min(.6,d.size*.35);for(const c of this.w.cars){if(!c.body3||Math.abs(c.pos.x-t.x)+Math.abs(c.pos.z-t.z)>7)continue;V.set(t.x-c.pos.x,t.y-c.pos.y,t.z-c.pos.z).applyQuaternion(Q.copy(c.q).invert());if(Math.abs(V.x)<c.size[0]/2+r&&V.y>-.2-r&&V.y<c.size[1]+r&&Math.abs(V.z)<c.size[2]/2+r)return true;}return false;}
   update(dt){
     const P=this.w.drive?this.w.drive.pos:this.w.player.p;
-    this.t+=dt;this.k++;this.fxn=0;const t0=now(),left=()=>this.ms-(now()-t0);
+    this.t+=dt;this.k++;this.fxn=0;const t0=now(),ms=this.ms=clamp(2-(this.mc||0),.65,1.4),left=()=>ms-(now()-t0); /* while much is flying, less is broken in one step */
     const busy=this.todo.length||this.pend.size;while(this.todo.length){this.todo.shift()();if(left()<0)break;}
-    if(this.wave.length)this.surge(dt,Math.max(.4,left()));
-    if(this.pend.size&&(left()>this.ms*.5||(this.late=(this.late||0)+1)>3))for(const B of[...this.pend])if(this.t>B.when){this.pend.delete(B);if(B.fl&&!B.lost.length)this.hanging(B);else this.collapse(B);this.late=0;if(left()<this.ms*.5)break;}
+    const turn=this.pend.size&&(this.late||0)>2;if(this.wave.length&&!turn)this.surge(dt,Math.max(.25,left())); /* the wave and a falling house take turns */
+    if(this.pend.size&&(turn||left()>ms*.5||(this.late=(this.late||0)+1)>3))for(const B of[...this.pend])if(this.t>B.when){this.pend.delete(B);if(B.fl&&!B.lost.length)this.hanging(B);else this.collapse(B);this.late=0;if(left()<this.ms*.5)break;}
     for(let i=this.plume.length-1;i>=0;i--){const a=this.plume[i];a.t+=dt;if((a.e-=dt)<0){a.e=.11+a.t*.03;this.w.fx.smoke(a.p,a.r,1-a.t/6);}if(a.t>6)this.plume.splice(i,1);}
     if(this.calm.length&&(!busy&&left()>this.ms*.6||this.calm.length>40||this.calm.length&&(this.cw=(this.cw||0)+1)>30&&!(this.cw=0)))this.calm.shift()(); // what nobody sees at once
-    this.stepBits(dt);if(this.k%6===0&&(this.live.length||this.bits.length))this.under();let mov=0;
+    const t1=now();this.stepBits(dt);if(this.k%6===0&&(this.live.length||this.bits.length))this.under();let mov=0;
     const C=this.w.drive&&Math.abs(this.w.drive.fs||0)>.4;let loud=0;for(let i=this.live.length-1;i>=0;i--){const d=this.live[i];d.age+=dt;const b=d.body;if(d.fix||b.isSleeping()){d.sl=(d.sl||0)+dt;if(d.keep)continue;if(d.fix&&C&&Math.abs(d.px-P.x)<5&&Math.abs(d.pz-P.z)<5){this.free(d);continue;}if(d.sl>2.5&&!d.obj&&!d.item&&!d.kept&&d.size<.75&&d.parts.length===1&&this.rest(i))continue;if(d.sl>2&&Math.hypot(d.body.translation().x-P.x,d.body.translation().z-P.z)>110){this.drop(i);continue;}continue;}d.sl=0;mov++;
       if(!d.old&&d.age>2.5&&!d.keep&&!d.wet){d.old=1;b.setAngularDamping(3);b.setLinearDamping(.5);} // nothing rolls about for ever
       if(!d.cr&&!this.inCar(d)){d.cr=1;this.w.phys.carHits(d);}
@@ -171,6 +171,6 @@ export class Destruct{
       if(d.mass>150){if(v.y<-.5)d.pk=Math.max(d.pk||0,sp);if(d.pk>1.2&&sp<d.pk*.45){dv=Math.max(dv,d.pk-sp);d.pk=0;d.sp=9;}}
       if(d.sp>1.1&&dv>.9&&d.age>.06&&loud<4&&this.t-(d.ls||0)>.09){loud++;d.ls=this.t;const E=Math.min(1,dv*.09*Math.min(2,Math.cbrt(d.mass))),at={p:V.set(t.x,t.y,t.z).clone(),size:d.obj?Math.max(...d.parts.map(q=>Math.max(...q.s))):d.size};if(E>.16&&this.t-(d.lt||-9)>.7){d.lt=this.t;this.w.sfx.hitPiece(d.p||{snd:d.snd},E,at);}else this.w.sfx.impact(d.snd,E,at);V.set(t.x,t.y,t.z);if(dv>4&&d.mass>8)this.w.fx.dust(V,2,.4);}
       d.sp=sp;this.sync(d,t);}
-    const it=mov>24?2:4;if(it!==this.it)this.w.phys.w.numSolverIterations=this.it=it;
+    this.mov=mov;this.mc=(this.mc||0)*.8+(now()-t1)*.2;const it=mov>24?2:4;if(it!==this.it)this.w.phys.w.numSolverIterations=this.it=it;
   }
 }
