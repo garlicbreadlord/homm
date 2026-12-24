@@ -71,7 +71,7 @@ export class Pose{ // where every part is: P joint positions, R rotations (rest 
     const L=mixf(1.36*sqrt(max(.25,sp)/1.3),1.75+.26*sp,run),D=mixf(.62,.38,run);const p0=this.phase;this.phase=((p0+v*dt/L)%1+1)%1;const lm=this.limp=damp(this.limp,o.limp||0,5,dt),bad=o.limpL?0:1;this.crouch=damp(this.crouch,o.duck||0,o.duck?6:2.6,dt);{const h=min(dt,.03);this.dipV+=(-this.dip*90-this.dipV*13)*h;this.dip=max(0,this.dip+this.dipV*h);}this.step=(p0<.02&&this.phase>=.02||p0>this.phase&&this.phase>=.02)?1:p0<.52&&this.phase>=.52?2:0;
     this.sit=damp(this.sit,o.sit?1:0,4.5,dt);this.wave=damp(this.wave,o.wave?1:0,7,dt);this.talk=damp(this.talk,o.talk||0,4,dt);this.fear=damp(this.fear,o.fear||0,4,dt);this.look=damp(this.look,cl(o.look?.[0]||0,-1.25,1.25),5,dt);this.lookY=damp(this.lookY,cl(o.look?.[1]||0,-.5,.5),5,dt);this.lean=damp(this.lean,cl((o.v-(this.v0??o.v))/max(dt,.001)*.02,-.12,.16),5,dt);this.v0=o.v;this.turn=damp(this.turn,cl((o.turn||0)*.05*mv,-.12,.12),6,dt);
     const dk=exp(-6*dt);this.fx*=dk;this.fz*=dk;this.fr*=dk;const hk=exp(-7.5*dt);this.hx*=hk;this.hz*=hk;this.hr*=hk;
-    const ph=this.phase*2*PI,sit=this.sit,idle=(1-mv)*(1-sit),sw=(sin(t*.47+this.style[2]*9)*sin(t*.19)*.7+(this.style[2]<.5?-.95:.95))*idle/* the weight rests on one leg */,P=this.P,R=this.R;
+    const ph=this.phase*2*PI,sit=this.sit,idle=(1-mv)*(1-sit),sw=(sin(t*.23+this.style[2]*9)*.35+(this.lead=damp(this.lead??(this.style[2]<.5?-1:1),sin(t*.11+this.style[3]*20)>0?1:-1,1.6,dt))*1.15)*idle/* the weight rests on one leg */,P=this.P,R=this.R;
     // feet: on the ground they move back exactly as fast as the body goes forward, so they stand still on the pavement
     const F=this.foot,pit=[0,0];let hip=1e9;
     for(let k=0;k<2;k++){const sd=k?1:-1,p=(this.phase+(k?.5:0))%1,half=D*L;let f,y=0,a=0,piv=0;
@@ -108,9 +108,17 @@ export class Pose{ // where every part is: P joint positions, R rotations (rest 
       v4.copy(A).addScaledVector(v2,h).addScaledVector(v3,w);P[shn].copy(v4);
       const bone=(q,top,bot)=>{const y=v2.subVectors(top,bot).normalize(),X=v4.crossVectors(y,v3).multiplyScalar(-1).normalize();const zx=X.y*y.z-X.z*y.y,zy=X.z*y.x-X.x*y.z,zz=X.x*y.y-X.y*y.x;m1.set(X.x,y.x,zx,0,X.y,y.y,zy,0,X.z,y.z,zz,0,0,0,0,1);q.setFromRotationMatrix(m1);}; // y up the bone, x the knee's axis
       v2.copy(A).add(v1);P[ft].copy(v2);BA.copy(P[shn]);BB.copy(P[ft]);bone(R[th],A,BA);bone(R[shn],BA,BB);eul(R[ft],pit[k],-sd*.10,0);}
+    this.rest(dt,mv,o);
     // into the world
     const c=cos(o.yaw),n=sin(o.yaw);q3.setFromAxisAngle(AY,o.yaw);for(let i=0;i<NB;i++){const p=P[i],x=p.x*s,z=p.z*s;p.set(o.x+x*c+z*n,o.y+p.y*s,o.z-x*n+z*c);R[i].premultiply(q3);}
     this.clutch(dt,o,s);}
+  // What the hands do when somebody just stands there. Now and then they do something else
+  rest(dt,mv,o){this.still=mv>.12||o.sit||o.fear||o.duck||o.hold||o.hands===0||o.arm?.[0]||o.arm?.[1]?0:(this.still||0)+dt;if(this.still>(this.next||(this.next=.8+Math.random()*3))){this.next=this.still+6+Math.random()*14;const r=Math.random();this.pose=r<.34?0:r<.58?1:r<.78?2:3;this.side=Math.random()<.5?0:1;}
+    const P=this.P,R=this.R,free=this.still>0&&this.talk<.15&&this.wave<.1;this.held||=[0,0];
+    for(let k=0;k<2;k++){const g=free&&(this.pose===1||this.pose===2||this.pose===3&&k===this.side)?this.pose:0;if(g)this.was=g;const w0=this.held[k]=damp(this.held[k],g?1:0,3.2,dt);if(w0<.01)continue;const w=w0*w0*(3-2*w0),sd=k?1:-1,m=this.was,ua=UAL+k,fa=FAL+k,ha=HAL+k,A=P[ua];
+      if(m===1){v1.set(sd*.055,-.05+k*.012,-.215-k*.014);v3.set(sd*.8,-.35,.28);}else if(m===2){v1.set(sd*.05,-.03+k*.015,.195+k*.018);v3.set(sd*.75,-.15,.45);}else{v1.set(sd*.212,.085,-.015);v3.set(sd*.75,.05,.62);} // clasped in front, behind the back, on the hip
+      v1.applyQuaternion(R[HIPS]).add(P[HIPS]).sub(A);let d=v1.length();const l1=.272,l2=.262,dm=(l1+l2)*.995;if(d>dm){v1.multiplyScalar(dm/d);d=dm;}v3.applyQuaternion(R[CHEST]);v2.copy(v1).multiplyScalar(1/d);v3.addScaledVector(v2,-v3.dot(v2)).normalize();const ca=cl((l1*l1+d*d-l2*l2)/(2*l1*d),-1,1);BA.copy(A).addScaledVector(v2,l1*ca).addScaledVector(v3,l1*sqrt(1-ca*ca));BB.copy(A).add(v1);v3.negate();
+      along(q1,A,BA);along(q2,BA,BB);R[ua].slerp(q1,w);R[fa].slerp(q2,w);for(const[c,p]of[[fa,ua],[ha,fa]]){const a=JOINT[c],b=JOINT[p];P[c].set(a[0]-b[0],a[1]-b[1],a[2]-b[2]).applyQuaternion(R[p]).add(P[p]);}q3.copy(R[fa]).multiply(m===3?eul(q1,-.2,sd*1.1,sd*.75):m===2?eul(q1,.1,0,-sd*.35):eul(q1,-.1,sd*.5,-sd*.35));R[ha].slerp(q3,w);}}
   // a hand goes to the wound: o.hold={part,p: place on that part in its own axes}, the arm that can
   clutch(dt,o,s){const H=o.hold;this.hold=damp(this.hold,H?1:0,6,dt);if(this.hold<.02||!(H||this.lastH))return;const h=this.lastH=H||this.lastH,P=this.P,R=this.R,k=h.k,w=this.hold,ua=UAL+k,fa=FAL+k,ha=HAL+k;v1.copy(h.p).applyQuaternion(R[h.part]).add(P[h.part]);const A=P[ua],l1=.272*s,l2=.262*s;v2.subVectors(A,v1).normalize();v1.addScaledVector(v2,.085*s);
     v2.set(0,0,-1).applyQuaternion(R[1]);const f=v3.subVectors(v1,P[1]).dot(v2);if(f<.12*s)v1.addScaledVector(v2,.12*s-f);/* round the chest, not through it */

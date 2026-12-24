@@ -4,7 +4,7 @@ import * as THREE from 'three';
 const {min,max,abs,hypot,sin,cos,PI,floor,sqrt,acos}=Math,V3=THREE.Vector3,Q=THREE.Quaternion,cl=(v,a=0,b=1)=>min(b,max(a,v)),fr=a=>a-floor(a),ease=t=>t*t*(3-2*t);
 const pair=(a,b,c,...r)=>['R','L'].map(s=>[a+s,b+s,c+s,...r.map(q=>q+s)]);
 // upper bone, lower bone, the joint that is moved, bones on to where it stands
-const LEGS={walker:pair('thigh','shin','foot','toe'),zombie:pair('thigh','shin','foot'),brute:pair('thigh','shin','foot','toe'),warden:pair('thigh','shin','hock','foot'),
+const LEGS={walker:pair('thigh','shin','foot','toe'),zombie:pair('thigh','shin','foot'),stalker:pair('thigh','shin','foot','toe'),brute:pair('thigh','shin','foot','toe'),warden:pair('thigh','shin','hock','foot'),
   hound:[...pair('upper','fore','paw','claw'),...pair('thigh','shin','hock','hpaw')],lurker:[...pair('upperArm','forearm','hand'),...pair('b_upperArm','b_forearm','b_hand')],
   dragger:pair('upperArm','forearm','hand'),weaver:[1,2,3,4].flatMap(i=>pair('leg'+i,'shin'+i,'claw'+i))};
 const N=24,a=new V3(),b=new V3(),c=new V3(),d=new V3(),e=new V3(),n=new V3(),q=new Q(),r=new Q(),w=new Q();
