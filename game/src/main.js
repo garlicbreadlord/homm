@@ -6,6 +6,7 @@ import {Post} from './post.js';
 import {Prims} from './prims.js';
 import {loadArrays,loadLeaf,loadWorld} from './assets.js';
 import {Daylight} from './sky.js';
+import {Realm} from './realm.js';
 import {Terrain} from './terrain.js';
 import {Scatter,plantCells} from './scatter.js';
 import {Worn,tufts} from './worn.js';
@@ -68,7 +69,7 @@ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(75,1,.06,1700);sce
 {const g=R.getContext(),e=g.getExtension('WEBGL_provoking_vertex');if(e)e.provokingVertexWEBGL(e.FIRST_VERTEX_CONVENTION_WEBGL);else if(touch)GLX.smooth=1;} // Apple's chips take flat values from the first corner; asking for the last costs a copy of every index list
 const post=new Post(R,touch);W.lost=post.check();if(W.lost)console.warn('drawing without',W.lost);W.post=post;W.cam=cam;W.scene=scene;W.R=R;
 const dl=W.dl=new Daylight(R,scene,{low:touch,post});
-const flash=new THREE.SpotLight(0xf2f5ff,0,60,.78,.9,2);flash.castShadow=true;flash.shadow.mapSize.setScalar(touch?512:1024);flash.shadow.camera.near=.12;flash.shadow.bias=-.0006;flash.shadow.normalBias=.02;scene.add(flash,flash.target);
+const flash=new THREE.SpotLight(0xf2f5ff,0,60,.78,.9,2);const FC=flash.color.toArray();flash.castShadow=true;flash.shadow.mapSize.setScalar(touch?512:1024);flash.shadow.camera.near=.12;flash.shadow.bias=-.0006;flash.shadow.normalBias=.02;scene.add(flash,flash.target);
 const lampS=new THREE.SpotLight(0xffffff,0,24,1.22,.35,2);lampS.castShadow=true;lampS.shadow.mapSize.setScalar(touch?512:1024);lampS.shadow.camera.near=.5;lampS.shadow.bias=-.0012;lampS.shadow.normalBias=.03;lampS.shadow.autoUpdate=false;scene.add(lampS,lampS.target);
 { // beam pattern: hot centre, soft ring, faint streaks from the reflector
   const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),r=g.createRadialGradient(128,128,0,128,128,128);for(const[a,b]of[[0,255],[.14,238],[.26,165],[.4,112],[.52,88],[.68,56],[.85,26],[1,0]])r.addColorStop(a,`rgb(${b},${b},${b})`);g.fillStyle=r;g.fillRect(0,0,256,256);
@@ -112,10 +113,10 @@ function litAt(p){let r=U.uAmb.value.r*2,g=U.uAmb.value.g*2,b=U.uAmb.value.b*2;f
 const dark=()=>!/day|morning/.test(W.time);
 function makeLight(B,l,ext,i){const w=B.world(l.p),S=B.L?.sv,k=(ext?'e':'r')+i,rm=!ext&&B.b.rooms?.[l.room],m=rm||{min:[-50,-5,-50],max:[50,50,50]},want=l.on===undefined?1:l.on?1:0;
   const L=new Light({x:w.x,y:w.y,z:w.z,c:l.c,i:l.i,r:l.r||(ext?9:8),kind:rm?1:0,yaw:B.yaw,on:S?.lt[k]??((want&&(dark()||l.fire)||l.day&&!dark()||B.spawned&&want)?1:0),B,d:l,ext,k,want0:want,bmin:m.min.map((v,i)=>v-l.p[i]),bmax:m.max.map((v,i)=>v-l.p[i]),sw:l.sw&&B.world(l.sw),flick:l.flick});
-  L.idx=l.grp?(B.grp[l.grp]||[]).filter(i=>B.ps[i].e>0):[];if(L.idx.some(i=>B.isDead(i))||l.grp&&S&&(B.grp[l.grp]||[]).some(i=>B.isDead(i))){L.on=0;L.dead=1;}glow(L);B.lights.push(L);W.lights.push(L);}
+  L.idx=l.grp?(B.grp[l.grp]||[]).filter(i=>B.ps[i].e>0):[];if(L.idx.some(i=>B.isDead(i))||l.grp&&S&&(B.grp[l.grp]||[]).some(i=>B.isDead(i))){L.on=0;L.dead=1;}glow(L);B.lights.push(L);W.lights.push(L);if(W.realm?.on)W.realm.tone(L);}
 const glow=l=>{for(const i of l.idx||[])if(!l.B.isDead(i))W.prims.setEmissive(l.B.ent(i).h,l.on?l.B.ps[i].e:0);};
 const unlight=l=>{l.on=0;l.gone=1;const i=W.lights.indexOf(l);if(i>=0)W.lights.splice(i,1);for(const u of l.B?.uses||[])if(u.l){u.l.on=0;u.l.gone=1;const j=W.lights.indexOf(u.l);if(j>=0)W.lights.splice(j,1);u.l=null;}};
-function relight(){const dk=dark();for(const B of W.buildings)for(const l of B.lights)if(!l.lamp&&!l.dead&&!B.spawned&&!l.d.fire&&B.L?.sv.lt[l.k]===undefined){l.on=(dk?l.want0:l.d.day)?1:0;glow(l);}for(const l of W.lamps)if(!l.dead){l.on=l.on0&&dk?1:0;const B=l.B;if(B&&!B.out)for(let i=0;i<B.n;i++)if(B.ps[i].e>0&&!B.isDead(i))W.prims.setEmissive(B.ent(i).h,l.on?B.ps[i].e:0);}}
+function relight(){const dk=dark();if(W.realm?.on)for(const L of W.lights)W.realm.untone(L);for(const B of W.buildings)for(const l of B.lights)if(!l.lamp&&!l.dead&&!B.spawned&&!l.d.fire&&B.L?.sv.lt[l.k]===undefined){l.on=(dk?l.want0:l.d.day)?1:0;glow(l);}for(const l of W.lamps)if(!l.dead){l.on=l.on0&&dk?1:0;const B=l.B;if(B&&!B.out)for(let i=0;i<B.n;i++)if(B.ps[i].e>0&&!B.isDead(i))W.prims.setEmissive(B.ent(i).h,l.on?B.ps[i].e:0);}if(W.realm?.on)for(const L of W.lights)W.realm.tone(L);}
 function makeDoor(B,d,di){
   const D={t:'door',d,B,di,ang:0,to:0,v:0,hp:d.glass?14:70,wp:A(B.world(d.p)),snd:d.snd||'wood',parts:[]};const t=d.t||.045,fr=d.glass,by={},col=(d.ck&&B.pal?.[d.ck])||d.c||'#6b4a33';
   const mk=(p,s,o={})=>{const q={k:'box',p,s,m:d.m||'painted_wood',c:col,b:.004,in:d.ext?0:1,...(d.ext?{mi:d.m||'painted_wood',ci:col}:{}),snd:D.snd,...o},k=shapeOf(q),a=by[k]||(by[k]=[]);a.push(q);D.parts.push({o:new THREE.Matrix4().setPosition(...p),s,p:q,k,n:a.length-1});};
@@ -200,7 +201,7 @@ function exitCar(){const v=W.drive;if(!v)return;W.drive=null;W.army.leave(v);con
 // ------------------------------------------------------------------ player
 W.in={mx:0,my:0,lx:0,ly:0};
 W.shake=(k,p)=>{const d=p?Math.hypot(p.x-cam.position.x,p.z-cam.position.z):0;W.shakeV=Math.min(1.4,W.shakeV+k/(1+d*.12));};
-W.hurt=v=>{if(W.god)return;if(W.drive?.armor>1)v/=W.drive.armor*2;const P=W.player;P.hp-=v;P.hurtT=0;ui.damage(v);sfx.play('body_fall',{v:.5});if(P.hp<=0){P.hp=1;ui.toast('Knocked out. Back at the start.');const s=W.town.spawn;teleport(s.x,s.z,s.yaw);P.black=1;}};
+W.hurt=v=>{if(W.god)return;if(W.drive?.armor>1)v/=W.drive.armor*2;const P=W.player;P.hp-=v;P.hurtT=0;ui.damage(v);sfx.play('body_fall',{v:.5});if(P.hp<=0){P.hp=1;ui.toast(W.realm?.die()?'You wake up in daylight.':'Knocked out. Back at the start.');const s=W.town.spawn;teleport(s.x,s.z,s.yaw);P.black=1;}};
 function teleport(x,z,yaw,y){if(W.drive)exitCar();const P=W.player;P.p.set(x,y??W.ter.h(x,z)+.05,z);P.pp.copy(P.p);P.v.set(0,0,0);if(yaw!=null)P.yaw=yaw;P.body.setTranslation({x:P.p.x,y:P.p.y+.9,z:P.p.z},true);P.body.setNextKinematicTranslation({x:P.p.x,y:P.p.y+.9,z:P.p.z});cam.position.set(P.p.x,P.p.y+1.66,P.p.z);P.ey=P.p.y;W.phys.ground([P.p],1);W.jumped=1;}
 // Standing in the middle of a cupboard makes every step slow and holds the player: what they are already inside of does not block until they are out of it
 let BODY=null;function overlaps(P,ms){if(P.inside?W.sf%6:ms<1.2)return;BODY||=new RAPIER.Capsule(.52,.2);const s=new Set();W.phys.w.intersectionsWithShape({x:P.p.x,y:P.p.y+.88,z:P.p.z},{x:0,y:0,z:0,w:1},BODY,c=>{const e=W.phys.map.get(c.handle);if(e?.t==='piece'&&!e.p.sup||e?.t==='debris')s.add(c.handle);return true;},undefined,((G.PLAYER<<16)|G.ALL&~G.PLAYER)>>>0);P.inside=s.size?s:null;}
@@ -322,17 +323,17 @@ function trunks(P,ah){const cx=P.x>>4,cz=P.z>>4,a0=ah[0],k0=cx+','+cz+(a0?'|'+(a
 
 // ------------------------------------------------------------------ weather and time of day
 function mood(dt,snap){const k=snap?1:1-Math.exp(-dt*.7),sn=W.weather==='snow'?1:0,ra=W.weather==='rain'?1:0;W.snow=lerp(W.snow,sn,snap?1:k*.35);W.rain=lerp(W.rain,ra,k);
-  if(dl.time!==W.time||snap)dl.set(W.time,W.weather,snap);U.uSnow.value=W.snow;U.uWet.value=lerp(U.uWet.value,ra?1:(W.time==='night'?.24:.02)*(1-W.snow),k);U.uWind.value.z=lerp(U.uWind.value.z,.3+W.rain*.6+W.snow*.3,k);
+  if(dl.time!==W.time||snap)dl.set(W.time,W.weather,snap);U.uSnow.value=W.snow;U.uWet.value=lerp(U.uWet.value,ra?1:(W.time==='realm'?.30:W.time==='night'?.24:.02)*(1-W.snow),k);U.uWind.value.z=lerp(U.uWind.value.z,.3+W.rain*.6+W.snow*.3,k);
   W.ter.setSun(U.uSunD.value);dl.update(dt,cam,W.inB,W.buildings.filter(B=>!B.isProp&&B.gI.vis),{snow:W.snow,rain:W.rain,fog:W.fog});
-  const w=W.fx.wm,on=W.weather!=='clear';w.visible=on&&(W.snow>.02||W.rain>.05);W.fx.wu.uRain.value=ra;w.geometry.instanceCount=w.visible?W.fx.wn*(ra?1:.55)*clamp(Math.max(W.snow,W.rain)*2)|0:0;}
+  const w=W.fx.wm,on=W.weather!=='clear';const ash=W.realm?.on;w.visible=!!ash||on&&(W.snow>.02||W.rain>.05);W.fx.wu.uRain.value=ra;w.geometry.instanceCount=ash?W.fx.wn*.62*W.realm.k|0:w.visible?W.fx.wn*(ra?1:.55)*clamp(Math.max(W.snow,W.rain)*2)|0:0;}
 // What is near enough to hear. Looked up twice a second.
 const scape=W.scape=new Soundscape(sfx,{h:(x,z)=>W.ter.h(x,z),trees:(x,z)=>clamp(town.forestAt(x,z)*.8+.25)});let earT=0,ear={};
 function around(dt){const c=cam.position;if((earT-=dt)<0){earT=.5;const n=ear={},T=W.town;let trees=town.forestAt(c.x,c.z)*.8,k=0;for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)for(const t of W.solidGrid.get(((c.x>>4)+a)+','+((c.z>>4)+b))||[])if(t.tree!==undefined)k++;n.trees=clamp(Math.max(trees,k*.05));
     const r=town.roadAt(c.x,c.z);if(r)n.road={p:[r.x,c.y,r.z],r:60};if(T.water){let b=1e9,q=null,kind;for(const w of T.water.creeks)for(const p of w.pts){const d=(p[0]-c.x)**2+(p[2]-c.z)**2;if(d<b){b=d;q=p;kind='creek';}}const L=T.water.lake,d=Math.max(0,L.d(c.x,c.z));if(d*d<b){b=d*d;const l=Math.hypot(L.x-c.x,L.z-c.z)||1;q=[c.x+(L.x-c.x)/l*d,L.y,c.z+(L.z-c.z)/l*d];kind=undefined;}if(b<90*90)n.water={p:q,r:45,kind};}
     for(const l of town.lotsNear(c.x,c.z,130)){const d=Math.hypot(l.x-c.x,l.z-c.z),w=(k,r=120)=>{if(!n[k]||n[k].d>d)n[k]={p:[l.x,l.y+2,l.z],r,d};};const K=l.tag||l.kind;if(K==='church'||K==='school')w(K);if(l.kind==='barn')w('farm');if(l.kind==='house'&&d<30){n.porch=[l.x,l.y+2.4,l.z];n.lawn=[l.x+8,l.y,l.z+8];}if(!/house|row|barn/.test(l.kind))n.shop=Math.max(n.shop||0,clamp(1-d/60));}
     if(W.inB&&W.inB.L)n.shop=/house|row|barn/.test(W.inB.L.l.kind)?0:1;}
-  scape.update(dt,{pos:[c.x,c.y,c.z],indoors:W.drive&&W.camMode?.6:W.indoor,time:W.time,weather:W.weather,near:ear,ownRoom:true});}
-function setWorld(k,v){if(k==='time'){W.want=v;(v==='night'?nightReady():Promise.resolve()).then(()=>{if(W.want===v){W.time=v;relight();}});}else if(k==='weather')W.weather=v;else if(k==='fog')W.fog=v;else if(k==='slowmo')W.slow=v?.25:1;else if(k==='repair'){ui.toast('Putting the town back together');setTimeout(repair,50);}}
+  if(W.realm?.on)return;scape.update(dt,{pos:[c.x,c.y,c.z],indoors:W.drive&&W.camMode?.6:W.indoor,time:W.time,weather:W.weather,near:ear,ownRoom:true});}
+function setWorld(k,v){if(W.realm?.keep(k,v))return;if(k==='time'){W.want=v;(v==='night'?nightReady():Promise.resolve()).then(()=>{if(W.want===v){W.time=v;relight();}});}else if(k==='weather')W.weather=v;else if(k==='fog')W.fog=v;else if(k==='slowmo')W.slow=v?.25:1;else if(k==='repair'){ui.toast('Putting the town back together');setTimeout(repair,50);}}
 function repair(){W.creative?.stash();W.store.reset();W.des.clear();W.fuel.reset();W.fleet.repair();W.army.repair();W.stream.repair();W.signs.all(1);W.worn?.reset();W.hot.length=0;W.blood?.clear();W.creative?.restore();relight();W.sfx.play('ui_place');}
 
 // ------------------------------------------------------------------ frame
@@ -361,7 +362,7 @@ function lightsUpdate(dt){
   pool(dt,cam.position,W.fx_,W.fz_);
   const on=W.torch&&!W.drive;const e=cam.matrixWorld.elements;tv.set(-e[8],-e[9],-e[10]);FD.lerp(tv,1-Math.exp(-14*dt)).normalize();if(W.snapF){FD.copy(tv);W.snapF=0;}flash.position.copy(cam.position).add(tv2.set(e[0]*.17+e[4]*-.16,e[1]*.17+e[5]*-.16,e[2]*.17+e[6]*-.16));flash.target.position.copy(flash.position).add(FD);flash.target.updateMatrixWorld();flash.visible=!dl.isDay;lampS.visible=!dl.isDay;W.fi=damp(W.fi||0,on?W.store?.light()??1:0,24,dt);if(W.sf%5===0||W.fd==null){const h=W.phys.ray(cam.position,FD,9,null);W.fdT=h?h.t:9;W.fd??=W.fdT;}W.fd=damp(W.fd,W.fdT,5,dt);flash.intensity=W.fi*330*(1-.4*W.snow)*lerp(.07,1,clamp((W.fd-.5)/7)**1.15);flash.castShadow=true;flash.shadow.autoUpdate=W.fi>.01;
   U.uTorP.value.set(flash.position.x,flash.position.y,flash.position.z,dl.isDay?W.fi*9:0);U.uTorD.value.set(FD.x,FD.y,FD.z,Math.cos(.5));
-  const v=post.volU;v.uFlP.value.copy(flash.position);v.uFlD.value.copy(FD);v.uFlC.value.set(flash.intensity*.95,flash.intensity*.98,flash.intensity,on?Math.cos(flash.angle):0);
+  const v=post.volU;v.uFlP.value.copy(flash.position);v.uFlD.value.copy(FD);if(W.realm?.on){flash.intensity*=1.7;flash.color.setRGB(1,.90,.74);}else flash.color.setRGB(...FC);v.uFlC.value.set(flash.intensity*.95*flash.color.r/FC[0],flash.intensity*.98*flash.color.g/FC[1],flash.intensity*flash.color.b/FC[2],on?Math.cos(flash.angle):0);
   const w=W.fx.wu;let j=0;for(const l of slots){if(!l||l.kind===1||j>3)continue;w.uL.value[j].set(l.x,l.y,l.z,l.r);w.uLC.value[j].set(l.col.r*l.i*l.f,l.col.g*l.i*l.f,l.col.b*l.i*l.f);j++;}for(;j<4;j++)w.uLC.value[j].set(0,0,0);w.uFP.value.copy(flash.position);w.uFD.value.set(FD.x,FD.y,FD.z,on?Math.cos(flash.angle):2);const B=W.inB;if(B)w.uRoof.value.set(B.x,B.z,B.c,B.s),w.uRoofS.value.set(B.box[0],B.box[2]),w.uRoofY.value=B.y+B.box[1];else w.uRoofS.value.set(0,0);
 }
 // Sun shadows are kept from frame to frame: say what moves or changed since
@@ -371,7 +372,7 @@ function shades(){let m=0;for(const v of W.cars)if(v.near&&!v.frozen&&(v===W.dri
 let f0=0;const late=()=>performance.now()-f0>(W.q.low?2.2:3.2);dl.late=late;
 function frame(dt,render=true){
   const P=W.player;f0=performance.now();if(W.play&&!W.paused){acc=Math.min(acc+dt*W.slow,.09);while(acc>=1/60){fixed(1/60);acc-=1/60;}}const a=acc*60;
-  tick('view',()=>view(a,dt));tick('cars',()=>{for(const v of W.cars)drawCar(v,a,dt);W.army.bolts();W.stand?.update();});tick('crowd',()=>W.people?.draw());tick('inside',()=>{W.inB=insideOf(cam.position);});W.indoor=damp(W.indoor||0,W.inB?1:0,5,dt);U.uIndoor.value=W.indoor;U.uTime.value=W.t;
+  tick('view',()=>view(a,dt));W.realm?.update(dt);tick('cars',()=>{for(const v of W.cars)drawCar(v,a,dt);W.army.bolts();W.stand?.update();});tick('crowd',()=>W.people?.draw());tick('inside',()=>{W.inB=insideOf(cam.position);});W.indoor=damp(W.indoor||0,W.inB?1:0,5,dt);U.uIndoor.value=W.indoor;U.uTime.value=W.t;
   nearby(dt);tick('plants',()=>{W.scat.update(cam.position,W.fx_,W.fz_,W.hf);W.ter.update(cam.position,W.fx_,W.fz_,W.hf);W.kerbs?.update(cam.position,W.q.low?90:190);W.worn?.update(cam.position);});tick('upload',()=>{W.prims.step=W.drive?2:.75;W.prims.flush(cam,dl.isDay?0:26);});shades();
   W.creative?.tick(dt);W.console?.tick(dt);const pu=W.ter.push;pu[0].set(P.p.x,P.p.z,.75,W.drive?0:1);W.cars.filter(c=>c.near).slice(0,3).forEach((c,i)=>pu[i+1].set(c.pos.x,c.pos.z,2.2,2));
   tick('lights',()=>lightsUpdate(dt));tick('fx',()=>W.fx.update(dt*(W.paused?0:W.slow),(x,z)=>W.ter.h(x,z)));tick('sun',()=>mood(dt));
@@ -407,7 +408,8 @@ async function warmUp(on){
   if(!touch){for(const m of[post.volD,post.volDAO])post.pass(m,post.rV);R.setRenderTarget(null);} // the lighter effects too, so that a change of quality does not stop to compile
   W.log.push(['warm',performance.now()-P0|0,pend.length,R.info.programs.length]);}
 // Night brings lamps and a flashlight with shadows of their own, so everything needs a second version. Ask before the switch.
-async function nightReady(){if(W.nightOK||TEST)return;ui.toast('Night is falling');const v=[flash.visible,lampS.visible];const pend=[],seen=new Set();scene.traverse(o=>{if(!o.isMesh)return;const m=[].concat(o.material)[0];if(!seen.has(m)){seen.add(m);pend.push(o);}});
+async function nightReady(quiet){if(W.nightOK||TEST)return;if(W.nightP)return W.nightP;return W.nightP=nightMake(quiet).finally(()=>{W.nightP=null;});}
+async function nightMake(quiet){if(quiet!==true)ui.toast('Night is falling');const v=[flash.visible,lampS.visible];const pend=[],seen=new Set();scene.traverse(o=>{if(!o.isMesh)return;const m=[].concat(o.material)[0];if(!seen.has(m)){seen.add(m);pend.push(o);}});
   for(const o of pend){flash.visible=lampS.visible=true;R.setRenderTarget(post.rS);R.compile(o,cam,scene);R.setRenderTarget(null);flash.visible=v[0];lampS.visible=v[1];await nap();}
   for(let q=0;q<600&&R.info.programs.some(p=>!p.isReady());q++)await new Promise(r=>setTimeout(r,16));if(!touch)for(const m of[post.vol,post.volAO])post.pass(m,post.rV);R.setRenderTarget(null);W.nightOK=1;}
 
@@ -439,6 +441,7 @@ async function boot(){
   W.fleet=new Cars(W,scene,W.town.vehicles.map(v=>({...v,y:v.y??T.h(v.x,v.z)+.12})),adopt,bodyOf,dropCar);if(W.models)(W.stand=new Stand(W,scene,W.models)).cars(W.fleet);{let k=0;for(const _ of W.fleet.warm())if(++k%2===0){ui.setProgress(Math.min(.82,.7+k*.004));await nap();}W.fleet.dent=wreckCar;W.fleet.bend();}
   W.store=new Storage(W,{say:t=>ui.toast(t),addAmmo(id,n){const g=GUNS[id],a=W.am[id]||(W.am[id]={c:g.mag,s:g.spare});a.s+=n;if(W.item?.id===id)ui.setAmmo(a.c,a.s);}});W.map=new TownMap(W,{teleport,TOWN:town.MAP,forestAt:town.forestAt});await W.map.build(nap);
   await nap();W.signs.build();wires(scene,W.town.wires);await nap();if(W.town.water)W.water=water(scene,W.town.water,W.ter);await nap();if(W.town.kerbs)W.kerbs=kerbs(scene,W.town.kerbs,W.ter);await nap();W.ter.slabs(scene);await nap();if(W.town.exits){beyond(scene,W.town,W.ter);W.phys.walls(town.SIZE/2+34);}ui.setProgress(.84,'Planting trees');await nap();await plant(fk);await loadFigure();W.blood=new Blood(W,scene);W.people=new People(W,scene);await nap();
+  W.realm=new Realm(W,scene,{night:nightReady,mood:()=>mood(0,true),relight,glow,light:o=>{const l=new Light({...o,rift:1});W.lights.push(l);return l;}});
   const P=W.player={p:arr(0,0,0),pp:arr(0,0,0),v:arr(0,0,0),yaw:0,pitch:0,eye:1.66,gr:true,air:0,dist:0,bob:0,noise:0,hp:1,hurtT:9,dip:0,sp:0};const pb=W.phys.makePlayer(P.p);P.body=pb.b;P.col=pb.c;W.views=new Views(W,cam);W.arms=new ViewModel(W,{hands:W.handModel,cam,scene,adopt:g=>adopt(g,true),impact:contact,near:nearest,sound:n=>sfx.play(n)});W.arms.select('hands');W.scope=new Scope(W);W.shots=new Shots(W,{scene,strike,waterHit,mat:W.mDark,fire});W.fx_=0;W.fz_=-1;W.hf=1.5;
   const s=W.town.spawn;teleport(s.x,s.z,s.yaw,s.y);view(0,.016);{let k=0;for(const _ of S2.warm())if(++k%8===0){ui.setProgress(.9+Math.min(.03,k*.0004));await nap();}}await S2.settle(cam,P.p,9000);W.phys.w.step();
   const items=[{id:'hands',name:'Empty hands',tab:'weapons',icon:HAND},...Object.entries(GUNS).map(([id,g])=>({id,name:g.n,tab:'weapons',icon:makeWeapon(id)?.icon?.()||''})),...Object.entries(CARS).filter(([id])=>!ARMY[id]).map(([id,name])=>({id,name,tab:'vehicles',icon:carIcon(id)})),...armyItems(),...(W.creative=new Creative(W,{addCar,exitCar,setView,carName:k=>CARS[k]||'Car'})).items];W.creative.items=items;for(const it of items)if(it.tab==='vehicles'&&W.fleet.kinds[it.car||it.id]){const g=W.fleet.kinds[it.car||it.id].m[1].geometry;let c;Object.defineProperty(it,'icon',{get:()=>c||(c=carPic(g,it.color))});}ui.setItems(items,['hands','hammer','axe','flashlight','pistol','shotgun','sport','crate']);W.items=items;W.anims=animations();W.console=new Console(W,{addCar,enterCar,exitCar,teleport,setView,repair,relight,reload,GUNS,sfx,strike:()=>{W.next=0;fire();}});
