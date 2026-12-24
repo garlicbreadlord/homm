@@ -9,7 +9,7 @@ from PIL import Image
 from scipy.ndimage import map_coordinates, gaussian_filter, zoom
 W, H = 2560, 448
 DX, N, NZ = 40., 640, 36            # metres a cell, cells across, layers
-BASE, SIG = 1000., .035             # height of the flat undersides, extinction per metre
+BASE, SIG = 1000., .027             # height of the flat undersides, extinction per metre
 R = np.random.default_rng(zlib.crc32(b'cumulus7'))
 
 def tile_noise(cell):               # smooth noise in -1..1 that wraps
@@ -19,27 +19,27 @@ def tile_noise(cell):               # smooth noise in -1..1 that wraps
 
 def field():
     s = np.full((NZ, N, N), -1e3, np.float32); clouds = []; size = N * DX; tries = 0
-    while len(clouds) < 88 and tries < 9000:
-        tries += 1; big = R.random() ** 1.8; rad = 150 + 800 * big; x, y = R.random(2) * size
+    while len(clouds) < 62 and tries < 9000:
+        tries += 1; big = R.random() ** 1.8; rad = 210 + 900 * big; x, y = R.random(2) * size
         if any(np.hypot((x - a + size / 2) % size - size / 2, (y - b + size / 2) % size - size / 2) < (rad + c) * 1.3 + 160 for a, b, c in clouds): continue
-        if np.hypot((x + size / 2) % size - size / 2, (y + size / 2) % size - size / 2) < rad + 900: continue   # keep straight overhead open
+        if np.hypot((x + size / 2) % size - size / 2, (y + size / 2) % size - size / 2) < rad + 1700: continue   # keep straight overhead open
         clouds.append((x, y, rad)); st = R.random() * 6.3; el = 1 + .7 * R.random()
         for k in range(int(10 + 34 * big)):
             q = np.sqrt(R.random()) * .92; a = R.random() * 6.3; u, v = np.cos(a) * q * rad * el, np.sin(a) * q * rad / el; px, py = x + u * np.cos(st) - v * np.sin(st), y + u * np.sin(st) + v * np.cos(st)
             r = rad * (.17 + .27 * R.random()) * (1.12 - .5 * q) + 45; pz = r * (.05 + .25 * R.random()) + (1 - q) ** 1.1 * rad * (.15 + .62 * R.random())
-            pz = min(pz, NZ * DX - r - 120); m = int(r / DX) + 4; cx, cy, cz = int(px / DX), int(py / DX), int(pz / DX)
+            pz = min(pz, NZ * DX - r - 120); m = int(r / DX) + 14; cx, cy, cz = int(px / DX), int(py / DX), int(pz / DX)
             iz = np.arange(max(0, cz - m), min(NZ, cz + m + 1)); ix = np.arange(cx - m, cx + m + 1); iy = np.arange(cy - m, cy + m + 1)
             d = np.sqrt(((iz * DX - pz) ** 2)[:, None, None] * 1.15 + ((iy * DX - py) ** 2)[None, :, None] + ((ix * DX - px) ** 2)[None, None, :]); g = np.ix_(iz, iy % N, ix % N); s[g] = np.maximum(s[g], (r - d).astype(np.float32))
     print('clouds', len(clouds)); far = s < -400
-    for cell, amp in ((16, 150), (8, 170), (4, 120), (2, 55)): s += amp * (1.0 - 3.1 * np.abs(tile_noise(cell)))
+    for cell, amp in ((16, 260), (8, 230), (4, 150), (2, 80)): s += amp * (.42 - 1.9 * np.abs(tile_noise(cell)))
     s[far] = -1e3; z = np.arange(NZ)[:, None, None] * DX; s = np.minimum(s, (z - 70) * 1.2)          # flat undersides
-    d = np.clip(s / 50, 0, 1); d[0] = d[-1] = 0; return d.astype(np.float32)
+    d = np.clip((s + 35) / 300, 0, 1) ** 1.4; d[0] = d[-1] = 0; return d.astype(np.float32)
 
 def light(d, ax, sign, reach):      # light left after passing through the cloud from one side; two softer copies stand for scattering inside
     c = np.cumsum(d if sign > 0 else np.flip(d, ax), ax, dtype=np.float32)
     if ax: t = c - np.roll(c, reach, ax); k = [slice(None)] * 3; k[ax] = slice(0, reach); t[tuple(k)] += np.take(c, [-1], ax)
     else: t = c
-    t = (t if sign > 0 else np.flip(t, ax)) * DX * SIG; t = gaussian_filter(t, .8, mode='wrap'); return .52 * np.exp(-.55 * t) + .31 * np.exp(-.16 * t) + .17 * np.exp(-.045 * t)
+    t = (t if sign > 0 else np.flip(t, ax)) * DX * SIG * 1.9; t = gaussian_filter(t, .8, mode='wrap'); return .52 * np.exp(-.55 * t) + .31 * np.exp(-.16 * t) + .17 * np.exp(-.045 * t)
 
 def main():
     d = field(); print('cover', (d.max(0) > .3).mean())
@@ -53,7 +53,7 @@ def main():
         t = t0 + ds * (np.arange(n)[:, None] + R.random((1, W))); X, Z, Y = t * c * ca, t * c * sa, t * y - BASE; co = np.stack([Y / DX, Z / DX, X / DX]).reshape(3, -1)
         q = map_coordinates(d, co, order=1, mode='grid-wrap').reshape(n, W); on = q > .001
         if on.any(): # break the edges up below the size of a cell
-            p = co.reshape(3, n, W)[:, on]; q[on] = np.clip(q[on] - .15 * np.clip(map_coordinates(fine, p * 2.6, order=1, mode='grid-wrap') + .55 * map_coordinates(fine, p * 6.1, order=1, mode='grid-wrap'), -.4, 2) * (1.15 - q[on]), 0, 1)
+            p = co.reshape(3, n, W)[:, on]; q[on] = np.clip(q[on] - .22 * np.clip(map_coordinates(fine, p * 2.6, order=1, mode='grid-wrap') + .55 * map_coordinates(fine, p * 6.1, order=1, mode='grid-wrap'), -.4, 2) * (1.05 - q[on]), 0, 1)
         T = np.exp(-SIG * ds * np.cumsum(q, 0)); Tp = np.concatenate([np.ones((1, W)), T[:-1]]); w = Tp - T; a = w.sum(0); acc[0] += a / S; use = w > .002
         if use.any():
             p = co.reshape(3, n, W)[:, use]

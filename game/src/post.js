@@ -72,7 +72,7 @@ vec3 aces(vec3 v){ v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.
 vec3 film(vec3 x){ const float P=1.,a=1.02,m=.20,l=.38,c=1.32,b=0.; float l0=(P-m)*l/a,S0=m+l0,S1=m+a*l0,C2=a*P/(P-S1),CP=-C2/P; vec3 w0=1.-smoothstep(vec3(0.),vec3(m),x),w2=step(vec3(m+l0),x),w1=1.-w0-w2; return m*pow(max(x,0.)/m,vec3(c))*w0+(m+a*(x-m))*w1+(P-(P-S1)*exp(CP*(x-S0)))*w2; }
 void main(){
   vec2 V=vUv,c=V-.5; float r2=dot(c,c);
-  if(uRif.w>0.){ vec2 d=(V-uRif.xy)*vec2(uPx.y/uPx.x,1.); d.x*=1.9; float r=length(d)/uRif.z; if(r<1.){ float k=smoothstep(1.,.62,r)*smoothstep(.34,.55,r); V+=(V-uRif.xy)*-k*(uRif.w*6.)*(.7+.3*sin(r*22.-uTime*5.)); } } // the air is bent round a rift
+  if(uRif.w>0.){ vec2 d=(V-uRif.xy)*vec2(uPx.y/uPx.x,1.); d.x*=1.9; float r=length(d)/uRif.z; if(r<1.){ float k=smoothstep(1.,.62,r)*smoothstep(.34,.55,r); V+=(V-uRif.xy)*-k*(uRif.w*6.)*(.85+.15*sin(r*22.-uTime*5.)); } } // the air is bent round a rift
   if(uTr>0.){ float r=length(c),a=uTr*uTr*(.9-r)*1.6; vec2 q=mat2(cos(a),sin(a),-sin(a),cos(a))*c*(1.-.45*uTr*uTr)*(1.+.03*uTr*sin(r*42.-uTime*14.)); V=.5+q; }
   #ifdef LITE
   vec3 s=texture2D(tS,V).rgb;
