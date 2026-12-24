@@ -224,6 +224,9 @@ const FMAP=`
   if(lay==float(L_WPAPER))diffuseColor.rgb=mix(diffuseColor.rgb,tnt.rgb*textureLod(tC,vec3(gUv,lay),9.).rgb*1.18,.42);
   if(lay==float(L_BRUSH))gMetal=.75; if(lay==float(L_CORR)||lay==float(L_RMET))gMetal=.35; if(lay==float(L_PAINT))gMetal=.12;
   if(fL.w>.5){gCol=diffuseColor.rgb;deco(int(fL.w+.5),an);diffuseColor.rgb=gCol;}
+  if(lay==float(L_BRICK)&&gIn<.5){ float mj=1.-smoothstep(.015,.07,c.r-c.b),nr_=smoothstep(26.,5.,length(vWP-cameraPosition)); // joints lie back in their own shade, no two bricks fired alike, chips and pits
+    vec2 bq=q*vec2(4.4,13.3); float bv=vn(floor(bq)*3.7+.5)*.6+vn(q*vec2(9.,27.)+13.)*.4,pit=smoothstep(.70,.84,vn(q*57.)*.55+vn(q*131.)*.45); diffuseColor.rgb*=mix(1.,.70+.62*bv,1.-mj); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.60,.50,.52),(1.-mj)*smoothstep(.66,.80,vn(q*vec2(2.3,6.7)+90.)));
+    diffuseColor.rgb*=1.-nr_*(mj*(.34+.22*vn(q*21.))+pit*(1.-mj)*.45); gNm*=1.+.9*nr_; gNm=clamp(gNm,-.92,.92); gNm+=nr_*(1.-mj)*(vec2(vn(q*83.),vn(q*83.+40.))-.5)*.42; gRough=mix(gRough,.93,.6); }
   // Dirt: broad stains outside, next to nothing in a home, splash-back near the ground outside.
   float st=vn(q*.7+fO.xz*.13)*.6+vn(q*2.7)*.4;
   // cloth left out for years: bleached on top, streaked by rain, a dark hem, specks of dirt
@@ -608,11 +611,11 @@ export function patch(mat,mode,defs={},uni={},ext={}){
       .replace('#include <aomap_fragment>','reflectedLight.directDiffuse*=mix(1.,gAO,.8);reflectedLight.indirectDiffuse*=gAO;reflectedLight.directSpecular*=gAO;')
       .replace('#include <fog_fragment>',`{
       #ifdef IS_GLASS
-      { float a=clamp(.07+.93*pow(1.-abs(dot(normal,normalize(vViewPosition))),5.),0.,1.)*1.6; vec3 sp=reflectedLight.indirectSpecular*1.9;
+      { float a=clamp(mix(.07,.125,step(gIn,.25)*uDay)+.93*pow(1.-abs(dot(normal,normalize(vViewPosition))),mix(5.,3.6,step(gIn,.25)*uDay)),0.,1.)*1.6; vec3 sp=reflectedLight.indirectSpecular*1.9;
         if(gIn<.25&&uDay>.5){ // the other side of the street in the pane: roof lines, dark windows, trees; the sky only above them. Old panes are a little wavy and dusty
           vec3 gv=normalize(vWP-cameraPosition),gn=normalize((vec4(nonPerturbedNormal,0.)*viewMatrix).xyz),gr=reflect(gv,gn); gr.xy+=(vec2(vn(vWP.xy*1.3+vWP.z),vn(vWP.zy*1.1))-.5)*.035; float ga=atan(gr.z,gr.x)*9.+dot(vWP.xz,vec2(.23,.19)),gi=floor(ga),gh_=fract(sin(gi*12.9898)*43758.5),el=gr.y/max(length(gr.xz),.05);
-          float top=.13+.17*gh_; top=mix(top,.12+.34*vn(vec2(ga*3.1,1.)),step(.62,fract(gh_*7.3))); float m=smoothstep(top+.03,top-.03,el),wnd=step(.35,fract(ga*3.))*step(.4,fract(el*9.+.2));
-          vec3 fc=mix(vec3(.30,.20,.15),vec3(.42,.40,.35),fract(gh_*3.7)); if(fract(gh_*7.3)>.62)fc=vec3(.09,.14,.05)*(.6+.9*vn(vec2(ga*9.,el*30.))); else fc*=1.-.65*wnd; fc=mix(fc,vec3(.16,.155,.15),smoothstep(.02,-.06,el)); float fr_=a/1.6;
+          float top=.08+.13*gh_; top=mix(top,.08+.24*vn(vec2(ga*3.1,1.)),step(.62,fract(gh_*7.3))); float m=smoothstep(top+.03,top-.03,el),wnd=step(.35,fract(ga*3.))*step(.4,fract(el*9.+.2));
+          vec3 fc=mix(vec3(.36,.29,.25),vec3(.50,.50,.48),fract(gh_*3.7)); if(fract(gh_*7.3)>.62)fc=vec3(.09,.14,.05)*(.6+.9*vn(vec2(ga*9.,el*30.))); else fc*=1.-.65*wnd; fc=mix(fc,vec3(.16,.155,.15),smoothstep(.02,-.06,el)); float fr_=a/1.6;
           sp=mix(sp,fc*(uSkyS*.8+uSunC*.028)*fr_*1.9,m*.92); float du=smoothstep(.45,.8,vn(vWP.xy*vec2(1.3,1.7)+vWP.z*1.3)*.7+vn(vWP.xy*9.+vWP.z*9.)*.3); sp+=(uSkyS*.5+uSunC*.012)*du*.016; }
         sp+=reflectedLight.directSpecular; a=min(1.,max(a,.10)); gl_FragColor=vec4(sp/a+reflectedLight.indirectDiffuse*.02,a);
         #if NUM_SPOT_LIGHTS>0
