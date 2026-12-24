@@ -381,7 +381,7 @@ function shades(){let m=0;for(const v of W.cars)if(v.near&&!v.frozen&&(v===W.dri
 let f0=0;const late=()=>performance.now()-f0>(W.q.low?2.2:3.2);dl.late=late;
 function frame(dt,render=true){
   const P=W.player;f0=performance.now();if(W.play&&!W.paused){acc=Math.min(acc+dt*W.slow,.09);while(acc>=1/60){fixed(1/60);acc-=1/60;}}const a=acc*60;
-  tick('view',()=>view(a,dt));W.realm?.update(dt);tick('cars',()=>{for(const v of W.cars)drawCar(v,a,dt);W.army.bolts();W.stand?.update();});tick('crowd',()=>W.people?.draw());tick('monsters',()=>W.creatures?.draw(a,W.play&&!W.paused?dt*W.slow:0));tick('inside',()=>{W.inB=insideOf(cam.position);});W.indoor=damp(W.indoor||0,W.inB?1:0,5,dt);U.uIndoor.value=W.indoor;U.uTime.value=W.t;
+  tick('view',()=>view(a,dt));W.realm?.update(W.paused?0:dt);tick('cars',()=>{for(const v of W.cars)drawCar(v,a,dt);W.army.bolts();W.stand?.update();});tick('crowd',()=>W.people?.draw());tick('monsters',()=>W.creatures?.draw(a,W.play&&!W.paused?dt*W.slow:0));tick('inside',()=>{W.inB=insideOf(cam.position);});W.indoor=damp(W.indoor||0,W.inB?1:0,5,dt);U.uIndoor.value=W.indoor;U.uTime.value=W.t;
   nearby(dt);tick('plants',()=>{W.scat.update(cam.position,W.fx_,W.fz_,W.hf);W.ter.update(cam.position,W.fx_,W.fz_,W.hf);W.kerbs?.update(cam.position,W.q.low?90:190);W.worn?.update(cam.position);});tick('upload',()=>{W.prims.step=W.drive?2:.75;W.prims.flush(cam,dl.isDay?0:26);});shades();
   W.creative?.tick(dt);W.console?.tick(dt);const pu=W.ter.push;pu[0].set(P.p.x,P.p.z,.75,W.drive?0:1);W.cars.filter(c=>c.near).slice(0,3).forEach((c,i)=>pu[i+1].set(c.pos.x,c.pos.z,2.2,2));
   tick('lights',()=>lightsUpdate(dt));tick('fx',()=>W.fx.update(dt*(W.paused?0:W.slow),(x,z)=>W.ter.h(x,z)));tick('sun',()=>mood(dt));

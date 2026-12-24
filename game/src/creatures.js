@@ -184,7 +184,9 @@ export class Creatures{
   remove(c){const i=this.list.indexOf(c);if(i>=0)this.list.splice(i,1);c.remove();}
   clear(){for(const c of[...this.list])this.remove(c);}
   set(on){this.enabled=!!on;if(!on)this.clear();}
-  realm(on){this.on=!!on;this.nt=1;this.since=this.W.t;if(!on)for(const c of[...this.list])if(!c.mine)this.remove(c);if(on)this.preload(['walker','hound','dragger','wraith']);}
+  realm(on){this.on=!!on;this.nt=1;this.since=this.W.t;if(!on)for(const c of[...this.list])if(!c.mine)this.remove(c);if(on)this.lay();}
+  // bodies and voices of all kinds, one after the other while nobody is looking, so that the first of a kind does not stop the game
+  async lay(){if(this.laid)return;this.laid=1;for(const k of ['walker','hound','dragger','wraith',...NAMES]){await loadKind(k).catch(()=>null);this.W.sfxRaw?.preload?.(['idle','alert','attack','hurt','die','step'].map(a=>`mon_${k}_${a}`).filter(n=>this.W.sfxRaw.meta?.has(n)));await new Promise(r=>setTimeout(r,250));}}
   // places where walls must be solid for them
   spots(o){for(const c of this.list)if(!c.dead&&!c.sub&&!c.demo&&c.dn<60)o.push({x:c.x,y:c.y+1,z:c.z,r:c.climb||c.charge?5:3.6});}
   // ---- what they do to the player
@@ -200,7 +202,7 @@ export class Creatures{
   blast(p,r,k){for(const c of this.list){if(c.dead)continue;const l=c.pos.distanceTo(p),R0=r*1.3+c.K.r;if(l>=R0)continue;const f=cl(1.15-l/R0)*k;c.hurt(f*230,c.pos.clone(),v1.subVectors(c.pos,p).normalize().clone(),{kind:'blast'});if(c.K.m<2&&!c.sub&&!c.fly&&!c.dead){c.vy=2+f*3;c.air=1;}}}
   // ---- every step
   update(dt){const W=this.W,L=this.list;this.gloom=0;this.eye=0;if(!L.length&&!this.on){this.dim=this.seenBy=0;this.hex=1;return;}const P=W.player;
-    for(let i=L.length-1;i>=0;i--){const c=L[i];try{c.update(dt);}catch(e){if(!this.err){this.err=e;console.error('creature',c.kind,e);}c.gone=1;}if(c.gone)this.remove(c);}
+    for(let i=L.length-1;i>=0;i--){const c=L[i];if(!c)continue;try{c.update(dt);}catch(e){if(!this.err){this.err=e;console.error('creature',c.kind,e);}c.gone=1;}if(c.gone)this.remove(c);}
     // keep out of each other
     for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(a.dead||b.dead||abs(a.y-b.y)>2)continue;const dx=b.x-a.x,dz=b.z-a.z,d=hypot(dx,dz)||.01,m=a.K.r+b.K.r+.15-d;if(m>0){const k=m*.12/d,s=b.K.m/(a.K.m+b.K.m);a.x-=dx*k*s;a.z-=dz*k*s;b.x+=dx*k*(1-s);b.z+=dz*k*(1-s);}}
     for(const v of W.cars){if(v.frozen||!v.body3)continue;const l=v.body3.linvel(),s=hypot(l.x,l.z);if(s<3)continue;for(const c of L){if(c.dead||c.sub||abs(c.y-v.pos.y)>2)continue;const dx=c.x-v.pos.x,dz=c.z-v.pos.z,f=(dx*l.x+dz*l.z)/s,o=abs(dx*l.z-dz*l.x)/s;if(f<0||f>v.size[2]/2+c.K.r+.2||o>v.size[0]/2+c.K.r*.7||(c.run||0)>W.t)continue;c.run=W.t+.6;const d=new V3(l.x/s,.25,l.z/s);c.hurt(s*s*.9+s*4,c.pos.clone(),d,{kind:'car'});W.sfx.play('body_fall',{p:c.pos,v:cl(s/9)});if(!c.dead){c.vx+=l.x*.7/c.K.m;c.vz+=l.z*.7/c.K.m;if(c.K.m<2){c.vy=2.2;c.air=1;}}const m=min(.8,.12*c.K.m);v.body3.setLinvel({x:l.x*(1-m),y:l.y,z:l.z*(1-m)},true);W.hurtCar(v,s*2*c.K.m,c.pos,d.clone().negate());}}

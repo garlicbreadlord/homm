@@ -1,0 +1,5 @@
+// In a real page (PAGE=1): graphics memory over realm switches and creatures, coordinates with and without the small map, loops while paused.
+const o={bad:[]},no=(n,v)=>{if(v)o.bad.push(n);},Q=W.realm,I=()=>{const m=W.R?.info||W.post.R.info;return{geo:m.memory.geometries,tex:m.memory.textures,prog:m.programs.length};};W.god=1;
+const e=W.map.el;for(const mini of[true,false])for(const co of[true,false]){W.ui.settings.minimap=mini;W.map.want=mini;W.ui.settings.coords=co;step(14);no('coordinates '+co+' with map '+mini,e.xyz.hidden===co);if(co)no('coordinates text '+e.xyz.textContent,!/^X -?\d+ +Y -?\d+ +Z -?\d+$/.test(e.xyz.textContent));}W.ui.settings.minimap=W.map.want=W.ui.settings.coords=true;
+await W.creatures.preload();o.info=[I()];for(let r=0;r<(ARG.n||3);r++){for(const on of[true,false]){Q.toggle();for(let i=0;i<40&&(Q.on!==on||Q.tr);i++){step(3);await sleep(5);}if(on)for(const k of['walker','hound','brute'])W.creatures.spawn(k,P.p.x+4,P.p.z-6,{still:1});await sleep(30);step(20);GAME.render();W.creatures.clear();}o.info.push(I());}
+return o;
