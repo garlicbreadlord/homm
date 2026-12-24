@@ -9,7 +9,7 @@ const GROUPS = ((G.PLAYER << 16) | (G.STATIC | G.LOW | G.DOOR | G.CAR)) >>> 0;
 export class Views {
   constructor(W, cam) { this.W = W; this.cam = cam; this.i = 0; this.mag = 4; this.k = 0; this.z = 1; this.f = 75; this.yaw = this.pitch = 0; this.idle = 9; this.cy = null; this.turn = 0; this.orb = .7; }
   get mode() { return CAR_VIEWS[this.i][0]; }
-  next(n = 1) { this.i = (this.i + n + CAR_VIEWS.length) % CAR_VIEWS.length; this.yaw = this.pitch = 0; this.cy = null; this.D = null; this.idle = 9; this.W.camMode = this.mode === 'driver'; if (this.W.drive) this.W.ui?.toast(CAR_VIEWS[this.i][1], 1200); }
+  next(n = 1) { if (this.W.army?.next(n)) return; this.i = (this.i + n + CAR_VIEWS.length) % CAR_VIEWS.length; this.yaw = this.pitch = 0; this.cy = null; this.D = null; this.idle = 9; this.W.camMode = this.mode === 'driver'; if (this.W.drive) this.W.ui?.toast(CAR_VIEWS[this.i][1], 1200); }
   wheel(s) { this.mag = clamp(this.mag * (s > 0 ? 1.25 : .8), 1.5, 14); }
   sens() { return Math.pow(this.z * tan(this.W.fov || 75) / tan(this.f || 75), -.9); }
   // target: the view angle without zoom
@@ -20,6 +20,7 @@ export class Views {
     r.set(dir.z, 0, -dir.x).normalize(); u.crossVectors(dir, r); let d = L; for (const [x, y] of [[0, 0], [.24, 0], [-.24, 0], [0, .2], [0, -.2]]) { b.copy(o).addScaledVector(r, x).addScaledVector(u, y); const h = this.W.phys.w.castRay(new RAPIER.Ray(b, dir), L + .3, true, undefined, GROUPS, undefined, body); if (h) d = Math.min(d, h.timeOfImpact - .25); }
     for (let t = .6; t < d; t += .4) if (o.y + dir.y * t < this.W.ter.h(o.x + dir.x * t, o.z + dir.z * t) + .28) { d = t - .3; break; } return Math.max(.7, d); }
   car(dt, al) {
+    if (this.W.army?.camera(this, dt, al)) return;
     const W = this.W, v = W.drive, g = v.group, I = W.in, cam = this.cam, m = this.mode; if (v !== this.v) { this.v = v; this.cy = null; this.D = null; this.yaw = this.pitch = 0; }
     g.position.lerpVectors(v.pp, v.pos, al); g.quaternion.slerpQuaternions(v.pq, v.q, al); g.updateMatrixWorld(); // the camera and the car it rides on must be drawn from the same moment
     const inside = m === 'driver' || m === 'hood' || m === 'bumper', orbit = m === 'orbit', moved = I.lx || I.ly; this.yaw += I.lx; this.pitch = clamp(this.pitch + I.ly, inside ? -1.1 : -1.15, inside ? .9 : .35); I.lx = I.ly = 0; if (moved) this.idle = 0; else this.idle += dt;

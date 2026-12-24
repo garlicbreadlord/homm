@@ -188,7 +188,7 @@ function paintTex() {
   return PAINT = { map: texture(c, true), orm: texture(o, false) };
 }
 const PMC = {};
-function paintMaterial(hex, metal = .22) {
+export function paintMaterial(hex, metal = .22) {
   return PMC[hex + metal] ||= (() => {
     const t = paintTex(), m = new THREE.MeshStandardMaterial({ color: hex, map: t.map, roughnessMap: t.orm, metalnessMap: t.orm, roughness: .72, metalness: metal, vertexColors: true, side: THREE.DoubleSide });
     m.name = 'vehiclePaint'; return m;
@@ -219,7 +219,7 @@ const SPEC = {
   sport: { L: 4.42, W: 1.84, H: 1.2, sill: .17, belt: .8, nose: .6, tail: .83, cowl: -.62, roofF: .06, roofR: .72, deck: 1.72, wb: 2.52, fo: .96, R: .325, tw: .245, mass: 1250, cut: [.03, .72, .97], doors: [-.55, .78], lamps: 'slim', rim: 'five', color: '#7a1a17', spoiler: 1, metal: .32 },
   police: { L: 4.95, W: 1.86, H: 1.46, sill: .25, belt: .91, nose: .8, tail: .89, cowl: -.8, roofF: -.1, roofR: 1.05, deck: 1.58, wb: 2.9, fo: .95, R: .34, tw: .215, mass: 1750, cut: [.03, .4, .9, .97], doors: [-.74, .3, 1.18], lamps: 'quad', rim: 'steel', color: '#d6d6d0', bench: 1, police: 1 },
 };
-export const VEHICLE_KINDS = [...Object.keys(SPEC), 'tractor'];
+export const VEHICLE_KINDS = [...Object.keys(SPEC), 'tractor'], EXTRA = {}; // EXTRA: kinds made elsewhere (army.js), kind -> color => vehicle
 
 function shell(spec, kit) {
   const { L, W, sill, belt, nose, tail, cowl, deck, wb, fo, R, bed } = spec, hw = W / 2, zf = -L / 2, zr = L / 2, axF = zf + fo, axR = axF + wb, ra = R + .065, flat = spec.panel || spec.rack;
@@ -447,7 +447,7 @@ function makeCar(kind, color) {
 
 // ---------------------------------------------------------------- wheels
 const WC = {};
-function wheelGeo(R, w, rim) {
+export function wheelGeo(R, w, rim) {
   const key = [R, w, rim].join(); if (WC[key]) return WC[key];
   const k = new Kit(), n = 30, h = w / 2, ri = R * (rim === 'five' ? .68 : .62), ax = { r: [0, 0, PI / 2] };
   // tyre: lathe around y then turned onto x; tread blocks by stepping the radius
@@ -474,7 +474,7 @@ function wheelGeo(R, w, rim) {
   }
   return WC[key] = k.merged('w');
 }
-const lugGeo = (R, w) => { // tractor tyre with chevron lugs
+export const lugGeo = (R, w) => { // tractor tyre with chevron lugs
   const key = 'lug' + R + w; if (WC[key]) return WC[key];
   const k = new Kit(), h = w / 2, ri = R * .56, q = [0, 0, -PI / 2];
   k.lathe('w', [[ri, -h * .7], [R * .75, -h], [R * .9, -h * .92], [R * .95, -h * .6], [R * .96, 0], [R * .95, h * .6], [R * .9, h * .92], [R * .75, h], [ri, h * .7]], { r: q, n: 36, cell: 'rubber' });
@@ -518,7 +518,7 @@ function makeTractor(color) {
 
 // ---------------------------------------------------------------- assembly, lights and damage
 const DONE = {}; // finished parts per kind: the second car of a kind only copies arrays
-function assemble(kind, sp, k, color, o) {
+export function assemble(kind, sp, k, color, o) {
   DONE[kind] ||= { sp, k, o, g: {} }; const D = DONE[kind];
   const group = new THREE.Group(), body = new THREE.Group(); group.name = kind; group.add(body);
   const meshes = {}, mk = (b, mat) => { const g = (D.g[b] ??= k.merged(b) || 0) && D.g[b].clone(); if (!g) return; const m = new THREE.Mesh(g, mat); m.name = b; m.castShadow = b !== 'glass'; m.receiveShadow = true; body.add(m); return meshes[b] = m; };
@@ -545,7 +545,7 @@ function assemble(kind, sp, k, color, o) {
   const panes = []; if (k.b.glass) { let at = 0; for (const g of k.b.glass) { g.computeBoundingBox(); panes.push({ start: at, count: g.index.count, center: g.boundingBox.getCenter(V(0, 0, 0)), size: g.boundingBox.getSize(V(0, 0, 0)), broken: false }); at += g.index.count; } }
   const soft = Object.values(meshes);
   const api = {
-    kind, group, body, wheels, meshes, size: o.size, wheelR: sp.R || o.R, wheelRadii: o.wheels ? [.44, .44, .78, .78] : Array(4).fill(sp.R), wheelPos: o.wheelPos, mass: sp.mass, seat: o.seat, exhaust: o.exhaust,
+    kind, group, body, wheels, meshes, size: o.size, wheelR: sp.R || o.R, wheelRadii: o.wheelRadii ? o.wheelRadii : o.wheels ? [.44, .44, .78, .78] : Array(4).fill(sp.R), wheelPos: o.wheelPos, mass: sp.mass, seat: o.seat, exhaust: o.exhaust,
     lights: { head: o.head, tail: o.tail }, glass: glass ? [glass] : [], panes, beacons, steerMesh: steer || null, steerM: o.steerM, steerR: o.steerR,
     setLights(on, brake) { head.material.emissiveIntensity = on ? 9 : 0; tail.material.emissiveIntensity = brake ? 1.8 : on ? .7 : 0; },
     setSiren(t) { beacons.forEach((b, i) => { b.material.emissiveIntensity = t == null ? 0 : (Math.sin(t * 14) > 0) === !!i ? 8 : .2; }); },
@@ -590,6 +590,7 @@ function assemble(kind, sp, k, color, o) {
 }
 
 export function makeVehicle(kind = 'sedan', color) {
+  if (EXTRA[kind]) return EXTRA[kind](color);
   if (kind !== 'tractor' && !SPEC[kind]) kind = 'sedan'; const D = DONE[kind];
   return D ? assemble(kind, D.sp, D.k, color || (kind === 'tractor' ? '#3c5a34' : D.sp.color), D.o) : kind === 'tractor' ? makeTractor(color) : makeCar(kind, color);
 }

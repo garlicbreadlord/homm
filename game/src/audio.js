@@ -325,9 +325,11 @@ function SYNTH() {
     sedan: { deg: EV(4), prim: [0, .0006, .0004, .0011], pipe: .0148, fb: .62, res: [92, 188, 410], cut: 1500, rough: .07, noise: .35, tick: .1, gr: .7 },
     sport: { deg: EV(6), prim: [0, .0003, .0007, .0002, .0005, .0008], pipe: .0105, fb: .7, res: [128, 285, 640], cut: 3000, rough: .04, noise: .3, tick: .06, gr: 1.2 },
     van: { deg: EV(8), prim: [0, .0042, .0004, .0003, .0046, .0006, .0044, .0002], pipe: .0172, fb: .66, res: [68, 142, 330], cut: 1250, rough: .08, noise: .35, tick: .07, gr: .8 },
+    diesel: { deg: EV(6), prim: [0, .0008, .0003, .0011, .0005, .0014], pipe: .0125, fb: .6, res: [54, 112, 260], cut: 1300, rough: .13, noise: .55, tick: .34, gr: 1.1 },
+    tank: { deg: EV(12), prim: [0, .0014, .0003, .0021, .0008, .0017, .0005, .0024, .0002, .0012, .0019, .0007], pipe: .0205, fb: .66, res: [41, 86, 205], cut: 1050, rough: .15, noise: .6, tick: .22, gr: 1.4 },
     tractor: { deg: EV(3), prim: [0, .0005, .0011], pipe: .0085, fb: .5, res: [58, 124, 300], cut: 1700, rough: .16, noise: .5, tick: .45, gr: 1.1 }
   };
-  const RPM = { sedan: [780, 1900, 3600, 5800], sport: [900, 2400, 4600, 7600], van: [680, 1600, 2900, 4600], tractor: [520, 1000, 1600, 2300] };
+  const RPM = { diesel: [620, 1150, 1800, 2500], tank: [560, 1050, 1700, 2400], sedan: [780, 1900, 3600, 5800], sport: [900, 2400, 4600, 7600], van: [680, 1600, 2900, 4600], tractor: [520, 1000, 1600, 2300] };
   for (const k in ENG) RPM[k].forEach((rpm, ri) => def(`eng_${k}_${ri}`, 1, () => {
     const E = ENG[k], cyc = 120 / rpm, N = Math.max(8, Math.round(2 / cyc)), L = Math.round(N * cyc * SR), T = L * 2, x = new Float32Array(T), flow = new Float32Array(T), n = E.deg.length, str = E.deg.map(() => R(1 - E.rough, 1 + E.rough));
     const w = Math.min(.0085, .34 * cyc / n + .0022), wn = w * SR | 0, tk = .0014 * SR | 0; let drift = 0;
@@ -409,7 +411,8 @@ function SYNTH() {
 
   // ---- guns ----
   // cr crack brightness, lo body frequency, d body length, dr drive, tl tail length, th tail level
-  const GUN = { pistol: { cr: 2600, lo: 150, d: .16, dr: 3, tl: 1.3 }, revolver: { cr: 2100, lo: 115, d: .24, dr: 4, tl: 1.8 }, rifle: { cr: 3000, lo: 92, d: .26, dr: 4.5, tl: 2.5 }, shotgun: { cr: 1500, lo: 74, d: .34, dr: 5, tl: 2.1 }, smg: { cr: 3100, lo: 175, d: .1, dr: 2.6, tl: .9 } };
+  const ARMYGUN = { cannon: 1, autocannon: 1, heavy: 1 };
+  const GUN = { pistol: { cr: 2600, lo: 150, d: .16, dr: 3, tl: 1.3 }, revolver: { cr: 2100, lo: 115, d: .24, dr: 4, tl: 1.8 }, rifle: { cr: 3000, lo: 92, d: .26, dr: 4.5, tl: 2.5 }, shotgun: { cr: 1500, lo: 74, d: .34, dr: 5, tl: 2.1 }, smg: { cr: 3100, lo: 175, d: .1, dr: 2.6, tl: .9 }, heavy: { cr: 1900, lo: 88, d: .17, dr: 4.6, tl: 1.6 }, autocannon: { cr: 1300, lo: 62, d: .3, dr: 5.5, tl: 2.4 }, cannon: { cr: 800, lo: 36, d: .95, dr: 7, tl: 5.2 } };
   for (const k in GUN) {
     const G = GUN[k];
     def(`gun_${k}`, 4, () => {
@@ -417,10 +420,10 @@ function SYNTH() {
       noise(o, .0004, R(.035, .065), { ty: 'h', f: J(G.cr, .15), g: R(2.1, 3), a: .0002, c: 5 }); noise(o, .0006, G.d * R(.85, 1.2), { f: J(G.cr * .55, .15), f2: J(480, .15), q: .35, g: R(2.6, 3.4), a: .0004, c: 6 }); noise(o, .002, G.d * 2.2, { ty: 'l', f: 900, f2: 160, g: 1.2, a: .002, c: 6 });
       chirp(o, 0, G.d * 1.1, G.lo * 1.9, G.lo * .55, 1.25, { c: 6, k: 2 }); finish(o, 1); sat(o, G.dr);
       modal(o, R(.03, .05), [[J(2700), .09, .05], [J(4100), .07, .035], [J(1350), .08, .05]]); return o;                             // action cycling
-    }, { g: { smg: .95, pistol: 1.1 }[k] || 1.3, ref: 16, core: 1, peak: .97 });
+    }, { g: { smg: .95, pistol: 1.1, heavy: 1.05, cannon: 1.5 }[k] || 1.3, ref: { cannon: 45, autocannon: 26, heavy: 20 }[k] || 16, core: ARMYGUN[k] ? 0 : 1, peak: .97 });
     def(`tail_${k}`, 2, () => {       // the shot coming back from the trees
       const o = mk(G.tl); noise(o, .01, G.tl, { ty: 'l', f: 1500, f2: 190, g: .7, a: .03, c: 6 }); for (let i = 0; i < 9; i++) { const t = R(.05, G.tl * .5); noise(o, t, R(.08, .25), { f: R(350, 1500), q: .5, g: .6 * Math.exp(-t * 3), a: .012, c: 5 }); } chirp(o, 0, .6, G.lo, 40, .3); return o;
-    }, { g: .42, ref: 22, sr: 24000 });
+    }, { g: k === 'cannon' ? .8 : .42, ref: k === 'cannon' ? 60 : 22, sr: 24000 });
   }
   def('gun_launcher', 3, () => { const o = mk(1.4); chirp(o, 0, .3, 160, 46, 1.4); noise(o, 0, .09, { ty: 'l', f: 1900, g: 1.4, c: 5 }); noise(o, .03, 1.1, { f: 2600, f2: 800, q: .5, g: .7, a: .05, c: 4 }); hit(o, .02, 'metal', 1, .16); return sat(finish(o, 1), 2); }, { g: .85, ref: 12 });
   def('rocket', 1, () => { const o = mk(1.4); noise(o, 0, 1.4, { f: 1300, q: .4, g: 1, c: .01 }); noise(o, 0, 1.4, { ty: 'l', f: 260, g: 1, c: .01 }); return loopify(o, .3); }, { g: .4, ref: 7, loop: 1 });
@@ -450,6 +453,16 @@ function SYNTH() {
     cloud(46, 2.4, 1, (u, g) => hit(o, .35 + u, pick(['concrete', 'wood', 'dirt', 'metal']), rnd() * 2 | 0, g * R(.02, .11), 1, R(.7, 1.6))); return o;
   }, { g: 1, ref: 26, core: 1, peak: .97 });
   def('explosion_far', 2, () => { const o = mk(4.5); noise(o, 0, 4.2, { ty: 'l', f: 420, f2: 70, g: 1.5, a: .03, c: 5 }); chirp(o, 0, 1.4, 70, 27, 1, { a: .02, c: 4 }); for (let i = 0; i < 7; i++) noise(o, R(.3, 2.4), .7, { ty: 'l', f: 240, g: R(.15, .5), a: .1, c: 4 }); return o; }, { g: .8, ref: 60, sr: 16000 });
+  // ---- army: loading a cannon (open, shell in, closed), the turret's drive, steel tracks, hatches, rotor ----
+  const breech = (n, fn) => def('breech_' + n, 2, () => { const o = mk(1.3); fn(o); return sat(finish(o, 1), 1.4); }, { g: .55, ref: 5 });
+  breech('open', o => { latch(o, 0, 1.2, .5); noise(o, .02, .22, { f: 1100, q: .7, g: .7, a: .02 }); hit(o, .2, 'metal', 2, 1, .5, .6); noise(o, .25, .7, { f: 2600, f2: 900, q: .5, g: .22, a: .05, c: 4 }); });
+  breech('shell', o => { hit(o, .02, 'metal', 1, .5, .7, .7); noise(o, .1, .5, { f: 650, q: 1.1, g: .8, a: .3, c: 2 }); modal(o, .55, [[J(510), 1, .16], [J(1180), .6, .1], [J(2300), .3, .06]]); hit(o, .56, 'metal', 2, .9, .5, .6); chirp(o, .56, .12, 130, 60, .8); });
+  breech('close', o => { noise(o, 0, .2, { f: 900, q: .8, g: .6, a: .12 }); hit(o, .2, 'metal', 2, 1.4, .45, .55); chirp(o, .2, .16, 115, 48, 1.3); latch(o, .24, 1.2, .45); latch(o, .42, .7, .7); });
+  def('tank_hatch', 3, () => { const o = mk(1.2); latch(o, 0, .8, .6); creak(o, .08, .4, 70, 1.6, [[260, 1, .05], [640, .7, .03], [1500, .3, .02]]); hit(o, .52, 'metal', 2, 1.3, .5, .6); modal(o, .52, [[J(330), .8, .3], [J(790), .5, .2], [J(1420), .25, .12]]); chirp(o, .52, .12, 120, 55, .9); return sat(finish(o, 1), 1.4); }, { g: .5, ref: 4 });
+  def('turret_motor', 1, () => { const o = mk(1.6); for (const [f, a] of [[196, .5], [392, .45], [588, .3], [1176, .22], [1764, .1]]) { const w = TAU * f / SR; for (let i = 0; i < o.length; i++) o[i] += Math.sin(i * w + .4 * Math.sin(i * TAU * 22 / SR)) * a; } noise(o, 0, 1.6, { f: 1500, q: .7, g: .35, c: .01 }); crackle(o, 0, 1.55, 90, 1200, 3600, .3); return loopify(o, .2); }, { g: .2, ref: 3.5, loop: 1, sr: 24000 });
+  def('track_run', 1, () => { const o = mk(3.2), n = 36; for (let i = 0; i < n; i++) { const t = i / n * 3.15 + R(0, .012); modal(o, t, [[J(540, .16), R(.5, 1), .05], [J(1240, .16), R(.3, .7), .035], [J(2650, .2), R(.15, .45), .02]]); noise(o, t, .03, { f: J(1700, .3), q: .6, g: R(.4, .9), a: .001, c: 5 }); if (i % 3 === 0) hit(o, t + .02, 'metal', 1, R(.15, .4), .6, R(.6, .9)); } noise(o, 0, 3.2, { ty: 'l', f: 190, g: .9, c: .01 }); for (let i = 0; i < 10; i++) creak(o, R(0, 2.8), R(.08, .25), RL(300, 700), R(.15, .4), [[J(1900), 1, .02], [J(3100), .6, .012]]); return loopify(sat(finish(o, 1), 1.2), .25); }, { g: .42, ref: 7, loop: 1, sr: 24000 });
+  def('rotor', 1, () => { const T = 2.4, n = 26, o = mk(T + .3); for (let i = 0; i <= n; i++) { const t = i / n * T; chirp(o, t, .075, 92, 38, 1.5, { c: 5 }); noise(o, t, .07, { ty: 'l', f: 620, f2: 180, g: 1.1, a: .012, c: 4 }); noise(o, t + .01, .06, { f: 1500, q: .5, g: .3, a: .02, c: 3 }); } noise(o, 0, T + .3, { ty: 'l', f: 330, g: .3, c: .01 }); const z = o.slice(0, T * SR | 0), x = T * SR | 0; for (let i = 0; i < 2000; i++) z[i] = z[i] * (i / 2000) + o[x + i] * (1 - i / 2000); return sat(finish(z, 1), 1.6); }, { g: .75, ref: 13, loop: 1, sr: 24000 });
+  def('turbine', 1, () => { const o = mk(2); for (const [f, a] of [[1740, .3], [3480, .2], [2610, .12], [870, .25]]) { const w = TAU * f / SR; for (let i = 0; i < o.length; i++) o[i] += Math.sin(i * w + .3 * Math.sin(i * TAU * 7 / SR)) * a; } noise(o, 0, 2, { f: 2400, q: .5, g: .8, c: .01 }); noise(o, 0, 2, { f: 700, q: .6, g: .5, c: .01 }); return loopify(o, .3); }, { g: .17, ref: 7, loop: 1 });
   def('fire', 1, () => { const o = mk(3.4); noise(o, 0, 3.4, { ty: 'l', f: 240, g: .55, c: .01, am: s => .6 + .25 * Math.sin(s * 9) + .15 * Math.sin(s * 23 + 1) }); noise(o, 0, 3.4, { f: 1500, q: .4, g: .03, c: .01 }); crackle(o, .02, 3.3, 130, 900, 6500, 1); for (let i = 0; i < 9; i++) snap(o, R(.1, 3.2), R(.2, .7), R(.7, 1.4)); return loopify(o, .3); }, { g: .3, ref: 2.5, loop: 1 });
 
   // ---- plants ----
@@ -853,7 +866,7 @@ export class Sfx {
 
   // vehicle: sedan wagon pickup van sport police tractor. rpm and load 0..1, speed in m/s, skid 0..1
   engine(kind) {
-    const k = { sedan: 'sedan', wagon: 'sedan', police: 'van', sport: 'sport', van: 'van', pickup: 'van', tractor: 'tractor' }[kind] || 'sedan', R = { sedan: [780, 1900, 3600, 5800], sport: [900, 2400, 4600, 7600], van: [680, 1600, 2900, 4600], tractor: [520, 1000, 1600, 2300] }[k];
+    const k = { sedan: 'sedan', wagon: 'sedan', police: 'van', sport: 'sport', van: 'van', pickup: 'van', tractor: 'tractor', jeep: 'sedan', truck: 'diesel', tank: 'tank' }[kind] || 'sedan', R = { diesel: [620, 1150, 1800, 2500], tank: [560, 1050, 1700, 2400], sedan: [780, 1900, 3600, 5800], sport: [900, 2400, 4600, 7600], van: [680, 1600, 2900, 4600], tractor: [520, 1000, 1600, 2300] }[k];
     const L = R.map((_, i) => this.loop(`eng_${k}_${i}`, { v: 0 })), air = this.loop('eng_intake', { v: 0 }), road = this.loop('road', { v: 0 }), skid = this.loop('skid', { v: 0 }); let sm = 0, off = false, p0 = null;
     return {
       set: ({ p = p0, rpm = 0, load = 0, speed = 0, skid: sk = 0, occl = 0, inside = 0 } = {}) => {

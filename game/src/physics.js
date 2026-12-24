@@ -49,10 +49,10 @@ export class Physics{
   vehicle(v,x,y,z,yaw){const[w,h,l]=v.size,R=v.wheelRadii||[0,0,0,0].fill(v.wheelR);
     const b=this.w.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x,y,z).setRotation(Q.setFromAxisAngle(V.set(0,1,0),yaw)).setLinearDamping(.05).setAngularDamping(.6).setCcdEnabled(true).setCanSleep(true));
     const g=grp(G.CAR,G.ALL&~G.LOW),lo=v.wheelR*.75,mid=h*.56;const ent={t:'car',v};
-    const cs=[RAPIER.ColliderDesc.roundCuboid(w/2-.1,(mid-lo)/2-.08,l/2-.12,.08).setTranslation(0,(mid+lo)/2,0).setMass(v.mass*.92),RAPIER.ColliderDesc.roundCuboid(w/2-.22,(h-mid)/2-.05,l*.2,.05).setTranslation(0,(h+mid)/2-.03,l*.06).setMass(v.mass*.08)];
+    const cs=v.hull?v.hull(RAPIER):[RAPIER.ColliderDesc.roundCuboid(w/2-.1,(mid-lo)/2-.08,l/2-.12,.08).setTranslation(0,(mid+lo)/2,0).setMass(v.mass*.92),RAPIER.ColliderDesc.roundCuboid(w/2-.22,(h-mid)/2-.05,l*.2,.05).setTranslation(0,(h+mid)/2-.03,l*.06).setMass(v.mass*.08)];
     for(const d of cs){const c=this.w.createCollider(d.setFriction(.35).setRestitution(.1).setCollisionGroups(g),b);this.map.set(c.handle,ent);}
     const inertia=v.mass;b.setAdditionalMassProperties(v.mass*.25,{x:0,y:lo*.6,z:0},{x:inertia*.25,y:inertia*.35,z:inertia*.12},{x:0,y:0,z:0,w:1},true);
-    const c=this.w.createVehicleController(b);c.indexUpAxis=1;c.setIndexForwardAxis=2;const rest=.22;
-    v.wheelPos.forEach((p,i)=>{c.addWheel({x:p[0],y:p[1]+rest*.75,z:p[2]},{x:0,y:-1,z:0},{x:-1,y:0,z:0},rest,R[i]);c.setWheelSuspensionStiffness(i,32);c.setWheelSuspensionCompression(i,2.6);c.setWheelSuspensionRelaxation(i,3.4);c.setWheelMaxSuspensionTravel(i,.22);c.setWheelMaxSuspensionForce(i,v.mass*14);c.setWheelFrictionSlip(i,i<2?1.9:1.75);c.setWheelSideFrictionStiffness(i,.95);});
+    const c=this.w.createVehicleController(b);c.indexUpAxis=1;c.setIndexForwardAxis=2;const S=v.susp||{rest:.22,stiff:32,comp:2.6,relax:3.4,travel:.22,force:14},rest=S.rest;
+    v.wheelPos.forEach((p,i)=>{c.addWheel({x:p[0],y:p[1]+rest*.75,z:p[2]},{x:0,y:-1,z:0},{x:-1,y:0,z:0},rest,R[i]);c.setWheelSuspensionStiffness(i,S.stiff);c.setWheelSuspensionCompression(i,S.comp);c.setWheelSuspensionRelaxation(i,S.relax);c.setWheelMaxSuspensionTravel(i,S.travel);c.setWheelMaxSuspensionForce(i,v.mass*S.force);c.setWheelFrictionSlip(i,i<2?1.9:1.75);c.setWheelSideFrictionStiffness(i,.95);});
     v.cols=[...Array(b.numColliders())].map((_,i)=>b.collider(i));return{b,c,ent};}
 }

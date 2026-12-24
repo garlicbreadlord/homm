@@ -1,0 +1,11 @@
+// node tools/pack_army.mjs <folder>...   Packs vehicles made in Blender (one <name>.json each, <name>_far.json beside it) into assets/models/army.bin.
+// Any part with position, normal, uv, color and index is taken; everything else in the file (origin, parent, place, colors...) goes along as information.
+// Same bytes as tools/pack_models.mjs. Pictures: python3 tools/pack_army_tex.py <folder>...
+import fs from'node:fs';import path from'node:path';import{fileURLToPath}from'node:url';
+const out=path.join(path.dirname(fileURLToPath(import.meta.url)),'..','assets','models','army.bin'),parts={},info={};
+for(const d of process.argv.slice(2))for(const f of fs.readdirSync(d)){if(!f.endsWith('.json'))continue;const m=JSON.parse(fs.readFileSync(path.join(d,f),'utf8')),n=f.slice(0,-5);if(!m.body)continue;const I=info[n]={};for(const[k,v]of Object.entries(m))if(v?.position&&v.index){if(v.position.length)parts[n+'.'+k]=v;}else if(k!=='joints'&&k!=='paint')I[k]=v;I.parts=Object.keys(m).filter(k=>m[k]?.position?.length);}
+const H={info,parts:{}},bl=[];let at=0;const put=(b,sz)=>{const n=b.length/sz,o=Buffer.alloc(b.length);for(let c=0,k=0;c<sz;c++){let p=0;for(let i=0;i<n;i++){const v=b[i*sz+c];o[k++]=v-p;p=v;}}bl.push(o);const s=at;at+=o.length;return s;};
+for(const[k,p]of Object.entries(parts)){const n=p.position.length/3,b=Buffer.alloc(n*16),r=a=>Math.max(1e-6,a.reduce((m,v)=>Math.max(m,Math.abs(v)),0)),ps=r(p.position),us=r(p.uv),cs=p.color.length/n;if(n>65535)throw new Error(k+' has too many corners');
+  for(let i=0;i<n;i++){const o=i*16;for(let a=0;a<3;a++){b.writeInt16LE(Math.round(p.position[i*3+a]/ps*32767),o+a*2);b.writeInt8(Math.round(Math.max(-1,Math.min(1,p.normal[i*3+a]))*127),o+10+a);b[o+13+a]=Math.round(Math.max(0,Math.min(1,p.color[i*cs+a]))*255);}for(let a=0;a<2;a++)b.writeInt16LE(Math.round(p.uv[i*2+a]/us*32767),o+6+a*2);}
+  const ix=Buffer.alloc(p.index.length*2);p.index.forEach((v,i)=>ix.writeUInt16LE(v,i*2));H.parts[k]={n,i:p.index.length,p:ps,u:us,v:put(b,16),x:put(ix,2)};console.log(k.padEnd(20),n,'corners',p.index.length/3,'triangles');}
+const js=Buffer.from(JSON.stringify(H)),hd=Buffer.alloc(4);hd.writeUInt32LE(js.length);fs.writeFileSync(out,Buffer.concat([hd,js,...bl]));console.log('army.bin',(fs.statSync(out).size/1024|0)+' KB');
