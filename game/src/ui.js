@@ -28,8 +28,8 @@ const ICON = {
 };
 const TABS = [['weapons', 'Tools'], ['vehicles', 'Vehicles'], ['props', 'Furniture'], ['street', 'Street'], ['plants', 'Plants'], ['build', 'Building'], ['houses', 'Houses'], ['people', 'People'], ['creatures', 'Creatures'], ['world', 'Weather'], ['settings', 'Settings']];
 const QUALITY = [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']];
-const KEYS = [['W A S D', 'Move, drive'], ['Mouse', 'Look'], ['Left click', 'Use tool, punch (hold for a hard one), place'], ['Right click', 'Aim'], ['Hold C', 'Zoom, wheel changes it'], ['E', 'Use, open, get in or out, say hello'],
-  ['Shift', 'Run'], ['Space', 'Jump, swim up, handbrake'], ['Z or Ctrl', 'Crouch, fly down'], ['R', 'Reload'], ['F', 'Flashlight, headlights'], ['H, V', 'Horn, next car view'], ['In a tank', 'Mouse aims, left click cannon, right click machine gun, V hatch and sight'], ['Helicopter', 'Space up, Z down, W S A D fly'], ['M', 'Town map'], ['I', 'Pockets'], ['1 to 9', 'Pick a slot'], ['Q or Tab', 'Toolbox'], ['G, B', 'Creative mode, spectator mode'], ['Space twice', 'Fly, in creative mode'], ['X, U', 'Delete what you look at, undo (creative)'], ['T', 'Tinker: change what you look at'], ['/', 'Command line'], ['F3', 'Frame counter'], ['Enter', 'Chat, in a room with friends']];
+const KEYS = [['W A S D', 'Move, drive'], ['Mouse', 'Look'], ['Left click', 'Use tool, punch (hold for a hard one), place, chop trees with the axe'], ['Right click', 'Aim'], ['Hold C', 'Zoom, wheel changes it'], ['E', 'Use, open, get in or out, say hello'],
+  ['Shift', 'Run'], ['Space', 'Jump, swim up, handbrake'], ['Z or Ctrl', 'Crouch, fly down'], ['R', 'Reload'], ['F', 'Flashlight, headlights'], ['H', 'Horn'], ['V', 'Third person, next car view'], ['In a tank', 'Mouse aims, left click cannon, right click machine gun, V hatch and sight'], ['Helicopter', 'Space up, Z down, W S A D fly'], ['M', 'Town map'], ['I', 'Pockets'], ['K', 'Crafting'], ['1 to 9', 'Pick a slot'], ['Q or Tab', 'Toolbox'], ['G, B', 'Creative mode, spectator mode'], ['Space twice', 'Fly, in creative mode'], ['X, U', 'Delete what you look at, undo (creative)'], ['T', 'Tinker: change what you look at'], ['/', 'Command line'], ['F3', 'Frame counter'], ['Enter', 'Chat, in a room with friends']];
 const TOUCH = [['Left side', 'Drag to move, push far to run'], ['Right side', 'Drag to look'], ['Hand button', 'Use, open, get in'], ['Grid button', 'Item menu'], ['Slots', 'Tap to switch']];
 const CODES = { Space: 'jump', KeyC: 'zoom', ControlLeft: 'crouch', ControlRight: 'crouch', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyE: 'use', KeyF: 'light', KeyR: 'reload', KeyH: 'horn', KeyV: 'camera', KeyZ: 'crouch' };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -42,7 +42,7 @@ export class UI {
     this.lookMode = this.touch ? 'touch' : 'lock';   // 'lock' | 'drag' | 'touch'
     this.playing = false; this.menuOpen = false; this.paused = false; this.driving = false;
     this.items = []; this.slots = Array(9).fill(null); this.sel = 0; this.tab = 'weapons';
-    this.settings = { quality: 'auto', volume: .8, sens: 1, invert: false, fov: 75, minimap: true, coords: true, blood: true, creatures: true, fps: false };
+    this.settings = { quality: 'auto', volume: .8, sens: 1, invert: false, fov: 75, minimap: true, coords: true, bars: true, blood: true, creatures: true, fps: false };
     this.world = { time: 'day', weather: 'clear', fog: 0, slowmo: false };
     this.held = new Set(); this.keys = {}; this.move = [0, 0];
     this.load();
@@ -115,7 +115,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       <section data-p="settings" class="form" hidden>
         <h3>Picture quality</h3>${seg('quality', 'settings', QUALITY)}
         ${range('volume', 'settings', 0, 1, .05, 'Sound volume')}${range('sens', 'settings', .2, 3, .1, 'Look speed')}${range('fov', 'settings', 60, 100, 1, 'Field of view')}
-        ${sw('invert', 'settings', 'Flip up and down look')}${sw('minimap', 'settings', 'Small map in the corner')}${sw('coords', 'settings', 'Coordinates')}${sw('blood', 'settings', 'Blood')}${sw('creatures', 'settings', 'Creatures')}${this.touch ? '' : sw('fps', 'settings', 'Frame counter (F3)')}</section>
+        ${sw('invert', 'settings', 'Flip up and down look')}${sw('minimap', 'settings', 'Small map in the corner')}${sw('coords', 'settings', 'Coordinates')}${sw('bars', 'settings', 'Health bars')}${sw('blood', 'settings', 'Blood')}${sw('creatures', 'settings', 'Creatures')}${this.touch ? '' : sw('fps', 'settings', 'Frame counter (F3)')}</section>
     </div>
     <footer><div class="slots big" data-r="mslots"></div>
       <div class="picked"><span data-r="pname"></span><button class="btn main" data-r="place" hidden>Take it out</button></div></footer>
@@ -365,7 +365,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   }
 
   // ---------- input shared by keyboard, mouse and touch
-  get live() { return this.playing && !this.menuOpen && !this.paused && !this.over && !this.mapOpen; }
+  get live() { return this.playing && !this.menuOpen && !this.paused && !this.over && !this.mapOpen && !this.craftOpen; }
   btn(name, down) {
     if (down === this.held.has(name) || (down && !this.live)) return;
     down ? this.held.add(name) : this.held.delete(name);
@@ -392,6 +392,8 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       if (!this.playing) { if (e.code === 'Escape') { if (this.menuOpen) this.closeMenu(); else if (this._page) this.page(this._page); } else if (e.code === 'Enter' && !this.menuOpen && !this.$.title.hidden && !/BUTTON|INPUT/.test(document.activeElement?.tagName)) this.start(); return; }
       const typing = e.target.matches?.('input[type=search]');
       if (this.mapOpen) { if (/^(Escape|KeyM|Tab)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) this.h.onMap?.(false); } return; }
+      if (this.craftOpen) { if (/^(Escape|KeyK|Tab)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) this.h.onCraft?.(false); } return; }
+      if (e.code === 'KeyK' && !e.repeat && this.live) { e.preventDefault(); this.h.onCraft?.(true); return; }
       if (e.code === 'KeyM' && !e.repeat && this.live) { e.preventDefault(); this.h.onMap?.(true); return; }
       if (e.code === 'KeyI' && !e.repeat && this.live) { this.h.onPocket?.(); return; }
       if (!typing && !this.menuOpen && !this.paused && !e.metaKey && this.h.onKey?.(e)) { e.preventDefault(); return; }

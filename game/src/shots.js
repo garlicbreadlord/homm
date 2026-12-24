@@ -41,7 +41,7 @@ export class Shots{
     if(id==='bow'){const ok=held&&am?.c>0&&!(W.reload>0)&&W.t>=W.next;if(ok&&!this.drawn){this.drawn=1;W.sfxRaw.play('bow_draw');}if(ok)this.pull=cl(this.pull+dt/.62);else if(this.drawn){this.drawn=0;if(this.pull>.28&&am?.c>0){this.loose=1;this.h.fire();this.loose=0;}this.pull=0;}a.pull=ok?this.ease(this.pull):Math.max(0,(a.pull||0)-dt*14);}else{this.pull=this.drawn=0;a.pull=0;}
     // the stream: burning fuel that leaves thin and bright, and opens into rolling fire and then smoke
     if(this.jet?.d&&W.t<=this.jet.till){const J=this.jet,R=Math.random,n=W.q.low?1:2,d=J.d;for(let i=0;i<n;i++){const s=17+R()*5,u=s*dt*(i+R())/n;
-        W.fx.puff(v.copy(J.m).addScaledVector(d,.05+u),{x:d.x*s+(R()-.5)*1.7+J.vx,y:d.y*s+(R()-.4)*1.5,z:d.z*s+(R()-.5)*1.7+J.vz},{size:.085+R()*.05,grow:9+R()*5,life:Math.min(.85,J.L/s+.2+R()*.22),heat:.62+R()*.38,cool:.5+R()*.3,a:.5,tone:.1,drag:1.25,rise:3.5}).o=1;
+        W.fx.puff(v.copy(J.m).addScaledVector(d,.05+u),{x:d.x*s+(R()-.5)*1.7+J.vx,y:d.y*s+(R()-.4)*1.5,z:d.z*s+(R()-.5)*1.7+J.vz},{size:.085+R()*.05,grow:9+R()*5,life:Math.min(.85,J.L/s+.2+R()*.22),heat:.55+R()*.3,cool:.5+R()*.3,a:.5,tone:.1,drag:1.25,rise:1.2}).o=1;
         W.fx.p(v,{x:d.x*s*1.15+J.vx,y:d.y*s*1.15,z:d.z*s*1.15+J.vz},{size:.05+R()*.03,grow:3,life:.13,col:[1,.42,.1],a:.3,k:1,drag:.5});}}
     if(this.jet&&(W.t>this.jet.till||id!=='flamer')){this.jet.lp?.stop?.(.15);this.jet=null;W.sfxRaw.play('flame_out');}}
   ease(x){return x*x*(3-2*x);}

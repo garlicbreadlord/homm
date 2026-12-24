@@ -78,6 +78,12 @@ const I={
  rope:{n:'Rope',s:[.2,.06,.2],snd:'fabric',g:()=>[0,1,2].map(i=>['cyl','linen','#b89a68',.19-i*.006,.018,.19-i*.006,0,i*.018,0,{b:.008}])},
  candle:{n:'Candle',s:[.17,.026,.03],snd:'plastic',g:()=>[rod('plastic','#ece2c8',.022,.15,0,0,0),rod('fabric','#3a3430',.003,.014,.08,.009,0)]},
  bulb:{n:'Light bulb',s:[.07,.07,.12],snd:'glass',g:()=>[['sph','plastic','#f4f0e4',.06,.06,.06,0,0,.015],['cyl','metal_brushed','#c0b078',.028,.032,.028,0,.014,-.035,{r:[H2,0,0]}]]},
+ wood:{n:'Wood',s:[.42,.13,.13],snd:'wood',g:()=>[rod('wood_worn','#8a673f',.12,.4,0,0,0),rod('wood_grain','#d8b078',.104,.408,0,.008,0)]},
+ scrap:{n:'Scrap metal',s:[.16,.04,.12],snd:'metal',g:()=>[box('metal_brushed','#8a8e90',.15,.006,.08,0,0,0,{b:.001,r:[0,.3,.1]}),box('metal_brushed','#7a6a5a',.1,.012,.03,.01,.012,.02,{b:.001,r:[0,-.5,0]})]},
+ claw:{n:'Claw',s:[.15,.03,.05],snd:'wood',g:()=>[rod('plastic','#2a2420',.028,.07,-.035,0,0),rod('plastic','#1c1816',.018,.06,.02,.004,.008,{r:[0,-.35,0]})]},
+ hide:{n:'Thick hide',s:[.26,.05,.2],snd:'fabric',g:()=>[box('leather','#4a3a30',.25,.024,.19,0,0,0,{b:.008}),box('leather','#3c2e27',.23,.022,.17,.005,.022,.004,{b:.008,r:[0,.1,0]})]},
+ silk:{n:'Weaver silk',s:[.12,.08,.12],snd:'fabric',g:()=>[['cyl','linen','#e4e2dc',.11,.07,.11,0,0,0,{b:.02}],['cyl','linen','#d4d2cc',.118,.03,.118,0,.02,0]]},
+ essence:{n:'Shadow essence',s:[.07,.12,.07],snd:'glass',g:()=>[['sph','plastic','#6a3ad0',.068,.075,.068,0,0,0,{e:2.4}],['cyl','plastic','#2a2230',.026,.034,.026,0,.068,0],['cyl','wood_grain','#6a4a2c',.022,.016,.022,0,.1,0]]},
  book:{n:'Book',s:[.14,.03,.2],snd:'paper',g:r=>[box('paper','#ece6d4',.13,.024,.192,.003,.003,0,{b:0}),...[0,.0265].map(y=>box('leather',I.book.c=y?I.book.c:pick(r,CLOTH),.14,.003,.2,0,y,0,{b:.001})),box('leather',I.book.c,.004,.0295,.2,-.069,0,0)]}
 };
 const NAME=id=>I[id].n;
@@ -215,6 +221,8 @@ export class Storage{
   spill(rest,at,k,a){const W=this.W,D=W.des;if(W.t-(this.st||0)>1){this.st=W.t;this.sn=0;}for(const o of rest){if((this.sn=(this.sn||0)+1)>14||D.live.length>D.max*.8)return;const s=I[o.id].s,L=new M4().makeRotationY(o.yaw).setPosition(o.x*.8,o.y+s[1]/2,.05+(o.z-a.zf)*.3+Math.random()*.1),w=at.clone().multiply(L),pos=new V3(),q=new THREE.Quaternion();w.decompose(pos,q,v2);
       const parts=this.shapeOf(o).map(([kk,m,c,sx,sy,sz,x,y,z,e])=>{const O=new M4();if(e?.r)O.makeRotationFromEuler(e0.set(...e.r,'YXZ'));O.setPosition(x,y+sy/2-s[1]/2,z);const p={k:kk,m:m==='glass'?'metal_brushed':m,c,s:[sx,sy,sz],p:[x,y,z],in:1,b:Math.min(.004,sx*.2,sy*.3,sz*.2),...e};return{h:W.prims.one(p),s:p.s,o:O};});
       const mass=Math.max(.08,s[0]*s[1]*s[2]*500),d={t:'debris',p:{snd:I[o.id].snd||'plastic',s,k:'box'},parts,mass,snd:I[o.id].snd||'plastic',age:0,quiet:0,size:Math.max(...s),item:o.id};const f=v0.set(0,0,1).transformDirection(at);d.body=W.phys.dynamic(pos,q,[{k:'box',s:s.map(v=>Math.max(.02,v))}],mass,d,{vel:{x:f.x*(.6+Math.random()),y:.6+Math.random(),z:f.z*(.6+Math.random())},ang:{x:Math.random()*4-2,y:Math.random()*4-2,z:Math.random()*4-2}});D.live.push(d);D.sync(d);}}
+  // One thing dropped in the world at p, thrown gently any which way
+  toss(id,p,v=1){const a=Math.random()*6.283,at=new M4().makeRotationY(a).setPosition(p.x,p.y,p.z);this.st=-9;this.spill([{id,x:0,y:0,z:0,yaw:a,r:Math.random()}],at,0,{zf:0});const d=this.W.des.live.at(-1);if(d?.item===id&&v!==1)d.body.setLinvel({x:Math.cos(a)*v*.6,y:v,z:Math.sin(a)*v*.6},true);return d;}
   ids(){return Object.keys(I);}
   kind(id){return I[id];}
   reset(){while(this.live.length)this.shut(this.live[0]);for(const L of this.W.stream.lots)L.sv.box=null;for(const B of this.W.buildings){B.look=0;if(B.rec)B.rec.box=null;}}

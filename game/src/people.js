@@ -124,13 +124,15 @@ export class People{
     if((q.think-=dt)<0){q.think+=.2;this.mind(q,P,dp,cars);}
     if(q.fear>0){q.fear-=dt;if(q.fear<=0){q.fear=0;if(q.state==='run'||q.state==='cower')q.state=q.still?'stand':'walk';q.cool=R(10,25);}}
     // where to and how fast
+    if(q.tail&&q.state==='walk')q.state='tail';
     let sp=0,tx=q.x,tz=q.z,face=null;const S=q.state;
     if(S==='walk'||S==='run'){const a=q.to;if(!a){q.go(null);if(!q.to&&!q.mine){q.gone=1;return;}}else{sp=S==='run'?(q.L.old?2.7:3.9)+q.pace*.3:q.pace;const f=q.from;let ox=0,oz=0;if(f){const l=hypot(a.x-f.x,a.z-f.z)||1,k=q.lane*min(a.hw,f.hw);ox=-(a.z-f.z)/l*k;oz=(a.x-f.x)/l*k;}tx=a.x+ox;tz=a.z+oz;
         const ahead=f?((q.x-a.x)*(a.x-f.x)+(q.z-a.z)*(a.z-f.z))/(hypot(a.x-f.x,a.z-f.z)||1):-9,d=hypot(tx-q.x,tz-q.z);if(d<.55||ahead>-.35&&d<1.6){q.next();}else if(q.hold&&f){if(this.traffic(q,a,cars)){sp=0;face=atan2(-(a.x-q.x),-(a.z-q.z));}else q.hold=0;}}}
     else if(S==='toSeat'){tx=q.sx;tz=q.sz;sp=q.pace*.8;const d=hypot(tx-q.x,tz-q.z);if(d<.35){sp=min(sp,d*2.5+.15);face=q.sy;if(d<.09&&abs(wrap(q.yaw-q.sy))<.2){q.state='sit';q.x=q.sx;q.z=q.sz;}}if(T>q.till){q.leave();q.state='walk';q.go(null);}}
     else if(S==='sit'){face=q.sy;if(T>q.till){q.leave();q.state='walk';q.cool=R(20,60);q.go(null);}}
     else if(S==='chat'){const m=q.mate;if(!m||m.gone||m.state!=='chat'||T>q.till){q.leave();q.state='walk';}else{const d=hypot(m.x-q.x,m.z-q.z);face=atan2(-(m.x-q.x),-(m.z-q.z));if(d>1.25){tx=m.x;tz=m.z;sp=.8;}q.anim.talk=q.speak&&sin(T*.55+q.id)*(q.id<m.id?1:-1)>-.1?1:0;}}
-    else if(S==='greet'){face=q.face;if(!(q.greet>0))q.state=q.still?'stand':'walk';}
+    else if(S==='tail'){const d=hypot(P.x-q.x,P.z-q.z);if(d>45){q.tail=0;q.state='walk';}else if(d>2.3){tx=P.x;tz=P.z;sp=d>7?3.9:d>4?2.4:q.pace;}else face=atan2(-(P.x-q.x),-(P.z-q.z));}
+    else if(S==='greet'){face=q.face;if(!(q.greet>0))q.state=q.tail?'tail':q.still?'stand':'walk';}
     else if(S==='rise'){const f=q.from_;f.t+=dt*(q.hp<50?.5:.7);if(f.t>=1){q.from_=null;q.state=q.still?q.fear>0?'cower':'stand':q.fear>0?'run':'walk';}}
     else if(S==='crawl'){if(q.from_&&(q.from_.t+=dt*1.1)>=1)q.from_=null;if(!q.from_){sp=.34*(.35+.65*abs(sin(q.pose.phase*2*PI)));tx=q.x-sin(q.cy)*3;tz=q.z-cos(q.cy)*3;face=q.cy;}if(T>q.till){if(q.hp>30&&q.legs!==3)q.rise();else{q.fall({x:0,y:0,z:0},null,null,0,{tone:.3});q.tries=9;}return;}}
     if(q.limp>0&&sp>0)sp=min(sp,q.pace*(1.15-.6*q.limp)+(S==='run'?.45:0));if(q.duck>0){q.duck-=dt;sp=0;}if(q.stag>0)q.stag-=dt;

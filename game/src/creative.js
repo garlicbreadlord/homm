@@ -7,6 +7,7 @@ import {F,LAYERS_,pack,packOne,boxes,floats,lin,hex} from './lod.js';
 import {ren} from './scatter.js';
 import {patch} from './shaders.js';
 import {G,RAPIER} from './physics.js';
+import {FRIENDS} from './figure.js';
 import {toolboxItems,nameFor} from './toolbox.js';
 const V3=THREE.Vector3,Q=THREE.Quaternion,UP=new V3(0,1,0),ONE=new V3(1,1,1),PI=Math.PI,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),STRUCT={found:1,wall:1,floor:1,roof:1};
 const v1=new V3(),v2=new V3(),q1=new Q(),e1=new THREE.Euler(),m1=new THREE.Matrix4(),m2=new THREE.Matrix4(),PL=lin('#b4b4b4')[0];
@@ -38,7 +39,7 @@ export class Creative{
     this.items=toolboxItems(W);const g=new THREE.BufferGeometry().setFromPoints([[0,0],[1,0],[1,1],[0,1]].flatMap(([a,b],i,l)=>{const[c,d]=l[(i+1)%4];return[[a,0,b],[c,0,d],[a,1,b],[c,1,d],[a,0,b],[a,1,b]].map(p=>new V3(p[0]-.5,p[1]-.5,p[2]-.5));}));
     const line=this.line=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:new THREE.Color(1.2,1.25,1.3),transparent:true,opacity:.75,depthWrite:false}));line.visible=false;line.frustumCulled=false;line.renderOrder=9;line.matrixAutoUpdate=false;W.scene.add(line);}
   // The people of the town, once whoever makes them has said so: W.people.spawn(x,z,{y,yaw,sex,still}) and remove(person); W.people.kinds [{id,name,icon,opt}] if it wants a list of its own
-  addPeople(){this.ppl=1;const ic=k=>`<img alt="" style="width:100%;height:100%" src="data:image/webp;base64,${PICS[k]||PICS.walk}">`;for(const k of this.W.people?.kinds||[{id:'walk',name:'Person out walking'},{id:'woman',name:'Woman',opt:{sex:'woman'}},{id:'man',name:'Man',opt:{sex:'man'}},{id:'still',name:'Person standing still',opt:{still:1}}]){const o=typeof k==='string'?{id:k,name:k.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase())}:k;if(!this.items.some(i=>i.id==='p_'+o.id))this.items.push({id:'p_'+o.id,person:o.id,opt:o.opt,name:o.name,tab:'people',still:1,icon:o.icon||ic(o.id)});}}
+  addPeople(){this.ppl=1;FRIENDS?.forEach((f,i)=>{const F=__FACES__[i];this.items.push({id:'face_'+(i+1),person:'still',opt:{who:i,still:1},name:'Person '+(i+1),tab:'people',still:1,icon:F?`<img alt="" style="width:100%;height:100%;object-fit:cover" src="${F}">`:''},{id:'facew_'+(i+1),person:'walk',opt:{who:i},name:'Person '+(i+1)+', walking',tab:'people',still:1,icon:F?`<img alt="" style="width:100%;height:100%;object-fit:cover" src="${F}">`:''});});const ic=k=>`<img alt="" style="width:100%;height:100%" src="data:image/webp;base64,${PICS[k]||PICS.walk}">`;for(const k of this.W.people?.kinds||[{id:'walk',name:'Person out walking'},{id:'woman',name:'Woman',opt:{sex:'woman'}},{id:'man',name:'Man',opt:{sex:'man'}},{id:'still',name:'Person standing still',opt:{still:1}}]){const o=typeof k==='string'?{id:k,name:k.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase())}:k;if(!this.items.some(i=>i.id==='p_'+o.id))this.items.push({id:'p_'+o.id,person:o.id,opt:o.opt,name:o.name,tab:'people',still:1,icon:o.icon||ic(o.id)});}}
   toast(s,ms){this.W.ui.toast(s,ms);}
   get aloft(){return this.spec||this.flying;}
 
