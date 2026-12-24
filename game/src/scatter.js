@@ -1,5 +1,5 @@
 // Trees and low plants. Three levels for a tree: full (near), simple (middle), and a picture taken from eight sides (far).
-// Trees made in Blender (those with `leafMid`) have one more: full to 22 m, middle to 52 m, simple to 120 m.
+// Trees made in Blender (those with `leafMid`) have one more: full to 18 m, middle to 43 m, simple to 120 m.
 // Levels hand over to each other through a fine dither, and every level uses the same tint, so a switch does not show.
 //
 //   const sc=new Scatter(scene,q,R); await sc.load(fk,name=>loadLeaf(name,R)); sc.trees(list,h); sc.under(list,h); sc.bake();
@@ -75,7 +75,7 @@ const FROW=256,ftake=m=>{const o=m.onBeforeCompile;m.onBeforeCompile=s=>{o(s);s.
 export class Scatter{
   constructor(scene,q,R){this.scene=scene;this.q=q;this.R=R;this.kinds=[];this.sets=[];this.last=[1e9,0,0,0];this.gone=new Set();
     // where each level starts to fade and where it is gone, in metres
-    const n=q.low?[17,21]:[40,47],m=q.low?[52,60]:[112,126];this.D={near:n,mid:m,b0:[19,25],b1:[46,57],end:q.low?[36,44]:[64,76],small:q.low?[9,11]:[15,18],tiny:q.low?[20,25]:[36,44],cast:q.low?80:215};this.mats=new Map();}
+    const n=q.low?[17,21]:[40,47],m=q.low?[52,60]:[112,126];this.D={near:n,mid:m,b0:[15,20],b1:[38,48],end:q.low?[36,44]:[64,76],small:q.low?[9,11]:[15,18],tiny:q.low?[20,25]:[36,44],cast:q.low?80:215};this.mats=new Map();}
   lod(a,b){return{value:new THREE.Vector4(a?.[0]||0,a?.[1]||0,b[0],b[1])};}
   bark(layer,tint,mossy,lod,key){const k='b'+layer+(tint||'')+mossy+key;let m=this.mats.get(k);if(!m){m=patch(new THREE.MeshStandardMaterial(),'layer',mossy?{MOSSY:mossy.toFixed(2)}:{},{uLayer:{value:LI[layer]??0},uTint:{value:new THREE.Color(tint||'#ffffff')},uLod:lod},{key:'lod',vp:VP,vert:VERT,fp:FP,nrm:'lodFade();\n'});this.mats.set(k,m);}return m;}
   leaf(name,tint,lod,key,inn=.08){const k='l'+name+(tint||'')+key;let m=this.mats.get(k);if(!m){m=patch(new THREE.MeshStandardMaterial({side:THREE.DoubleSide,alphaToCoverage:true}),'leaf',{CARD:1},{tLeaf:{value:this.tex[name]||this.tex.bush},uLayer:{value:inn},uTint:{value:new THREE.Color(tint||'#ffffff')},uLod:lod},{key:'lod',vp:VP,vert:VERT,fp:FP,map:'lodFade();\n'+LEAF});this.mats.set(k,m);}return m;}
