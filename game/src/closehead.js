@@ -40,7 +40,7 @@ export class CloseHeads{
     const mat=patch(new THREE.MeshStandardMaterial({roughness:.6,metalness:0,side:THREE.DoubleSide,alphaToCoverage:true}),'plain',{PEOPLE:1},u,{key:'closehead',vp:VPC,vert:VERTC,fp:FPC,nrm:NRMC,lit:LIT,fin:FIN}),m=new THREE.Mesh(L.g,mat);m.name='close head';m.u=u;m.matrixAutoUpdate=false;m.frustumCulled=false;m.receiveShadow=true;m.visible=false;this.scene.add(m);k.all.push(m);return m;}
   // list: [distance, slot, person] of everybody drawn near by who has such a head. Says for each slot whether the crowd leaves its head out
   show(list){const C=this.crowd,off=C.bare||(C.bare=new Uint8Array(64)),was=this.used;for(const[m,k]of was){m.visible=false;k.free.push(m);}this.used=[];const old=this.old||(this.old=new Set()),now=new Set();off.fill(0);if(!this.on)return;
-    list.sort((a,b)=>a[0]-b[0]);let n=0;for(const[d,s,q]of list){if(d>9)break;const k=this.kind(FRIENDS[q.L.who%FRIENDS.length].close);if(!k||n>=MOST||d>(old.has(q)?FAR:NEAR))continue;n++;now.add(q);const m=k.free.pop()||this.make(k),a=C.d,o=(s*TW+HEAD*3)*4,r=(s*TW+ROW)*4;
+    list.sort((a,b)=>a[0]-b[0]);let n=0;for(const[d,s,q]of list){if(d>9)break;const k=this.kind(FRIENDS[q.L.who%FRIENDS.length].close);if(!k||q.nohead||n>=MOST||d>(old.has(q)?FAR:NEAR))continue;n++;now.add(q);const m=k.free.pop()||this.make(k),a=C.d,o=(s*TW+HEAD*3)*4,r=(s*TW+ROW)*4;
       m.matrix.set(a[o],a[o+1],a[o+2],a[o+3],a[o+4],a[o+5],a[o+6],a[o+7],a[o+8],a[o+9],a[o+10],a[o+11],0,0,0,1);m.matrixWorldNeedsUpdate=true;m.u.uLid.value.set(Math.min(1,Math.max(0,a[r+3])),a[r+32]/.0135,a[r+33]/.0135,Math.min(.8,a[r+31]*1.7));m.visible=true;off[s]=1;this.used.push([m,k]);}
     this.old=now;}
 }

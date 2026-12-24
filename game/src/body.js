@@ -24,7 +24,7 @@ function roll(r,sex){const pick=a=>a[floor(r()*a.length)],f=FRIENDS?0:sex??(r()<
   L.top=pick(TOP);L.bottom=dress?L.top:skirt?pick(SKI):pick(BOT);L.outer=pick(OUTER);const has=b=>bits&b;L.pattern=dress?pick([0,4,4]):has(BIT.shirt)?pick([0,0,0,2,2]):has(BIT.tee)?pick([0,0,0,1,3]):has(BIT.jacket)?pick([0,0,1]):0;L.denim=!skirt&&(L.bottom===BOT[0]||L.bottom===BOT[1]||L.bottom===BOT[7])?1:0;L.shoe=pick(SHOE);L.hat=pick(HATC);
   L.tall=(f?.925:1.0)+(r()+r()-1)*.055;L.heavy=max(0,(r()+r()*.7-.65)*.95);L.face=[(r()-.45)*.11+L.heavy*.07,(r()-.4)*.005,(r()-.5)*.16,r()];L.bits=bits;L.who=0;if(FRIENDS){const w=L.who=floor(r()*FRIENDS.length),q=FRIENDS[w];L.skin=q.skin;L.hair=q.hair;L.eye=q.eye||L.eye;L.face=[0,0,0,0];if(r()<.35)L.top=q.top;}L.voice=(f?196:112)*(.9+r()*.25);return L;}
 // Fill in what a caller left out: {sex:'man'|'woman',skin,hair,top,bottom,shoe,hat colours,tall,heavy,bits}
-export function lookOf(o={},r){const L=randomLook(r,o.sex==='woman'?1:o.sex==='man'?0:o.f);for(const k in L)if(o[k]!=null)L[k]=o[k];if(FRIENDS){const q=FRIENDS[L.who%FRIENDS.length];L.skin=q.skin;L.hair=q.hair;L.eye=q.eye||L.eye;L.f=0;L.old=false;L.bits&=~BIT.skirt;}if(o.bottom!=null||o.bits!=null)L.denim=!(L.bits&BIT.skirt)&&[BOT[0],BOT[1],BOT[7]].includes(L.bottom)?1:0;return L;}
+export function lookOf(o={},r){const L=randomLook(r,o.sex==='woman'?1:o.sex==='man'?0:o.f);for(const k in L)if(o[k]!=null)L[k]=o[k];if(o.plaid){L.bits=L.bits&~(BIT.tee|BIT.jacket|BIT.sweater|BIT.shorts|BIT.skirt|BIT.blouse)|BIT.shirt|BIT.trousers;L.top='#8a2420';L.pattern=2;L.bottom=BOT[0];} /* the player: the sleeves seen in the first person */if(FRIENDS){const q=FRIENDS[L.who%FRIENDS.length];L.skin=q.skin;L.hair=q.hair;L.eye=q.eye||L.eye;L.f=0;L.old=false;L.bits&=~BIT.skirt;}if(o.bottom!=null||o.bits!=null)L.denim=!(L.bits&BIT.skirt)&&[BOT[0],BOT[1],BOT[7]].includes(L.bottom)?1:0;return L;}
 
 // ------------------------------------------------------------------ drawing: one mesh for everybody near, one for everybody far, one for shadows
 const PEOPLE=64,HEADBITS=[32,64,128,4096,8192,1<<14,1<<15,1<<16].reduce((a,b)=>a|b);
@@ -42,7 +42,7 @@ export class Crowd{
       m.geometry.index?.own&&m.geometry.dispose();const x=new THREE.BufferAttribute(G.attributes.position.count>65535?new Uint32Array(o):new Uint16Array(o),1);x.own=1;m.geometry.setIndex(x);m.key=key;m.mid=mid;m.list=[];}m.used=this.use;return m;}
   first(){return this.low?this.far:this.worn(this.wear[0]);} // the detailed body, for the warm-up: 3 MB that should not go over with the first person met
   take(L){const i=this.free.pop();if(i===undefined)return-1;this.dress(i,L);return i;}
-  drop(i){if(i>=0)this.free.push(i);}
+  drop(i){if(i>=0&&this.cut)this.cut[i]=0;if(i>=0)this.free.push(i);}
   dress(i,L){const d=this.d,o=(i*TW+ROW)*4,put=(k,c,w)=>{_c.set(c);d[o+k*4]=_c.r;d[o+k*4+1]=_c.g;d[o+k*4+2]=_c.b;d[o+k*4+3]=w;};_c.set(L.eye||'#3a2414');_c.convertLinearToSRGB();const eye=Math.round(_c.r*15)+Math.round(_c.g*15)*16+Math.round(_c.b*15)*256;
     put(0,L.skin,0);put(1,L.top,(L.pattern||0)+8*eye);put(2,L.bottom,(L.denim?1:0)+(L.pattern===4&&L.bottom===L.top?4:0)); // kinds of cloth
     put(3,L.hair,L.f?1:0);put(4,L.shoe,L.heavy||0);this.wear[i]=wears(L);put(5,L.hat,this.wear[i]&0xffffff);put(7,L.outer||'#3a3328',0);d[o+32]=d[o+33]=d[o+34]=0;d[o+35]=L.old?1:0;const g=L.face||[0,0,0,0];for(let k=0;k<3;k++)d[o+24+k]=g[k];d[o+27]=0;d.fill(0,(i*TW+MK)*4,(i*TW+TW)*4);(FRIENDS?.[(L.who||0)%FRIENDS.length].eyes||[0,0,0,0]).forEach((v,k)=>{d[(i*TW+EY)*4+k]=v;});this.marks[i]=0;}
@@ -57,7 +57,7 @@ export class Crowd{
   // the mouth 0..1 open, and where the eyes turn from straight ahead (radians)
   face(i,open,x=0,y=0){const o=(i*TW+ROW+7)*4;this.d[o+3]=open;this.d[o+4]=x*.0135;this.d[o+5]=y*.0135;}
   // near and far: lists of slots to draw; sh: slots that throw a shadow
-  show(near,far,sh){this.use++;let N=near;if(!this.low){for(const m of this.pool){m.list.length=0;}for(const i of near)this.worn(this.bare?.[i]?(this.wear[i]&~HEADBITS)>>>0:this.wear[i],FRIENDS&&this.mid?.[i]?1:0).list.push(i);for(const m of this.pool)this.fill(m,m.list);N=null;}for(const[m,l]of[[N&&(this.nearAll||=this.mesh(this.geo,0)),near],[this.far,far],[this.shadow,sh]]){if(m)this.fill(m,l);}this.tex.needsUpdate=true;}
+  show(near,far,sh){this.use++;let N=near;if(!this.low){for(const m of this.pool){m.list.length=0;}for(const i of near)this.worn(this.bare?.[i]||this.cut?.[i]?(this.wear[i]&~HEADBITS)>>>0:this.wear[i],FRIENDS&&this.mid?.[i]?1:0).list.push(i);for(const m of this.pool)this.fill(m,m.list);N=null;}for(const[m,l]of[[N&&(this.nearAll||=this.mesh(this.geo,0)),near],[this.far,far],[this.shadow,sh]]){if(m)this.fill(m,l);}this.tex.needsUpdate=true;}
   fill(m,l){m.visible=l.length>0;if(!m.visible)return;const a=m.geometry.attributes.aId;for(let i=0;i<l.length;i++)a.array[i]=l[i];a.needsUpdate=true;m.geometry.instanceCount=l.length;}
 }
 

@@ -38,6 +38,7 @@ import {Scope} from './scope.js';
 import {GUNS2,Shots} from './shots.js';
 import {Views} from './views.js';
 import {Third} from './third.js';
+import {riders} from './rider.js';
 import {Chop} from './chop.js';
 import {HomeGuy} from './homeguy.js';
 import {Talk} from './talk.js';
@@ -378,7 +379,7 @@ function view(a,dt){const P=W.player,I=W.in;W.shakeV=Math.max(0,W.shakeV-dt*2.4)
   if(W.tour){tour(dt);hold(dt);W.arms.rig.visible=false;}else if(W.drive){W.views.car(dt,a);
   }else{P.yaw+=I.lx;P.pitch=clamp(P.pitch+I.ly,-1.52,1.52);I.lx=I.ly=0;P.dip=damp(P.dip,0,8,dt);const bob=P.gr?clamp(P.sp/3):0,bx=Math.sin(P.bob)*.018*bob,by=-Math.abs(Math.cos(P.bob))*.032*bob;
     cam.position.lerpVectors(P.pp,P.p,a);P.ey=damp(P.ey??cam.position.y,cam.position.y,cam.position.y>(P.ey??0)?14:18,dt);if(Math.abs(P.ey-cam.position.y)>.6)P.ey=cam.position.y;cam.position.y=P.ey+P.eye+by-P.dip;cam.position.x+=Math.cos(P.yaw)*bx;cam.position.z-=Math.sin(P.yaw)*bx;W.scope.update(dt,!!(W.item&&GUNS[W.item.id]?.scope&&I.aim&&!W.reload>0&&W.arms.aim>.9&&W.play&&!W.paused));if(W.scope.on)W.views.lens(dt,W.scope.fov(),60);else W.views.lens(dt,(W.fov||75)*(W.item&&I.aim&&!GUNS[W.item.id]?.melee?GUNS[W.item.id]?.zoom||.78:1),12);const vc=hold(dt);if(W.scope.on)W.arms.rig.visible=false;W.arms.swim?.(P,dt);te.set(P.pitch+sh()*.05+vc.x*(W.scope.on?.15:1)+W.scope.sy,P.yaw+sh()*.05+vc.y*(W.scope.on?.15:1)+W.scope.sx,Math.sin(P.bob)*.0035*bob+sh()*.03+vc.z,'YXZ');cam.quaternion.setFromEuler(te);}if(W.drive&&!W.tour)hold(dt);
-  cam.position.y=Math.max(cam.position.y,W.ter.h(cam.position.x,cam.position.z)+.15);cam.updateProjectionMatrix();cam.updateMatrixWorld();W.third.view(dt,a);const e=cam.matrixWorld.elements;W.fx_=-e[8];W.fz_=-e[10];const l=Math.hypot(W.fx_,W.fz_)||1;W.fx_/=l;W.fz_/=l;W.hf=2*Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect);if(Math.abs(e[9])>.75)W.hf=Math.min(6.3,W.hf+1.6);
+  cam.position.y=Math.max(cam.position.y,W.ter.h(cam.position.x,cam.position.z)+.15);cam.updateProjectionMatrix();cam.updateMatrixWorld();W.third.view(dt,a);riders(W);const e=cam.matrixWorld.elements;W.fx_=-e[8];W.fz_=-e[10];const l=Math.hypot(W.fx_,W.fz_)||1;W.fx_/=l;W.fz_/=l;W.hf=2*Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect);if(Math.abs(e[9])>.75)W.hf=Math.min(6.3,W.hf+1.6);
 }
 function lightsUpdate(dt){
   for(let i=W.flashes.length-1;i>=0;i--){const l=W.flashes[i];l.life-=dt;l.i=l.i0*clamp(l.life/l.L)**1.5;if(l.life<=0){l.on=0;l.gone=1;W.lights.splice(W.lights.indexOf(l),1);W.flashes.splice(i,1);}}

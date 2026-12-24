@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { makeWeapon } from './weapons.js';
 import { UAR, FAR, HAR } from './body.js';
+import { seats } from './rider.js';
 const V3 = THREE.Vector3, { hypot, min, max, atan2, PI, sin, cos } = Math, SIZE = 1500;
 const COLORS = ['#ffb347', '#6ec6ff', '#b5e36b', '#ff8fa3', '#c9a4ff', '#6fe0c5', '#ffd95e', '#f58a4b'];
 const num = (v, a, b, d = 0) => (typeof v === 'number' && v === v ? min(b, max(a, v)) : d), txt = (v, n) => (typeof v === 'string' ? v.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').trim().slice(0, n) : '');
@@ -132,10 +133,10 @@ export class Net {
     const now = performance.now() - 130; for (const p of this.peers.values()) {
       const b = p.buf; if (!b.length) continue; let i = b.length - 1; while (i > 0 && b[i - 1].t > now) i--; const A = b[max(0, i - 1)], B = b[i], k = B.t > A.t ? min(1, max(0, (now - A.t) / (B.t - A.t))) : 1; let dy = B.yaw - A.yaw; dy = atan2(sin(dy), cos(dy)); const far = hypot(B.x - A.x, B.z - A.z) > 12;
       const x = p.x = far ? B.x : A.x + (B.x - A.x) * k, y = p.y = far ? B.y : A.y + (B.y - A.y) * k, z = p.z = far ? B.z : A.z + (B.z - A.z) * k, yaw = p.yaw = A.yaw + dy * k; p.pitch = B.pitch; p.sw = max(0, (p.sw || 0) - dt); if (p.wait > 0) p.wait -= dt;
-      const same = !!(p.s & 1) === !!W.realm?.on, show = same && !p.car && !(p.s & 32) && !(p.wait > 0) && hypot(x - W.cam.position.x, z - W.cam.position.z) < 170; p.same = same;
+      const same = !!(p.s & 1) === !!W.realm?.on, in_ = same && p.car && seats(p.rec?.v) ? p.rec.v : null, show = same && (!p.car || in_) && !(p.s & 32) && !(p.wait > 0) && hypot(x - W.cam.position.x, z - W.cam.position.z) < 170; p.same = same;
       if (p.body && (!W.people.list.includes(p.body) || p.body.rag)) { if (p.body.rag && W.people.list.includes(p.body)) W.people.remove(p.body); p.body = null; }
       if (show && !p.body) { const h = hash(p.id), on = W.people.on, q = W.people.spawn(x, z, { sex: h & 1 ? 'man' : 'woman', still: 1, yaw, y, top: p.col }); W.people.on = on; if (q) { q.net = p.id; p.body = q; q.pup = { x, y, z, yaw, v: 0 }; } } else if (!show && p.body) { W.people.remove(p.body); p.body = null; }
-      if (p.body) { const u = p.body.pup, v = hypot(x - u.x, z - u.z) / max(dt, .001); u.x = x; u.y = y - (p.s & 16 ? 1.1 : 0); u.z = z; u.yaw = yaw; u.v = min(6, u.v + (v - u.v) * min(1, dt * 9)); u.arm = p.item && p.item !== 'hands' ? 1 : 0; u.pitch = p.pitch; u.sw = p.sw; }
+      if (p.body) { const u = p.body.pup, v = hypot(x - u.x, z - u.z) / max(dt, .001); u.x = x; u.y = y - (p.s & 16 ? 1.1 : 0); u.z = z; u.yaw = yaw; u.v = min(6, u.v + (v - u.v) * min(1, dt * 9)); u.arm = !in_ && p.item && p.item !== 'hands' ? 1 : 0; u.car = in_; if (in_) { u.turn = max(-1.1, min(1.1, (in_.steer || 0) * 1.9)); const g = in_.group; S.fromArray(in_.seat).applyQuaternion(g.quaternion).add(g.position); u.x = S.x; u.y = S.y - 1.2; u.z = S.z; u.v = 0; S.set(0, 0, -1).applyQuaternion(g.quaternion); u.yaw = atan2(-S.x, -S.z); } u.pitch = p.pitch; u.sw = p.sw; }
       this.drive(p, same, dt); this.tool(p);
     }
     this.labels();
@@ -143,7 +144,7 @@ export class Net {
   // Pieces that others broke, taken out when their building stands here
   mend() { for (const [k, set] of this.pend) { const B = this.W.buildings.find(b => b.key === k && b.ready); if (!B) continue; let n = 0; for (const i of set) { if (n++ > 24) break; set.delete(i); if (i >= (B.n ?? B.ps.length) || B.isDead(i)) continue; const e = B.ent(i); if (!e.dead) this.W.des.break(e, e.wp, S.set((Math.random() - .5) * .4, .1, (Math.random() - .5) * .4).clone(), .7, n > 3); } if (!set.size) this.pend.delete(k); } }
   tool(p) {
-    const q = p.body, id = q && p.item && p.item !== 'hands' && this.api.GUNS[p.item] ? p.item : null; if (p.gunId !== id) { if (p.gun) this.scene.remove(p.gun); p.gun = null; p.gunId = id; if (id) { try { const m = makeWeapon(id); p.gun = m.group; p.mz = m.muzzle; this.api.adopt(p.gun); this.scene.add(p.gun); } catch { p.gun = null; } } }
+    const q = p.body, id = q && !q.pup?.car && p.item && p.item !== 'hands' && this.api.GUNS[p.item] ? p.item : null; if (p.gunId !== id) { if (p.gun) this.scene.remove(p.gun); p.gun = null; p.gunId = id; if (id) { try { const m = makeWeapon(id); p.gun = m.group; p.mz = m.muzzle; this.api.adopt(p.gun); this.scene.add(p.gun); } catch { p.gun = null; } } }
     if (p.gun && q) { const P = q.pose.P[HAR]; p.gun.visible = q.vis !== false; p.gun.position.set(P.x, P.y, P.z); E.set((p.pitch || 0) * .8 - (p.sw > 0 ? sin(p.sw / .38 * PI) * 1.2 : 0), q.yaw, 0, 'YXZ'); p.gun.quaternion.setFromEuler(E); }
   }
   // Somebody else's car: the same parked car that stands here, moved to where they are

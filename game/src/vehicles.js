@@ -423,7 +423,8 @@ function makeCar(kind, color) {
   k.box('interior', [2 * wb - .06, .03, deck - cowl], [0, fl, (cowl + deck) / 2], { cell: 'carpet', sharp: 1 });
   k.both(s => k.slab('interior', (u, v) => [s * (hw - .125 - .02 * Math.sin(PI * v)), lerp(fl, belt + .004, v), lerp(cowl - .05, deck, s > 0 ? 1 - u : u)], 4, 3, .02, { cell: 'vinyl' }));
   k.both(s => { k.box('interior', [.07, .05, .5], [s * (hw - .16), belt - .2, seatZ - .15], { cell: 'vinyl', rad: .02, seg: 2 }); k.cyl('interior', .014, .014, .05, [s * (hw - .16), belt - .32, seatZ - .4], { r: [0, 0, PI / 2], n: 8, cell: 'chrome' }); });
-  const seat = (x, z, w) => { k.box('interior', [w, .15, .5], [x, sy, z], { cell: 'cloth', rad: .05, seg: 2, r: [-.08, 0, 0] }); k.box('interior', [w, .6, .14], [x, sy + .33, z + .28], { cell: 'cloth', rad: .05, seg: 2, r: [.2, 0, 0] }); for (const s of [-1, 1]) k.box('interior', [.07, .52, .17], [x + s * (w / 2 - .02), sy + .3, z + .255], { cell: 'vinyl', rad: .03, seg: 1, r: [.2, 0, 0] }); k.box('interior', [w * .55, .15, .08], [x, Math.min(sy + .71, yr - .1), z + .37], { cell: 'cloth', rad: .035, seg: 2, r: [.15, 0, 0] }); };
+  const low = Math.max(0, sy + (bed ? .91 : .84) - (H - .17)); // under a low roof the cushion is lower, so that a head fits
+  const seat = (x, z, w) => { k.box('interior', [w, .15, .5], [x, sy - low, z], { cell: 'cloth', rad: .05, seg: 2, r: [-.08, 0, 0] }); k.box('interior', [w, .6 + low, .14], [x, sy + .33 - low / 2, z + .28 - low * .1], { cell: 'cloth', rad: .05, seg: 2, r: [.2, 0, 0] }); for (const s of [-1, 1]) k.box('interior', [.07, .52, .17], [x + s * (w / 2 - .02), sy + .3, z + .255], { cell: 'vinyl', rad: .03, seg: 1, r: [.2, 0, 0] }); k.box('interior', [w * .55, .15, .08], [x, Math.min(sy + .71, yr - .1), z + .37], { cell: 'cloth', rad: .035, seg: 2, r: [.15, 0, 0] }); };
   if (bed) seat(0, seatZ, 1.36); else { seat(-sx, seatZ, .5); seat(sx, seatZ, .5); }
   if (sp.bench) { k.box('interior', [1.32, .17, .5], [0, sy, seatZ + .82], { cell: 'cloth', rad: .06, seg: 2 }); k.box('interior', [1.32, .56, .14], [0, sy + .27, Math.min(seatZ + 1.06, deck - .42)], { cell: 'cloth', rad: .05, seg: 2, r: [.22, 0, 0] }); }
   if (!sp.rack && !sp.panel && !bed) k.box('interior', [2 * wb - .1, .02, .5], [0, belt - .03, deck - .22], { cell: 'carpet' });
@@ -443,7 +444,7 @@ function makeCar(kind, color) {
     k.both(s => { k.box('trim', [.04, .42, .05], [s * .28, sill + .3, zf - .16], { cell: 'black' }); k.cyl('trim', .07, .085, .1, [s * (hw - .02), belt + .1, cowl + .06], { r: [PI / 2, 0, 0], n: 12, cell: 'chrome' }); }); k.box('trim', [.62, .04, .05], [0, sill + .46, zf - .165], { cell: 'black' });
   }
   return assemble(kind, sp, k, color || sp.color, {
-    wheelPos: [[-1, axF], [1, axF], [-1, axR], [1, axR]].map(([s, z]) => [s * (hw - tw / 2 - .03), R, z]), head: headL, tail: tailL, seat: [-sx, Math.min(sy + .78, H - .17), seatZ + .02], exhaust: [hw - .45, sill - .02, zr + .06], size: [W, H, L],
+    wheelPos: [[-1, axF], [1, axF], [-1, axR], [1, axR]].map(([s, z]) => [s * (hw - tw / 2 - .03), R, z]), head: headL, tail: tailL, seat: [-sx, Math.min(sy + .78, H - .17), seatZ + (bed ? -.04 : .02), fl + .02, Math.min(sy + .78, H - .17) - (bed ? .77 : .70)], exhaust: [hw - .45, sill - .02, zr + .06], size: [W, H, L],
     tint: sp.police ? (x, y, z) => (y > belt - .005 && y < H + .2 && z > cowl - .02 && z < deck + .02) || (z > dr[0] && z < dr[2] && y > sill) ? 1 : .035 : null, belt, sill, ra, R, axF, axR, steerM: wheelM, steerR: .18,
   });
 }
@@ -515,7 +516,7 @@ function makeTractor(color) {
     k.cyl('trim', .1, .085, .1, [s * .42, 1.12, -1.55], { r: [PI / 2, 0, 0], n: 16, cell: 'black' }); k.box('trim', [.12, .03, .03], [s * .33, 1.12, -1.52], { cell: 'steel' });
     for (const [b, x, y, z, w, dir, half, c] of [['head', .42, 1.12, -1.605, .17, 1, 0, '#fff'], ['tail', .85, 1.62, 1.33, .1, -1, 1, '#8f1410']]) { const g = new THREE.SphereGeometry(w / 2, 16, 6, 0, 2 * PI, 0, PI / 2).scale(1, .4, 1).rotateX(-PI / 2 * dir), P = g.attributes.position, U = g.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, half * .5 + .25 + .48 * P.getX(i) / w, .5 + .96 * P.getY(i) / w); k.add(b, g, { p: [s * x, y, z], keepUV: 1, color: c }); (b === 'head' ? headL : tailL).push([s * x, y, z - .05 * dir]); }
   });
-  const v = assemble('tractor', { L, W, H, mass: 2600, metal: .1 }, k, color || '#3c5a34', { wheelPos: [[-.68, RF, -1.35], [.68, RF, -1.35], [-.75, RR, .95], [.75, RR, .95]], head: headL, tail: tailL, seat: [0, 1.98, .72], exhaust: [.2, 2.18, -.72], size: [W, H, L], belt: 1.4, sill: .7, ra: .8, R: RR, axF: -1.35, axR: .95, steerM: m, steerR: .2, wheels: [lugGeo(RF, .24), lugGeo(RR, .42)] });
+  const v = assemble('tractor', { L, W, H, mass: 2600, metal: .1 }, k, color || '#3c5a34', { wheelPos: [[-.68, RF, -1.35], [.68, RF, -1.35], [-.75, RR, .95], [.75, RR, .95]], head: headL, tail: tailL, seat: [0, 1.98, .72, .84, 1.30], exhaust: [.2, 2.18, -.72], size: [W, H, L], belt: 1.4, sill: .7, ra: .8, R: RR, axF: -1.35, axR: .95, steerM: m, steerR: .2, wheels: [lugGeo(RF, .24), lugGeo(RR, .42)] });
   return v;
 }
 

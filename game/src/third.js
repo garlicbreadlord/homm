@@ -1,8 +1,9 @@
 // Third person: the player's own body, seen from behind or from the front. The game goes on aiming and reaching from the
 // eyes; only the picture is taken from further back. eyes() puts the camera back where the player looks from.
 import * as THREE from 'three';
+import { seats } from './rider.js';
 const V3 = THREE.Vector3, { min, max, sin, cos, atan2, abs, hypot, PI } = Math, wrap = a => atan2(sin(a), cos(a));
-const E = new V3(), D = new V3(), R = new V3(), G = new V3(), T = new V3(), MODES = ['Through your eyes', 'Behind you', 'Facing you'];
+const E = new V3(), D = new V3(), R = new V3(), G = new V3(), T = new V3(), S = new V3(), MODES = ['Through your eyes', 'Behind you', 'Facing you'];
 export class Third {
   constructor(W, cam, api) { this.W = W; this.cam = cam; this.api = api; this.mode = 0; this.who = 0; this.d = 0; this.side = 0; this.far = 12; this.me = { body: null, item: '', pitch: 0, sw: 0 }; this.p = new V3(); this.q = new THREE.Quaternion(); this.em = new THREE.Matrix4(); this.shown = false; this.yaw = 0; this.n = 0; }
   next() { this.set((this.mode + 1) % 3); }
@@ -13,7 +14,7 @@ export class Third {
   body(dt, a) {
     const W = this.W, P = W.player, M = W.people, m = this.me; if (m.body && (!M.list.includes(m.body) || m.body.rag)) m.body = null;
     const x = P.pp.x + (P.p.x - P.pp.x) * a, z = P.pp.z + (P.p.z - P.pp.z) * a, y = P.ey ?? P.p.y;
-    if (!m.body) { const on = M.on, q = M.spawn(P.p.x, P.p.z, { who: this.who, still: 1, yaw: P.yaw, y: P.p.y, tall: 1 }); M.on = on; if (!q) return null; q.me = 1; q.net = 'me'; q.pup = { x, y: P.p.y, z, yaw: P.yaw, v: 0 }; m.body = q; this.yaw = P.yaw; }
+    if (!m.body) { const on = M.on, q = M.spawn(P.p.x, P.p.z, { who: this.who, still: 1, yaw: P.yaw, y: P.p.y, tall: 1, plaid: 1 }); M.on = on; if (!q) return null; q.me = 1; q.net = 'me'; q.pup = { x, y: P.p.y, z, yaw: P.yaw, v: 0 }; m.body = q; this.yaw = P.yaw; }
     // with a tool in the hands the body faces where the player looks, otherwise where it walks
     const q = m.body, u = q.pup, sp = P.sp || 0, vx = P.p.x - P.pp.x, vz = P.p.z - P.pp.z, id = W.item?.id, arm = id && id !== 'hands' || m.sw > 0 || W.in.aim; let to = this.yaw;
     if (arm || this.mode === 2 && sp < .3) to = P.yaw; else if (sp > .4 && hypot(vx, vz) > .002) to = atan2(-vx, -vz); else if (abs(wrap(P.yaw - this.yaw)) > 1.1) to = P.yaw;
@@ -24,9 +25,16 @@ export class Third {
     const dx = x - q.x, dy = y - (P.swim ? 1.1 : 0) - q.y, dz = z - q.z, B = q.pose.P; if (q.slot >= 0 && abs(dx) < 2 && abs(dz) < 2 && abs(dy) < 2) { for (const p of B) { p.x += dx; p.y += dy; p.z += dz; } q.pose.write(M.crowd.d, q.slot, q.s); }
     W.net?.tool(m); for (const p of B) if (abs(dx) < 2 && abs(dz) < 2 && abs(dy) < 2) { p.x -= dx; p.y -= dy; p.z -= dz; } return q;
   }
+  // At the wheel: the body sits in the car, whichever way the camera looks
+  sit(v) {
+    const W = this.W, M = W.people, m = this.me; if (m.body && (!M.list.includes(m.body) || m.body.rag)) m.body = null; S.fromArray(v.seat).applyMatrix4(v.group.matrixWorld);
+    if (!m.body) { const on = M.on, q = M.spawn(S.x, S.z, { who: this.who, still: 1, y: S.y - 1.2, tall: 1, plaid: 1 }); M.on = on; if (!q) return; q.me = 1; q.net = 'me'; q.pup = { v: 0 }; m.body = q; }
+    const q = m.body, u = q.pup, f = D.set(0, 0, -1).applyQuaternion(v.group.quaternion); u.car = v; u.turn = W.views.turn; u.x = S.x; u.y = S.y - 1.2; u.z = S.z; u.yaw = atan2(-f.x, -f.z); u.v = u.arm = 0; q.duck = 0; q.hp = 100; m.item = ''; W.net?.tool(m);
+  }
   // After the view through the eyes is made: step back from it
   view(dt, a) {
     const c = this.cam, W = this.W, on = this.shown = this.on; this.p.copy(c.position); this.q.copy(c.quaternion); this.em.copy(c.matrixWorld);
+    if (W.drive && W.play && !W.tour && W.people?.crowd && seats(W.drive)) { this.shown = false; this.sit(W.drive); return; } if (this.me.body?.pup) this.me.body.pup.car = null; if (this.me.body?.nohead) { W.people.crowd.cut[this.me.body.slot] = 0; this.me.body.nohead = 0; }
     if (!on || !this.body(dt, a)) { this.shown = false; if (this.me.body) { W.people.remove(this.me.body); this.me.body = null; W.net?.tool(this.me); } return; }
     W.arms.rig.visible = false; W.arms.body.visible = false; const e = c.matrixWorld.elements, front = this.mode === 2, aim = W.in.aim && !front;
     E.copy(c.position); R.set(e[0], e[1], e[2]); D.set(-e[8], -e[9], -e[10]); const h = W.phys.ray(E, D, 45, null), far = max(3.2, h ? h.t : 45); this.far += (far - this.far) * (1 - Math.exp(-(far < this.far ? 14 : 6) * dt));
