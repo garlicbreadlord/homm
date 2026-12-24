@@ -17,7 +17,7 @@ function roll(r,sex){const pick=a=>a[floor(r()*a.length)],f=sex??(r()<.5?1:0),ol
   L.hair=old?pick(HAIR.slice(8)):di>3?pick(HAIR.slice(0,3)):pick(HAIR.slice(0,8));L.eye=di>3?EYE[floor(r()*2)]:pick(EYE);
   const hat=r()<.09,[hd,...worn]=f?[pick(['headB','headD']),hat?'pony':pick(['long','bob','pony'])]:old&&r()<.7?pick([['headC','short','beard'],['headC','sides','cap','beard'],['headC','short']]):pick([['headA','short'],['headA','messy'],['headA','short'],['headA','messy','beard'],['headA','sides','cap'],['headA']]);bits|=BIT[hd];for(const w of worn)bits|=BIT[w];if(hat&&!(bits&BIT.cap)){bits|=BIT.sunhat;if(!f)bits=bits&~(BIT.short|BIT.messy)|BIT.sides;}
   const skirt=f&&r()<.42,shorts=!skirt&&r()<(f?.25:.22),dress=skirt&&r()<.5;bits|=skirt?BIT.skirt:shorts?BIT.shorts:0;
-  if(r()<(old?.4:.6)||skirt&&r()<.5)bits|=BIT.tee;bits|=BIT.shirt;if(r()<(old?.4:.14))bits|=BIT.glasses;
+  if(r()<(old?.4:.6)||skirt&&r()<.5)bits|=BIT.tee;if(!(bits&BIT.tee)||r()<.4)bits|=BIT.shirt; /* the rest wear plain tees */if(r()<(old?.4:.14))bits|=BIT.glasses;
   L.top=pick(TOP);L.bottom=dress?L.top:skirt?pick(SKI):pick(BOT);L.pattern=dress?pick([0,4,4]):pick([0,0,0,0,1,2,2,3]);L.denim=!skirt&&(L.bottom===BOT[0]||L.bottom===BOT[1]||L.bottom===BOT[7])?1:0;L.shoe=pick(SHOE);L.hat=pick(HATC);
   L.tall=(f?.925:1.0)+(r()+r()-1)*.055;L.heavy=max(0,(r()+r()*.7-.65)*.95);L.face=[(r()-.5)*.13,(r()-.35)*.007,(r()-.5)*.14,r()];L.bits=bits;L.voice=(f?196:112)*(.9+r()*.25);return L;}
 // Fill in what a caller left out: {sex:'man'|'woman',skin,hair,top,bottom,shoe,hat colours,tall,heavy,bits}
@@ -65,7 +65,7 @@ export class Pose{ // where every part is: P joint positions, R rotations (rest 
     const L=mixf(1.36*sqrt(max(.25,sp)/1.3),1.75+.26*sp,run),D=mixf(.62,.38,run);const p0=this.phase;this.phase=((p0+v*dt/L)%1+1)%1;const lm=this.limp=damp(this.limp,o.limp||0,5,dt),bad=o.limpL?0:1;this.crouch=damp(this.crouch,o.duck||0,o.duck?6:2.6,dt);{const h=min(dt,.03);this.dipV+=(-this.dip*90-this.dipV*13)*h;this.dip=max(0,this.dip+this.dipV*h);}this.step=(p0<.02&&this.phase>=.02||p0>this.phase&&this.phase>=.02)?1:p0<.52&&this.phase>=.52?2:0;
     this.sit=damp(this.sit,o.sit?1:0,4.5,dt);this.wave=damp(this.wave,o.wave?1:0,7,dt);this.talk=damp(this.talk,o.talk||0,4,dt);this.fear=damp(this.fear,o.fear||0,4,dt);this.look=damp(this.look,cl(o.look?.[0]||0,-1.25,1.25),5,dt);this.lookY=damp(this.lookY,cl(o.look?.[1]||0,-.5,.5),5,dt);this.lean=damp(this.lean,cl((o.v-(this.v0??o.v))/max(dt,.001)*.02,-.12,.16),5,dt);this.v0=o.v;this.turn=damp(this.turn,cl((o.turn||0)*.05*mv,-.12,.12),6,dt);
     const dk=exp(-6*dt);this.fx*=dk;this.fz*=dk;this.fr*=dk;const hk=exp(-7.5*dt);this.hx*=hk;this.hz*=hk;this.hr*=hk;
-    const ph=this.phase*2*PI,sit=this.sit,idle=(1-mv)*(1-sit),sw=sin(t*.47+this.style[2]*9)*sin(t*.19)*idle,P=this.P,R=this.R;
+    const ph=this.phase*2*PI,sit=this.sit,idle=(1-mv)*(1-sit),sw=(sin(t*.47+this.style[2]*9)*sin(t*.19)*.7+(this.style[2]<.5?-.95:.95))*idle/* the weight rests on one leg */,P=this.P,R=this.R;
     // feet: on the ground they move back exactly as fast as the body goes forward, so they stand still on the pavement
     const F=this.foot,pit=[0,0];let hip=1e9;
     for(let k=0;k<2;k++){const sd=k?1:-1,p=(this.phase+(k?.5:0))%1,half=D*L;let f,y=0,a=0,piv=0;

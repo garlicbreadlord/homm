@@ -10,7 +10,7 @@ export const NRIP=14;
 const LOOK={
   lake:{sig:[.62,.34,.44],sca:[.030,.062,.050],wave:1,top:[12,.95]},
   creek:{sig:[.55,.36,.50],sca:[.034,.050,.034],wave:.75,top:[12,.9]},
-  blue:{sig:[.20,.054,.045],sca:[.008,.092,.104],wave:.5,top:[11,.95]},
+  blue:{sig:[.150,.052,.042],sca:[.014,.082,.108],wave:.5,top:[11,.95]},
   black:{sig:[.55,.74,1.25],sca:[.012,.014,.007],wave:.22,top:[14,1]},
   falls:{sig:[.46,.17,.20],sca:[.014,.050,.042],wave:.6,top:[12,.85]}};
 const LIB=`
@@ -48,7 +48,7 @@ void main(){
   if(uUnder>.5){ // seen from below: a bright window straight up, the dark water mirrored round it
     vec3 R=refract(-V,-n,1.33);float c=max(dot(-V,n),0.),r0=.02,F=dot(R,R)<.01?1.:r0+(1.-r0)*pow(1.-clamp(sqrt(max(0.,1.-1.77*(1.-c*c))),0.,1.),5.);
     vec2 u=clamp(uv+nv.xy*.16,.002,.998);if(texture2D(tDepth,u).r<gl_FragCoord.z)u=uv;vec3 up=texture2D(tCol,u).rgb;up=mix(up,min(up,vec3(9.))*1.15,.5);
-    vec3 back=uSca*L*(.55+.6*caus(vWP.xz*.8,uTime*.6));vec3 T=exp(-uSig*fd);vec3 col=mix(up,back,F)*T+uSca*L*1.05*(1.-T);gl_FragColor=vec4(col,1.);return;}
+    vec3 back=uSca*L*(.55+.6*caus(vWP.xz*.8,uTime*.6));vec3 T=exp(-uSig*fd);vec3 S=mix(uSca,vec3(dot(uSca,vec3(.33))),.22)*L*.26*mix(.35,1.5,smoothstep(-.7,.8,-V.y));float sh_=caus(vWP.xz*.55+n.xz*.6,uTime*.7);vec3 col=mix(up,back*(.5+1.6*sh_),F)*T+S*(1.-exp(-uSig*fd*1.2-fd*.05))+L*vec3(.10,.17,.17)*sh_*exp(-fd*.16)*c;gl_FragColor=vec4(col,1.);return;}
   float p0=length(s0-vWP);vec2 off=nv.xy*min(p0,1.6)*.42/max(fd,1.)*vec2(uRes.y/uRes.x,1.);vec2 u=clamp(uv+off,.001,.999);float d1=texture2D(tDepth,u).r;vec3 s1=(uCW*vec4(vpos(u,d1),1.)).xyz;
   if(d1<gl_FragCoord.z||s1.y>vWP.y+.02){u=uv;d1=d0;s1=s0;}
   float path=d1>=.99999?60.:length(s1-vWP),dp=clamp(vWP.y-s1.y,0.,30.);vec3 bed=texture2D(tCol,u).rgb;
@@ -88,7 +88,7 @@ void main(){float d=texture2D(tDepth,vUv).r;gl_FragDepth=d;vec4 c=texture2D(tCol
  vec2 u=vUv+vec2(sin(vUv.y*17.+uTime*1.1),cos(vUv.x*15.+uTime*.9))*.0014;c=texture2D(tCol,clamp(u,.001,.999));
  vec3 w=(uCW*vec4(vpos(vUv,d),1.)).xyz,r=w-uCam;float l=length(r);r/=l;vec3 L=lit();float dp=uLvl-w.y;
  {if(d>=1.)l=80.;else if(dp>0.)c.rgb*=1.+(caus(w.xz+uSunD.xz/max(uSunD.y,.3)*dp*.7,uTime*.9)-.12)*4.6*clamp(dot(uSunC,vec3(.33))*2.,0.,1.)*exp(-dp*.09)*exp(-l*.04);
-  float dn=max(uLvl-uCam.y,0.);vec3 T=exp(-uSig*(l+max(dp,0.)*.3));vec3 S=uSca*L*.38*mix(.45,1.35,smoothstep(-.7,.8,r.y))*exp(-uSig*dn*.35);c.rgb=c.rgb*T+S*(1.-exp(-uSig*l*1.2-l*.05));}
+  float dn=max(uLvl-uCam.y,0.);vec3 T=exp(-uSig*(l*.8+max(dp,0.)*.15));vec3 S=mix(uSca,vec3(dot(uSca,vec3(.33))),.22)*L*.26*mix(.35,1.5,smoothstep(-.7,.8,r.y))*exp(-uSig*dn*.35);c.rgb=c.rgb*T+S*(1.-exp(-uSig*l*1.2-l*.05));}
  { // shafts: the net of light followed down along the sun
   float m=min(min(l,16.),r.y>.01?(uLvl-uCam.y)/r.y:16.),a=0.,j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec2 sl=uSunD.xz/max(uSunD.y,.35);for(int i=0;i<11;i++){float t=m*(float(i)+j)/11.;vec3 p=uCam+r*t;float q=uLvl-p.y;vec2 g=p.xz+sl*q;float k=vn(g*1.7+uTime*.22)*vn(g*3.1-uTime*.30+7.);a+=smoothstep(.22,.62,k)*exp(-t*.10-q*.16);}
   c.rgb+=(uSca*2.2+.012)*uSunC*a/11.*m*.085*(.35+.9*pow(max(dot(r,uSunD),0.),3.));}

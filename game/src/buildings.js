@@ -70,7 +70,7 @@ class B{
     if(w.type==='door'||w.type==='gap'||w.type==='slide'){
       const fr=w.type==='gap'?.06:f;for(const s of[-1,1])pt(s<0?u0-fr/2+g:u1+fr/2-g,y+H/2-.001,0,fr+0,H-.002,FT,tm,tc,io);pt(um,y+H+fr/2-g,0,W+2*(fr-g),fr,FT+.012,tm,tc,io);
       if(!o.in)pt(um,y+.006,0,W-.01,.014,t+.03,'floor_wood','#a8845c',{nocol:1,hp:40});
-      if(w.type==='door'){const[x,z]=X(w.flip?u1-g:u0+g,0),lw=W-2*g;this.doors.push({p:[x,y+.012,z],w:lw,h:H-g-.014,t:o.in?.04:.05,yaw:w.flip?yaw+PI:yaw,swing:w.swing||(w.flip?1:-1),m:w.dm||(o.in?'painted_wood':'wood_grain'),c:this.col(w.dc||(o.in?'#ece8dc':st.d)),...(!w.dc&&!o.in&&st.d&&st.d[0]==='@'?{ck:'door'}:{}),snd:w.glass?'glass':'wood',ext:o.in?0:1,glass:w.glass?1:0})}
+      if(w.type==='door'){const e=o.in?0:.006,[x,z]=X(w.flip?u1-g+e:u0+g-e,0),lw=W-2*g+2*e;this.doors.push({p:[x,y+.012-e,z],w:lw,h:H-g-.014+3*e,t:o.in?.04:.05,yaw:w.flip?yaw+PI:yaw,swing:w.swing||(w.flip?1:-1),m:w.dm||(o.in?'painted_wood':'wood_grain'),c:this.col(w.dc||(o.in?'#ece8dc':st.d)),...(!w.dc&&!o.in&&st.d&&st.d[0]==='@'?{ck:'door'}:{}),snd:w.glass?'glass':'wood',ext:o.in?0:1,glass:w.glass?1:0})}
       return}
     if(w.type==='garage'){for(const s of[-1,1])pt(s<0?u0-.03:u1+.03,y+H/2,0,.12,H,FT,tm,tc,io);pt(um,y+H+.04,0,W+.18,.12,FT+.01,tm,tc,io);
       if(w.open){for(let i=0;i<4;i++){const[x,z]=X(um,-.75-i*.62);this.add('box','metal_painted',w.dc||'#d8d4c8',W-.06,.6,.05,x,y+H-.05,z,{r:[H2,yaw,0],hp:40,in:1,nocol:1,sup:'trim',snd:'metal'})}}
@@ -268,7 +268,7 @@ class B{
       this.pieces=this.pieces.filter(p=>!gone.has(p.grp));this.use=this.use.filter(p=>!gone.has(p.grp));this.lights=this.lights.filter(p=>!gone.has(p.grp))}}
   furnish(q){this.furnish1(q);this.untangle(q);this.lightOf(q,/garage|back|shop|cell|office/.test(q.k));this.dress(q)}
   // Finishing touches: things on walls, worktops and ceilings. They have dice of their own and never stand in the way.
-  dress(q){const R0=this.r,P=this.P;this.r=q_;this.prep(q);const n0=this.pieces.length,W=(n,o,...a)=>this.along(q,F[n](q_,P,...a),o||{}),big=(q.x1-q.x0)*(q.z1-q.z0);
+  dress(q){const R0=this.r,P=this.P;this.r=q_;this.prep(q);let kept=[];const n0=this.pieces.length,W=(n,o,...a)=>this.along(q,F[n](q_,P,...a),o||{}),big=(q.x1-q.x0)*(q.z1-q.z0);
     const pics=n=>{for(let i=0;i<n;i++){const v=q_();v<.35?W('picture',0,.95,.65):v<.7?W('picture',0,.5,.64):W('picture',0,.38,.38)}};
     if(!/barn|nave/.test(q.k)){for(let i=0;i<(big>12?2:1);i++){const s=['x0','x1','z0','z1'][q_()*4|0],al=s[0]==='z',a=al?q.i0:q.k0,b=al?q.i1:q.k1,u=a+.35+(b-a-.7)*q_();if(b-a<1||q.ops.some(o=>o.s===s&&o.door&&u>o.a-.2&&u<o.b+.2))continue;place(this,F.outlet(q_,P),s==='x0'?q.i0+.01:s==='x1'?q.i1-.01:u,q.y0,s==='z0'?q.k0+.01:s==='z1'?q.k1-.01:u,s==='x0'?H2:s==='x1'?-H2:s==='z0'?0:PI,q.i)}}
     switch(q.k){
@@ -302,8 +302,10 @@ class B{
         else{pics(3);ads(3,1)}break}
       case'back':W('poster',0,.4,.55,1);W('hooks',0,3);break;
       case'garage':case'shop':W('rail',0,1.4);W('poster',0,.5,.7);W('rail',0,.9);break;
-      case'kitchen':W('cupshelf',0,1);W('poster',0,.34,.48,1);W('rail',0,.7);pics(2);break}
-    for(const p of this.pieces.slice(n0))p.nocol=1;this.r=R0}
+      case'kitchen':{ // a long kitchen without a table gets a dresser on its bare wall and a runner
+        const lx=q.i1-q.i0,lz=q.k1-q.k0,L=Math.max(lx,lz);if(!q.tbl&&L>3.6){const k0=this.pieces.length;if(this.along(q,F.hutch(q_,P),{clr:.8})&&L>5.5)this.along(q,F.cabinet(q_,P),{clr:.8});kept=this.pieces.slice(k0).map(p=>[p,p.nocol]);
+          this.center(q,F.rug(q_,P,Math.min(3,L-1.6),.8),(q.i0+q.i1)/2,(q.k0+q.k1)/2,lx>lz?0:H2,{force:1})}}W('cupshelf',0,1);W('poster',0,.34,.48,1);W('rail',0,.7);pics(2);break}
+    for(const p of this.pieces.slice(n0))p.nocol=1;for(const[p,n]of kept)p.nocol=n;this.r=R0}
   furnish1(q){const r=this.r,P=this.P,big=(q.x1-q.x0)*(q.z1-q.z0);this.prep(q);const A=(n,o,...a)=>this.along(q,F[n](r,P,...a),/bed|kid|study|dining/.test(q.k)&&!/lamp|plant|boxes|frame|clock/.test(n)?{clr:.52,...o}:o);
     const wallbits=n=>{for(let i=0;i<n;i++)A('frame')};
     switch(q.k){
@@ -322,7 +324,7 @@ class B{
               for(const p of this.pieces.slice(i0))p.nocol=1}
             if(n==='fridge')(q.tall=q.tall||[]).push([best.s,u,u+W[n]]);else if(!this.winHit(q,best.s,u-.05,u+W[n]+.05,1.4,2.2)&&n!=='sink'){const up=n==='stove'?F.hood(q_,P):F.upper(r,P,W[n]-.01),o2=up.d/2+.004;place(this,up,best.s==='x0'?q.i0+o2:best.s==='x1'?q.i1-o2:c,q.y0,best.s==='z0'?q.k0+o2:best.s==='z1'?q.k1-o2:c,yaw,q.i);(q.wl=q.wl||[]).push([best.s,u,u+W[n]])}
             u+=W[n]+.004;left-=W[n]+.004}}
-        const f=big>11?F.table(r,P,1.2,.8):F.round(r,P,.85);let c=this.seek(q,f,0,{m:.62})||this.seek(q,f,0,{m:.4});if(c)this.chairs(q,c,f,big>13?4:2,'#ffffff');A('bin',{corner:1});A('clock');wallbits(1);break}
+        const f=big>11?F.table(r,P,1.2,.8):F.round(r,P,.85);let c=this.seek(q,f,0,{m:.62})||this.seek(q,f,0,{m:.4});if(c){q.tbl=1;this.chairs(q,c,f,big>13?4:2,'#ffffff')}A('bin',{corner:1});A('clock');wallbits(1);break}
       case'dining':{const f=F.table(r,P,big>13?1.9:1.5,.95);const yaw=(q.x1-q.x0)>(q.z1-q.z0)?0:H2;let c=this.seek(q,f,yaw,{m:.6})||this.seek(q,f,yaw,{m:.35}),n=4;if(c)this.chairs(q,c,f,4,0,yaw);else{const g=F.table(r,P,1.2,.8);for(const[m,y]of[[.35,yaw],[.35,H2-yaw],[.2,yaw],[.2,H2-yaw],[.08,yaw],[.08,H2-yaw]])if(c=this.seek(q,g,y,{m})){this.chairs(q,c,g,n,0,y);break}}this.along(q,F.hutch(r,P),{clr:.35});A('cabinet');A('plant',{corner:1});wallbits(3);break}
       case'bed':{const f=F.bed(r,P,big>13?1.6:1.4),b=this.along(q,f,{mid:1,clr:.62})||this.along(q,f,{clr:.5})||this.along(q,f);if(b){const al=b.s[0]==='z';for(const s of[-1,1]){const g=s<0?F.night(r,P):F.side(r,P),o=f.w/2+.28,x=al?b.x+s*o:(b.s==='x0'?q.i0+.24:q.i1-.24),z=al?(b.s==='z0'?q.k0+.24:q.k1-.24):b.z+s*o;this.center(q,g,x,z,b.yaw,{m:0})}}
         A('wardrobe');A('dresser');this.along(q,F.mirror(r,P));if(big>14)A('armchair');A('floorlamp',{corner:1});wallbits(2);if(r()<.5)A('boxes',{corner:1});break}
@@ -706,7 +708,7 @@ function shell(spec,kind,name,o){const st={b:.16,t:'#e8e2d4',d:'#2a3432',rk:'roo
   const back=b.R.find(q=>q.k==='back');for(const q of b.R)b.prep(q);b.S=b.R[0];b.fin=()=>{for(const q of b.R)if(q!==b.S)b.furnish(q);if(!o.noTube)b.lightOf(b.S,1);b.dress(b.S);if(b.fr)b.display(o.w,d,st.b);delete b.S;delete b.fin;b.front=dx;return b.done()};return b}
 const gridShelves=(b,q,kind,o={})=>{const r=b.r,W=q.i1-q.i0,L=o.L||2.4,ro=Math.floor((q.k1-q.k0-(o.front||3)-(o.back||1.3)+1.2)/2.1),co=Math.max(1,Math.floor((W-2.2)/(L+.0)));for(let i=0;i<ro;i++)for(let j=0;j<co;j++){const x=q.i0+W/2+(j-(co-1)/2)*(L+.07),z=q.k0+(o.back||1.3)+.45+i*2.1;b.center(q,F.gondola(r,b.P,L,o.h||1.5,[].concat(kind)[i%[].concat(kind).length]),x,z,0)}};
 const S={
- grocery(s){const b=shell(s,'store','Grocery',{duct:1,crates:1,w:15,d:14,m:'brick',c:'#a86a54',sign:s.txt||'HOLLOW MARKET',awn:['#2f6f4a','#e8e2d0'],dbl:1,late:1,sg:{c:'#1c4630'}}),q=b.S,r=b.r,P=b.P;for(let i=0;i<2;i++)b.along(q,F.till(r,P,1.9),{s:i?'x1':'x1'});b.along(q,F.cooler(r,P,2.4),{s:'x0'});b.along(q,F.cooler(r,P,2.4),{s:'x0'});gridShelves(b,q,['food','drink','food'],{front:3.4});for(let i=0;i<2;i++)b.along(q,F.wallshelf(r,P,2.4),{s:['z0','x0']});b.along(q,F.crate(r,P,4),{s:'z1'});b.along(q,F.crate(r,P,1),{s:'z1'});b.along(q,F.clock(r,P));return b.fin()},
+ grocery(s){const b=shell(s,'store','Grocery',{duct:1,crates:1,w:15,d:14,m:'brick',c:'#a86a54',sign:s.txt||'HOLLOW MARKET',awn:['#2f6f4a','#e8e2d0'],dbl:1,late:1,sg:{c:'#1c4630'}}),q=b.S,r=b.r,P=b.P;for(let i=0;i<2;i++)b.along(q,F.till(r,P,1.9),{s:i?'x1':'x1'});b.along(q,F.cooler(r,P,2.4),{s:'x0'});b.along(q,F.cooler(r,P,2.4),{s:'x0'});gridShelves(b,q,['food','drink','food'],{front:3.4});for(let i=0;i<2;i++)b.along(q,F.wallshelf(r,P,2.4),{s:['z0','x0']});b.along(q,F.crate(r,P,4),{s:'z1'});b.along(q,F.crate(r,P,1),{s:'z1'});b.along(q,F.clock(r,P));{const X=q.i0+(q.i1-q.i0)/2;for(const[x,k]of[[-3.6,0],[3.1,2]])b.center(q,F.island(r,P,k),X+x,q.k1-1.75,0)}return b.fin()},
  diner(s){const b=shell(s,'store','Diner',{w:15,d:9.5,m:'metal_painted',t:'#b03028',sign:s.txt||"RUBY'S DINER",late:1,F:3.4,dx:0,back:2.9,own:1,noCorner:1,plainF:1,duct:1,crates:1,c:'#dfe3e2',sy:3.95,sh:.72,fm:['tile_checker','#ffffff'],wm:['plaster','#d8c8a8'],bdx:5.4,sg:{c:'#7a1c1a',lc:'#ff9a80'}}),q=b.S,r=b.r,P=b.P,y=q.y0;
    // counter with stools
    const L=6.6,cz=q.k0+2.0,cx=-1.6;const k=kit(L,.62,1.06);k.b('metal_painted','#b03028',L,.95,.4,0,0,-.05);k.b('metal_brushed','#c8c8c6',L+.02,.12,.42,0,.35,-.05,{nocol:1});k.b('stone','#d8d4c8',L+.1,.05,.62,0,.95,0);for(let i=0;i<4;i++){k.y('plastic',i%2?'#b8322a':'#e0b43a',.055,.17,-2.4+i*1.6,1,.1,{nocol:1});k.y('metal_brushed','#ccc',.07,.09,-2.25+i*1.6,1,.12,{nocol:1})}b.center(q,k,cx,cz,0);for(let i=0;i<7;i++)b.center(q,F.stool(r,P,.72,'#a02a24'),cx-L/2+.5+i*.94,cz+.62,0,{m:-.08});
