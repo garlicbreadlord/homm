@@ -1,6 +1,6 @@
 // Blows land on the frame of contact: a person (anything with hurt()), a door and a piece; and the chase camera stays outside walls and ground.
 const o={},V3=W.cam.position.constructor;await GAME.go(W.town.spawn.x,W.town.spawn.z,W.town.spawn.yaw);step(20);
-const ray=W.phys.ray.bind(W.phys),got=[];let on=0;W.phys.ray=(p,d,m,x)=>on&&m<4?{e:{t:'npc',hurt:(dmg,at,dir)=>got.push([W.arms.id,W.arms.act?.heavy?'heavy':'',dmg,+(W.t-on).toFixed(2)])},p:new T.Vector3(p.x,p.y,p.z).addScaledVector(d,1),n:d.clone().negate(),t:1}:ray(p,d,m,x);
+const ray=W.phys.ray.bind(W.phys),got=[];let on=0;W.phys.ray=(p,d,m,x)=>on&&m<4?{e:{t:'npc',hurt:(dmg,at,dir)=>got.push([W.arms.id,W.arms.act?.heavy?'heavy':'',dmg,+(W.t-on).toFixed(2)])},p:new V3(p.x,p.y,p.z).addScaledVector(d,1),n:d.clone().negate(),t:1}:ray(p,d,m,x);
 for(const id of['hands','hands2','axe','hammer','crowbar','flashlight']){GAME.select(id==='hands2'?'hands':id);step(30);on=W.t;W.held=id==='hands2';W.trig=1;step(30);W.held=0;step(110);}on=0;W.phys.ray=ray;o.got=got;
 // two quick clicks must give two swings
 GAME.select('hands');SND.length=0;for(let k=0;k<4;k++){W.trig=1;W.held=0;step(k%2?26:24);}step(60);o.clicks=SND.filter(s=>/swing/.test(s.n)).length;
