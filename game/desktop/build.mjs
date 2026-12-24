@@ -1,4 +1,4 @@
-// node desktop/build.mjs [--linux] [--no-setup]   Turns the current game into a Windows app, in game/dist-desktop (git ignores it).
+// node desktop/build.mjs [--linux] [--no-setup] [--small]   Turns the current game into a Windows app, in game/dist-desktop (git ignores it).
 // Needs: npm ci in game/ and in game/desktop/, and makensis (apt-get install nsis) for the setup file. See README.md here.
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import { createPackage } from '@electron/asar'; import * as ResEdit from 'resedit';
@@ -49,4 +49,4 @@ if (linux) { console.log('Linux copy for testing:', appDir); process.exit(0); }
 // ---- one setup file
 if (!process.argv.includes('--no-setup')) { const list = path.join(out, 'files.nsh'), setup = path.join(out, 'HOMM-Town-Setup.exe');
   fs.writeFileSync(list, fs.readdirSync(appDir, { withFileTypes: true }).filter(e => e.isFile()).map(e => `Delete "$INSTDIR\\${e.name}"`).join('\n') + '\n');
-  run('makensis', ['-V2', `-DOUT=${setup}`, `-DAPP=${appDir}`, `-DHERE=${here}`, `-DLIST=${list}`, `-DVER=${VER}`, path.join(here, 'installer.nsi')]); console.log('Setup:', setup, (fs.statSync(setup).size / 1e6).toFixed(1), 'MB, version', VER); }
+  run('makensis', ['-V2', ...(process.argv.includes('--small') ? ['-DSMALL'] : []), `-DOUT=${setup}`, `-DAPP=${appDir}`, `-DHERE=${here}`, `-DLIST=${list}`, `-DVER=${VER}`, path.join(here, 'installer.nsi')]); console.log('Setup:', setup, (fs.statSync(setup).size / 1e6).toFixed(1), 'MB, version', VER); }

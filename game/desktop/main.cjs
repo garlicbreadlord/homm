@@ -11,6 +11,7 @@ app.commandLine.appendSwitch('force_high_performance_gpu');
 app.commandLine.appendSwitch('ignore-gpu-blocklist');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 for (const s of ['disable-background-networking', 'disable-component-update', 'disable-domain-reliability', 'no-pings']) app.commandLine.appendSwitch(s); // nothing calls home
+app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
 Menu.setApplicationMenu(null); // also drops Ctrl+W and Ctrl+R: Ctrl is crouch and W is forward
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'game', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
@@ -62,7 +63,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(() => {
-    loadState(); const s = session.defaultSession; s.setSpellCheckerEnabled(false); /* it would fetch a dictionary */ protocol.handle('game', serve);
+    loadState(); const s = session.defaultSession; s.setSpellCheckerEnabled(false); s.setSpellCheckerLanguages([]); s.setSpellCheckerDictionaryDownloadURL('game://none/'); /* it would fetch a dictionary */ protocol.handle('game', serve);
     s.webRequest.onBeforeRequest((d, go) => go({ cancel: !/^(game|blob|data|devtools):/.test(d.url) }));
     const may = p => p === 'pointerLock' || p === 'fullscreen' || p === 'keyboardLock';
     s.setPermissionRequestHandler((w, p, go) => go(may(p))); s.setPermissionCheckHandler((w, p) => may(p));

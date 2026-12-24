@@ -1,7 +1,10 @@
 ; Installs for this person only, so Windows does not ask for an administrator.
 Unicode true
+!ifdef SMALL
 SetCompressor /SOLID lzma
-SetCompressorDictSize 8
+!else
+SetCompressor /SOLID zlib
+!endif
 !include MUI2.nsh
 Name "HOMM Town"
 OutFile "${OUT}"
