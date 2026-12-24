@@ -621,8 +621,9 @@ export function patch(mat,mode,defs={},uni={},ext={}){
       .replace('#include <metalnessmap_fragment>',mode==='plain'?'#include <metalnessmap_fragment>\ngMetal=metalnessFactor;':'float metalnessFactor=gMetal;')
       .replace('#include <normal_fragment_maps>',(mode==='plain'?'#include <normal_fragment_maps>\n':'')+(ext.nrm||'')+FNORM+'roughnessFactor=gRough; metalnessFactor=gMetal;')
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n#ifdef M_PRIM\ntotalEmissiveRadiance+=diffuseColor.rgb*gEm*mix(uLampK,1.,.12);\n#endif\n#if NUM_SPOT_LIGHTS>0\ntotalEmissiveRadiance+=gGlow;\n#endif')
+      .replace('#include <lights_physical_pars_fragment>','#include <lights_physical_pars_fragment>\n'+(ext.lit||''))
       .replace('#include <lights_fragment_begin>',LB+'\n'+FLIGHTS)
-      .replace('#include <aomap_fragment>','reflectedLight.directDiffuse*=mix(1.,gAO,.8);reflectedLight.indirectDiffuse*=gAO;reflectedLight.directSpecular*=gAO;')
+      .replace('#include <aomap_fragment>','reflectedLight.directDiffuse*=mix(1.,gAO,.8);reflectedLight.indirectDiffuse*=gAO;reflectedLight.directSpecular*=gAO;'+(ext.fin||''))
       .replace('#include <fog_fragment>',`{
       #ifdef IS_GLASS
       { float a=clamp(mix(.07,.165,step(gIn,.25)*uDay)+.93*pow(1.-abs(dot(normal,normalize(vViewPosition))),mix(5.,3.6,step(gIn,.25)*uDay)),0.,1.)*1.6; vec3 sp=reflectedLight.indirectSpecular*1.9;

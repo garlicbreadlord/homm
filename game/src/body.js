@@ -3,7 +3,7 @@
 // parts, so elbows and knees bend smoothly. All people share one mesh: a small data texture holds each person's parts and colours.
 import * as THREE from 'three';
 import {patch} from './shaders.js';
-import {FRIENDS,PART,NB,JOINT,PARENT,BIT,MARKS,MK,wears,HIPS,CHEST,HEAD,UAL,UAR,FAL,FAR,HAL,HAR,THL,THR,SHL,SHR,FTL,FTR,ROW,TW,VDEF,VP,POSE,VERT,FP,NRM,buildFigure,textures} from './figure.js';
+import {FRIENDS,PART,NB,JOINT,PARENT,BIT,MARKS,MK,EY,wears,HIPS,CHEST,HEAD,UAL,UAR,FAL,FAR,HAL,HAR,THL,THR,SHL,SHR,FTL,FTR,ROW,TW,VDEF,VP,POSE,VERT,FP,NRM,LIT,FIN,buildFigure,textures} from './figure.js';
 export * from './figure.js';
 const {sin,cos,abs,min,max,PI,exp,hypot,sqrt,sign,floor}=Math,cl=(v,a=0,b=1)=>min(b,max(a,v)),mixf=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t);},damp=(a,b,k,dt)=>a+(b-a)*(1-exp(-k*dt));
 const L1=.425,L2=.4;
@@ -22,17 +22,17 @@ function roll(r,sex){const pick=a=>a[floor(r()*a.length)],f=FRIENDS?0:sex??(r()<
   // clothes: a jacket over a T-shirt, a shirt, a jumper, a T-shirt; or a skirt or a dress with a blouse
   const skirt=f&&r()<.36,dress=skirt&&r()<.55,shorts=!skirt&&r()<.18,t=r();bits|=skirt?BIT.skirt|BIT.blouse:shorts?BIT.shorts|(t<.75?BIT.tee:BIT.shirt):BIT.trousers|(t<.27?BIT.jacket:t<.54?BIT.shirt:t<.74?BIT.sweater:BIT.tee);if(r()<(old?.4:.14))bits|=BIT.glasses;
   L.top=pick(TOP);L.bottom=dress?L.top:skirt?pick(SKI):pick(BOT);L.outer=pick(OUTER);const has=b=>bits&b;L.pattern=dress?pick([0,4,4]):has(BIT.shirt)?pick([0,0,0,2,2]):has(BIT.tee)?pick([0,0,0,1,3]):has(BIT.jacket)?pick([0,0,1]):0;L.denim=!skirt&&(L.bottom===BOT[0]||L.bottom===BOT[1]||L.bottom===BOT[7])?1:0;L.shoe=pick(SHOE);L.hat=pick(HATC);
-  L.tall=(f?.925:1.0)+(r()+r()-1)*.055;L.heavy=max(0,(r()+r()*.7-.65)*.95);L.face=[(r()-.45)*.11+L.heavy*.07,(r()-.4)*.005,(r()-.5)*.16,r()];L.bits=bits;L.who=0;if(FRIENDS){const w=L.who=floor(r()*FRIENDS.length),q=FRIENDS[w];L.skin=q.skin;L.hair=q.hair;L.face=[0,0,0,0];if(r()<.35)L.top=q.top;}L.voice=(f?196:112)*(.9+r()*.25);return L;}
+  L.tall=(f?.925:1.0)+(r()+r()-1)*.055;L.heavy=max(0,(r()+r()*.7-.65)*.95);L.face=[(r()-.45)*.11+L.heavy*.07,(r()-.4)*.005,(r()-.5)*.16,r()];L.bits=bits;L.who=0;if(FRIENDS){const w=L.who=floor(r()*FRIENDS.length),q=FRIENDS[w];L.skin=q.skin;L.hair=q.hair;L.eye=q.eye||L.eye;L.face=[0,0,0,0];if(r()<.35)L.top=q.top;}L.voice=(f?196:112)*(.9+r()*.25);return L;}
 // Fill in what a caller left out: {sex:'man'|'woman',skin,hair,top,bottom,shoe,hat colours,tall,heavy,bits}
-export function lookOf(o={},r){const L=randomLook(r,o.sex==='woman'?1:o.sex==='man'?0:o.f);for(const k in L)if(o[k]!=null)L[k]=o[k];if(FRIENDS){const q=FRIENDS[L.who%FRIENDS.length];L.skin=q.skin;L.hair=q.hair;L.f=0;L.old=false;L.bits&=~BIT.skirt;}if(o.bottom!=null||o.bits!=null)L.denim=!(L.bits&BIT.skirt)&&[BOT[0],BOT[1],BOT[7]].includes(L.bottom)?1:0;return L;}
+export function lookOf(o={},r){const L=randomLook(r,o.sex==='woman'?1:o.sex==='man'?0:o.f);for(const k in L)if(o[k]!=null)L[k]=o[k];if(FRIENDS){const q=FRIENDS[L.who%FRIENDS.length];L.skin=q.skin;L.hair=q.hair;L.eye=q.eye||L.eye;L.f=0;L.old=false;L.bits&=~BIT.skirt;}if(o.bottom!=null||o.bits!=null)L.denim=!(L.bits&BIT.skirt)&&[BOT[0],BOT[1],BOT[7]].includes(L.bottom)?1:0;return L;}
 
 // ------------------------------------------------------------------ drawing: one mesh for everybody near, one for everybody far, one for shadows
 const PEOPLE=64;
 const _c=new THREE.Color();
-export const PARTS_GL={VP,VERT,FP,NRM}; // for tools/figure.mjs
+export const PARTS_GL={VP,VERT,FP,NRM,LIT,FIN}; // for tools/figure.mjs
 export class Crowd{
   constructor(scene,low){this.tex=new THREE.DataTexture(this.d=new Float32Array(TW*PEOPLE*4),TW,PEOPLE,THREE.RGBAFormat,THREE.FloatType);this.tex.needsUpdate=true;this.free=Array.from({length:PEOPLE},(_,i)=>PEOPLE-1-i);const uni={tP:{value:this.tex},...textures()};this.uni=uni;
-    this.mat=patch(new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8,metalness:0,side:THREE.DoubleSide}),'plain',{PEOPLE:1},uni,{key:'people',vp:VP,vert:VERT,fp:FP,nrm:NRM});
+    this.mat=patch(new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8,metalness:0,side:THREE.DoubleSide,alphaToCoverage:true}),'plain',{PEOPLE:1},uni,{key:'people',vp:VP,vert:VERT,fp:FP,nrm:NRM,lit:LIT,fin:FIN});
     this.depth=new THREE.MeshDepthMaterial();this.depth.onBeforeCompile=s=>{s.uniforms.tP=uni.tP;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+VDEF).replace('#include <begin_vertex>','#include <begin_vertex>\n'+POSE('transformed',''));};this.depth.customProgramCacheKey=()=>'peopleDepth';
     const far=buildFigure(0),near=low?far:buildFigure(1);this.geo=near;this.marks=new Uint8Array(PEOPLE);this.tris=[near.index.count/3,far.index.count/3];this.scene=scene;this.low=low;this.wear=new Uint32Array(PEOPLE);this.pool=[];this.use=0;
     this.far=this.mesh(far,0);this.shadow=this.mesh(far,1);}
@@ -45,7 +45,7 @@ export class Crowd{
   drop(i){if(i>=0)this.free.push(i);}
   dress(i,L){const d=this.d,o=(i*TW+ROW)*4,put=(k,c,w)=>{_c.set(c);d[o+k*4]=_c.r;d[o+k*4+1]=_c.g;d[o+k*4+2]=_c.b;d[o+k*4+3]=w;};_c.set(L.eye||'#3a2414');_c.convertLinearToSRGB();const eye=Math.round(_c.r*15)+Math.round(_c.g*15)*16+Math.round(_c.b*15)*256;
     put(0,L.skin,0);put(1,L.top,(L.pattern||0)+8*eye);put(2,L.bottom,(L.denim?1:0)+(L.pattern===4&&L.bottom===L.top?4:0)); // kinds of cloth
-    put(3,L.hair,L.f?1:0);put(4,L.shoe,L.heavy||0);this.wear[i]=wears(L);put(5,L.hat,this.wear[i]&0xffffff);put(7,L.outer||'#3a3328',0);d[o+32]=d[o+33]=d[o+34]=0;d[o+35]=L.old?1:0;const g=L.face||[0,0,0,0];for(let k=0;k<3;k++)d[o+24+k]=g[k];d[o+27]=0;d.fill(0,(i*TW+MK)*4,(i*TW+TW)*4);this.marks[i]=0;}
+    put(3,L.hair,L.f?1:0);put(4,L.shoe,L.heavy||0);this.wear[i]=wears(L);put(5,L.hat,this.wear[i]&0xffffff);put(7,L.outer||'#3a3328',0);d[o+32]=d[o+33]=d[o+34]=0;d[o+35]=L.old?1:0;const g=L.face||[0,0,0,0];for(let k=0;k<3;k++)d[o+24+k]=g[k];d[o+27]=0;d.fill(0,(i*TW+MK)*4,(i*TW+TW)*4);(FRIENDS?.[(L.who||0)%FRIENDS.length].eyes||[0,0,0,0]).forEach((v,k)=>{d[(i*TW+EY)*4+k]=v;});this.marks[i]=0;}
   // a shot leaves a mark on cloth or skin: p in world space, on the part b posed at P,R; s the size of the person, L the look
   mark(i,b,p,P,R,s,L,r=.0045){if(i<0)return;const g=this.geo.attributes,W=this.geo.userData.part,X=this.geo.index.array,j=JOINT[b],q=v1.copy(p).sub(P[b]).applyQuaternion(q1.copy(R[b]).invert()).multiplyScalar(1/s),V=g.position.array,F=g.aF.array,H=g.aH.array,f=b===HEAD?0:L.f?1:0,h=b===HEAD?0:L.heavy||0,B=this.geo.userData.need,has=this.wear[i];q.x+=j[0];q.y+=j[1];q.z+=j[2];
     // the nearest place on the skin of that part
