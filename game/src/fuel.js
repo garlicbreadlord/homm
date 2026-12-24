@@ -84,7 +84,7 @@ export class Fuel{
   // ---- the gas station: the next pump, and when two are gone the tanks below
   chain(s,c){const B=s.B;if(!B||s.d&&!B.grp)return;const seen=new Set(),L=[];B.ps?.forEach((p,i)=>{if(p.fk==='pump'&&!seen.has(p.grp)){seen.add(p.grp);const e=B.ent(i),q=this.find(e);if(q&&q!==s&&q.st!==3)L.push([hyp(e.wp.x-c.x,e.wp.z-c.z),q]);}});L.sort((a,b)=>a[0]-b[0]);
     if(L.length){const q=L[0][1];this.later(R(.45,1.1),()=>{if(q.st===3)return;if(q.st!==2)this.burn(q);q.t=Math.min(q.t,R(.5,1.3));});}
-    B.pumpsGone=(B.pumpsGone||0)+1;if(B.pumpsGone<2||B.tankLit||B.L?.sv.tank)return;const i=B.ps.findIndex(p=>p.fk==='tanklid');if(i<0)return;B.tankLit=1;const t=this.find(B.ent(i));this.later(R(1.4,2.2)+L.length*.5,()=>{if(t.st)return;this.burn(t);this.W.shake(.5,t.at);this.W.sfx.play('rumble',{p:t.at,v:1});});}
+    B.pumpsGone=(B.pumpsGone||0)+1;if(B.pumpsGone<2||B.tankLit||B.L?.sv.tank)return;const i=B.ps.findIndex(p=>p.fk==='tanklid');if(i<0)return;B.tankLit=1;const t=this.find(B.ent(i));this.later(R(1.4,2.2)+L.length*.5,()=>{if(t.st)return;this.burn(t);this.W.shake(.5,t.at);this.W.sfx.play('explosion_far',{p:t.at,v:1});});}
   canopy(s){const B=s.B,W=this.W;if(B.L)B.L.sv.tank=1;const L=[];B.ps.forEach((p,i)=>{if((p.sup==='wall'&&p.p[2]>9&&p.s[1]>3||p.sup==='roof'&&p.p[2]>7.5)&&!B.isDead(i))L.push(B.ent(i));});L.sort((a,b)=>a.p.p[1]-b.p.p[1]);L.forEach((e,i)=>this.later(.25+i*.05+R(0,.1),()=>{if(!e.dead&&!e.B.out)W.des.break(e,e.wp,{x:R(-.3,.3),y:R(-.4,.3),z:R(-.3,.3)},1.2,i%4>0);}));}
   // ---- blasts wait their turn
   later(t,f){const q=this.q,x={at:this.t+t,f};let i=q.length;while(i>0&&q[i-1].at>x.at)i--;q.splice(i,0,x);}
