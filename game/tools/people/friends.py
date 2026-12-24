@@ -23,15 +23,15 @@ for p in h['parts']: # the bodies and clothes, their pictures now in the left ha
     u=r[:,6:8].copy().view('<i2').ravel();r[:,6:8]=np.round(u/2).astype('<i2').view(np.uint8).reshape(-1,2);put(r,x,k=p['k'],q=p['q'],z=p['z'],b=p['b'])
 U=lambda a:a/np.maximum(np.linalg.norm(a,axis=1,keepdims=True),1e-9)
 for near,f in((1,'near'),(0,'far')):
-    J=json.load(open(f'{src}/person_{f}.json'))
+    J=json.load(open(f'{src}/person_{f}.json'));mid=f'{src}/person_hair_mid.json';mid=json.load(open(mid))['parts'] if near and os.path.exists(mid) else None
     for i in range(8):
-        for z,k in((12,f'head_{i+1}'),(13,f'hair_{i+1}')):
-            m=J['parts'][k];g=lambda a,c:np.array(m[a],float).reshape(-1,c);p=g('position',3)*K+[0,Y0,Z0];uv=g('uv',2);
+        for z,k,lv in((12,f'head_{i+1}',0),(13,f'hair_{i+1}',1 if mid else 0),*([(13,f'hair_{i+1}',2)] if mid else [])): # lv: 1 hair right before the eyes, 2 a few steps away
+            m=(mid if lv==2 else J['parts'])[k];g=lambda a,c:np.array(m[a],float).reshape(-1,c);p=g('position',3)*K+[0,Y0,Z0];uv=g('uv',2);
             if z==12:a_=np.clip((1.462-p[:,1])/.06,0,1)*.55;p[:,0]*=1-a_;p[:,2]=p[:,2]*(1-a_)-.022*a_ # its foot narrows, inside the neck of the body
             c=g('color',len(m['color'])//len(p))
             if z==12:uv=uv*[.5,1]+[.5,0]
             N=np.clip(np.round(U(g('normal',3))*127),-127,127).astype(np.int8).view(np.uint8);q=lambda a,s:np.round(a*s).astype('<i2').view(np.uint8).reshape(len(p),-1);O=np.zeros((len(p),6),np.uint8)
-            put(np.concatenate([q(p,16000),q(uv,32000),N,N,O,O,np.full((len(p),2),2,np.uint8),np.zeros((len(p),1),np.uint8),np.clip(c[:,:1]*200,0,255).astype(np.uint8)],1),np.array(m['index']),k=k,q=near,z=z,b=BITS[i])
+            put(np.concatenate([q(p,16000),q(uv,32000),N,N,O,O,np.full((len(p),2),2,np.uint8),np.zeros((len(p),1),np.uint8),np.clip(c[:,:1]*200,0,255).astype(np.uint8)],1),np.array(m['index']),k=k,q=near,z=z,b=BITS[i],l=lv)
 J=json.load(open(f'{src}/person_near.json'));lin=lambda a:np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4);srgb=lambda l:np.where(l<=.0031308,l*12.92,1.055*np.maximum(l,1e-9)**(1/2.4)-.055)
 C=np.asarray(Image.open(f'{src}/person_heads_c.webp').convert('RGB'));look=[]
 for i in range(8): # the colour of the neck and jaw, for hands and arms

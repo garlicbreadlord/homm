@@ -6,7 +6,7 @@ const pair=(a,b,c,...r)=>['R','L'].map(s=>[a+s,b+s,c+s,...r.map(q=>q+s)]);
 // upper bone, lower bone, the joint that is moved, bones on to where it stands
 const LEGS={walker:pair('thigh','shin','foot','toe'),brute:pair('thigh','shin','foot','toe'),warden:pair('thigh','shin','hock','foot'),
   hound:[...pair('upper','fore','paw','claw'),...pair('thigh','shin','hock','hpaw')],lurker:[...pair('upperArm','forearm','hand'),...pair('b_upperArm','b_forearm','b_hand')],
-  dragger:pair('upperArm','forearm','hand'),weaver:[0,1,2,3].flatMap(i=>pair('legA'+i,'legB'+i,'legC'+i))};
+  dragger:pair('upperArm','forearm','hand'),weaver:[1,2,3,4].flatMap(i=>pair('leg'+i,'shin'+i,'claw'+i))};
 const N=24,a=new V3(),b=new V3(),c=new V3(),d=new V3(),e=new V3(),n=new V3(),q=new Q(),r=new Q(),w=new Q();
 const at=(o,v)=>v.setFromMatrixPosition(o.matrixWorld);
 // turn a bone by a turn given in the world

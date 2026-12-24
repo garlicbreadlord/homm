@@ -38,8 +38,8 @@ export class Crowd{
     this.far=this.mesh(far,0);this.shadow=this.mesh(far,1);}
   mesh(src,cast){const g=new THREE.InstancedBufferGeometry();g.index=src.index;for(const k in src.attributes)g.setAttribute(k,src.attributes[k]);g.setAttribute('aId',new THREE.InstancedBufferAttribute(new Float32Array(PEOPLE),1).setUsage(THREE.DynamicDrawUsage));g.instanceCount=0;const m=new THREE.Mesh(g,this.mat);m.frustumCulled=false;m.receiveShadow=true;m.customDepthMaterial=this.depth;m.castShadow=!!cast;if(cast)m.layers.mask=2|4;m.visible=false;m.name='people';this.scene.add(m);return m;}
   // Near by, only what somebody wears is drawn: one index for each outfit in sight, made when first seen and shared by all who wear it
-  worn(key){let m=this.pool.find(m=>m.key===key);if(!m){if(this.pool.length<20){m=this.mesh(this.geo,0);this.pool.push(m);}else m=this.pool.reduce((a,b)=>b.used<a.used?b:a);const G=this.geo,I=G.index.array,B=G.userData.need,o=[];for(let i=0;i<I.length;i+=3){const n=B[I[i]];if(!n||(n&key)!==0)o.push(I[i],I[i+1],I[i+2]);}
-      m.geometry.index?.own&&m.geometry.dispose();const x=new THREE.BufferAttribute(G.attributes.position.count>65535?new Uint32Array(o):new Uint16Array(o),1);x.own=1;m.geometry.setIndex(x);m.key=key;m.list=[];}m.used=this.use;return m;}
+  worn(key,mid=0){let m=this.pool.find(m=>m.key===key&&m.mid===mid);if(!m){if(this.pool.length<28){m=this.mesh(this.geo,0);this.pool.push(m);}else m=this.pool.reduce((a,b)=>b.used<a.used?b:a);const G=this.geo,I=G.index.array,B=G.userData.need,Y=G.userData.lv,no=mid?1:2,o=[];for(let i=0;i<I.length;i+=3){const n=B[I[i]];if((!n||(n&key)!==0)&&Y[I[i]]!==no)o.push(I[i],I[i+1],I[i+2]);}
+      m.geometry.index?.own&&m.geometry.dispose();const x=new THREE.BufferAttribute(G.attributes.position.count>65535?new Uint32Array(o):new Uint16Array(o),1);x.own=1;m.geometry.setIndex(x);m.key=key;m.mid=mid;m.list=[];}m.used=this.use;return m;}
   first(){return this.low?this.far:this.worn(this.wear[0]);} // the detailed body, for the warm-up: 3 MB that should not go over with the first person met
   take(L){const i=this.free.pop();if(i===undefined)return-1;this.dress(i,L);return i;}
   drop(i){if(i>=0)this.free.push(i);}
@@ -57,7 +57,7 @@ export class Crowd{
   // the mouth 0..1 open, and where the eyes turn from straight ahead (radians)
   face(i,open,x=0,y=0){const o=(i*TW+ROW+7)*4;this.d[o+3]=open;this.d[o+4]=x*.0135;this.d[o+5]=y*.0135;}
   // near and far: lists of slots to draw; sh: slots that throw a shadow
-  show(near,far,sh){this.use++;let N=near;if(!this.low){for(const m of this.pool){m.list.length=0;}for(const i of near)this.worn(this.wear[i]).list.push(i);for(const m of this.pool)this.fill(m,m.list);N=null;}for(const[m,l]of[[N&&(this.nearAll||=this.mesh(this.geo,0)),near],[this.far,far],[this.shadow,sh]]){if(m)this.fill(m,l);}this.tex.needsUpdate=true;}
+  show(near,far,sh){this.use++;let N=near;if(!this.low){for(const m of this.pool){m.list.length=0;}for(const i of near)this.worn(this.wear[i],FRIENDS&&this.mid?.[i]?1:0).list.push(i);for(const m of this.pool)this.fill(m,m.list);N=null;}for(const[m,l]of[[N&&(this.nearAll||=this.mesh(this.geo,0)),near],[this.far,far],[this.shadow,sh]]){if(m)this.fill(m,l);}this.tex.needsUpdate=true;}
   fill(m,l){m.visible=l.length>0;if(!m.visible)return;const a=m.geometry.attributes.aId;for(let i=0;i<l.length;i++)a.array[i]=l[i];a.needsUpdate=true;m.geometry.instanceCount=l.length;}
 }
 

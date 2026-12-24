@@ -1,6 +1,6 @@
 // How well creatures move: sliding feet (cm for each time a foot stands), clipping, how near a blow is when it lands, how bodies lie on slopes.
 const M=W.creatures,out={},r1=v=>+v.toFixed(1);await M.preload();M.max=0;W.god=0;W.hurt=()=>{};const V=W.cam.position.constructor,v=new V();
-const FEET={walker:/^(foot|toe)[RL]/,hound:/claw[RL]/,lurker:/hand[RL]/,weaver:/^legC/,warden:/^foot/,dragger:/^hand[RL]/,brute:/^(foot|toe)[RL]/},TIP=.0;
+const FEET={walker:/^(foot|toe)[RL]/,hound:/claw[RL]/,lurker:/hand[RL]/,weaver:/^claw/,warden:/^foot/,dragger:/^hand[RL]/,brute:/^(foot|toe)[RL]/},TIP=.0;
 const pose=c=>{M.draw(1,1/60);c.dn=5;};
 for(const k of ARG.kinds||['walker','hound','lurker','weaver','warden','dragger','brute']){const o=out[k]={};
   for(const run of[0,1]){M.clear();GAME.teleport(-80,-8,0);step(5);const c=M.spawn(k,-60,-8,{one:1,still:1});await sleep(3);step(3);const H=c.L.H,v0=(run?H.runSpeed||4:H.speed||1);

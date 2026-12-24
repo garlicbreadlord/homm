@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 here=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,here);from adapt import adapt
 G=os.path.join(here,'..','..','assets');src=sys.argv[1] if len(sys.argv)>1 else '/tmp/cr/out';zips=sys.argv[2:]
-OURS=os.environ.get('OURS','walker,hound,lurker,weaver,dragger,brute,leviathan').split(',')
+OURS=os.environ.get('OURS','walker,hound,lurker,dragger,brute,leviathan').split(',')
 KINDS='walker hound wraith lurker weaver warden dragger watcher brute leviathan'.split()
 DO=os.environ.get('KINDS',' '.join(KINDS)).replace(',',' ').split() # KINDS=brute,hound packs only those
 work='/tmp/cr/work';shutil.rmtree(work,ignore_errors=True);os.makedirs(work);os.makedirs(os.path.join(G,'creatures'),exist_ok=True)
@@ -22,6 +22,10 @@ for k in DO:
     d=work if os.path.exists(f'{work}/{k}.json') else src;j=json.load(open(f'{d}/{k}.json'));F=json.load(open(f'{d}/{k}_far.json'));blob=[];at=0;own=json.load(open(f'{src}/{k}.json')) if d==work and os.path.exists(f'{src}/{k}.json') else {}
     for x in('floats','double','climbs','water'):
         if x in own:j.setdefault(x,own[x])
+    if k=='weaver' and d==work:j.update(speed=1.1,runSpeed=4.8) # as quick as the body it replaced
+    if k=='weaver' and d==work:
+        for h in j['capsules']:
+            if h['bone']=='abdomen':h['part']='abdomen' # its weak spot
     def add(b):
         global at;o=at;blob.append(b);at+=len(b);return o
     H={x:j[x] for x in j if x not in('position','normal','uv','color','index','skinIndex','skinWeight','clips','frame')};mesh={}

@@ -23,10 +23,11 @@ export async function loadFigure(){if(DATA)return;const b=await loadBytes('peopl
 export function textures(){if(TEX)return TEX;const t=(f,cs)=>{const t=new THREE.TextureLoader().load(url('models/people_'+f+'.webp'));t.colorSpace=cs?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=8;return t;};return TEX={pC:{value:t('c',1)},pN:{value:t('n')},pM:{value:t('m')},pH:{value:t('h')}};}
 
 export function buildFigure(q){ // q: 1 near by, 0 far off
-  const P=[],N=[],M=[],T=[],S=[],V=[],F=[],H=[],I=[],W=[],need=[];
-  const add=(x,y,z,n,m,u,v,b0,b1,w,zone,bit,f,h)=>{P.push(x,y,z);N.push(...n);M.push(...m);T.push(u,v);S.push(b0,b1,w,zone);need.push(bit>>>0);V.push(q?0:bit);F.push(...f);H.push(...h);W.push(w>.5?b1:b0);}; // near by, only what is worn is in the index (Crowd.worn), so the shader need not look
-  for(const d of DATA){if(!!d.q!==!!q)continue;const o=P.length/3,t=(a,i)=>a.subarray(i*3,i*3+3);
+  const P=[],N=[],M=[],T=[],S=[],V=[],F=[],H=[],I=[],W=[],need=[],lv=[];let LV=0;
+  const add=(x,y,z,n,m,u,v,b0,b1,w,zone,bit,f,h)=>{P.push(x,y,z);N.push(...n);M.push(...m);T.push(u,v);S.push(b0,b1,w,zone);need.push(bit>>>0);lv.push(LV);V.push(q?0:bit);F.push(...f);H.push(...h);W.push(w>.5?b1:b0);}; // near by, only what is worn is in the index (Crowd.worn), so the shader need not look
+  for(const d of DATA){if(!!d.q!==!!q)continue;LV=d.l||0;const o=P.length/3,t=(a,i)=>a.subarray(i*3,i*3+3);
     for(let i=0;i<d.n;i++)add(...t(d.P,i),t(d.N,i),t(d.M,i),d.T[i*2],d.T[i*2+1],d.B[i*3],d.B[i*3+1],d.B[i*3+2],d.z+(d.z===6||d.z===13?min(1,d.C[i])*.4-.2:d.z===1&&!q?.25:0),d.b,t(d.F,i),t(d.H,i));for(const i of d.I)I.push(o+i);}
+  LV=0;
   // things made here: a grid of points, smooth normals
   const O=[0,0,0],grid=(n,m,g,zone,bit,flip)=>{const o=P.length/3,p=[0,0,0],Q=[],w=m+1,X=[];for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){g(i/n,j/m,p);Q.push(...p);}for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=i*w+j,c=a+w;X.push(a,a+1,c,a+1,c+1,c);}if(flip)for(let i=0;i<X.length;i+=3)[X[i+1],X[i+2]]=[X[i+2],X[i+1]];
     const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(Q,3));G.setIndex(X);G.computeVertexNormals();const K=G.attributes.normal;for(let i=0;i<=n;i++){const a=i*w,c=a+m;if(abs(Q[a*3]-Q[c*3])+abs(Q[a*3+2]-Q[c*3+2])<1e-6){const s=[0,1,2].map(k=>K.array[a*3+k]+K.array[c*3+k]),l=Math.hypot(...s)||1;for(const e of[a,c])K.setXYZ(e,s[0]/l,s[1]/l,s[2]/l);}}
@@ -38,7 +39,7 @@ export function buildFigure(q){ // q: 1 near by, 0 far off
     const wire=(m,g,r)=>grid(m,4,(u,v,o)=>{const e=1e-3,a=g(u),b=g(u+e),d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=Math.hypot(...d)||1,t=d.map(x=>x/l),up=abs(t[1])>.9?[0,0,1]:[0,1,0],x=[t[1]*up[2]-t[2]*up[1],t[2]*up[0]-t[0]*up[2],t[0]*up[1]-t[1]*up[0]],k=Math.hypot(...x),X=x.map(c=>c/k),Y=[t[1]*X[2]-t[2]*X[1],t[2]*X[0]-t[0]*X[2],t[0]*X[1]-t[1]*X[0]],w=v*2*PI;for(let i=0;i<3;i++)o[i]=a[i]+(X[i]*cos(w)+Y[i]*sin(w))*r;},5,BIT.glasses,0);
     const R=u=>{const a=u*2*PI,c=cos(a),d=sin(a),x=.0335+sign(c)*abs(c)**.8*.0245;return[s*x,1.6355+sign(d)*abs(d)**.8*.0190,-.1555+max(0,x-.022)**2*10];};wire(18,R,.0014);
     wire(3,u=>[s*.0095*(1-u),1.6395+.002*sin(u*PI*.5),-.1555-.004*u],.0013);wire(5,u=>[s*mixf(.0585,.0800,min(1,u*2.2)),1.643-.012*max(0,u-.75)*4,mixf(-.143,-.035,u)],.0014);}
-  const g=new THREE.BufferGeometry(),at=(k,a,n)=>g.setAttribute(k,new THREE.Float32BufferAttribute(a,n));at('position',P,3);at('normal',N,3);at('uv',T,2);at('aS',S,4);at('aV',V,1);at('aF',F,3);at('aH',H,3);at('aM',M,3);g.setIndex(I);g.userData.part=W;g.userData.need=need;return g;}
+  const g=new THREE.BufferGeometry(),at=(k,a,n)=>g.setAttribute(k,new THREE.Float32BufferAttribute(a,n));at('position',P,3);at('normal',N,3);at('uv',T,2);at('aS',S,4);at('aV',V,1);at('aF',F,3);at('aH',H,3);at('aM',M,3);g.setIndex(I);g.userData.part=W;g.userData.need=need;g.userData.lv=lv;return g;}
 
 // ------------------------------------------------------------------ drawing
 // A person's row in the table: NB x 3 texels of pose, then skin+blink, top+pattern, bottom+kind, hair+womanly, shoe+stout, hat+bits, face+number of marks, jacket+open mouth, where the eyes look (metres)+eye colour+age, marks (place, size of the hole), 4 stains (size, how fresh, how far it ran, seed)
