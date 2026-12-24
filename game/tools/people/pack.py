@@ -45,7 +45,7 @@ def garment(k,tris):
             for _ in range(24):d=U(d+np.roll(d,1,0)+np.roll(d,-1,0))
             d=U(d);_,q=cKDTree(v[~isb]).query(v[l],k=6);d=d*np.sign(((v[~isb][q].mean(1)-v[l])*d).sum(1).mean());In.append((d,N_))
         y=V[0][l][:,1];ax=np.abs(V[0][l][:,0]);neck=ss(1.22,1.33,y)*(ax<.16)*(w[l,3:9].sum(1)<.6);isneck=neck.max()>0;size=np.linalg.norm(np.roll(V[0][l],-1,0)-V[0][l],axis=1).sum()
-        an=spread(V[0][l],int(np.clip(size/(.026 if isneck else .034),9,52)));AN.append(an);fwd=(int(l[0]),int(l[1])) in fe;k_=neck[:,None]
+        an=spread(V[0][l],int(np.clip(size/(.026 if isneck else .034),9,52)));AN.append(an);fwd=(int(l[0]),int(l[1])) in fe;k_=(neck*(ss(1.425,1.468,y) if k=='shirt' else 1))[:,None]
         def row(fn,a):
             nonlocal cnt
             for i,v in enumerate(V):add[i].append(fn(v[l],*In[i]))
@@ -76,7 +76,7 @@ zone=lambda k:Z['outer'] if k=='jacket' else Z['bottom'] if k in('trousers','sho
 for k in NEAR:
     hi,f=garment(k,NEAR[k]);piece(k,zone(k),BIT[k],1,hi,f,.8)
     if k=='tee': # the part of it that shows under an open jacket
-        q=hi.V[0][f].mean(1);a=(np.abs(q[:,0])<.125)&(q[:,2]<.02);p0=PIECES[-1];p0['sub']=a
+        q=hi.V[0][f].mean(1);a=(np.abs(q[:,0])<.15)&(q[:,2]<.03);p0=PIECES[-1];p0['sub']=a
     f=dec(hi.V[0],hi.t[(hi.t<hi.n0).all(1)],FAR[k]);piece(k,zone(k),BIT[k],0,hi,f,.25)
     say(k,len(PIECES[-2]['f']),len(PIECES[-1]['f']))
 fing=np.zeros(13380,bool);arms=body(lambda p,w:((w[:,3:9].sum(1)>.5)&(p[:,1]<1.27)&(p[:,1]>.862))*1.,lambda p:.006*ss(1.17,1.21,p[:,1]));hands=body(lambda p,w:((w[:,3:9].sum(1)>.5)&(p[:,1]<=.93))*1.,lambda p:.004*ss(.885,.92,p[:,1]));shins=body(lambda p,w:((w[:,9:].sum(1)>.6)&(p[:,1]<.66)&(p[:,1]>.055))*1.,lambda p:.004*ss(.50,.56,p[:,1]))
@@ -130,7 +130,7 @@ say('eyes',len(f),'lashes',len(t2))
 SK=hair.Skull(MEAN,None);O=hair.styles(SK)
 for k,s in O.items():
     for near,q in((1,s),(0,hair.hull(s,SK))):
-        y=q['p'][:,1];b=1-.55*ss(1.52,1.42,y);f=q['f'];plain(k,6,BIT[k],near,q['p'],q['n'],q['uv'],f,[1,2],1.,b=b,tone=.25+.75*q['depth']**.6*(.72+.5*q['tone']) if near else q['tone']*0+.72)
+        y=q['p'][:,1];b=1-.55*ss(1.52,1.42,y);f=q['f'];plain(k,6,BIT[k],near,q['p'],q['n'],q['uv'],f,[1,2],1.,b=b,tone=(.60+.40*q['depth'] if k in('short','messy') else .25+.75*q['depth']**.6)*(.80+.36*q['tone'] if k in('short','messy') else .72+.5*q['tone']) if near else q['tone']*0+.72)
 say('hair')
 # shoes and cap: from the figure made in Blender before
 old=sys.argv[2];OD={q:json.load(open(f'{old}/person_{q}.json'))['parts'] for q in('near','far')};im=lambda n:np.asarray(Image.open(f'{old}/person_{n}.webp').convert('RGB')).astype(float)/255
@@ -178,7 +178,7 @@ def relief(kind,p,edge,arm):
     r=np.zeros(len(p));x,y,z=p.T;ax=np.abs(x);line=lambda d,w=.0013,k=.0012:-k*np.exp(-(d/w)**2);bt=np.zeros(len(p));front=z<-.02;body=arm<.5
     if edge is not None:
         d=edge.query(p,workers=-1)[0];hem=.022 if kind in('trousers','jacket','skirt') else .017
-        if kind=='sweater':r+=np.where(d<.05,.0009*np.sin(np.arctan2(x-np.where(body,0,np.sign(x)*.172),z)*np.where(body,190,70)),0)
+        if kind=='sweater':r+=np.where(d<np.where(np.abs(y-1.4)<.15,.026,.05),.0009*np.sin(np.arctan2(x-np.where(body,0,np.sign(x)*.172),z)*np.where(body,190,70)),0)
         else:r+=line(d-hem)+np.where(d<hem,.0007,0)
     if kind in('shirt','tee','jacket','sweater','blouse'):r+=line((arm-.5)*.05)
     if kind=='shirt':

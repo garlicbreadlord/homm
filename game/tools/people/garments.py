@@ -46,7 +46,7 @@ def skirt(B,to,flare,folds,n=84,m=26):
 def follow(B,v,w,k):
     """cloth that has come down moves with what it hangs on now, not with what it was cut from"""
     if k in('trousers','shorts','skirt'):return w
-    y=v[:,1]-B.J['thigh_l'][1];a=(ss(.16,.06,y)*(w[:,3:9].sum(1)<.3))[:,None];d,i=B.tree.query(v,k=12);n=B.w[i].mean(1);n[:,3:9]=0;n/=np.maximum(n.sum(1,keepdims=True),1e-6);return w*(1-a)+n*a
+    y=v[:,1]-B.J['thigh_l'][1];a=(ss(.16,.06,y)*(w[:,3:9].sum(1)<.3))[:,None];d,i=B.tree.query(v,k=12);n=B.w[i].mean(1);n[:,3:9]=0;c0=ss(.0,.075,np.abs(v[:,0]))[:,None];n[:,0:1]+=(n[:,9:].sum(1,keepdims=True))*(1-c0);n[:,9:]*=c0;n/=np.maximum(n.sum(1,keepdims=True),1e-6);return w*(1-a)+n*a
 def make(Bs,only=None,G=None):
     G=G or {};K={};T=time.time()
     def put(k,F):
@@ -55,7 +55,7 @@ def make(Bs,only=None,G=None):
     leg=dict(off=lambda B,v:.004+.016*ss(.0,-.5,v[:,1]-B.J['thigh_l'][1]),pin=belt(.075))
     put('trousers',lambda:c.fit(Bs,legs(.10,1.88),ease=(1.02,1.0),bend=.2,fine=(1.02,1.02),**leg))
     put('shorts',lambda:c.fit(Bs,legs(.10,.80),ease=(1.05,1.0),bend=.2,fine=(1.02,1.0),**leg))
-    put('blouse',lambda:c.fit(Bs,top(1.035,.50,.075,.085),ease=(1.03,1.0),off=thick(.007,.008)))
+    put('blouse',lambda:c.fit(Bs,top(.94,.50,.075,.085),ease=(1.03,1.0),off=thick(.007,.008)))
     O=on('trousers')
     put('shirt',lambda:c.fit(O,top(.975,1.84,.085,.073),snug=cuffs(.92),ease=(1.06,1.0),off=thick(.016,.006),fine=(1.03,1.01)))
     put('tee',lambda:c.fit(O,top(.985,.62,0,.084),ease=(1.06,1.0),off=thick(.014,.010),fine=(1.03,1.005)))

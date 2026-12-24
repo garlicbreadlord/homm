@@ -54,7 +54,7 @@ if(aS.w>.9&&aS.w<1.1||aS.w>9.5&&aS.w<10.5){ // a head near by: lids and jaw move
  q_.z-=f_.y*exp(-pow(q_.x/.016,2.)-pow((y_-1.602)/.020,2.))*step(q_.z,-.11);
 }else{q_+=aF*wm_+aH*hv_;no_=normalize(mix(normal,aM,wm_));
  if(aS.w>2.5&&aS.w<3.5&&(has&16)==0)q_.xz*=1.-.05*smoothstep(.76,.83,y_); // the waistband stays under the shirt
- if(aS.w<.5&&(has&16)!=0)q_.xz*=1.-.05*smoothstep(1.055,1.035,y_);
+ if(aS.w<.5&&(has&16)!=0)q_.xz*=1.-.05*smoothstep(1.03,.99,y_);
  if(aS.w<.5&&(has&2)!=0)q_.xz*=1.-.05*smoothstep(1.34,1.28,y_);}
 ${a}=bone(aS.x,q_,1.)*(1.-aS.z)+bone(aS.y,q_,1.)*aS.z;${n}
 if(need!=0&&(has&need)==0)${a}=vec3(0.,-500.,0.);}`;
@@ -66,7 +66,7 @@ vec3 upk(float f){vec3 c=vec3(mod(f,16.),mod(floor(f/16.),16.),floor(f/256.))/15
 export const NRM=`{ float zn=floor(vZ+.5),r1=.85,ns=1.,dist=length(vViewPosition),fine=smoothstep(7.,2.,dist),bump=0.;vec3 p=vR;float side=abs(p.x);
  vec4 pSkin=pt(${ROW})*vec4(.80,.70,.66,1.),pTop=pt(${ROW+1}),pBot=pt(${ROW+2}),pHair=pt(${ROW+3}),pHat=pt(${ROW+5}),pOut=pt(${ROW+7}),pEye=pt(${ROW+8});int has=int(pHat.w+.5);
  vec3 c=texture2D(pC,vT).rgb*2.,k=texture2D(pM,vT).rgb,nt=texture2D(pN,vT).xyz;vec2 nm=nt.xy*2.-1.;vec4 st=texture2D(pH,vT);
-if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>.835||zn<.5&&(has&16)!=0&&p.y<1.03)discard; // hidden under what hangs over it
+if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>.835||zn<.5&&(has&16)!=0&&p.y<.965)discard; // hidden under what hangs over it
  if(zn<.5||zn>2.5&&zn<3.5||zn>7.5&&zn<8.5||zn>10.5){ // cloth
   vec3 dy=zn<.5?pTop.rgb:zn<3.5?pBot.rgb:zn<9.?pOut.rgb:pHat.rgb;float pat=zn<.5?mod(pTop.w,8.):0.,kd=pBot.w;if((has&2)!=0)pat=pat==3.?0.:pat;vec2 u=vec2(side>.15?p.z+.31:p.x,p.y);
   vec3 dots=vec3(.88,.85,.8);vec2 dg=fract(u*24.+vec2(step(.5,fract(u.y*12.))*.5,0.))-.5;float dt=smoothstep(.24,.2,length(dg));
@@ -95,14 +95,14 @@ if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>.835||zn<.5&&(has&16)!=0&&p.y<1.03)discard; 
   }
  }else if(zn<4.5){float w=sin(atan(p.x,p.z+.066)*150.)*sin(length(p.xz+vec2(0.,.066))*900.+p.y*900.);c=vec3(.62,.49,.29)*(.9+.14*vn(p.xz*60.)+w*.1*fine);bump=w*.0003*fine;nm=vec2(0.);if(p.y>1.713&&p.y<1.738&&side*side+(p.z+.066)*(p.z+.066)*.74<.0122)c=pHat.rgb*.7;}
  else if(zn<5.5){c=mix(vec3(.02),pHat.rgb*.25,.3);r1=.25;nm=vec2(0.);}
- else if(zn<6.5){if(st.a<.42||(has&${BIT.sunhat|BIT.cap})!=0&&p.y>1.70)discard;float g=pow(st.r,1.5);c=pHair.rgb*(.30+1.9*g)*clamp((vZ-5.8)*2.5,0.,1.);r1=.62;nm=vec2((st.r-.4)*.5,0.);}
+ else if(zn<6.5){if(st.a<.42||(has&${BIT.sunhat|BIT.cap})!=0&&p.y>1.70)discard;float g=pow(st.r,1.5);c=pHair.rgb*(.30+1.9*g)*clamp((vZ-5.8)*2.5,0.,1.);r1=.62;nm=vec2((st.r-.4)*.5,0.);if(!gl_FrontFacing)normal=-normal;}
  else if(zn<7.5){c=pt(${ROW+4}).rgb*c;r1=.42;}
  else if(zn<9.5){ // the eye
   vec2 e=(vT-.5)*.04,g=e-pEye.xy;float l=length(g),px=fwidth(e.y)+.00012,yl=e.y;vec3 iris=upk(floor(pTop.w/8.));float an=atan(g.y,g.x),fi=.75+.5*vn(vec2(an*9.,l*900.));iris=mix(vec3(dot(iris,vec3(.3,.6,.1))),iris,.7)*fi*mix(.9,.45,smoothstep(.0040,.0060,l));
   c=mix(vec3(.60,.555,.53),vec3(.62,.40,.36),smoothstep(.0085,.0135,abs(e.x))*.7);c=mix(c,iris*.75,smoothstep(.0060+px,.0055-px,l));c=mix(c,vec3(.006),smoothstep(.0024+px,.0020-px,l));c*=mix(.42,1.,smoothstep(.0052,.0006,yl))*mix(.7,1.,smoothstep(.0135,.008,abs(e.x)));r1=.10;nm=vec2(0.);ns=0.;
  }else{ // lashes
   float w=fract(p.x*mix(900.,1300.,pHair.w)+vT.y*.6);if(vT.y>.04&&(w>mix(.62,.18,vT.y)||vT.y>mix(.45,.95,pHair.w)))discard;c=vec3(.022,.016,.013);r1=.6;nm=vec2(0.);}
- if(!gl_FrontFacing&&(zn<5.5||zn>6.5))c*=.30; // the inside of a sleeve or a collar
+ if(!gl_FrontFacing&&(zn<5.5||zn>6.5))c*=p.y>1.03&&p.y<1.33&&side<.23?.92:.45; // the inside of a sleeve or a collar
  // where a shot went in: a small dark hole with a frayed edge, and the blood round it, which spreads, runs down and dries
  int mk=int(pt(${ROW+6}).w+.5);for(int i=0;i<6;i++){if(i>=mk)break;vec4 m=pt(${MK}+i);vec3 e=p-m.xyz;vec4 b=pt(${MK+MARKS}+i);
   if(b.x>0.&&dot(e,e)<b.x*b.x*9.){vec3 q=e;q.y*=q.y<0.?1./(1.+b.z*(.6+.9*vn(vec2(atan(p.x,p.z)*22.,b.w)))):1.1;float n_=vn(p.xy*34.+vec2(p.z*30.,b.w))*.6+vn(p.xy*120.+p.zx*90.)*.4,l=length(q)/b.x+(n_-.5)*.75,a=smoothstep(1.,.74,l),core=smoothstep(.9,.2,l);

@@ -78,14 +78,14 @@ export class Pose{ // where every part is: P joint positions, R rotations (rest 
       else{const u=(p-D)/(1-D),e=u*u*(3-2*u)*.75+u*.25,f0=half*(.42+run*.02),lift=mixf(.055,.24,run)*sin(PI*min(1,u*1.25)**.8)+mixf(.012,.03,run)*sin(PI*u);f=mixf(f0-half,f0,e);y=max(0,lift);a=mixf(-mixf(.85,1.,run),.34*(1-run*.8),ss(0,.85,u))-run*.6*sin(PI*min(1,u*1.6))*ss(1,.5,u);piv=u>.6?1:0;}
       // turn about the ball of the foot, or the heel
       const bz=piv?.055:-.125,ca=cos(a),sa=sin(a),oy=.085,oz=-bz;/* ankle above and behind the pivot */const ay=oy*ca-oz*sa,az=bz+oy*sa+oz*ca;
-      const x=sd*mixf(.097,mixf(.07,.05,run),mv)+(k?.02:-.02)*this.style[3]*idle,sf=(k?-.05:.05)*(this.style[2]-.5)*2*idle;
+      const x=sd*mixf(.097,mixf(.07,.05,run),mv)+(k?.028:-.028)*(.4+this.style[3])*idle,sf=((k?-1:1)*(this.style[2]<.5?-.055:.055)-.01)*idle; /* one foot a little ahead, out to the side */
       let fy=mixf(.085,ay+y,mv),fz=mixf(sf,-f+az,mv);pit[k]=a*mv;
       if(sit>.01){fy=mixf(fy,.088,sit);fz=mixf(fz,-.01-(k?.07:0),sit);pit[k]*=1-sit;}
       F[k].set(mixf(x,sd*.11,sit),fy,fz);if(o.ground&&sit<.5){const c=cos(o.yaw),q=sin(o.yaw),wx=o.x+(F[k].x*c+F[k].z*q)*s,wz=o.z+(-F[k].x*q+F[k].z*c)*s;F[k].y+=(o.ground(wx,wz)-o.y)/s;}
       const reach=(L1+L2)*mixf(.992,.985,mv),dx=F[k].x-sd*.092,dz=F[k].z-sit*.49,air=p>=D&&mv>.3;const h=F[k].y+sqrt(max(.04,reach*reach-dx*dx-dz*dz))+.02;if(!air||run>.5)hip=min(hip,air?h+.2:h);}
     hip=min(hip,.93)-lm*mv*.045*(1+cos(ph-(bad?PI:0)))-min(.22,this.dip);hip=mixf(hip,.50,this.crouch*(1-sit));if(run>.01)hip=mixf(hip,min(hip,.885+.035*sin(ph*2+1.1)),run);hip=mixf(hip-.004*idle,.535,sit);this.hy=this.hy?damp(this.hy,hip,mixf(26,20,run),dt):hip;
     const cross=cos(ph)*mv;// 1 when the left foot is ahead
-    P[0].set(sw*.028-sin(ph)*.012*mv*(1-run),this.hy+.0,sit*.49);eul(R[0],-.03*run-this.lean*.4+this.fx*.25+sit*.08,-cross*.10+sw*.05,sin(ph)*.035*mv*(1-run*.5)+sw*.05+this.turn+this.fz*.2+lm*mv*(bad?-1:1)*.11*(1+cos(ph-(bad?PI:0)))*.5);
+    P[0].set(sw*.036-sin(ph)*.018*mv*(1-run),this.hy+.0,sit*.49);eul(R[0],-.03*run-this.lean*.4+this.fx*.25+sit*.08,-cross*.10+sw*.05,sin(ph)*mixf(.038,.056,this.f||0)*mv*(1-run*.5)+sw*.065+this.turn+this.fz*.2+lm*mv*(bad?-1:1)*.11*(1+cos(ph-(bad?PI:0)))*.5);
     const br=sin(t*1.45)*.008;eul(q1,-(.015+.17*run+this.fear*.22*(1-run)+this.lean+lm*.10+this.crouch*.85+min(.4,this.dip))+br+this.fx+this.talk*.03+sit*-.02,cross*.20+this.look*.16+this.fr,-sw*.08-sin(ph)*.03*mv+this.fz);
     const at=(c,p)=>{const a=JOINT[c],b=JOINT[p];P[c].set(a[0]-b[0],a[1]-b[1],a[2]-b[2]).applyQuaternion(R[p]).add(P[p]);};
     at(1,0);R[1].copy(R[0]).multiply(q1);at(2,1);P[2].y-=.016;
@@ -93,14 +93,14 @@ export class Pose{ // where every part is: P joint positions, R rotations (rest 
     const nod=this.talk*sin(t*5.3)*.05;eul(q2,this.lookY+.02+nod+this.fx*.7-this.fear*.15+this.hx-this.crouch*.35,this.look+.03*sin(t*.6)*idle+this.hr,sw*.05+this.hz);R[2].copy(R[1]).slerp(q3.identity(),.75).multiply(q2);
     for(let k=0;k<2;k++){const sd=k?1:-1,ua=3+k,fa=5+k,ha=7+k,c=k?-cross:cross;at(ua,1);
       // a: swing forward (+), b: away from the body, e: elbow
-      let a=-c*mixf(.34*this.style[0],.72,run)+.02,b=.055+.03*run,e=mixf(.18+max(0,-c)*.22,1.55+max(0,-c)*.3,run),tw=.0;a=mixf(a,.05+sw*.05,(1-mv)*(1-run));
+      let a=-c*mixf(.34*this.style[0],.72,run)+.02,b=.055+.03*run,e=mixf(.18+max(0,-c)*.22,1.55+max(0,-c)*.3,run),tw=.0;a=mixf(a,.035+sw*.05+(k?.05:-.02)*(this.style[3]-.3)+sin(t*.8+k*2)*.008,(1-mv)*(1-run));e+=(1-mv)*(1-run)*(.05+.16*(k?this.style[3]:1-this.style[3]));tw+=(1-mv)*(1-run)*-.10;
       if(sit>.01){a=mixf(a,.48,sit);b=mixf(b,.10,sit);e=mixf(e,.55,sit);tw=mixf(tw,-.35,sit);}
       if(this.talk>.01){const g=.5+.5*sin(t*(1.9+k*.7)+k*2)*sin(t*.83+k);a=mixf(a,.32+.22*g,this.talk*(k?1:.65));e=mixf(e,1.25+.45*g,this.talk*(k?1:.65));tw-=.4*this.talk*g;}
       const dr=this.drop[k]=damp(this.drop[k],o.arm?.[k]?1:0,7,dt),af=this.fear*(1-run)*(1-dr);if(af>.01){a=mixf(a,1.0+.5*this.crouch,af);e=mixf(e,2.1+.15*this.crouch,af);b+=.12*this.fear;}if(dr>.01){a=mixf(a,.03-c*.08,dr);e=mixf(e,.10,dr);b=mixf(b,.045,dr);}
       a+=this.fx*.8;b+=abs(this.fz)*.6;
       if(k&&this.wave>.01){a=mixf(a,.55,this.wave);b=mixf(b,1.15,this.wave);e=mixf(e,1.75,this.wave);}
       eul(q1,a,0,sd*b);if(k&&this.wave>.01)q1.multiply(q2.setFromAxisAngle(AY,-1.35*this.wave));else if(tw)q1.multiply(q2.setFromAxisAngle(AY,-sd*tw));R[ua].copy(R[1]).multiply(q1);at(fa,ua);
-      R[fa].copy(R[ua]).multiply(q2.setFromAxisAngle(AX,e));if(k&&this.wave>.01)R[fa].multiply(q2.setFromAxisAngle(AZ,sin(t*9)*.42*this.wave));at(ha,fa);R[ha].copy(R[fa]).multiply(eul(q2,-.05-.1*run,0,sd*-.04));
+      R[fa].copy(R[ua]).multiply(q2.setFromAxisAngle(AX,e));if(k&&this.wave>.01)R[fa].multiply(q2.setFromAxisAngle(AZ,sin(t*9)*.42*this.wave));at(ha,fa);R[ha].copy(R[fa]).multiply(eul(q2,-.05-.1*run+c*.10*mv*(1-run),0,sd*-.05));
       // leg: two bones from hip to ankle
       const th=9+k,shn=11+k,ft=13+k;at(th,0);const A=P[th],B=F[k];v1.subVectors(B,A);let d=v1.length();const dm=(L1+L2)*.9985;if(d>dm){v1.multiplyScalar(dm/d);d=dm;}
       const ca=cl((L1*L1+d*d-L2*L2)/(2*L1*d),-1,1),h=L1*ca,w=L1*sqrt(max(0,1-ca*ca));v2.copy(v1).multiplyScalar(1/d);v3.set(sd*.06+sit*sd*.05,0,-1);v3.addScaledVector(v2,-v3.dot(v2)).normalize();

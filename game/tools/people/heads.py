@@ -26,10 +26,10 @@ def scalp(p):
     t=np.arctan2(np.abs(p[:,0]),-(p[:,2]-CZ));return (p[:,1]-line(t))
 def make(bodies):
     """points of the whole body in the rest pose for each head, then what blink and speech add, then the two eyes"""
-    R=[];rest_=[.10,.10,.0,.08,.18,.17,.06,.10];lid=unit('eye-left-closure')+unit('eye-right-closure');jaw=unit('mouth-open')
+    R=[];rest_=[.08,.08,.0,.06,.13,.12,.05,.08];lid=unit('eye-left-closure')+unit('eye-right-closure');jaw=unit('mouth-open');smile=unit('mouth-corner-puller')
     for i in range(8):
-        v=shape(i)+lid*rest_[i];A,q,k=h.poser(v);p=h.pose(A,q,h.W);M=A[2][0]@np.diag(h.flip);b=bodies[1 if W[i][0]=='female' else 0];std=h.pose(b.A,b.q,h.W)
-        t=ss(1.475,1.40,p[:,1])[:,None];p=p*(1-t)+std*t;n=h.normals(p[:13380],h.tri(h.body));p[:13380]-=n*(.007+.010*ss(.075,.13,np.abs(p[:13380,:1])))*ss(1.485,1.43,p[:13380,1:2])
+        v=shape(i)+lid*rest_[i]+smile*[.10,.16,.12,.05,.20,.20,.18,.14][i];A,q,k=h.poser(v);p=h.pose(A,q,h.W);M=A[2][0]@np.diag(h.flip);b=bodies[1 if W[i][0]=='female' else 0];std=h.pose(b.A,b.q,h.W)
+        t=ss(1.475,1.40,p[:,1])[:,None];p=p*(1-t)+std*t;n=h.normals(p[:13380],h.tri(h.body));p[:13380]-=n*(.007+.013*np.maximum(ss(.06,.10,np.abs(p[:13380,:1])),ss(-.01,.03,p[:13380,2:3])*.6))*ss(1.49,1.45,p[:13380,1:2]-.02*ss(-.02,.02,p[:13380,2:3]))
         E=[]
         for ix in(eyeR,eyeL):
             e=p[ix];lo,hi=e.min(0),e.max(0);E.append((*( (lo+hi)/2),(hi-lo)[:2].mean()/2)) # centre and size of the ball
