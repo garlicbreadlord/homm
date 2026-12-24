@@ -35,7 +35,7 @@ function skin(kind,W,M,tex,AO){
   SKIN[kind]=raw=>{const v=raw(),body=v.body,inner=v.meshes.interior,mesh=(k,m,p)=>{const o=new THREE.Mesh(k.startsWith('glass')?pane0(k):geo(k),m);o.name=k==='body'?'paint':k;o.userData.k=k;o.castShadow=o.receiveShadow=true;p.add(o);return o;};
     for(const k of['paint','trim','glass','head','tail'])if(v.meshes[k]){body.remove(v.meshes[k]);v.meshes[k].geometry.dispose();}
     let tint=PAINT[made++%PAINT.length];const pm=()=>paint(tint),B=mesh('body',pm(),body),G=mesh('glass',glassM,body);G.renderOrder=2;
-    const doors=NM.map((n,i)=>{const g=new THREE.Group();g.position.fromArray(O['door_'+n]);body.add(g);const m=mesh('door_'+n,pm(),g),p=mesh('glass_'+n,glassM,g);p.renderOrder=2;return{n,i,g,m,p,sg:i%2?-1:1,ang:0,to:0,av:0,free:0,off:null,hold:0};});
+    const doors=NM.map((n,i)=>{const g=new THREE.Group();g.position.fromArray(O['door_'+n]);body.add(g);const m=mesh('door_'+n,pm(),g),p=mesh('glass_'+n,glassM,g);p.renderOrder=2;return{n,i,g,m,p,sg:i%2?1:-1,ang:0,to:0,av:0,free:0,off:null,hold:0};});
     WH.forEach((n,i)=>{const w=v.wheels[i];w.clear();mesh('wheel_'+n,pm(),w);});
     const lamp=(x,y,z,w,h,m)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);o.position.set(x,y,z);if(z<0)o.rotation.y=Math.PI;o.visible=false;o.name='lamp';o.userData.cs=false;body.add(o);return o;};
     const heads=[-1,1].map(s=>lamp(s*LP[0][0],...LP[0].slice(1),headM)),tails=[-1,1].map(s=>lamp(s*LP[1][0],...LP[1].slice(1),tailM));

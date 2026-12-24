@@ -92,3 +92,7 @@ Ten kinds: walker, hound, wraith, lurker, weaver, warden, dragger, watcher, brut
 - Files: `cr_<kind>.png` (mesh, bones, clips) and `models/cr_<kind>_{c,n,m,i}.webp`, loaded when a kind is first wanted, about 1 MB each.
 - Make: `python3 tools/creatures/gen.py /tmp/cr/out [kinds]` (needs g++, xatlas, fast-simplification, scipy), then `python3 tools/creatures/pack.py /tmp/cr/out [blender zips]`. `OURS=a,b` names the kinds that keep the generated body when a Blender zip exists; `OURS=` takes every zip.
 - Look: `node tools/creatures/sheet.mjs <made-dir> <picture-dir> kind[:turn|clips|dark|far]`. Test: `node tools/play.mjs creatures`, `node tools/play.mjs creatures_house`.
+
+## Scenery (scenery.js)
+`W.scenery` draws and places the Blender scenery: `recs` {k,x,y,z,yaw,s,solid,dark}; `dark` ones exist only in the realm (`realm(on)`, called by realm.js), swamp trees, cattails and the arch round each rift (`rift.yaw`) in both worlds. Within 36 m a solid one is a real prop (`stream.prop`, pieces in world.js `P`: deadtree, swamptree, standstone, bonepile, eggsacs, riftarch, cattails). Kinds with `own:1` in clutter.js `KIND` are drawn here, from the toolbox too. Shapes and pictures: tools/pack_street.*; play test `scenery`.
+Carrier (`apc`) and helicopter (`heli`) come from army.bin: tools/pack_army.mjs with the tank, jeep, truck, carrier and scout folders.

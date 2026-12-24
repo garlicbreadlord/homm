@@ -5,7 +5,11 @@ import fs from'node:fs';import path from'node:path';import{fileURLToPath}from'no
 const src=process.argv[2],out=path.join(path.dirname(fileURLToPath(import.meta.url)),'..','assets','models','street.bin'),rd=n=>JSON.parse(fs.readFileSync(path.join(src,n+'.json'),'utf8'));
 const parts={},info={},ARR=['position','normal','uv','color','index'];
 const join=l=>{const o={position:[],normal:[],uv:[],color:[],index:[]};for(const[p,at]of l){const n=o.position.length/3;p.position.forEach((v,i)=>o.position.push(v+at[i%3]));for(const k of['normal','uv','color'])for(const v of p[k])o[k].push(v);for(const i of p.index)o.index.push(i+n);}return o;};
-info.cars=['wagon','sedan','pickup'];for(const c of info.cars){const m=rd('cars/'+c),O=m.origin,on=k=>O[k.replace('glass_','door_')]||[0,0,0],K=Object.keys(m).filter(k=>m[k]?.position);for(const k of K)parts[c+'.p.'+k]=m[k];
+// The car that is driven has the seats and the wheel of vehicles.js, where the driver sits: the front seats and the wheel of the model would stand in his view
+const unseat=b=>{const P=b.position,n=P.length/3,U=Array.from({length:n},(_,i)=>i),f=i=>{while(U[i]!==i)i=U[i]=U[U[i]];return i;},M=new Map(),X=new Map(),I=b.index;for(let i=0;i<n;i++){const k=[0,1,2].map(a=>Math.round(P[i*3+a]*1e4)).join();if(M.has(k))U[f(i)]=f(M.get(k));else M.set(k,i);}for(let i=0;i<I.length;i+=3){U[f(I[i])]=f(I[i+1]);U[f(I[i+1])]=f(I[i+2]);}
+  for(let i=0;i<n;i++){const r=f(i),q=X.get(r)||X.set(r,[9,9,9,-9,-9,-9]).get(r);for(let a=0;a<3;a++){q[a]=Math.min(q[a],P[i*3+a]);q[a+3]=Math.max(q[a+3],P[i*3+a]);}}
+  const out=new Set();for(const[r,q]of X)if(q[1]>.7&&q[4]<1.3&&q[2]>-.52&&q[5]<.3&&q[3]-q[0]>.3&&q[0]>-.7&&q[3]<.7)out.add(r);const ix=[];for(let i=0;i<I.length;i+=3)if(!out.has(f(I[i])))ix.push(I[i],I[i+1],I[i+2]);console.log('  taken out:',out.size);return{...b,index:ix};};
+info.cars=['wagon','sedan','pickup'];for(const c of info.cars){const m=rd('cars/'+c),O=m.origin,on=k=>O[k.replace('glass_','door_')]||[0,0,0],K=Object.keys(m).filter(k=>m[k]?.position);for(const k of K)parts[c+'.p.'+k]=k==='body'?unseat(m[k]):m[k];
   parts[c+'.body']=join(K.filter(k=>!/^glass/.test(k)).map(k=>[m[k],on(k)]));parts[c+'.glass']=join(K.filter(k=>/^glass/.test(k)).map(k=>[m[k],on(k)]));parts[c+'.far']=rd('cars/'+c+'_far').body;
   info[c]={size:m.size,wheelR:m.wheelR,wheelPos:m.wheelPos,origin:O};}
 info.street={};for(const f of fs.readdirSync(path.join(src,'street')).filter(f=>f.endsWith('.json')).sort()){const n=f.slice(0,-5),m=rd('street/'+n);parts['s.'+n]=m.body;if(!/_far$/.test(n))info.street[n]=m.size;}
