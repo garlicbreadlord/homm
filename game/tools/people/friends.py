@@ -16,9 +16,10 @@ for p in h['parts']: # the bodies and clothes, their pictures now in the left ha
     if p['z']==1 and p['q']==1 and p['k']=='head0':P=r[:,:6].copy().view('<i2')/16000;print('old head',P.min(0),P.max(0))
     x=x.copy().view('<u2').ravel();r=r.copy()
     if p['k'] in('head0','head'): # of the town's own heads only the foot of the neck stays: it fills the collar, and its rim goes into the new neck
-        P=r[:,:6].copy().view('<i2').reshape(-1,3)/16000;t=x.reshape(-1,3);t=t[(P[t][...,1]<1.53).all(1)];u,i=np.unique(t.ravel(),return_inverse=True);r=r[u];P=P[u];x=i.astype('<u2');a=np.clip((P[:,1]-1.415)/.055,0,1)[:,None];ax=np.array([0,0,-.012]);P[:,[0,2]]=(P*(1-.42*a)+ax*.42*a)[:,[0,2]]
+        P=r[:,:6].copy().view('<i2').reshape(-1,3)/16000;t=x.reshape(-1,3);t=t[(P[t][...,1]<1.53).all(1)&(P[t][...,1].max(1)>(0 if p['q'] else 1.41))];u,i=np.unique(t.ravel(),return_inverse=True);r=r[u];P=P[u];x=i.astype('<u2');a=np.clip((P[:,1]-1.415)/.055,0,1)[:,None];ax=np.array([0,0,-.012]);P[:,[0,2]]=(P*(1-.42*a)+ax*.42*a)[:,[0,2]]
         r[:,:6]=np.round(P*16000).astype('<i2').view(np.uint8).reshape(-1,6);r[:,16:28]=0;p=dict(p,z=2,b=0,k='neck')
     elif p['z'] in(1,5,6,9,10,11):continue
+    elif p['k']=='tee' and not p['q']:p=dict(p,b=3) # far off it is also what shows in an open jacket
     u=r[:,6:8].copy().view('<i2').ravel();r[:,6:8]=np.round(u/2).astype('<i2').view(np.uint8).reshape(-1,2);put(r,x,k=p['k'],q=p['q'],z=p['z'],b=p['b'])
 U=lambda a:a/np.maximum(np.linalg.norm(a,axis=1,keepdims=True),1e-9)
 for near,f in((1,'near'),(0,'far')):

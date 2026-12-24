@@ -39,7 +39,7 @@ export class Crowd{
   mesh(src,cast){const g=new THREE.InstancedBufferGeometry();g.index=src.index;for(const k in src.attributes)g.setAttribute(k,src.attributes[k]);g.setAttribute('aId',new THREE.InstancedBufferAttribute(new Float32Array(PEOPLE),1).setUsage(THREE.DynamicDrawUsage));g.instanceCount=0;const m=new THREE.Mesh(g,this.mat);m.frustumCulled=false;m.receiveShadow=true;m.customDepthMaterial=this.depth;m.castShadow=!!cast;if(cast)m.layers.mask=2|4;m.visible=false;m.name='people';this.scene.add(m);return m;}
   // Near by, only what somebody wears is drawn: one index for each outfit in sight, made when first seen and shared by all who wear it
   worn(key){let m=this.pool.find(m=>m.key===key);if(!m){if(this.pool.length<20){m=this.mesh(this.geo,0);this.pool.push(m);}else m=this.pool.reduce((a,b)=>b.used<a.used?b:a);const G=this.geo,I=G.index.array,B=G.userData.need,o=[];for(let i=0;i<I.length;i+=3){const n=B[I[i]];if(!n||(n&key)!==0)o.push(I[i],I[i+1],I[i+2]);}
-      m.geometry.index?.own&&m.geometry.dispose();const x=new THREE.BufferAttribute(new Uint16Array(o),1);x.own=1;m.geometry.setIndex(x);m.key=key;m.list=[];}m.used=this.use;return m;}
+      m.geometry.index?.own&&m.geometry.dispose();const x=new THREE.BufferAttribute(G.attributes.position.count>65535?new Uint32Array(o):new Uint16Array(o),1);x.own=1;m.geometry.setIndex(x);m.key=key;m.list=[];}m.used=this.use;return m;}
   first(){return this.low?this.far:this.worn(this.wear[0]);} // the detailed body, for the warm-up: 3 MB that should not go over with the first person met
   take(L){const i=this.free.pop();if(i===undefined)return-1;this.dress(i,L);return i;}
   drop(i){if(i>=0)this.free.push(i);}
