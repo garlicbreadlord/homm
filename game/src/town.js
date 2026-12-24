@@ -248,6 +248,11 @@ function basin(l,d,x,z,h){const w=1-sm(l.kind?2:4,18,d),y=l.y,k=cliffAt(l,x,z);h
   if(d<e&&k<1){const s=y+.36*sm(-.4,e,d)-.06;h=s+(h-s)*max(sm(0,e,d),k)}
   if(d<=0)h=y-.06-(k>0?1.6*k:.8)*sm(0,-3.4,d)-(l.depth-.86)*sm(-2.2,-l.r*.62,d)+(vn(x/2.3+7,z/2.3)-.5)*.34*sm(-.8,-4,d);return h}
 // Exactly flat under every building, level across every road. Under a bridge this is the creek bed.
+// Dry Wash, a small desert on the empty land north-west of the town. desertD: metres to its edge, below 0 inside
+export const DESERT={x:-285,z:-465,r:64,name:'Dry Wash',sign:{x:-305.8,z:-539.7,yaw:-2.87}};
+export const desertD=(x,z)=>{const dx=x-DESERT.x,dz=z-DESERT.z,q=hypot(dx,dz);if(q>140)return 99;const a=atan2(dz,dx);return q-DESERT.r*(1+.07*sin(a*3+1)+.05*sin(a*5+2.2)+.03*sin(a*9))};
+// dunes: long backs to the west, steeper fronts to the east
+const dune=(x,z)=>{const u=x*.94+z*.34,v=z*.94-x*.34,f=(p,q)=>{const t=p-floor(p);return t<.68?sm(0,.68,t):1-sm(.68,1,t)};return 1.9*f(u/24+.16*sin(v/13)+.05*sin(v/5.3))*(.55+.45*sin(v/17+1))+.35*f(u/9.5+.2*sin(v/6)+.4)};
 export function heightAt(x,z){const b0=land(x,z);let h=b0+rough(x,z),n=1;const L=lg.get(cellOf(x,z)),br=bridgeAt(x,z,-.3),o=br?null:roadAt(x,z);if(br&&abs((x-br.x)*sin(br.yaw)+(z-br.z)*cos(br.yaw))>br.l/2-1.7)return deckAt(x,z)-.07;
   let nl=null,nq=1.1;if(L){for(const l of L){const q=rectD(l,l.e,x,z);if(q<nq){nq=q;nl=l}}if(nl)return nl.y;for(const l of L){const q=rectD(l,l.e,x,z);if(q<6.5){const w=1-sm(1.1,6.5,q),k=w/(1-w+1e-6);n+=k;h+=k*l.y}}}
   let onRoad=0;if(o){const w=1-sm(.8,10,o.e);if(w>0){onRoad=w;const k=w>=.9999?1e6:w/(1-w)*1.6;n+=k;h+=k*(o.e<=0&&o.d<o.r.w?b0:land(o.x,o.z))}}
@@ -256,6 +261,7 @@ export function heightAt(x,z){const b0=land(x,z);let h=b0+rough(x,z),n=1;const L
   const ld=lakeD(x,z);if(ld<34){const w=1-sm(3,34,ld);h+=(max(LY+.35,min(h,LY+1.2+ld*.06))-h)*w;if(ld<3)h+=(LY+.45-1.0*sm(3,-1.5,ld)*1-2.6*sm(-1,-26,ld)-h)*sm(3,0,ld)}
   const g=ld>40?lagoonAt(x,z):null;if(g&&g.d<18)h=basin(g.l,g.d,x,z,h);
   const c=creekAt(x,z);if(c&&c.d<13&&ld>0){const y=creekLevel(c),bed=y-.75+.1*noise(x*.7,z*.7),bank=max(h,y+.25);const t=c.d<0?bed+(1+c.d/3>0?.35*max(0,1+c.d/2):0):bed+.35+(bank-bed-.35)*sm(0,min(13,3+max(0,bank-y)*2.2),c.d);h=onRoad>0?t+(h-t)*onRoad:t}
+  const ds=desertD(x,z);if(ds<0)h+=dune(x,z)*sm(0,-17,ds);
   return h}
 // What the road surface is at: the deck on a bridge, the ground elsewhere
 export const deckAt=(x,z)=>{const b=bridgeAt(x,z);return b?b.y+b.g*((x-b.x)*sin(b.yaw)+(z-b.z)*cos(b.yaw)):heightAt(x,z)};
@@ -263,7 +269,7 @@ for(const b of bridges){const c=k=>heightAt(b.x+sin(b.yaw)*k*(b.l/2+.15),b.z+cos
 
 const kindOf=l=>l.kind==='house'?'home':l.kind==='row'?'row':l.tag;
 export function groundAt(x,z){const o=roadAt(x,z);if(o){if(o.e<=0)return o.r.kind==='track'?'gravel':o.r.disc&&hypot(x-o.r.disc.x,z-o.r.disc.z)<3.1?'grass_ground':'asphalt'}
-  if(waterD(x,z)<0)return'water';const d=driveAt(x,z);
+  if(waterD(x,z)<0)return'water';if(desertD(x,z)<(vn(x/3.1,z/3.1)-.5)*5)return'dirt';const d=driveAt(x,z);
   if(o){if(d&&!d.path)return d.m;for(const q of o.all){const w=q.r.walk;if(w&&o.e>=w[0]-.02&&q.e>=w[0]&&q.e<=w[0]+w[1])return'sidewalk'}if(o.r.kind==='main'&&o.e<5&&inShops(x,z))return'sidewalk'}
   if(d)return d.m;const a=areaAt(x,z);if(a){if(a.k==='parking')return'asphalt';if(a.k==='playground')return'forest_floor';if(a.k==='field')return a.crop==='corn'?'corn':a.crop==='wheat'?'wheat':'grass_ground';if(a.k==='ballfield'){const[u,v]=toL(a,x,z);const p=abs(u+a.w/2-14-14)+abs(v+a.d/2-14-14);if(p<20.5&&p>17.5||hypot(u+a.w/2-28,v+a.d/2-28)<2.4||hypot(u+a.w/2-28+19,v+a.d/2-28)<3.4)return'dirt'}if(a.k!=='schoolyard')return'grass_ground'}
   if(o&&!o.r.kerb&&o.e<.8)return'gravel';if(waterD(x,z)<.9)return'dirt';const g=lagoonAt(x,z);if(g&&g.d<g.l.beach+(vn(x/2.7+3,z/2.7)-.5)*2.4)return'dirt';if(o&&o.r.kind==='main'&&o.e<4)return x>-215&&x<305?'sidewalk':'grass_ground';
@@ -277,8 +283,8 @@ const DN=151,DC=SIZE/(DN-1),DF=new Float32Array(DN*DN).fill(200);
  for(let j=DN-1;j>=0;j--)for(let i=DN-1;i>=0;i--){const o=j*DN+i;if(i<DN-1)DF[o]=min(DF[o],DF[o+1]+DC);if(j<DN-1)DF[o]=min(DF[o],DF[o+DN]+DC);if(i<DN-1&&j<DN-1)DF[o]=min(DF[o],DF[o+DN+1]+D2);if(j<DN-1&&i)DF[o]=min(DF[o],DF[o+DN-1]+D2)}}
 export const homeD=(x,z)=>{const f=min(DN-1.001,max(0,(x+HALF)/DC)),g=min(DN-1.001,max(0,(z+HALF)/DC)),i=floor(f),j=floor(g),u=f-i,v=g-j,o=j*DN+i;return(DF[o]*(1-u)+DF[o+1]*u)*(1-v)+(DF[o+DN]*(1-u)+DF[o+DN+1]*u)*v};
 // 0 = open, 1 = thick wood. Woods fill the rim, follow the creek and stand in belts behind the streets.
-export function forestAt(x,z){const o=roadAt(x,z);if(o&&o.e<2.5)return 0;const c=creekAt(x,z),g=lagoonAt(x,z),wd=min(lakeD(x,z),g?g.d:99,c?c.d:99);if(wd<.6||driveAt(x,z,1.4)||g&&g.d<(g.l.kind?1.3:g.l.beach+2)||g&&cliffAt(g.l,x,z)>0&&g.d<13)return 0;if(areaAt(x,z,3))return 0;if(parcelAt(x,z))return 0;const q=homeD(x,z);
-  const r=max(abs(x),abs(z)),n=noise(x/70+11,z/70+63),e=sm(560,690,r);let f=sm(.5,.66,n+e*.45);if(c&&c.d<22)f=max(f,.75*sm(24,6,c.d));if(q<60)f=max(f,sm(.38,.52,noise(x/36+7,z/36+91))*.85*sm(60,30,q));f=max(f,e*.6*sm(.3,.45,n));if(g)f=max(f,[.42*sm(24,12,g.d),.97*sm(30,12,g.d),.8*sm(22,8,g.d)][g.l.kind]);if(q<7)f*=sm(0,7,q);if(o)f*=sm(2.5,10,o.e);return f}
+export function forestAt(x,z){const ds=desertD(x,z);if(ds<3)return 0;const o=roadAt(x,z);if(o&&o.e<2.5)return 0;const c=creekAt(x,z),g=lagoonAt(x,z),wd=min(lakeD(x,z),g?g.d:99,c?c.d:99);if(wd<.6||driveAt(x,z,1.4)||g&&g.d<(g.l.kind?1.3:g.l.beach+2)||g&&cliffAt(g.l,x,z)>0&&g.d<13)return 0;if(areaAt(x,z,3))return 0;if(parcelAt(x,z))return 0;const q=homeD(x,z);
+  const r=max(abs(x),abs(z)),n=noise(x/70+11,z/70+63),e=sm(560,690,r);let f=sm(.5,.66,n+e*.45);if(c&&c.d<22)f=max(f,.75*sm(24,6,c.d));if(q<60)f=max(f,sm(.38,.52,noise(x/36+7,z/36+91))*.85*sm(60,30,q));f=max(f,e*.6*sm(.3,.45,n));if(g)f=max(f,[.42*sm(24,12,g.d),.97*sm(30,12,g.d),.8*sm(22,8,g.d)][g.l.kind]);if(q<7)f*=sm(0,7,q);if(ds<16)f*=sm(3,16,ds);if(o)f*=sm(2.5,10,o.e);return f}
 // 1 where grass is mown (yards, verges, park), 0 where it grows wild
 export function lawnAt(x,z){const a=areaAt(x,z);if(a)return a.k==='field'?0:1;if(parcelAt(x,z))return 1;const o=roadAt(x,z);return o&&o.r.walk&&o.e<5?1:0}
 
@@ -442,14 +448,14 @@ const memo=f=>{const m=new Map();return(i,j)=>{if(i<0||j<0||i>=N||j>=N)return NO
 export const chunkProps=memo((i,j)=>[...(PQ.get(i*100+j)||NONE),...yardsBy(i,j,'props',p=>[p.p[0],p.p[2]])]);
 // trees in one square: {k,x,y,z,s,yaw}
 export const chunkTrees=memo((i,j)=>{const out=[...(TQ.get(i*100+j)||NONE)],G=4.9,r=mul(i*7331+j*97+5);for(const t of out)t.y??=f3(heightAt(t.x,t.z));out.push(...yardsBy(i,j,'trees',t=>[t.x,t.z]));const m=floor(CH/G),h=CH/m;
-  for(let a=0;a<m;a++)for(let b=0;b<m;b++){const x=-HALF+i*CH+(a+.5+(r()-.5)*.82)*h,z=-HALF+j*CH+(b+.5+(r()-.5)*.82)*h,p=r(),c=r(),s=r(),y=r();if(max(abs(x),abs(z))>HALF-2)continue;const f=forestAt(x,z);if(p>f*.86){if(f<.02&&p>.9935&&!lotAt(x,z,5)&&okAt(x,z,2.6)&&!areaAt(x,z,1)&&!parcelAt(x,z)&&!(roadsAt(x,z)[0]?.e<4))out.push({k:3+floor(c*3),x:f3(x),z:f3(z),s:f3(.8+s*.4),yaw:f3(y*6.28),y:f3(heightAt(x,z))});continue}
+  for(let a=0;a<m;a++)for(let b=0;b<m;b++){const x=-HALF+i*CH+(a+.5+(r()-.5)*.82)*h,z=-HALF+j*CH+(b+.5+(r()-.5)*.82)*h,p=r(),c=r(),s=r(),y=r();if(max(abs(x),abs(z))>HALF-2||desertD(x,z)<2)continue;const f=forestAt(x,z);if(p>f*.86){if(f<.02&&p>.9935&&!lotAt(x,z,5)&&okAt(x,z,2.6)&&!areaAt(x,z,1)&&!parcelAt(x,z)&&!(roadsAt(x,z)[0]?.e<4))out.push({k:3+floor(c*3),x:f3(x),z:f3(z),s:f3(.8+s*.4),yaw:f3(y*6.28),y:f3(heightAt(x,z))});continue}
     if(busy(x,z,1.2)||lotAt(x,z,2))continue;const sp=vn(x/60+80,z/60+12);out.push({k:c<.05?6:sp>.5&&c<.8?3+floor(c*3.7)%3:floor(c*2.99),x:f3(x),z:f3(z),s:f3(.72+s*.5),yaw:f3(y*6.28),y:f3(heightAt(x,z))})}return out});
 // low growth in one square: {k:'fern'|'bush'|'rock'|'log'|'stump'|'mushroom'|'deadBranch'|'flower'|'shrub'|'hedge'|'reed'|'corn', v, x,y,z,s,yaw}
 export const chunkUnder=memo((i,j)=>{const out=[...(RQ.get(i*100+j)||NONE),...yardsBy(i,j,'under',t=>[t.x,t.z])],r=mul(i*911+j*3571+9),G=2.1,m=floor(CH/G),h=CH/m;
-  for(let a=0;a<m;a++)for(let b=0;b<m;b++){const x=-HALF+i*CH+(a+r())*h,z=-HALF+j*CH+(b+r())*h,p=r(),c=r(),s=r(),y=r();let f=forestAt(x,z);const wd=waterD(x,z),wild=!f&&!parcelAt(x,z)&&!areaAt(x,z,1);if(wild&&wd>.5&&wd<5)f=.5;if(f<.03){if(!wild||p>.035)continue}else if(p>f*.52+.02)continue;if(wd<.5||wd<8&&(q=>q&&q.d<q.l.beach+(q.l.kind?0:3))(lagoonAt(x,z))||(roadsAt(x,z)[0]?.e??9)<1.6||busy(x,z,.5)||driveAt(x,z,.6)||lotAt(x,z,1))continue;
+  for(let a=0;a<m;a++)for(let b=0;b<m;b++){const x=-HALF+i*CH+(a+r())*h,z=-HALF+j*CH+(b+r())*h,p=r(),c=r(),s=r(),y=r();if(desertD(x,z)<1)continue;let f=forestAt(x,z);const wd=waterD(x,z),wild=!f&&!parcelAt(x,z)&&!areaAt(x,z,1);if(wild&&wd>.5&&wd<5)f=.5;if(f<.03){if(!wild||p>.035)continue}else if(p>f*.52+.02)continue;if(wd<.5||wd<8&&(q=>q&&q.d<q.l.beach+(q.l.kind?0:3))(lagoonAt(x,z))||(roadsAt(x,z)[0]?.e??9)<1.6||busy(x,z,.5)||driveAt(x,z,.6)||lotAt(x,z,1))continue;
     const k=f<.1?(c<.7?'flower':'bush'):c<.46?'fern':c<.63?'bush':c<.74?'deadBranch':c<.82?'rock':c<.88?'mushroom':c<.935?'stump':c<.975?'log':'flower';out.push({k,v:floor(s*97),x:f3(x),z:f3(z),s:f3(.65+s*.65),yaw:f3(y*6.28)})}
   // the wood does not stop at a line: tall grass, ferns, bushes and dropped branches reach out of it, thinning towards the open
-  {const e=mul(i*1913+j*389+71),n=floor(CH/1.75),g=CH/n;for(let a=0;a<n;a++)for(let b=0;b<n;b++){const x=-HALF+i*CH+(a+e())*g,z=-HALF+j*CH+(b+e())*g,p=e(),c=e(),s=e(),y=e(),f=forestAt(x,z);if(f>.55)continue;let m=0;for(const[u,v]of[[2.6,0],[-2.6,0],[0,2.6],[0,-2.6]])m=max(m,forestAt(x+u,z+v));if(m<.16||p>(f>.03?.62:.42)*min(1,m*2.2)*(vn(x*.16+9,z*.16)>.40?1.25:.45))continue;if(waterD(x,z)<1||lagoonAt(x,z)?.d<9||(roadsAt(x,z)[0]?.e??9)<1||parcelAt(x,z)||areaAt(x,z,.5)||busy(x,z,.4)||driveAt(x,z,.5)||lotAt(x,z,1))continue;
+  {const e=mul(i*1913+j*389+71),n=floor(CH/1.75),g=CH/n;for(let a=0;a<n;a++)for(let b=0;b<n;b++){const x=-HALF+i*CH+(a+e())*g,z=-HALF+j*CH+(b+e())*g,p=e(),c=e(),s=e(),y=e(),f=forestAt(x,z);if(f>.55||desertD(x,z)<0)continue;let m=0;for(const[u,v]of[[2.6,0],[-2.6,0],[0,2.6],[0,-2.6]])m=max(m,forestAt(x+u,z+v));if(m<.16||p>(f>.03?.62:.42)*min(1,m*2.2)*(vn(x*.16+9,z*.16)>.40?1.25:.45))continue;if(waterD(x,z)<1||lagoonAt(x,z)?.d<9||(roadsAt(x,z)[0]?.e??9)<1||parcelAt(x,z)||areaAt(x,z,.5)||busy(x,z,.4)||driveAt(x,z,.5)||lotAt(x,z,1))continue;
     const k=c<.52?'tallGrass':c<.74?'fern':c<.88?'bush':c<.96?'deadBranch':'flower';out.push({k,v:floor(s*97),x:f3(x),z:f3(z),s:f3(k==='tallGrass'?.35+s*.45:.5+s*.6),yaw:f3(y*6.28)})}}
   for(const t of out)t.y??=f3(heightAt(t.x,t.z));return out});
 // corn plants in one square, in rows. Kept apart because there are many: about 3,000 in a full square

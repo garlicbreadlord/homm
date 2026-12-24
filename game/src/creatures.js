@@ -9,7 +9,7 @@ import {Sever} from './sever.js';
 import {Powers} from './powers.js';
 import {loadBytes,unstep} from './blob.js';
 import {lotAt,roadsAt} from './town.js';
-import {waterD,waterY,forestAt,SIZE} from './townapi.js';
+import {waterD,waterY,forestAt,desertD,SIZE} from './townapi.js';
 const {random,min,max,hypot,abs,sin,cos,PI,atan2,sqrt,exp}=Math,V3=THREE.Vector3,cl=(v,a=0,b=1)=>min(b,max(a,v)),R=(a,b)=>a+random()*(b-a),pick=a=>a[random()*a.length|0],wrap=a=>a-2*PI*Math.floor((a+PI)/(2*PI)),UP=new V3(0,1,0),DN={x:0,y:-1,z:0};
 const url=p=>(globalThis.__EMBED&&globalThis.__EMBED[p])||p;
 // hp; dmg of a blow to a player with 1; reach; r half width; see: how far it notices; bash: what it does to doors and walls; m: mass against shoves
@@ -25,8 +25,10 @@ export const KINDS={
   brute:{name:'Maw Brute',hp:460,dmg:.34,reach:2.1,r:.75,see:50,bash:140,m:4,weak:'mouth',hint:'Step aside when it charges. Hit the open mouth',place:'open'},
   leviathan:{name:'Lagoon Leviathan',hp:680,dmg:.45,reach:4.6,r:.7,see:40,bash:60,m:9,weak:'head',hint:'Stay away from the edge',place:'water'},
   // red: bleeds like a person. voice: whose sounds it has. looks: files to pick from
-  zombie:{name:'Zombie',hp:95,dmg:.14,reach:1.45,r:.3,see:45,bash:6,m:.8,weak:'head',hint:'It gets up again unless the head comes off',place:'street',pack:3,red:1,voice:'walker',pitch:.86,looks:['zombie','zombie2']}};
-export const NAMES=Object.keys(KINDS);
+  zombie:{name:'Zombie',hp:95,dmg:.14,reach:1.45,r:.3,see:45,bash:6,m:.8,weak:'head',hint:'It gets up again unless the head comes off',place:'street',pack:3,red:1,voice:'walker',pitch:.86,looks:['zombie','zombie2']},
+  // lives in the desert only (desert.js); called up anywhere it comes out of any ground
+  sandworm:{name:'Sandworm',hp:240,dmg:.22,reach:2.7,r:.45,see:26,bash:10,m:2.2,weak:'head',hint:'It hears footsteps. Walk, do not run',place:'desert',voice:'dragger',pitch:.55}};
+export const NAMES=Object.keys(KINDS),WILD=NAMES.filter(k=>KINDS[k].place!=='desert');
 const FX={glow:.8},RY=new RAPIER.Ray({x:0,y:0,z:0},{x:0,y:0,z:1});
 
 // ------------------------------------------------------------------ files
@@ -76,6 +78,7 @@ class Creature{
   face(p,dt,turn=5){const k=wrap(atan2(-(p.x-this.x),-(p.z-this.z))-this.yaw);this.yaw=wrap(this.yaw+cl(k,-turn*dt,turn*dt)*min(1,.3+abs(k)));return abs(k);}
   stop(dt,k=8){const f=exp(-k*dt);this.vx*=f;this.vz*=f;}
   move(dt){const M=this.M;let mx=this.vx*dt,mz=this.vz*dt;const l=hypot(mx,mz),near=this.dn<46;this.touch=null;if(this.phase){this.ash=this.phase>this.M.W.t?min(.4,this.ash+dt*1.6):max(0,this.ash-dt*1.2);if(this.phase<this.M.W.t){if(this.M.hit(this.x-.3,this.y+1,this.z,1,0,0,.6)||this.M.hit(this.x,this.y+1,this.z-.3,0,0,1,.6))this.phase=this.M.W.t+.2;else if(this.ash<=0)this.phase=0;}}
+    if(this.kind==='sandworm'){let nx=this.x+mx,nz=this.z+mz;if(this.desert&&desertD(nx,nz)>-7&&desertD(nx,nz)>desertD(this.x,this.z)){this.vx*=.5;this.vz*=.5;this.to=null;this.st=99;nx=this.x;nz=this.z;}this.x=nx;this.z=nz;this.y+=(M.floor(nx,nz)-this.y)*min(1,14*dt);if(this.dn<40&&l>dt*.7&&!this.dead&&random()<dt*9)M.W.fx.dust(v1.set(this.x+sin(this.yaw)*R(-1,2),this.y+.08,this.z+cos(this.yaw)*R(-1,2)),1,.3,[.56,.42,.27],.7);return;}
     if(this.sub||this.kind==='leviathan'){const nx=this.x+mx,nz=this.z+mz,m=this.kind==='leviathan'?-1.3:-.5;if(waterD(nx,nz)<m||waterD(nx,nz)<waterD(this.x,this.z)){this.x=nx;this.z=nz;}else{this.vx*=.5;this.vz*=.5;}return;}
     if(l>1e-5&&near&&!this.phase){const r=this.K.r,dx=mx/l,dz=mz/l;for(const h of this.ghost?[2.1]:this.kind==='dragger'?[.45]:[.5,1.15]){const q=M.hit(this.x,this.y+h,this.z,dx,0,dz,r+l);if(!q)continue;this.touch=q;const n=q.n,d=mx*n.x+mz*n.z,g=q.t-r;if(d<0){const u=hypot(n.x,n.z)||1,nx=n.x/u,nz=n.z/u,e=mx*nx+mz*nz;mx-=nx*(e-min(0,-g*.0));mz-=nz*e;if(g<0){mx+=nx*min(.06,-g);mz+=nz*min(.06,-g);}}}
       const sx=mx,sz=mz,l2=hypot(sx,sz);if(l2>1e-5&&this.touch){const q=M.hit(this.x,this.y+.6,this.z,sx/l2,0,sz/l2,r*.8+l2);if(q)mx=mz=0;}}
@@ -123,7 +126,7 @@ class Creature{
         else if(this.K.bash>60){const u=this.M.hit(this.x,this.y+1.1,this.z,-sin(this.yaw),0,-cos(this.yaw),this.K.reach);if(u)this.hitThing(u);}if(this.K.m>2&&this.kind!=='leviathan'){this.M.thud(this,1);}if(this.kind==='leviathan')this.W.splash(v1.set(this.x-sin(this.yaw)*3,waterY(this.x,this.z)??this.y,this.z-cos(this.yaw)*3).clone(),1);}}
     this.move(dt);if(this.st>this.dur('attack')*.97){this.cd=R(.5,1.2)*(this.K.m>2?1.4:1);this.set('idle');this.then?.();this.then=null;}}
   // walk, run or stand by how fast it really goes, so that feet hold the ground
-  gait(){const v=hypot(this.x-this.px,this.z-this.pz)*60/this.s,c=this.L?.clips;if(!c)return;if(this.low){this.play('crawl',.3,cl(v*c.crawl.duration/c.crawl.stride,.12,2.4));return;}if(this.sub){const w=c.swim||c.walk;this.play(v>.15?c.swim?'swim':'walk':this.kind==='lurker'?'swim':'idle',.4,v>.15?cl(v*w.duration/w.stride,.4,2.4):.45);return;}
+  gait(){const v=hypot(this.x-this.px,this.z-this.pz)*60/this.s,c=this.L?.clips;if(!c||this.br>0)return;if(this.low){this.play('crawl',.3,cl(v*c.crawl.duration/c.crawl.stride,.12,2.4));return;}if(this.sub){const w=c.swim||c.walk;this.play(v>.15?c.swim?'swim':'walk':this.kind==='lurker'?'swim':'idle',.4,v>.15?cl(v*w.duration/w.stride,.4,2.4):.45);return;}
     this.vs=(this.vs??v)+(v-(this.vs??v))*.12;const spin=abs(wrap(this.yaw-this.pyaw))*60*min(1,this.K.r+.25),u=max(this.vs,spin>.35?spin*.7:0);if(u<.12){this.play('idle',.3,1);return;}const vw=c.walk.stride/c.walk.duration,vr=c.run.stride/c.run.duration,run=this.an==='run'?u>vw*1.25:u>sqrt(vw*vr)*1.02,k=run?c.run:c.walk;this.play(run?'run':'walk',.25,cl(u*k.duration/k.stride,.35,2.2));}
   roam(dt,sp=.7){if(this.still){this.stop(dt);return;}if(!this.to||this.dist(this.to)<1.2||this.st>14){if((this.wait-=dt)>0){this.stop(dt);return;}this.wait=R(1.5,6);this.st=0;const a=R(-PI,PI),d=R(5,14);this.to={x:this.home.x+sin(a)*d,z:this.home.z+cos(a)*d};}this.steer(this.to.x,this.to.z,(this.L?.H.speed||1)*sp,dt,2.4);if(this.block&&this.st>1)this.to=null;}
   // the common hunt: come near, strike; a wall in the way is gone round, through an open door or broken
@@ -139,6 +142,12 @@ class Creature{
   zombie(dt,P,dp,dy){const H=this.L?.H;if(!P)return this.lost(dt);this.chase(dt,P,this.low?1.05:dp<16||this.angry?(H?.runSpeed||2.5)*(.75+.25*sin(this.age*.7+this.wob)):(H?.speed||.6)*1.4,dp,dy,this.low?2:3.4);}
   hound(dt,P,dp,dy){const H=this.L?.H,v=H?.runSpeed||7;if(!P)return this.lost(dt);const pk=this.pack||(this.pack=[this]),i=pk.indexOf(this),n=pk.length;if(pk.lead==null||!pk.includes(pk.lead)||pk.lead.dead||this.W.t>(pk.till||0)){pk.lead=pick(pk);pk.till=this.W.t+R(2.2,3.8);pk.go=this.W.t+(n>1?R(.3,1):0);}
     if(dp>17||pk.lead===this&&this.W.t>pk.go||dp<1.3){this.chase(dt,P,v,dp,dy,6.5);return;}const a=atan2(this.x-P.x,this.z-P.z)+this.side*.55+(i-(n-1)/2)*.05,r=6.2+i*.9;this.steer(P.x+sin(a)*r,P.z+cos(a)*r,v*.56,dt,5.5);if(this.block){this.side*=-1;this.go=null;}}
+  // under the sand with only its back out. It hears whoever runs, drives or shoots; now and then it leaps for no reason at all
+  sandworm(dt,P,dp,dy){const W=this.W,H=this.L?.H,V=W.player?.v,loud=P&&(W.drive||V&&hypot(V.x,V.z)>3.1||this.M.T.noise>.9);if(loud&&dp<26||this.angry){this.heard=W.t;this.angry=0;}if((this.br=(this.br||0)-dt)>0){this.stop(dt,1.5);this.burst(2.6-this.br);return;}this.far0=(this.far0??R(6,16))-dt;
+    if(P&&this.heard!=null&&W.t-this.heard<5){if(dp<this.K.reach*.8&&this.cd<0&&abs(dy)<2.5){this.attack();return;}this.steer(P.x,P.z,(H?.runSpeed||3.3)*1.35,dt,2.6);return;}
+    if(this.far0<0){this.far0=R(12,30);if(!this.still){this.br=2.6;this.spr=0;this.play('leap',.25);return;}}if(!this.to||this.dist(this.to)<3||this.st>16){this.st=0;const a=R(-PI,PI),d=R(6,this.desert?46:12);this.to={x:this.home.x+sin(a)*d,z:this.home.z+cos(a)*d};}if(this.still)this.stop(dt);else this.steer(this.to.x,this.to.z,H?.speed||1.6,dt,1);}
+  // sand thrown up where it comes out and where it goes in
+  burst(t){const n=t<.35?0:t<.9?1:t<1.5?0:t<2.1?2:0;if(!n)return;const k=(n===1?1.15:-1.15),x=this.x+sin(this.yaw)*k,z=this.z+cos(this.yaw)*k,W=this.W;if(this.dn<70)for(let i=0;i<3;i++)W.fx.p({x:x+R(-.4,.4),y:this.y+.1,z:z+R(-.4,.4)},{x:R(-1.6,1.6),y:R(1,4.2),z:R(-1.6,1.6)},{size:R(.12,.34),grow:1.5,life:R(.5,1.1),col:[.56,.42,.27],a:.6,g:7,drag:.8});if(this.spr!==n){this.spr=n;W.sfx.play('break_dirt_m',{p:new V3(x,this.y,z),v:.9,rate:.8});W.shake(.2,this.pos);if(n===1)this.say('idle',.7);}}
   wraith(dt,P,dp,dy,T){const H=this.L?.H;if(!P)return this.roam(dt,1);const lit=T.torch&&dp<14&&T.look(this)&&this.sees;if(lit){this.lit=this.W.t+.4;if(random()<dt*9)this.W.fx.p(v1.copy(this.pos).add(v2.set(R(-.3,.3),R(-.6,.7),R(-.3,.3))),{x:R(-.2,.2),y:R(.3,.8),z:R(-.2,.2)},{size:.1,grow:2.2,life:1.1,col:[.05,.05,.07],a:.35,g:-.3});}if(dp<16)this.M.gloom=max(this.M.gloom,cl(1.25-dp/16)*.88);const v=(H?.runSpeed||4)*(lit?.4:dp>18?.55:.85);if(dp<this.K.reach*.86&&this.cd<0&&abs(dy)<2.6&&!this.M.between(this,P)){this.attack(()=>{this.back=1.6;});return;}if((this.back=(this.back||0)-dt)>0){const a=atan2(this.x-P.x,this.z-P.z)+this.side*.9;this.steer(P.x+sin(a)*9,P.z+cos(a)*9,v,dt,3);return;}const w=sin(this.age*.8+this.wob)*min(2.5,dp*.18);this.chase(dt,{x:P.x+cos(this.yaw)*w,y:P.y,z:P.z-sin(this.yaw)*w},v,dp,dy,3.4);}
   // waits under water with only its lamp above; on land it is slow to give up but does not go far
   lurker(dt,P,dp,dy){const H=this.L?.H,inw=waterD(this.x,this.z)<-.5,hd=waterD(this.home.x,this.home.z)<-.3;if(inw&&this.sub&&!(P&&dp<8.5&&this.cd<0)){this.hide(dt,1);const u=P&&dp<26?P:this.to;if(u){const near=P&&u===P&&dp>7;if(near||u===this.to)this.steer(u.x,u.z,P?1.6:.7,dt,1.6);if(this.dist(u)<2)this.to=null;}else{this.stop(dt,2);if(random()<dt*.15)this.to={x:this.home.x+R(-8,8),z:this.home.z+R(-8,8)};}return;}
@@ -245,11 +254,11 @@ export class Creatures{
     if(n===1&&random()<.5&&has('branch_snap')){s.play('branch_snap',{p:at(d+3),v:.8});return;}
     if(!has(`mon_${kind}_step`)||/wraith|watcher|lurker|leviathan/.test(kind)){if(has('rustle'))s.play('rustle',{p:at(d),v:1.1});return;}
     const f0=[W.fx_,W.fz_],k=3+random()*3|0,gap=KINDS[kind].m>2?.8:.42;for(let i=0;i<k;i++)W.delay?.push([i*gap*R(.9,1.12),()=>{if(this.on&&f0[0]*W.fx_+f0[1]*W.fz_>.45)s.play(`mon_${kind}_step`,{p:at(d-i*.8,i*.03),v:.75,rate:R(.93,1.07)});}]);}
-  choose(P){const w=waterD(P.x,P.z)<16,b=this.bag=(this.bag||[]).filter(k=>KINDS[k]);if(b.length<2)b.push(...NAMES.filter(k=>!b.includes(k)));const pl=forestAt(P.x,P.z)>.3?'forest':(roadsAt(P.x,P.z)[0]?.e??99)<14?'street':'open',ok=b.filter(k=>(KINDS[k].place!=='water'||w)&&((this.hunts||0)>1||KINDS[k].m<3)),q=pick(ok.filter(k=>KINDS[k].place===pl||w&&KINDS[k].place==='water'))||pick(ok)||'walker';b.splice(b.indexOf(q),1);return q;}
+  choose(P){const w=waterD(P.x,P.z)<16,b=this.bag=(this.bag||[]).filter(k=>KINDS[k]);if(b.length<2)b.push(...WILD.filter(k=>!b.includes(k)));const pl=forestAt(P.x,P.z)>.3?'forest':(roadsAt(P.x,P.z)[0]?.e??99)<14?'street':'open',ok=b.filter(k=>(KINDS[k].place!=='water'||w)&&((this.hunts||0)>1||KINDS[k].m<3)),q=pick(ok.filter(k=>KINDS[k].place===pl||w&&KINDS[k].place==='water'))||pick(ok)||'walker';b.splice(b.indexOf(q),1);return q;}
   // one out of sight at a distance; a kind that lives there when none is asked for
   put(P,r0,r1,{kind,passive}){const W=this.W,L=this.list;for(let k=0;k<26;k++){const a=R(-PI,PI),d=R(r0,r1),x=P.x+sin(a)*d,z=P.z+cos(a)*d,w=waterD(x,z);if(abs(x)>SIZE/2-20||abs(z)>SIZE/2-20)continue;const dx=x-W.cam.position.x,dz=z-W.cam.position.z,l=hypot(dx,dz);
       if((dx*W.fx_+dz*W.fz_)/l>cos(min(3,W.hf/2+.1))&&l<46&&!lotAt(W.cam.position.x+dx*.5,W.cam.position.z+dz*.5,-.3)&&random()<.95)continue;let place;if(w<-.8)place='water';else if(w<1||lotAt(x,z,1.2)||W.people?.hitOb(x,z,.8))continue;else place=forestAt(x,z)>.3?'forest':(roadsAt(x,z)[0]?.e??99)<9?'street':'open';
-      let q=kind;if(q){if((KINDS[q].place==='water')!==(place==='water')||q==='leviathan'&&w>-4)continue;}else{const o=NAMES.filter(q=>(KINDS[q].place===place||place!=='water'&&KINDS[q].place!=='water'&&random()<.18)&&!L.some(c=>c.kind===q&&!c.dead)&&(q!=='leviathan'||w<-4)&&(!passive||KINDS[q].m<3&&q!=='hound'));if(!o.length)continue;q=pick(o);}
+      let q=kind;if(q){if((KINDS[q].place==='water')!==(place==='water')||q==='leviathan'&&w>-4)continue;}else{const o=WILD.filter(q=>(KINDS[q].place===place||place!=='water'&&KINDS[q].place!=='water'&&random()<.18)&&!L.some(c=>c.kind===q&&!c.dead)&&(q!=='leviathan'||w<-4)&&(!passive||KINDS[q].m<3&&q!=='hound'));if(!o.length)continue;q=pick(o);}
       const c=this.spawn(q,x,z,{mine:0,n:KINDS[q].pack||1});if(c&&passive)c.passive=1;return c;}return null;}
   // one line the first time a kind comes near, kept like the other hints
   hint(c,dp){const W=this.W;if(dp>26||!W.ui?.tip||W.creative?.on)return;W.ui.tip('cr_'+c.kind,[[c.K.name,c.K.hint]]);}

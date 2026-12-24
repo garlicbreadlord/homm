@@ -8,7 +8,7 @@ from PIL import Image
 here=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,here);from adapt import adapt
 G=os.path.join(here,'..','..','assets');src=sys.argv[1] if len(sys.argv)>1 else '/tmp/cr/out';zips=sys.argv[2:]
 OURS=os.environ.get('OURS','walker,hound,lurker,dragger,brute,leviathan,zombie,zombie2').split(',')
-KINDS='walker hound wraith lurker weaver warden dragger watcher brute leviathan zombie zombie2'.split()
+KINDS='walker hound wraith lurker weaver warden dragger watcher brute leviathan zombie zombie2 sandworm'.split()
 DO=os.environ.get('KINDS',' '.join(KINDS)).replace(',',' ').split() # KINDS=brute,hound packs only those
 work='/tmp/cr/work';shutil.rmtree(work,ignore_errors=True);os.makedirs(work);os.makedirs(os.path.join(G,'creatures'),exist_ok=True)
 for z in zips:
