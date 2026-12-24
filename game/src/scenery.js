@@ -12,7 +12,7 @@ import {waterD,lotAt,roadsAt} from './town.js';
 const V3=THREE.Vector3,{cos,sin,hypot,PI,min,max,abs,atan2}=Math,M0=new THREE.Matrix4(),Q0=new THREE.Quaternion(),UP=new V3(0,1,0),v0=new V3(),v1=new V3();
 const url=p=>(globalThis.__EMBED&&globalThis.__EMBED[p])||p;
 // tone: the picture made lighter, near: drawn in full, far: drawn at all, cap: at most so many in full
-const SHOW={deadtree:{near:22,far:150,cap:6},swamptree:{near:30,far:190,cap:6,two:1,tone:2},standstone:{near:18,far:120,cap:10},bonepile:{near:12,far:62,cap:5},eggsacs:{near:14,far:75,cap:6},riftarch:{near:26,far:210,cap:2},cattails:{near:11,far:85,cap:12,two:1,sway:1}};
+const SHOW={deadtree:{near:22,far:150,cap:6,tone:1.8},swamptree:{near:30,far:190,cap:6,two:1,tone:2},standstone:{near:18,far:120,cap:10},bonepile:{near:12,far:62,cap:5},eggsacs:{near:14,far:75,cap:6},riftarch:{near:26,far:210,cap:2},cattails:{near:11,far:85,cap:12,two:1,sway:1}};
 const SITE=36,GONE=48,GLOW={deadtree:0,standstone:1.6,eggsacs:.9,riftarch:2.2};
 export class Scenery{
   constructor(W,scene,stand){this.W=W;this.on=false;this.recs=[];this.live=new Set();this.sets={};this.key='';this.at=new V3(1e9,0,0);this.n=0;const M=stand.M,cl=this.cl=stand.clutter,tl=new THREE.TextureLoader();
