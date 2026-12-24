@@ -80,7 +80,7 @@ export class People{
   dist(p){const c=this.W.cam.position;return hypot(p.x-c.x,p.z-c.z);}
   place(p){Object.assign(p.anim,{x:p.x,y:p.y,z:p.z,yaw:p.yaw,v:p.v});p.pose.animate(1/60,p.anim);p.pose.write(this.crowd.d,p.slot,p.s);p.pos.set(p.x,p.y,p.z);}
   // the first person on a line: {t,p,n,e,part}
-  ray(o,d,m,skip){let b=null,bt=m;for(const q of this.list){if(q.rag?.b||q.gone||skip&&(skip===q||skip.person===q))continue;const cx=q.x-o.x,cy=q.pos.y+.9-o.y,cz=q.z-o.z,l=cx*d.x+cy*d.y+cz*d.z;if(l<-1.3||l>bt+1.3||cx*cx+cy*cy+cz*cz-l*l>1.7)continue;
+  ray(o,d,m,skip){let b=null,bt=m;for(const q of this.list){if(q.me||q.rag?.b||q.gone||skip&&(skip===q||skip.person===q))continue;const cx=q.x-o.x,cy=q.pos.y+.9-o.y,cz=q.z-o.z,l=cx*d.x+cy*d.y+cz*d.z;if(l<-1.3||l>bt+1.3||cx*cx+cy*cy+cz*cz-l*l>1.7)continue;
       for(const[i,A,B,r]of HITS){const j=JOINT[i],P=q.pose.P[i],Qt=q.pose.R[i],s=q.s;a0.set((A[0]-j[0])*s,(A[1]-j[1])*s,(A[2]-j[2])*s).applyQuaternion(Qt).add(P);a1.set((B[0]-j[0])*s,(B[1]-j[1])*s,(B[2]-j[2])*s).applyQuaternion(Qt).add(P);const R0=r*s*(i<3?1+q.L.heavy*.3:1);
         // nearest approach of the line to the bone, then back along the line to the surface
         a2.subVectors(a1,a0);const wx=o.x-a0.x,wy=o.y-a0.y,wz=o.z-a0.z,uu=a2.lengthSq(),ud=a2.x*d.x+a2.y*d.y+a2.z*d.z,uw=a2.x*wx+a2.y*wy+a2.z*wz,dw=d.x*wx+d.y*wy+d.z*wz,den=uu-ud*ud;let k=den>1e-9?cl((uw-ud*dw)/den):0;const t=k*ud-dw,ex=wx+d.x*t-a2.x*k,ey=wy+d.y*t-a2.y*k,ez=wz+d.z*t-a2.z*k,g=ex*ex+ey*ey+ez*ez;if(g>R0*R0)continue;const T=t-sqrt(R0*R0-g);if(T<.05||T>=bt)continue;bt=T;const p=new V3(o.x+d.x*T,o.y+d.y*T,o.z+d.z*T);b={t:T,p,n:new V3(p.x-a0.x-a2.x*k,p.y-a0.y-a2.y*k,p.z-a0.z-a2.z*k).normalize(),e:q.ent(i),part:i};}}

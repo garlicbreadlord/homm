@@ -143,7 +143,7 @@ export class Net {
   // Pieces that others broke, taken out when their building stands here
   mend() { for (const [k, set] of this.pend) { const B = this.W.buildings.find(b => b.key === k && b.ready); if (!B) continue; let n = 0; for (const i of set) { if (n++ > 24) break; set.delete(i); if (i >= (B.n ?? B.ps.length) || B.isDead(i)) continue; const e = B.ent(i); if (!e.dead) this.W.des.break(e, e.wp, S.set((Math.random() - .5) * .4, .1, (Math.random() - .5) * .4).clone(), .7, n > 3); } if (!set.size) this.pend.delete(k); } }
   tool(p) {
-    const q = p.body, id = q && p.item && p.item !== 'hands' && this.api.GUNS[p.item] ? p.item : null; if (p.gunId !== id) { if (p.gun) this.scene.remove(p.gun); p.gun = null; p.gunId = id; if (id) { try { p.gun = makeWeapon(id).group; this.api.adopt(p.gun); this.scene.add(p.gun); } catch { p.gun = null; } } }
+    const q = p.body, id = q && p.item && p.item !== 'hands' && this.api.GUNS[p.item] ? p.item : null; if (p.gunId !== id) { if (p.gun) this.scene.remove(p.gun); p.gun = null; p.gunId = id; if (id) { try { const m = makeWeapon(id); p.gun = m.group; p.mz = m.muzzle; this.api.adopt(p.gun); this.scene.add(p.gun); } catch { p.gun = null; } } }
     if (p.gun && q) { const P = q.pose.P[HAR]; p.gun.visible = q.vis !== false; p.gun.position.set(P.x, P.y, P.z); E.set((p.pitch || 0) * .8 - (p.sw > 0 ? sin(p.sw / .38 * PI) * 1.2 : 0), q.yaw, 0, 'YXZ'); p.gun.quaternion.setFromEuler(E); }
   }
   // Somebody else's car: the same parked car that stands here, moved to where they are
