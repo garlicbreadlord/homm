@@ -92,6 +92,9 @@ Ten kinds: walker, hound, wraith, lurker, weaver, warden, dragger, watcher, brut
 - Files: `cr_<kind>.png` (mesh, bones, clips) and `models/cr_<kind>_{c,n,m,i}.webp`, loaded when a kind is first wanted, about 1 MB each.
 - Make: `python3 tools/creatures/gen.py /tmp/cr/out [kinds]` (needs g++, xatlas, fast-simplification, scipy), then `python3 tools/creatures/pack.py /tmp/cr/out [blender zips]`. `OURS=a,b` names the kinds that keep the generated body when a Blender zip exists; `OURS=` takes every zip.
 - Look: `node tools/creatures/sheet.mjs <made-dir> <picture-dir> kind[:turn|clips|dark|far]`. Test: `node tools/play.mjs creatures`, `node tools/play.mjs creatures_house`.
+- `src/feet.js`: `Feet(creature)` plants the feet of walking kinds (leg table `LEGS`), sounds a step when a foot lands, and lays the dead on the ground. Test: `node tools/play.mjs creatures_move`.
+- Encounters: `keep()` runs quiet, omen, hunt, quiet. `KINDS[k].weak` is the part that takes extra damage, `hint` the tip shown once. `passive` creatures wait until one comes close or is loud. `follow()`: now and then a small hunter comes through the rift and burns in daylight. `creatures.fear` drives `heart_beat`, `creatures.seenBy` the Watcher's stare in sky.js. Test: `node tools/play.mjs creatures_fight` (`ARG='{"s":600}'` for longer).
+- `src/haunt.js`: in realm houses, writing on bare walls behind the player, doors that move, steps in the next room; `W.realm.haunt.write()`, `clear()`. Test: `node tools/play.mjs haunt`.
 - `node tools/play.mjs realm_mix` mixes realm, creatures and lagoons with driving, flying, scopes, dying and removal; `PAGE=1 LITE=1 node tools/play.mjs page10 320 180` watches graphics memory over realm switches.
 
 ## Scenery (scenery.js)

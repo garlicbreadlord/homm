@@ -3,6 +3,7 @@
 // Light, fog and sky of the realm are the time of day called 'realm' (sky.js); what grows on every surface is in shaders.js
 // behind NUM_SPOT_LIGHTS, so daylight programs do not even contain it. uRealm: x growth, y ground height at the player, z ground fog.
 import * as THREE from 'three';
+import {Haunt} from './haunt.js';
 import {U} from './shaders.js';
 import {waterD,lotAt,roadsAt} from './town.js';
 
@@ -49,7 +50,7 @@ export class Realm{
     const n=64,P=[-1,-1,0,1,-1,0,1,1,0,-1,1,0],A=new Array(16).fill(0),I=[0,1,2,0,2,3];for(let i=0;i<n;i++){const a=hash(i,3)*.999,b=hash(i,7),c=hash(i,11);for(const[x,y]of[[-1,-1],[1,-1],[1,1],[-1,1]]){P.push(x,y,0);A.push(a,b,c,1);}const o=4+i*4;I.push(o,o+1,o+2,o,o+2,o+3);}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aP',new THREE.Float32BufferAttribute(A,4));g.setIndex(I);g.boundingSphere=new THREE.Sphere(new V3(0,2,0),5);
     this.pan=new THREE.TextureLoader().load(globalThis.__EMBED?.['tex/rift_view.webp']||'tex/rift_view.webp');this.pan.colorSpace=THREE.SRGBColorSpace;this.pan.wrapS=THREE.RepeatWrapping;this.pan.anisotropy=4;
-    this.uB={value:1};this.uSide={value:0};
+    this.uB={value:1};this.uSide={value:0};this.haunt=new Haunt(W,scene);
     for(const[name,x,z]of SPOTS){const p=this.free(x,z),y=W.ter.h(p.x,p.z);
       const m=new THREE.Mesh(g,new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:FS,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,toneMapped:false,uniforms:{uTime:U.uTime,uFogC:U.uFogC,uFogD:U.uFogD,uB:this.uB,tPan:{value:this.pan},uSide:this.uSide,uOpen:{value:1},uSeed:{value:hash(x,z)*40}}}));
       m.position.set(p.x,y,p.z);m.renderOrder=7;m.visible=false;scene.add(m);const l=h.light({x:p.x,y:y+1.5,z:p.z,r:15,i:1,kind:0,c:'#c77bd8',prio:0,on:0});this.rifts.push({name,x:p.x,y,z:p.z,m,l});}
@@ -69,7 +70,7 @@ export class Realm{
     W.scenery?.realm(to);this.uSide.value=to?1:0;U.uRealm.value.x=this.k;W.fx.wu.uAsh.value=to?1:0;W.scat?.wither?.(to);
     if(W.people){if(to){this.pOn=W.people.on;W.people.clear();}W.people.on=to?false:this.pOn!==false;if(!to)W.people.first=null;}
     this.h.mood();this.h.relight();if(to){for(const L of W.lights)this.tone(L);W.scape?.stop();W.sfxRaw?.ambience?.({day:0,night:0,dusk:0,wind:.12,trees:0,meadow:0,town:0,shop:0,indoors:W.indoor||0});}
-    const v=W.post.volU;v.uHaze.value=to?.055:.02;v.uHazeIn.value=to?.012:.004;this.amb?.stop?.(.6);this.amb=null;W.creatures?.realm?.(to);W.log.push(['realm',to]);this.cool=2.5;W.ui?.root?.classList?.toggle('in-realm',to);}
+    const v=W.post.volU;v.uHaze.value=to?.055:.02;v.uHazeIn.value=to?.012:.004;this.amb?.stop?.(.6);this.amb=null;W.creatures?.realm?.(to);if(!to)this.haunt.clear();W.log.push(['realm',to]);this.cool=2.5;W.ui?.root?.classList?.toggle('in-realm',to);}
   // A setting of the world menu changed while here: keep it for the way back
   keep(k,v){if(!this.on||!/^(time|weather|fog)$/.test(k))return false;this.back[k]=v;return true;}
   // Lamps are sick or dead, rooms are dark but for a red light here and there
@@ -78,7 +79,7 @@ export class Realm{
     else{const b=hash((L.B.x??0)*.11,(L.B.z??0)*.17),red=b<.07&&!L.ext;L.col.setRGB(...(red?[1,.05,.02]:[.70,.78,.42]));L.flick=1;L.on=red?1:0;}
     this.h.glow(L);}
   untone(L){if(!L._c)return;L.col.copy(L._c);L.flick=L._f;L.on=L._o;L._c=null;this.h.glow(L);}
-  update(dt){const W=this.W,d=W.drive,P=d?d.pos:W.player.p,cam=W.cam.position,F=W.post.fu;this.t+=dt;this.cool-=dt;
+  update(dt){this.haunt.update(dt);const W=this.W,d=W.drive,P=d?d.pos:W.player.p,cam=W.cam.position,F=W.post.fu;this.t+=dt;this.cool-=dt;
     if(this.on){this.k=Math.min(1,this.k+dt/3.5);const u=U.uRealm.value;u.w=this.t;u.x=.35+.65*this.k*(2-this.k);U.uBolt.value=this.bolt();u.y+=((W.ter.h(P.x,P.z))-u.y)*Math.min(1,dt*1.5);if(!this.amb&&W.sfxRaw?.meta?.has?.('realm_amb'))this.amb=W.sfxRaw.loop('realm_amb',{v:.8});}
     // far lightning: the sky shader draws it from the same clock (sky.js)
     if(this.on){const n=Math.floor(U.uTime.value/6.5);if(n!==this.fn){this.fn=n;if(hash(n*1.7,3.1)>.5)this.boom=1.2+2.5*hash(n,5);}if(this.boom>0&&(this.boom-=dt)<=0&&W.sfxRaw?.meta?.has?.('thunder'))W.sfxRaw.play('thunder',{v:.22,rate:.7});}
