@@ -23,6 +23,8 @@ export async function loadHands(){
 const c0=V(),c1=V(),F=V(),U=V(),P0=V(),N0=V();
 export class Sleeve{
   constructor(H,s,fore){this.fore=fore;const g=H.geo('arm',s).clone();this.P=g.attributes.position.array.slice();this.N=g.attributes.normal.array.slice();g.attributes.position.usage=g.attributes.normal.usage=THREE.DynamicDrawUsage;
+    // the cuff sits just above the wrist: rolled up to the elbow it was seen on the far arm only
+    for(let i=2;i<this.P.length;i+=3){const z=this.P[i];if(z>0)this.P[i]=z<.118?z*.45:.0531+(z-.118)*1.1135;}
     const id=new Map();this.z=[];this.r=new Uint16Array(this.P.length/3);for(let i=0;i<this.r.length;i++){const z=Math.round(this.P[i*3+2]*1e4)/1e4;let k=id.get(z);if(k==null){id.set(z,k=this.z.length);this.z.push(z);}this.r[i]=k;}
     this.c=this.z.map(()=>V());this.q=this.z.map(()=>new THREE.Quaternion());this.mesh=new THREE.Mesh(g,H.mat);this.mesh.frustumCulled=false;}
   // w,qw: the wrist and the way the hand is turned; e: elbow; h: shoulder; qf,qu: frames of the lower and upper arm (z along the bone)
