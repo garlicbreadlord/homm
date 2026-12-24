@@ -3,7 +3,7 @@
 // parts, so elbows and knees bend smoothly. All people share one mesh: a small data texture holds each person's parts and colours.
 import * as THREE from 'three';
 import {patch} from './shaders.js';
-import {PART,NB,JOINT,PARENT,BIT,MARKS,wears,HIPS,CHEST,HEAD,UAL,UAR,FAL,FAR,HAL,HAR,THL,THR,SHL,SHR,FTL,FTR,ROW,TW,VDEF,VP,POSE,VERT,FP,NRM,buildFigure,textures} from './figure.js';
+import {PART,NB,JOINT,PARENT,BIT,MARKS,MK,wears,HIPS,CHEST,HEAD,UAL,UAR,FAL,FAR,HAL,HAR,THL,THR,SHL,SHR,FTL,FTR,ROW,TW,VDEF,VP,POSE,VERT,FP,NRM,buildFigure,textures} from './figure.js';
 export * from './figure.js';
 const {sin,cos,abs,min,max,PI,exp,hypot,sqrt,sign,floor}=Math,cl=(v,a=0,b=1)=>min(b,max(a,v)),mixf=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t);},damp=(a,b,k,dt)=>a+(b-a)*(1-exp(-k*dt));
 const L1=.425,L2=.4;
@@ -13,13 +13,16 @@ const SKIN=['#f0c8ae','#e8b596','#d9a07e','#c68a64','#a86f4b','#87543a','#643c2a
 const EYE=['#3a2414','#4a321c','#55708c','#5f7a5a','#6b5b3a'];
 const LAST=[]; // what the last few wore: whoever comes next looks different
 export function randomLook(r=Math.random,sex){let L;for(let k=0;k<6;k++){L=roll(r,sex);if(!LAST.some((o,i)=>o.top===L.top||i>LAST.length-5&&(o.bottom===L.bottom||o.f===L.f&&o.hair===L.hair&&o.skin===L.skin)))break;}LAST.push(L);if(LAST.length>7)LAST.shift();return L;}
-function roll(r,sex){const pick=a=>a[floor(r()*a.length)],f=sex??(r()<.5?1:0),old=r()<.2,dark=r(),sk=SKIN[min(7,floor(dark*dark*8.2))],di=SKIN.indexOf(sk);let bits=0;const L={f,skin:sk,old};
-  L.hair=old?pick(HAIR.slice(8)):di>3?pick(HAIR.slice(0,3)):pick(HAIR.slice(0,8));L.eye=di>3?EYE[floor(r()*2)]:pick(EYE);
-  const hat=r()<.09,[hd,...worn]=f?[pick(['headB','headD']),hat?'pony':pick(['long','bob','pony'])]:old&&r()<.7?pick([['headC','short','beard'],['headC','sides','cap','beard'],['headC','short']]):pick([['headA','short'],['headA','messy'],['headA','short'],['headA','messy','beard'],['headA','sides','cap'],['headA']]);bits|=BIT[hd];for(const w of worn)bits|=BIT[w];if(hat&&!(bits&BIT.cap)){bits|=BIT.sunhat;if(!f)bits=bits&~(BIT.short|BIT.messy)|BIT.sides;}
-  const skirt=f&&r()<.42,shorts=!skirt&&r()<(f?.25:.22),dress=skirt&&r()<.5;bits|=skirt?BIT.skirt:shorts?BIT.shorts:0;
-  if(r()<(old?.4:.6)||skirt&&r()<.5)bits|=BIT.tee;if(!(bits&BIT.tee)||r()<.4)bits|=BIT.shirt; /* the rest wear plain tees */if(r()<(old?.4:.14))bits|=BIT.glasses;
-  L.top=pick(TOP);L.bottom=dress?L.top:skirt?pick(SKI):pick(BOT);L.pattern=dress?pick([0,4,4]):pick([0,0,0,0,1,2,2,3]);L.denim=!skirt&&(L.bottom===BOT[0]||L.bottom===BOT[1]||L.bottom===BOT[7])?1:0;L.shoe=pick(SHOE);L.hat=pick(HATC);
-  L.tall=(f?.925:1.0)+(r()+r()-1)*.055;L.heavy=max(0,(r()+r()*.7-.65)*.95);L.face=[(r()-.5)*.13,(r()-.35)*.007,(r()-.5)*.14,r()];L.bits=bits;L.voice=(f?196:112)*(.9+r()*.25);return L;}
+const OUTER=['#3a3328','#23272e','#5b4a34','#4c5a45','#6d6a62','#2f3d52','#7a4a2c','#1f1f21'];
+function roll(r,sex){const pick=a=>a[floor(r()*a.length)],f=sex??(r()<.5?1:0),old=r()<.22,L={f,old};
+  // who it is: a face, and the skin and hair that go with it
+  const who=old&&r()<.75?3:floor(r()*3),sk=who===0?floor(r()*3):who===1?4+floor(r()*4):who===2?1+floor(r()*3):floor(r()*3);L.skin=SKIN[sk];let bits=BIT['head'+(f?4:0)+0]*0|BIT['head'+((f?4:0)+who)];
+  L.hair=old?pick(HAIR.slice(8)):who===1||who===2?pick(HAIR.slice(0,3)):pick(HAIR.slice(0,8));L.eye=who===1||who===2?EYE[floor(r()*2)]:pick(EYE);
+  const hat=r()<.09,cap=!f&&!hat&&r()<.16,worn=f?[hat||r()<.3?'pony':pick(old?['bob','bob','pony']:['long','long','bob','pony'])]:cap?[...(r()<.3?['beard']:[]),'cap']:old?pick([['short','beard'],['short'],['short'],['beard']]):who===1?pick([[],['beard'],['short'],[]]):pick([['short'],['messy'],['short'],['messy','beard'],['short','beard'],['messy']]);for(const w of worn)bits|=BIT[w];if(hat)bits|=BIT.sunhat;
+  // clothes: a jacket over a T-shirt, a shirt, a jumper, a T-shirt; or a skirt or a dress with a blouse
+  const skirt=f&&r()<.36,dress=skirt&&r()<.55,shorts=!skirt&&r()<.18,t=r();bits|=skirt?BIT.skirt|BIT.blouse:shorts?BIT.shorts|(t<.75?BIT.tee:BIT.shirt):BIT.trousers|(t<.27?BIT.jacket:t<.54?BIT.shirt:t<.74?BIT.sweater:BIT.tee);if(r()<(old?.4:.14))bits|=BIT.glasses;
+  L.top=pick(TOP);L.bottom=dress?L.top:skirt?pick(SKI):pick(BOT);L.outer=pick(OUTER);const has=b=>bits&b;L.pattern=dress?pick([0,4,4]):has(BIT.shirt)?pick([0,0,0,2,2]):has(BIT.tee)?pick([0,0,0,1,3]):has(BIT.jacket)?pick([0,0,1]):0;L.denim=!skirt&&(L.bottom===BOT[0]||L.bottom===BOT[1]||L.bottom===BOT[7])?1:0;L.shoe=pick(SHOE);L.hat=pick(HATC);
+  L.tall=(f?.925:1.0)+(r()+r()-1)*.055;L.heavy=max(0,(r()+r()*.7-.65)*.95);L.face=[(r()-.45)*.11+L.heavy*.07,(r()-.4)*.005,(r()-.5)*.16,r()];L.bits=bits;L.voice=(f?196:112)*(.9+r()*.25);return L;}
 // Fill in what a caller left out: {sex:'man'|'woman',skin,hair,top,bottom,shoe,hat colours,tall,heavy,bits}
 export function lookOf(o={},r){const L=randomLook(r,o.sex==='woman'?1:o.sex==='man'?0:o.f);for(const k in L)if(o[k]!=null)L[k]=o[k];if(o.bottom!=null||o.bits!=null)L.denim=!(L.bits&BIT.skirt)&&[BOT[0],BOT[1],BOT[7]].includes(L.bottom)?1:0;return L;}
 
@@ -29,27 +32,29 @@ const _c=new THREE.Color();
 export const PARTS_GL={VP,VERT,FP,NRM}; // for tools/figure.mjs
 export class Crowd{
   constructor(scene,low){this.tex=new THREE.DataTexture(this.d=new Float32Array(TW*PEOPLE*4),TW,PEOPLE,THREE.RGBAFormat,THREE.FloatType);this.tex.needsUpdate=true;this.free=Array.from({length:PEOPLE},(_,i)=>PEOPLE-1-i);const uni={tP:{value:this.tex},...textures()};this.uni=uni;
-    this.mat=patch(new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8,metalness:0,side:THREE.FrontSide}),'plain',{PEOPLE:1},uni,{key:'people',vp:VP,vert:VERT,fp:FP,nrm:NRM});
+    this.mat=patch(new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8,metalness:0,side:THREE.DoubleSide}),'plain',{PEOPLE:1},uni,{key:'people',vp:VP,vert:VERT,fp:FP,nrm:NRM});
     this.depth=new THREE.MeshDepthMaterial();this.depth.onBeforeCompile=s=>{s.uniforms.tP=uni.tP;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+VDEF).replace('#include <begin_vertex>','#include <begin_vertex>\n'+POSE('transformed',''));};this.depth.customProgramCacheKey=()=>'peopleDepth';
     const far=buildFigure(0),near=low?far:buildFigure(1);this.geo=near;this.marks=new Uint8Array(PEOPLE);this.tris=[near.index.count/3,far.index.count/3];this.scene=scene;this.low=low;this.wear=new Uint32Array(PEOPLE);this.pool=[];this.use=0;
     this.far=this.mesh(far,0);this.shadow=this.mesh(far,1);}
   mesh(src,cast){const g=new THREE.InstancedBufferGeometry();g.index=src.index;for(const k in src.attributes)g.setAttribute(k,src.attributes[k]);g.setAttribute('aId',new THREE.InstancedBufferAttribute(new Float32Array(PEOPLE),1).setUsage(THREE.DynamicDrawUsage));g.instanceCount=0;const m=new THREE.Mesh(g,this.mat);m.frustumCulled=false;m.receiveShadow=true;m.customDepthMaterial=this.depth;m.castShadow=!!cast;if(cast)m.layers.mask=2|4;m.visible=false;m.name='people';this.scene.add(m);return m;}
   // Near by, only what somebody wears is drawn: one index for each outfit in sight, made when first seen and shared by all who wear it
-  worn(key){let m=this.pool.find(m=>m.key===key);if(!m){if(this.pool.length<20){m=this.mesh(this.geo,0);this.pool.push(m);}else m=this.pool.reduce((a,b)=>b.used<a.used?b:a);const G=this.geo,I=G.index.array,B=G.attributes.aV.array,o=[];for(let i=0;i<I.length;i+=3){const n=B[I[i]];if(!n||n&key)o.push(I[i],I[i+1],I[i+2]);}
+  worn(key){let m=this.pool.find(m=>m.key===key);if(!m){if(this.pool.length<20){m=this.mesh(this.geo,0);this.pool.push(m);}else m=this.pool.reduce((a,b)=>b.used<a.used?b:a);const G=this.geo,I=G.index.array,B=G.userData.need,o=[];for(let i=0;i<I.length;i+=3){const n=B[I[i]];if(!n||(n&key)!==0)o.push(I[i],I[i+1],I[i+2]);}
       m.geometry.index?.own&&m.geometry.dispose();const x=new THREE.BufferAttribute(new Uint16Array(o),1);x.own=1;m.geometry.setIndex(x);m.key=key;m.list=[];}m.used=this.use;return m;}
   take(L){const i=this.free.pop();if(i===undefined)return-1;this.dress(i,L);return i;}
   drop(i){if(i>=0)this.free.push(i);}
   dress(i,L){const d=this.d,o=(i*TW+ROW)*4,put=(k,c,w)=>{_c.set(c);d[o+k*4]=_c.r;d[o+k*4+1]=_c.g;d[o+k*4+2]=_c.b;d[o+k*4+3]=w;};_c.set(L.eye||'#3a2414');_c.convertLinearToSRGB();const eye=Math.round(_c.r*15)+Math.round(_c.g*15)*16+Math.round(_c.b*15)*256;
     put(0,L.skin,0);put(1,L.top,(L.pattern||0)+8*eye);put(2,L.bottom,(L.denim?1:0)+(L.pattern===4&&L.bottom===L.top?4:0)); // kinds of cloth
-    put(3,L.hair,L.f?1:0);put(4,L.shoe,L.heavy||0);this.wear[i]=wears(L);put(5,L.hat,this.wear[i]);const g=L.face||[0,0,0,0];for(let k=0;k<3;k++)d[o+24+k]=g[k];d[o+27]=0;d.fill(0,o+28,o+28+MARKS*8);this.marks[i]=0;}
+    put(3,L.hair,L.f?1:0);put(4,L.shoe,L.heavy||0);this.wear[i]=wears(L);put(5,L.hat,this.wear[i]&0xffffff);put(7,L.outer||'#3a3328',0);d[o+32]=d[o+33]=d[o+34]=0;d[o+35]=L.old?1:0;const g=L.face||[0,0,0,0];for(let k=0;k<3;k++)d[o+24+k]=g[k];d[o+27]=0;d.fill(0,(i*TW+MK)*4,(i*TW+TW)*4);this.marks[i]=0;}
   // a shot leaves a mark on cloth or skin: p in world space, on the part b posed at P,R; s the size of the person, L the look
-  mark(i,b,p,P,R,s,L,r=.0045){if(i<0)return;const g=this.geo.attributes,W=this.geo.userData.part,X=this.geo.index.array,j=JOINT[b],q=v1.copy(p).sub(P[b]).applyQuaternion(q1.copy(R[b]).invert()).multiplyScalar(1/s),V=g.position.array,F=g.aF.array,H=g.aH.array,f=L.f?1:0,h=L.heavy||0,B=g.aV.array,has=this.wear[i];q.x+=j[0];q.y+=j[1];q.z+=j[2];
+  mark(i,b,p,P,R,s,L,r=.0045){if(i<0)return;const g=this.geo.attributes,W=this.geo.userData.part,X=this.geo.index.array,j=JOINT[b],q=v1.copy(p).sub(P[b]).applyQuaternion(q1.copy(R[b]).invert()).multiplyScalar(1/s),V=g.position.array,F=g.aF.array,H=g.aH.array,f=b===HEAD?0:L.f?1:0,h=b===HEAD?0:L.heavy||0,B=this.geo.userData.need,has=this.wear[i];q.x+=j[0];q.y+=j[1];q.z+=j[2];
     // the nearest place on the skin of that part
     let bd=1e9;const at=(o,k)=>o.set(V[k*3]+F[k*3]*f+H[k*3]*h,V[k*3+1],V[k*3+2]+F[k*3+2]*f+H[k*3+2]*h);for(let t=0;t<X.length;t+=3){const a=X[t],c=X[t+1],e=X[t+2];if(W[a]!==b||B[a]&&!(has&B[a]))continue;at(TR.a,a);at(TR.b,c);at(TR.c,e);TR.closestPointToPoint(q,v2);const d=v2.distanceToSquared(q);if(d<bd&&TR.getBarycoord(v2,v3)){bd=d;v4.set(0,0,0);[a,c,e].forEach((k,n)=>{const w=v3.getComponent(n);v4.x+=V[k*3]*w;v4.y+=V[k*3+1]*w;v4.z+=V[k*3+2]*w;});}}
-    if(bd>1e8)return-1;const k=this.marks[i]++%MARKS,o=(i*TW+ROW+7+k)*4;this.d[(i*TW+ROW+6)*4+3]=min(MARKS,this.marks[i]);this.d[o]=v4.x;this.d[o+1]=v4.y;this.d[o+2]=v4.z;this.d[o+3]=r;this.stain(i,k,0,1,0,Math.random()*50);return k;}
+    if(bd>1e8)return-1;const k=this.marks[i]++%MARKS,o=(i*TW+MK+k)*4;this.d[(i*TW+ROW+6)*4+3]=min(MARKS,this.marks[i]);this.d[o]=v4.x;this.d[o+1]=v4.y;this.d[o+2]=v4.z;this.d[o+3]=r;this.stain(i,k,0,1,0,Math.random()*50);return k;}
   // the blood round mark k: size, 1 fresh .. 0 dry, how far it ran down
-  stain(i,k,r,wet,run,seed){if(i<0||k<0)return;const o=(i*TW+ROW+7+MARKS+k)*4,d=this.d;d[o]=r;d[o+1]=wet;d[o+2]=run;if(seed!=null)d[o+3]=seed;}
+  stain(i,k,r,wet,run,seed){if(i<0||k<0)return;const o=(i*TW+MK+MARKS+k)*4,d=this.d;d[o]=r;d[o+1]=wet;d[o+2]=run;if(seed!=null)d[o+3]=seed;}
   blink(i,v){this.d[(i*TW+ROW)*4+3]=v;}
+  // the mouth 0..1 open, and where the eyes turn from straight ahead (radians)
+  face(i,open,x=0,y=0){const o=(i*TW+ROW+7)*4;this.d[o+3]=open;this.d[o+4]=x*.0135;this.d[o+5]=y*.0135;}
   // near and far: lists of slots to draw; sh: slots that throw a shadow
   show(near,far,sh){this.use++;let N=near;if(!this.low){for(const m of this.pool){m.list.length=0;}for(const i of near)this.worn(this.wear[i]).list.push(i);for(const m of this.pool)this.fill(m,m.list);N=null;}for(const[m,l]of[[N&&(this.nearAll||=this.mesh(this.geo,0)),near],[this.far,far],[this.shadow,sh]]){if(m)this.fill(m,l);}this.tex.needsUpdate=true;}
   fill(m,l){m.visible=l.length>0;if(!m.visible)return;const a=m.geometry.attributes.aId;for(let i=0;i<l.length;i++)a.array[i]=l[i];a.needsUpdate=true;m.geometry.instanceCount=l.length;}
@@ -126,4 +131,4 @@ const BA=V(),BB=V();
 // a limb from top to bottom: y up the bone, x the hinge, its front towards v3
 function along(q,top,bot){const y=v2.subVectors(top,bot).normalize(),X=v4.crossVectors(y,v3).multiplyScalar(-1).normalize(),zx=X.y*y.z-X.z*y.y,zy=X.z*y.x-X.x*y.z,zz=X.x*y.y-X.y*y.x;m1.set(X.x,y.x,zx,0,X.y,y.y,zy,0,X.z,y.z,zz,0,0,0,0,1);q.setFromRotationMatrix(m1);}
 // What a bullet or a car can hit: [part, from, to, radius] in the rest pose
-export const HITS=[[HEAD,[0,1.59,-.01],[0,1.67,-.005],.105],[HIPS,[-.06,.92,0],[.06,.92,0],.135],[CHEST,[0,1.12,0],[0,1.33,.005],.155],[UAL,JOINT[UAL],JOINT[FAL],.055],[UAR,JOINT[UAR],JOINT[FAR],.055],[FAL,JOINT[FAL],[-.184,.72,-.005],.048],[FAR,JOINT[FAR],[.184,.72,-.005],.048],[THL,JOINT[THL],JOINT[SHL],.085],[THR,JOINT[THR],JOINT[SHR],.085],[SHL,JOINT[SHL],JOINT[FTL],.062],[SHR,JOINT[SHR],JOINT[FTR],.062]];
+export const HITS=[[HEAD,[0,1.585,-.075],[0,1.675,-.062],.098],[HIPS,[-.06,.92,0],[.06,.92,0],.135],[CHEST,[0,1.12,0],[0,1.33,.005],.155],[UAL,JOINT[UAL],JOINT[FAL],.055],[UAR,JOINT[UAR],JOINT[FAR],.055],[FAL,JOINT[FAL],[-.174,.75,-.005],.048],[FAR,JOINT[FAR],[.174,.75,-.005],.048],[THL,JOINT[THL],JOINT[SHL],.085],[THR,JOINT[THR],JOINT[SHR],.085],[SHL,JOINT[SHL],JOINT[FTL],.062],[SHR,JOINT[SHR],JOINT[FTR],.062]];
