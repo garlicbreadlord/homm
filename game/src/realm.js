@@ -75,7 +75,7 @@ export class Realm{
   keep(k,v){if(!this.on||!/^(time|weather|fog)$/.test(k))return false;this.back[k]=v;return true;}
   // Lamps are sick or dead, rooms are dark but for a red light here and there
   tone(L){if(L._c||L.rift||L.life||L.kind===3||!L.lamp&&!L.B||L.B?.spawned)return;L._c=L.col.clone();L._f=L.flick;L._o=L.on;const r=hash(L.x*.37,L.z*.53);
-    if(L.lamp){L.col.setRGB(.62,.80,.34);L.flick=r<.72?2:1;if(r<.42)L.on=0;}
+    if(L.lamp){L.col.setRGB(.95,.86,.40);L.flick=r<.55?2:1;if(r<.22)L.on=0;}
     else{const b=hash((L.B.x??0)*.11,(L.B.z??0)*.17),red=b<.07&&!L.ext;L.col.setRGB(...(red?[1,.05,.02]:[.70,.78,.42]));L.flick=1;L.on=red?1:0;}
     this.h.glow(L);}
   untone(L){if(!L._c)return;L.col.copy(L._c);L.flick=L._f;L.on=L._o;L._c=null;this.h.glow(L);}
