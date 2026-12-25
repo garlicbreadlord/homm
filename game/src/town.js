@@ -210,6 +210,11 @@ H('lake','lake',{set:8,vary:4,gap:11,wd:9});H('cove','lake',{set:7,vary:2,gap:5}
 export const TARGET=500;
 {let n=lots.length-TARGET;const by={};for(const l of lots)if(l.kind==='house'&&l.tag!=='farm')(by[l.road+l.side]||(by[l.road+l.side]=[])).push(l);const L=Object.values(by).sort((a,b)=>b.length-a.length),out=new Set(),tot=L.reduce((a,b)=>a+b.length,0);let acc=.5;const step=n/tot;if(n>0)for(const g of L){g.sort((a,b)=>a.s-b.s);for(const l of g){acc+=step;if(acc>=1&&out.size<n){acc-=1;out.add(l)}}}
  for(const l of out){lots.splice(lots.indexOf(l),1);l.gone=1}for(const[k,a]of lg)if(a.some(l=>l.gone))lg.set(k,a.filter(l=>!l.gone));lots.forEach((l,i)=>{l.id='b'+i;l.i=i})}
+// The fire station, the theater and the post office stand where the map has always named them. They come in after the rest is laid
+// out, on the spot that a smaller building kept for them, so that no house moves.
+for(const[tag,plan]of[['firehouse','firestation'],['theater','cinema'],['post','postoffice']])for(const l of lots.filter(l=>l.tag===tag)){const near=[...lg].filter(([,a])=>a.includes(l));for(const[k,a]of near)lg.set(k,a.filter(o=>o!==l));let n=null;
+  for(let k=0;k<25&&!n;k++)for(const[gap,back]of[[2,3],[.6,1],[.2,.2]])if(n=tryLot(byId[l.road],l.s+(k%2?1:-1)*Math.ceil(k/2)*.75,l.side,plan,{gap,back,set:l.setback,tag,dry:1}))break;
+  if(n){const C=cornersE(n,n.pz),B=boxOf(C);Object.assign(l,n,{C});gridAdd(lg,B[0]-9,B[1]+9,B[2]-9,B[3]+9,l)}else for(const[k]of near)lg.get(k).push(l)}
 for(const l of lots){const p=along(byId[l.road],l.s);l.y=+(land(l.x,l.z)*.5+land(p.x,p.z)*.5+.1).toFixed(3)}
 // touching buildings share one floor level
 {const seen=new Set();for(const l of lots){if(seen.has(l))continue;const g=[l];seen.add(l);for(let i=0;i<g.length;i++){const A=cornersE(g[i],g[i].e,1.2),B=boxOf(A);for(let u=floor(B[0]/CELL);u<=floor(B[1]/CELL);u++)for(let v=floor(B[2]/CELL);v<=floor(B[3]/CELL);v++)for(const k of lg.get(key(u,v))||NONE)if(!seen.has(k)&&hit(A,cornersE(k,k.e,1.2))){seen.add(k);g.push(k)}}if(g.length>1){
@@ -398,6 +403,7 @@ for(const l of lots){const r=mul(l.seed+5),home=l.kind==='house',x=l.gar?l.gar.x
   if(l.kind==='workshop'){const[u,v]=toW(l,l.e.x1+2.2,0);if(okAt(u,v,1))car('sedan','#6b5a4a',u,v,l.yaw+.2,{wreck:1,lot:l.id})}}
 
 for(const l of lots)if(l.kind==='workshop'){const[u,v]=toW(l,1.95,1.05);cars.push({id:cars.length,kind:'sedan',color:'#3f6f78',p:[f3(u),f3(heightAt(u,v)),f3(v)],yaw:f3(l.yaw),lot:l.id})} // the one being worked on, in the bay
+for(const l of lots)if(l.plan==='firestation'){const[u,v]=toW(l,-.75,2.6);cars.push({id:cars.length,kind:'van',color:'#9c1512',own:1,p:[f3(u),f3(heightAt(u,v)),f3(v)],yaw:f3(l.yaw+Math.PI),lot:l.id})} // the rescue van, nose to the open door
 // ------------------------------------------------------------------ trees
 // k: index into this list, the same order as floraKit().trees
 export const TREES=['pine_tall','pine_bent','pine_full','oak_wide','maple','birch','snag'];

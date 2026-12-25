@@ -35,7 +35,7 @@ function*whole(){
   if(CAMP){const o=q=>!inCamp(q.x,q.z,3);for(const l of[trees,under]){let n=0;for(const q of l)if(o(q))l[n++]=q;l.length=n;}}
   return{trees,under,wires:world.wireLines(),kerbs:world.kerbs(),water:T.water,exits:world.exits.map(e=>({w:e.w,pts:Array.from({length:43},(_,i)=>world.beyond(e,i*4.5-1))})),spawn:{x:s.p[0],y:s.p[1]+.05,z:s.p[2],yaw:s.yaw},
     lamps:T.lamps.map((l,i)=>({p:world.lampPieces(l).head,c:l.c,i:l.i*2.3,r:l.r*1.35,on:l.on,B:real.length+i})),
-    vehicles:T.cars.map(c=>({kind:c.kind,color:c.color,x:c.p[0],y:c.p[1]+.12,z:c.p[2],yaw:c.yaw,wreck:c.wreck})).concat(CAMP.cars.map(([kind,x,z,yaw,sand])=>({kind,color:sand?'#a08a62':'#4d5138',x:CAMP.x+x,y:heightAt(CAMP.x+x,CAMP.z+z)+.12,z:CAMP.z+z,yaw})))};}
+    vehicles:T.cars.map(c=>({kind:c.kind,color:c.color,own:c.own,x:c.p[0],y:c.p[1]+.12,z:c.p[2],yaw:c.yaw,wreck:c.wreck})).concat(CAMP.cars.map(([kind,x,z,yaw,sand])=>({kind,color:sand?'#a08a62':'#4d5138',x:CAMP.x+x,y:heightAt(CAMP.x+x,CAMP.z+z)+.12,z:CAMP.z+z,yaw})))};}
 let all=null,run=null;export const town=()=>{while(!all)step1();return all;};
 function step1(){run??=ok?whole():(function*(){return{trees:synth.trees,under:synth.under,lamps:synth.lamps,wires:synth.wires,vehicles:synth.vehicles,spawn:synth.spawn};})();const r=run.next();if(r.done)all=r.value;}
 // The same, a little at a time, so that the page stays alive
