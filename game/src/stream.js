@@ -110,7 +110,7 @@ export class Stream{
   // Everything the first frames would otherwise make on the spot
   *warm(){for(const k in this.lods.plans){this.plan(k);yield;}yield*this.farTiles();}
   // All distant buildings as a few big meshes. A small table says how visible each lot's copy is.
-  *farTiles(){const T=375,by=new Map(),n=this.lots.length+40,xs={};this.table=new THREE.DataTexture(new Uint8Array(n*4),n,1);this.table.needsUpdate=true;const u={value:this.table},mat=lodMat(this.low,u,1),dep=tileDepth(u);this.far=[];
+  *farTiles(){const T=375,by=new Map(),n=this.lots.length+140,xs={};this.table=new THREE.DataTexture(new Uint8Array(n*4),n,1);this.table.needsUpdate=true;const u={value:this.table},mat=lodMat(this.low,u,1),dep=tileDepth(u);this.far=[];
     for(const L of this.lots){const k=Math.floor(L.x/T)+','+Math.floor(L.z/T);let a=by.get(k);if(!a)by.set(k,a=[]);const x=xs[L.plan]||(xs[L.plan]=expand(this.lods.at(L.hd.f)));a.push({x:L.x,y:L.y,z:L.z,yaw:L.yaw,m:x,c:[L.i,0,1],pal:['',...PAL.map(k=>lin(L.l.pal?.[k]||'#b4b4b4'))]});}
     for(const a of by.values()){const g=yield*fuse(a),m=tileMesh(g,mat);m.castShadow=true;m.customDepthMaterial=dep;m.layers.mask=13;this.scene.add(m);this.far.push(m);yield;}}
 

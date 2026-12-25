@@ -91,7 +91,7 @@ class Creature{
     this.x+=mx;this.z+=mz;if(!this.ghost){const o=this.W.people?.hitOb(this.x,this.z,this.K.r*.55);if(o&&o.r<.9){const d=hypot(this.x-o.x,this.z-o.z)||1,p=o.r+this.K.r*.55-d;this.x+=(this.x-o.x)/d*p;this.z+=(this.z-o.z)/d*p;}}
     // not into the player's face
     if(!this.ghost&&!this.phase&&!this.dead&&!M.W.drive){const p=M.W.player.p,x=this.x-p.x,z=this.z-p.z,d=hypot(x,z),q=this.K.r+.5;if(d<q&&d>.01&&abs(this.y-p.y)<1.5){this.x+=x/d*(q-d);this.z+=z/d*(q-d);}}
-    const S=SIZE/2-4;this.x=cl(this.x,-S,S);this.z=cl(this.z,-S,S);
+    if(!this.W.flat?.on){const S=SIZE/2-4;this.x=cl(this.x,-S,S);this.z=cl(this.z,-S,S);}else if(M.floor(this.x,this.z)<this.y-50){this.x=this.px;this.z=this.pz;}
     let f=M.floor(this.x,this.z);if(near){const q=M.hit(this.x,this.y+.75,this.z,0,-1,0,1.9,1);if(q&&q.p.y>f)f=q.p.y;}
     if(this.fly){const w=waterD(this.x,this.z)<0?waterY(this.x,this.z)??f:f;this.y+=(max(f,w)-this.y)*min(1,2.5*dt);return;}
     if(this.kind==='lurker'&&waterD(this.x,this.z)<-.4)f=max(f,(waterY(this.x,this.z)??f)-.45);
@@ -116,7 +116,7 @@ class Creature{
     else if(e.t==='car'){W.wakeCar(e.v);W.hurtCar(e.v,b*1.2,q.p,d);e.v.body3.applyImpulseAtPoint({x:d.x*b*26,y:b*9,z:d.z*b*26},q.p,true);}else if(e.t==='debris'&&e.body){W.des.free(e);e.body.applyImpulse({x:d.x*e.mass*4,y:e.mass*2,z:d.z*e.mass*4},true);}}
   attack(then){this.set('attack');const n=this.low?'bite':'attack';this.hitAt=(this.L?.clips[n].hit??.5);this.play(n,.1);this.then=then;this.say('attack');}
   // ------------------------------------------------ thinking
-  update(dt){if(this.K.animal){live(this,dt);return;}const W=this.W,M=this.M,T=M.target(this),P=T?.p;this.age+=dt;this.st+=dt;this.cd-=dt;this.px=this.x;this.py=this.y;this.pz=this.z;this.pyaw=this.yaw;const C=W.cam.position;this.dn=hypot(this.x-C.x,this.z-C.z);this.fly=!!this.L?.H.floats||/wraith|watcher/.test(this.kind);this.ghost=this.kind==='wraith';
+  update(dt){if(this.tame&&!this.dead&&this.hp>=this.K.hp){this.show(dt);return;}if(this.K.animal){live(this,dt);return;}const W=this.W,M=this.M,T=M.target(this),P=T?.p;this.age+=dt;this.st+=dt;this.cd-=dt;this.px=this.x;this.py=this.y;this.pz=this.z;this.pyaw=this.yaw;const C=W.cam.position;this.dn=hypot(this.x-C.x,this.z-C.z);this.fly=!!this.L?.H.floats||/wraith|watcher/.test(this.kind);this.ghost=this.kind==='wraith';
     if(this.state==='die'){this.stop(dt,3);if(this.back&&this.st>this.back){this.back=0;this.rose=1;this.hp=this.K.hp*.5;this.set('rise');this.play('rise',.15);this.say('alert');return;}if(this.st<1.5)this.move(dt);else if(!this.sub&&this.kind!=='leviathan'){const f=M.floor(this.x,this.z);if(this.y>f+.6)this.move(dt);}const L=this.dur('die');if(this.st>L+3.2){this.ash=max(this.ash,min(1,(this.st-L-3.2)/3.4));if(random()<.5&&this.dn<50){const b=this.caps?.[random()*this.caps.length|0];b&&W.fx.p(v1.copy(b.A).lerp(b.Z,random()),{x:R(-.2,.2),y:R(.3,1),z:R(-.2,.2)},{size:R(.03,.09),grow:.4,life:R(1,2.2),col:[.05,.045,.05],a:.8,g:-.2});}}if(this.ash>=1)this.gone=1;return;}
     if(this.burn){this.hp-=dt*this.K.hp/5.5;if(random()<dt*26){const b=this.caps?.[random()*this.caps.length|0];b&&W.fx.p(v1.copy(b.A).lerp(b.Z,random()),{x:R(-.3,.3),y:R(.6,1.7),z:R(-.3,.3)},{size:R(.06,.16),grow:2,life:R(.8,1.9),col:[.05,.045,.05],a:.7,g:-.3});}this.ash=min(.42,this.ash+dt*.07);if(this.hp<=0){this.die(null);return;}}
     this.voice-=dt;if(this.voice<0&&this.state!=='attack'){this.voice=R(6,17);if(this.dn<60&&W.t-(M.lastIdle||-9)>2.2){M.lastIdle=W.t;this.say('idle',.8);}}
@@ -128,6 +128,8 @@ class Creature{
     if(this.state==='attack'){this.struck(dt,P,dp,dy);return;}
     if(this.state==='power'){this.M.powers.go(this,dt,P,dp);return;}if(hunt&&this.M.powers.may(this,P,dp,dy,T,dt))return;
     this[this.K.brain||this.kind](dt,hunt?P:null,dp,dy,T);if(this.gone)return;this.move(dt);this.gait(dt);}
+  // stands there to be looked at, until somebody hurts it
+  show(dt){const C=this.W.cam.position;this.age+=dt;this.st+=dt;this.dn=hypot(this.x-C.x,this.z-C.z);this.px=this.x;this.pz=this.z;this.py=this.y;this.pyaw=this.yaw;this.fly=!!this.L?.H.floats;this.play('idle',.3);}
   struck(dt,P,dp,dy){const h=this.hitAt,lunge=/hound|dragger|weaver/.test(this.kind);if(P&&this.st<h*1.05&&!this.wreck_)this.face(P,dt,this.K.m>2?2.4:6);
     if(this.kind==='leviathan'||this.sub){this.stop(dt);}else if(lunge&&this.st>h*.45&&this.st<h*1.1){const v=dp>this.K.reach*.62?5.5:dp<.9?-1:.4;this.vx=-sin(this.yaw)*v;this.vz=-cos(this.yaw)*v;}else this.stop(dt,this.st<h?3:7);
     if(h&&this.st>=h){this.hitAt=0;const q=this.wreck_;this.wreck_=null;if(q)this.hitThing(q);else if(P){const a=abs(wrap(atan2(-(P.x-this.x),-(P.z-this.z))-this.yaw));if(dp<this.K.reach+.35&&a<1&&abs(dy)<(this.kind==='leviathan'?5:this.L?.H.height||2)&&!this.M.between(this,P)){this.hitPlayer(1,this.K.m>2?5:2);if(this.kind==='weaver')this.M.slow(.4,1.6);}

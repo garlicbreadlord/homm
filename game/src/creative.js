@@ -58,7 +58,7 @@ export class Creative{
     let fx=-sy,fz=-cy,fy=0;if(this.spec){const c=Math.cos(P.pitch);fx*=c;fz*=c;fy=Math.sin(P.pitch);}const w=v1.set(I.mx*cy+I.my*fx,I.my*fy,-I.mx*sy+I.my*fz),l=w.length();if(l>1)w.divideScalar(l);w.y+=(I.jump?1:0)-(I.crouch?1:0);w.multiplyScalar(k);w.y*=.85+.15;
     this.vel.lerp(w,1-Math.exp(-(l||I.jump||I.crouch?7:10)*dt));const m=v2.copy(this.vel).multiplyScalar(dt);
     if(!free){const cc=W.phys.cc;cc.computeColliderMovement(P.col,{x:m.x,y:m.y,z:m.z},undefined,((G.PLAYER<<16)|(G.ALL&~G.PLAYER))>>>0);const q=cc.computedMovement();if(this.vel.y<0&&I.crouch&&q.y>m.y*.3&&!this.spec){this.toggleFly(false);}m.set(q.x,q.y,q.z);}
-    const R=W.size/2+30;P.p.add(m);P.p.x=clamp(P.p.x,-R,R);P.p.z=clamp(P.p.z,-R,R);P.p.y=clamp(P.p.y,W.ter.h(P.p.x,P.p.z)+(this.spec?-1.2:.02),420);P.body.setNextKinematicTranslation({x:P.p.x,y:P.p.y+.9,z:P.p.z});P.v.set(0,0,0);P.sp=0;P.gr=false;P.air=0;P.swim=false;P.tired=0;return true;}
+    const R=W.size/2+30;P.p.add(m);if(!W.flat?.on)P.p.x=clamp(P.p.x,-R,R);else P.p.y=Math.max(P.p.y,-20);P.p.z=clamp(P.p.z,-R,R);P.p.y=clamp(P.p.y,W.ter.h(P.p.x,P.p.z)+(this.spec?-1.2:.02),420);P.body.setNextKinematicTranslation({x:P.p.x,y:P.p.y+.9,z:P.p.z});P.v.set(0,0,0);P.sp=0;P.gr=false;P.air=0;P.swim=false;P.tired=0;return true;}
 
   // ---- things
   size(ps){const b=boxes(ps,0),o=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=0;i<b.length;i+=6)for(let a=0;a<3;a++){o[a]=Math.min(o[a],b[i+a]);o[a+3]=Math.max(o[a+3],b[i+a+3]);}return o;}
