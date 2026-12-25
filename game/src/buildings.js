@@ -171,8 +171,9 @@ class B{
     this.stairs.push({min:[s.x,y0,s.zb-Lz],max:[s.x+s.w,y0+F,s.zb],dir:[0,0,-1]});
     // handrail on the open side
     const x=s.open<0?s.x+.03:s.x+s.w-.03;for(let i=0;i<n-1;i+=2)this.bb('painted_wood','#d8d4c6',x-.016,x+.016,y0+rise*(i+1),y0+rise*(i+1)+.86,s.zb-run*(i+.6),s.zb-run*(i+.6)+.032,{in:1,hp:12,nocol:1,sup:'trim'});
-    const rl=Math.hypot((n-3)*run,(n-3)*rise);this.add('box','wood_grain','#6a4028',.06,.05,rl+.25,x,y0+rise*(n/2)+.9-rise*.4,s.zb-run*(n-1)/2-.05,{r:[sl,0,0],in:1,hp:25,nocol:1,sup:'trim'});
-    this.bb('wood_grain','#6a4028',x-.045,x+.045,y0,y0+1.1,s.zb+.01,s.zb+.1,{in:1,hp:40,sup:'trim'});
+    const ra=s.zb+.03,rb=s.zb-run*(n-1.3),rh=z=>y0+.875+rise*(.4+(s.zb-z)/run); // the rail lies on the balusters and ends in the post
+    this.add('box','wood_grain','#6a4028',.06,.05,(ra-rb)/Math.cos(sl),x,rh((ra+rb)/2),(ra+rb)/2,{r:[sl,0,0],in:1,hp:25,nocol:1,sup:'trim'});
+    this.bb('wood_grain','#6a4028',x-.045,x+.045,y0,y0+1.06,s.zb+.01,s.zb+.1,{in:1,hp:40,sup:'trim'});this.bb('wood_grain','#5a3420',x-.06,x+.06,y0+1.06,y0+1.09,s.zb-.005,s.zb+.115,{in:1,hp:12,nocol:1,sup:'trim',b:.008});
     const q=rooms.find(q=>q.x0<=s.x+.1&&q.x1>=s.x+s.w-.1&&q.z1>=s.zb-.1&&q.z0<=s.zb-Lz/2);if(q)q.occ.push([s.x-(s.open<0?.85:.1),s.x+s.w+(s.open>0?.85:.1),s.zb-Lz-.3,s.zb+.9,9])}
   rail(h,y0,rooms,up){const x=h.open<0?h.x0-.03:h.x1+.03,o={in:1,hp:14,sup:'trim',nocol:1},z0=h.z0+.05,z1=h.z1+.03;
     for(let z=z0;z<z1;z+=.32)this.bb('painted_wood','#d8d4c6',x-.016,x+.016,y0,y0+.9,z,z+.032,o);this.bb('wood_grain','#6a4028',x-.03,x+.03,y0+.9,y0+.95,z0-.04,z1+.03,{...o,nocol:0,hp:30});

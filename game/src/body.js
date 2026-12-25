@@ -73,22 +73,22 @@ export class Pose{ // where every part is: P joint positions, R rotations (rest 
     const L=mixf(1.36*sqrt(max(.25,sp)/1.3),1.75+.26*sp,run),D=mixf(.62,.38,run);const p0=this.phase;this.phase=((p0+v*dt/L)%1+1)%1;const lm=this.limp=damp(this.limp,o.limp||0,5,dt),bad=o.limpL?0:1;this.crouch=damp(this.crouch,o.duck||0,o.duck?6:2.6,dt);{const h=min(dt,.03);this.dipV+=(-this.dip*90-this.dipV*13)*h;this.dip=max(0,this.dip+this.dipV*h);}this.step=(p0<.02&&this.phase>=.02||p0>this.phase&&this.phase>=.02)?1:p0<.52&&this.phase>=.52?2:0;
     this.sit=damp(this.sit,o.sit?1:0,4.5,dt);this.slump=damp(this.slump||0,o.sit&&this.lap===2&&!o.talk&&!o.wave?1:0,2.2,dt);this.wave=damp(this.wave,o.wave?1:0,7,dt);this.talk=damp(this.talk,o.talk||0,4,dt);this.fear=damp(this.fear,o.fear||0,4,dt);this.look=damp(this.look,cl(o.look?.[0]||0,-1.25,1.25),5,dt);this.lookY=damp(this.lookY,cl(o.look?.[1]||0,-.5,.5),5,dt);this.lean=damp(this.lean,cl((o.v-(this.v0??o.v))/max(dt,.001)*.02,-.12,.16),5,dt);this.v0=o.v;this.turn=damp(this.turn,cl((o.turn||0)*.05*mv,-.03-.09*run,.03+.09*run),6,dt);
     const dk=exp(-6*dt);this.fx*=dk;this.fz*=dk;this.fr*=dk;const hk=exp(-7.5*dt);this.hx*=hk;this.hz*=hk;this.hr*=hk;
-    const ph=this.phase*2*PI,sit=this.sit,idle=(1-mv)*(1-sit),sw=(sin(t*.23+this.style[2]*9)*.35+(this.lead=damp(this.lead??(this.style[2]<.5?-1:1),sin(t*.11+this.style[3]*20)>0?1:-1,1.6,dt))*1.15)*idle/* the weight rests on one leg */,P=this.P,R=this.R;
+    const ph=this.phase*2*PI,sit=this.sit,idle=(1-mv)*(1-sit),sw=(sin(t*.23+this.style[2]*9)*.35+(this.lead=damp(this.lead??(this.style[2]<.5?-1:1),sin(t*.11+this.style[3]*20)>0?1:-1,1.6,dt))*1.15)*idle/* the weight rests on one leg */,rest=ss(-.1,.9,sw*(this.style[2]<.5?1:-1)),tilt=sw*(.014+.040*rest)/* most on the back leg: then the free knee has room to give */,P=this.P,R=this.R;
     // feet: on the ground they move back exactly as fast as the body goes forward, so they stand still on the pavement
-    const F=this.foot,pit=[0,0];let hip=1e9;
+    const F=this.foot,pit=[0,0];let hip=1e9,gd=1e9;
     for(let k=0;k<2;k++){const sd=k?1:-1,p=(this.phase+(k?.5:0))%1,half=D*L;let f,y=0,a=0,piv=0;
       if(p<D){const u=p/D;f=half*mixf(.42,.52,run*.2)-half*u;const hs=ss(.16,0,u)*(1-run*.8),to=ss(.62,1,u);a=hs*.34-to*mixf(.85,1.0,run);piv=hs>0&&to<=0?1:0;}
       else{const u=(p-D)/(1-D),e=u*u*(3-2*u)*.75+u*.25,f0=half*(.42+run*.02),lift=mixf(.055,.24,run)*sin(PI*min(1,u*1.25)**.8)+mixf(.012,.03,run)*sin(PI*u);f=mixf(f0-half,f0,e);y=max(0,lift);a=mixf(-mixf(.85,1.,run),.34*(1-run*.8),ss(0,.85,u))-run*.6*sin(PI*min(1,u*1.6))*ss(1,.5,u);piv=u>.6?1:0;}
       // turn about the ball of the foot, or the heel
       const bz=piv?.055:-.125,ca=cos(a),sa=sin(a),oy=.085,oz=-bz;/* ankle above and behind the pivot */const ay=oy*ca-oz*sa,az=bz+oy*sa+oz*ca;
-      const x=sd*mixf(.097,mixf(.07,.05,run),mv)+(k?.028:-.028)*(.4+this.style[3])*idle,sf=((k?-1:1)*(this.style[2]<.5?-.055:.055)-.01)*idle; /* one foot a little ahead, out to the side */
+      const x=sd*mixf(.097,mixf(.07,.05,run),mv)+(k?.028:-.028)*(.4+this.style[3])*idle,sf=((k?-1:1)*(this.style[2]<.5?-.042:.042)-.004)*idle; /* one foot a little ahead, out to the side */
       let fy=mixf(.085,ay+y,mv),fz=mixf(sf,-f+az,mv);pit[k]=a*mv;
       if(sit>.01){fy=mixf(fy,.088,sit);fz=mixf(fz,-.01-(k===(this.style[2]<.5?1:0)?.05+.11*this.style[3]:0)+.05*this.slump,sit);pit[k]*=1-sit;}
-      F[k].set(mixf(x,sd*.11,sit),fy,fz);if(o.ground&&sit<.5){const c=cos(o.yaw),q=sin(o.yaw),wx=o.x+(F[k].x*c+F[k].z*q)*s,wz=o.z+(-F[k].x*q+F[k].z*c)*s;F[k].y+=(o.ground(wx,wz)-o.y)/s;}
-      const reach=(L1+L2)*mixf(.992,.985,mv),dx=F[k].x-sd*.092,dz=F[k].z-sit*.49,air=p>=D&&mv>.3;const h=F[k].y+sqrt(max(.04,reach*reach-dx*dx-dz*dz))+.02;if(!air||run>.5)hip=min(hip,air?h+.2:h);}
-    hip=min(hip,.93)-lm*mv*.045*(1+cos(ph-(bad?PI:0)))-min(.22,this.dip);hip=mixf(hip,.50,this.crouch*(1-sit));if(run>.01)hip=mixf(hip,min(hip,.885+.035*sin(ph*2+1.1)),run);hip=mixf(hip-.004*idle,.535,sit);this.hy=this.hy?damp(this.hy,hip,mixf(26,20,run),dt):hip;
+      F[k].set(mixf(x,sd*.11,sit),fy,fz);if(o.ground&&sit<.5){const c=cos(o.yaw),q=sin(o.yaw),wx=o.x+(F[k].x*c+F[k].z*q)*s,wz=o.z+(-F[k].x*q+F[k].z*c)*s;const g=(o.ground(wx,wz)-o.y)/s;F[k].y+=g;gd=min(gd,g);}else gd=min(gd,0);
+      const reach=(L1+L2)*mixf(.9985,mixf(.997,.985,run),mv),dx=F[k].x-sd*.092-sw*.036,dz=F[k].z-sit*.49,air=p>=D&&mv>.3;const h=F[k].y+sqrt(max(.04,reach*reach-dx*dx-dz*dz))+.02-sd*.092*tilt;/* the tilted, swaying hips: the leg that carries the weight is straight */if(!air||run>.5)hip=min(hip,air?h+.2:h);}
+    hip=min(hip,.93+cl(gd,0,.06)*idle)-lm*mv*.045*(1+cos(ph-(bad?PI:0)))-min(.22,this.dip);hip=mixf(hip,.50,this.crouch*(1-sit));if(run>.01)hip=mixf(hip,min(hip,.885+.035*sin(ph*2+1.1)),run);hip=mixf(hip-.001*idle,.535,sit);this.hy=this.hy?damp(this.hy,hip,mixf(26,20,run),dt):hip;
     const cross=cos(ph)*mv;// 1 when the left foot is ahead
-    P[0].set(sw*.036-sin(ph)*.018*mv*(1-run),this.hy+.0,sit*.49);eul(R[0],-.03*run-this.lean*.4+this.fx*.25+sit*(.08-.26*this.slump),-cross*.10+sw*.05,sin(ph)*mixf(.038,.056,this.f||0)*mv*(1-run*.5)+sw*.065+this.turn+this.fz*.2+lm*mv*(bad?-1:1)*.11*(1+cos(ph-(bad?PI:0)))*.5);
+    P[0].set(sw*.036-sin(ph)*.018*mv*(1-run),this.hy+.0,sit*.49);eul(R[0],-.03*run-this.lean*.4+this.fx*.25+sit*(.08-.26*this.slump),-cross*.10+sw*.05,sin(ph)*mixf(.038,.056,this.f||0)*mv*(1-run*.5)+tilt+this.turn+this.fz*.2+lm*mv*(bad?-1:1)*.11*(1+cos(ph-(bad?PI:0)))*.5);
     const br=sin(t*1.45)*.008;eul(q1,-(.015+.17*run+this.fear*.22*(1-run)+this.lean+lm*.10+this.crouch*.85+min(.4,this.dip))+br+this.fx+this.talk*.03+sit*(-.02-.42*this.slump),cross*.20+this.look*.16+this.fr,-sw*.08-sin(ph)*.03*mv+this.fz);
     const at=(c,p)=>{const a=JOINT[c],b=JOINT[p];P[c].set(a[0]-b[0],a[1]-b[1],a[2]-b[2]).applyQuaternion(R[p]).add(P[p]);};
     at(1,0);R[1].copy(R[0]).multiply(q1);at(2,1);P[2].y-=.016;
