@@ -5,7 +5,7 @@
 // All 99 are always there. Those near the player have a body (people.js), see, aim and miss; the others are a point that walks the same
 // pavements, finds guns and meets others, and their fights are settled by dice. Coming near turns one into the other and back.
 import * as THREE from 'three';
-import { lotAt, waterD, TOWN } from './town.js';
+import { TOWN, lotAt, waterD } from './town.js';
 import { GunRack } from './gunrack.js';
 import { loadPickups, pickup, loadCrate, crate } from './pickups.js';
 import { CHEST, HEAD, HAR } from './body.js';
@@ -13,22 +13,35 @@ import { lay } from './holdgun.js';
 import { Jumpers, canopy } from './jumpers.js';
 
 const { hypot, sin, cos, min, max, abs, PI, random, atan2, floor, sqrt, exp } = Math, V3 = THREE.Vector3, cl = (v, a = 0, b = 1) => min(b, max(a, v)), R = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.length)];
-const HERE = TOWN.match, FIT = HERE.r / 410; // each map says where the middle is, how wide the first ring and how high the jump (town.js, src/maps)
-const COUNT = 99, HIGH = HERE.high, NEAR = 95, KEEP = 118, SIGHT = 300, SEE = 95, AGGRO = 3;
+const COUNT = 99, HIGH = 270, NEAR = 95, KEEP = 118, SIGHT = 300, SEE = 95, AGGRO = 3;
 // the rings: [seconds of rest, seconds it closes, radius it closes to, health a second outside]
-const RINGS = [[70, 45, 235, .012], [45, 40, 135, .022], [38, 32, 70, .035], [28, 26, 30, .055], [20, 24, 9, .09], [15, 20, 0, .12]].map(q => [q[0], q[1], q[2] * FIT, q[3]]), R0 = HERE.r;
+const RINGS = [[70, 45, 235, .012], [45, 40, 135, .022], [38, 32, 70, .035], [28, 26, 30, .055], [20, 24, 9, .09], [15, 20, 0, .12]], R0 = 410;
+// where a match takes place, unless the map says so itself (TOWN.match): the middle, how wide the first ring is and how high they jump from
+const SITE = { x: 0, z: 0, r: R0, high: HIGH };
+// how many are left after so many seconds, when things go as they should: the fights among those far away go faster or slower to keep to it
+const LEFT = [[0, 100], [50, 95], [95, 78], [150, 60], [210, 42], [270, 27], [330, 15], [390, 6], [430, 1]], due = t => { for (let i = 1; i < LEFT.length; i++) if (t < LEFT[i][0]) { const [a, n] = LEFT[i - 1], [b, m] = LEFT[i]; return n + (m - n) * (t - a) / (b - a); } return 1; };
+const FISTS = [6, .42]; // what a blow with bare hands takes, and how long it lasts
 // how good each gun is in the hands of the others: [damage to the hip, reach, shots in a burst, seconds between bursts, two hands]
 const ARMS = { pistol: [24, 34, 3, 1.0, 0], revolver: [44, 38, 1, .75, 0], smg: [16, 32, 6, .9, 1], shotgun: [70, 17, 1, 1.15, 1], double: [84, 14, 2, 2.0, 1], magnum: [56, 40, 1, .8, 0], rifle: [76, 72, 1, 1.7, 1], lever: [62, 60, 1, 1.0, 1], assault: [28, 56, 4, .85, 1], lmg: [30, 52, 9, 1.4, 1], sniper: [96, 95, 1, 2.6, 1] };
 const TIERS = [['pistol', 'revolver', 'smg', 'shotgun', 'pistol', 'crowbar'], ['smg', 'shotgun', 'double', 'magnum', 'rifle', 'lever', 'axe'], ['assault', 'rifle', 'lever', 'bow', 'magnum', 'assault'], ['sniper', 'lmg', 'glauncher', 'assault']], RANK = { pistol: 1, revolver: 1, smg: 2, shotgun: 2, double: 2, magnum: 3, lever: 4, rifle: 4, assault: 6, lmg: 7, sniper: 7 };
 const GEAR = ['#4d5138', '#5c4a35', '#2f3a46', '#6e6450', '#34383a', '#6a3b2e'], COLOR = ['#e8e4d8', '#7fc27a', '#6aa9e6', '#e6b04a'], RELOAD = { sniper: 3, rifle: 2.6, lmg: 3.8 };
 const FIRST = 'Quiet Lucky Rusty Sleepy Grumpy Dusty Salty Sneaky Tiny Uncle Aunt Captain Doctor Professor Barefoot Midnight Sunday Angry Polite Slippery Muddy Velvet Crooked Honest Hungry Wobbly Second Last'.split(' '),
   LAST = 'Badger Pickle Muffin Otter Waffle Gravel Turnip Falcon Biscuit Moss Lantern Pancake Magpie Bucket Walnut Ferret Noodle Thunder Cobbler Sparrow Button Radish Possum Kettle Mustard Beaver'.split(' ');
+// one thing to try for in each match, the next one as soon as it is done; every one brings a parachute of another colour
+const GOALS = [['Beat somebody', (s, r) => r.kills > 0], ['Be among the last 50', (s, r) => r.last(50)], ['Open a supply crate before anybody else does', s => s.crates > 0], ['Beat somebody from more than 60 metres away', s => s.far > 60], ['Be among the last 25', (s, r) => r.last(25)], ['Beat three in one match', (s, r) => r.kills > 2],
+  ['Beat somebody without firing a gun', s => s.blows > 0], ['Be among the last 10', (s, r) => r.last(10)], ['Beat somebody while you wear a bandage', s => s.patched > 0], ['Beat three with three different weapons', s => s.with.size > 2], ['Win a match', (s, r) => r.place === 1], ['Win a match and beat seven or more', (s, r) => r.place === 1 && r.kills > 6]];
+const CHUTE = [['red', '#d8503a'], ['orange', '#e08a2e'], ['yellow', '#e2c13c'], ['lime', '#9dc33f'], ['green', '#3f8f56'], ['turquoise', '#35a6a0'], ['sky blue', '#5aa9e0'], ['navy blue', '#2f4f96'], ['violet', '#7a58b5'], ['pink', '#df7fae'], ['white', '#eeeae0'], ['black', '#2a2b2e'], ['golden', '#f0b429']];
 const E = new THREE.Euler(), A = new V3(), B = new V3(), D = new V3(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), ONE = new V3(1, 1, 1), NIL = new THREE.Matrix4().makeScale(0, 0, 0);
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]), nth = n => '#' + n, clock = s => `${floor(s / 60)}:${String(floor(s % 60)).padStart(2, '0')}`;
 
 export class Royale {
-  constructor(W, scene, api) { Object.assign(this, { W, scene, api, on: false, all: [], loot: [], rack: new GunRack(scene, api), best: null }); try { this.best = JSON.parse(localStorage.getItem('homm-royale-1') || 'null'); } catch { /* storage may be blocked */ } }
+  constructor(W, scene, api) { Object.assign(this, { W, scene, api, on: false, all: [], loot: [], rack: new GunRack(scene, api), best: null }); this.goal = 0; this.past = []; try { this.best = JSON.parse(localStorage.getItem('homm-royale-1') || 'null'); const q = JSON.parse(localStorage.getItem('homm-royale-2') || '{}'); this.goal = cl(q.goal | 0, 0, GOALS.length); if (Array.isArray(q.past)) this.past = q.past.filter(n => n > 0 && n <= 100).slice(-6); } catch { /* storage may be blocked */ } }
+  keep() { try { localStorage.setItem('homm-royale-2', JSON.stringify({ goal: this.goal, past: this.past })); } catch { /* storage may be blocked */ } }
+  last(n) { return !this.down && this.phase !== 'air' && this.alive <= n; }
+  goals() { while (GOALS[this.goal]?.[1](this.stat, this)) { const t = GOALS[this.goal][0]; this.goal++; this.stat.done.push(t); this.keep(); this.said = this.t + 12; if (!this.over) this.W.ui.toast(`Goal reached: ${t.toLowerCase()}. You get a ${CHUTE[this.goal][0]} parachute`, 4200); this.W.sfxRaw.play('chimes', { v: .5 }); } }
   get alive() { let n = this.down ? 0 : 1; for (const f of this.all) if (!f.dead) n++; return n; }
+  get site() { return TOWN.match || SITE; }
+  radius(i) { const r = RINGS[i][2]; return i < 3 ? r * this.R0 / R0 : r; }
   get where() { const W = this.W; return W.drive ? W.drive.pos : W.player.p; }
 
   // ---------- starting and leaving
@@ -37,13 +50,13 @@ export class Royale {
     this.on = true; W.dl?.air_?.(.5); this.was = { slots: u.slots, am: W.am, pocket: new Map(W.store.pocket), bat: W.bat, people: W.people.on, tough: W.player.tough, swift: W.player.swift }; u.limited = true; u.over = null; W.creative?.setMode?.('survival', 1); W.god = false;
     W.pals?.clear(); W.favors?.drop(); W.people.clear(); W.people.on = false; W.creatures.max = 0; W.creatures.clear(); for (const r of W.realm?.rifts || []) r.shut = 1; W.map.mark = null; W.torch = false;
     const hands = W.items.find(q => q.id === 'hands'); u.slots = [hands, ...Array(8).fill(null)]; W.am = {}; W.bat = 1; W.store.pocket = new Map([['battery', 1]]); u.selectSlot(0, true);
-    Object.assign(this, { t: 0, kills: 0, down: 0, over: 0, vest: 0, place: 0, slow: 0, tick: 0, feed: [], ring: 0, crates: [], phase: 'air', shot: 0, said: 0, hurtBy: null }); W.player.hp = 1; W.player.tough = W.player.swift = 0;
+    Object.assign(this, { t: 0, kills: 0, down: 0, over: 0, safe: 0, camp: 0, nade: 0, ahead: 0, calm: 0, vest: 0, place: 0, slow: 0, tick: 0, feed: [], ring: 0, crates: [], phase: 'air', shot: 0, said: 0, hurtBy: null, stat: { crates: 0, far: 0, blows: 0, patched: 0, with: new Set(), done: [] } }); W.player.hp = 1; W.player.tough = W.player.swift = 0;
     // the first ring lies round the middle of the town, each next one somewhere inside the last, its middle always on a pavement
-    const N = this.nav = W.people.nav.N.filter(n => !n.off), a = random() * 6.3; this.seen = new Int32Array(W.people.nav.N.length); this.mark = 0;
-    this.zone = { x: HERE.x + cos(a) * 40 * FIT, z: HERE.z + sin(a) * 40 * FIT, r: R0 }; this.next = this.after(this.zone, RINGS[0][2]); this.left = RINGS[0][0] + 25; this.shrink = 0;
+    const N = this.nav = this.joined(), a = random() * 6.3; this.seen = new Int32Array(W.people.nav.N.length); this.mark = 0;
+    const S = this.site; this.R0 = S.r; this.high = S.high; this.zone = { x: S.x + cos(a) * S.r * .1, z: S.z + sin(a) * S.r * .1, r: S.r }; this.next = this.after(this.zone, this.radius(0)); this.left = RINGS[0][0] + 25; this.shrink = 0;
     loadPickups().then(() => { this.models = 1; for (const l of this.loot) if (!this.api.GUNS[l.id]) this.lift(l); }).catch(e => console.error('pickups', e)); // what is already shown is made again with its model
     this.people(N); this.spread(N); this.look(); this.panel(true);
-    const b = random() * 6.3, x = this.zone.x + cos(b) * 150 * FIT, z = this.zone.z + sin(b) * 150 * FIT; this.api.teleport(x, z, atan2(x - this.zone.x, z - this.zone.z), HIGH); W.player.pitch = -.55; this.fall = { v: 4, open: 0, vx: 0, vz: 0 }; W.jumped = 1;
+    const b = random() * 6.3, x = this.zone.x + cos(b) * S.r * .37, z = this.zone.z + sin(b) * S.r * .37; this.api.teleport(x, z, atan2(x - this.zone.x, z - this.zone.z), S.high); W.player.pitch = -.55; this.fall = { v: 4, open: 0, vx: 0, vz: 0 }; W.jumped = 1;
     W.log.push(['royale', 'start']); return true;
   }
   leave() {
@@ -55,7 +68,7 @@ export class Royale {
 
   // ---------- a crate from the sky each time a ring has closed, somewhere in the next one: the best guns are in it
   async supply() {
-    const g = new THREE.Group(), L = this.nav.filter(n => hypot(n.x - this.next.x, n.z - this.next.z) < max(6, this.next.r * .8) && waterD(n.x, n.z) > 3), n = L.length ? pick(L) : this.next, q = { x: n.x, z: n.z, g0: this.W.people.floor(n.x, n.z), y: 0, up: 0, g }; q.y = q.g0 + 120; this.crates.push(q); this.W.ui.toast('A supply crate is coming down. The map shows where', 3500); this.W.log.push(['royale', 'crate']);
+    const g = new THREE.Group(), L = this.nav.filter(n => hypot(n.x - this.next.x, n.z - this.next.z) < max(6, this.next.r * .8) && waterD(n.x, n.z) > 3), n = L.length ? pick(L) : this.next, q = { x: n.x, z: n.z, g0: this.W.people.floor(n.x, n.z), y: 0, up: 0, g }; q.y = q.g0 + 120; this.crates.push(q); this.rush(q); this.W.ui.toast('A supply crate is coming down. The map shows where', 3500); this.W.log.push(['royale', 'crate']);
     try { await loadCrate(); } catch (e) { console.error('crate', e); return; } if (!this.on || !this.crates.includes(q)) return; q.box = crate(); q.box.rotation.y = random() * 6.3; q.sail = new THREE.Mesh(canopy(), this.mine.material); q.sail.position.y = .3; g.add(q.box, q.sail); g.position.set(q.x, q.y, q.z); this.scene.add(g);
   }
   fallen(dt) {
@@ -64,24 +77,26 @@ export class Royale {
       if (q.up && q.lid < 1) { q.lid = min(1, q.lid + dt * 2.4); q.box?.open(1 - (1 - q.lid) ** 2); }
     }
   }
-  unpack(q) {
-    q.up = 1; q.lid = 0; this.W.sfxRaw.play('door_creak', { p: [q.x, q.y + .5, q.z], v: 1 }); const P = this.where, a = atan2(P.z - q.z, P.x - q.x), G = [...TIERS[3]].sort(() => random() - .5); // it is all put down in a bow on the side one stands on
+  // those who are nearest run for it
+  rush(q) { const d = f => hypot(f.x - q.x, f.z - q.z); for (const f of this.all.filter(f => !f.dead && !f.air && f.foe !== 'me' && d(f) < 230).sort((a, b) => d(a) - d(b)).slice(0, 5)) { f.crate = q; f.path = null; f.rest = 0; } }
+  unpack(q, by) {
+    if (q.up) return; if (!by) { this.stat.crates++; this.goals(); } else if (hypot(this.where.x - q.x, this.where.z - q.z) < 200) this.W.ui.toast('Somebody else has opened the supply crate', 2600); q.up = 1; q.lid = 0; this.W.sfxRaw.play('door_creak', { p: [q.x, q.y + .5, q.z], v: 1 }); const P = by || this.where, a = atan2(P.z - q.z, P.x - q.x), G = [...TIERS[3]].sort(() => random() - .5); // it is all put down in a bow on the side one stands on
     [[G[0], 3], [G[1], 3], ['vest', 2], ['bandage', 1], ['ammo', 0]].forEach(([id, t], i) => { const b = a + (i - 2) * .55, l = this.lay({ id, t }, q.x + cos(b) * 1.35, null, q.z + sin(b) * 1.35); this.show(l); }); if (this.models) for (const l of this.loot.slice(-5)) l.g.visible = true;
   }
 
   // ---------- who takes part
   people(N) {
-    const names = new Set(); while (names.size < COUNT) names.add(pick(FIRST) + ' ' + pick(LAST)); const L = N.filter(n => hypot(n.x - this.zone.x, n.z - this.zone.z) < R0 * .9), sx = random() * 6.3;
+    const names = new Set(); while (names.size < COUNT) names.add(pick(FIRST) + ' ' + pick(LAST)); const L = N.filter(n => hypot(n.x - this.zone.x, n.z - this.zone.z) < this.R0 * .9), sx = random() * 6.3;
     this.all = [...names].map((name, i) => {
       const n = pick(L), k = random(); // where they come down, and how good they are
-      return { i, name, hp: 100, vest: 0, gun: null, rank: 0, kills: 0, skill: .35 + k * k * .65, node: n, x: n.x + cos(sx + i) * R(20, 90), z: n.z + sin(sx + i) * R(20, 90), y: HIGH + R(-30, 60), air: 1, open: 0, tx: n.x, tz: n.z, find: R(4, 26), path: null, q: null, foe: null, think: random(), cd: 0, hit: 0, cap: new THREE.Color().setHSL(random(), .55, .5) };
+      return { i, name, hp: 100, vest: 0, gun: null, rank: 0, kills: 0, skill: .35 + k * k * .65, node: n, x: n.x + cos(sx + i) * R(20, 90), z: n.z + sin(sx + i) * R(20, 90), y: this.high + R(-30, 60), air: 1, open: 0, tx: n.x, tz: n.z, find: R(9, 34), kit: i % 4 ? 0 : 1, goal: null, path: null, q: null, foe: null, think: random(), cd: 0, hit: 0, cap: new THREE.Color().setHSL(random(), .55, .5) };
     });
-    const J = this.air ||= new Jumpers(this.W, COUNT); J.add(this.scene); this.mine = J.mine;
+    const J = this.air ||= new Jumpers(this.W, COUNT); J.add(this.scene); this.mine = J.mine; this.mine.material.color.set(CHUTE[this.goal][1]);
   }
 
   // ---------- what lies about: along the pavements from the start, and in the rooms of every house one comes near
   spread(N) {
-    const L = N.filter(n => hypot(n.x - this.zone.x, n.z - this.zone.z) < R0 && waterD(n.x, n.z) > 2), had = []; this.rooms = new Set(); let n = 0;
+    const L = N.filter(n => hypot(n.x - this.zone.x, n.z - this.zone.z) < this.R0 && waterD(n.x, n.z) > 2), had = []; this.rooms = new Set(); let n = 0;
     for (let k = 0; k < 3000 && n < 170; k++) { const a = pick(L); if (had.some(h => hypot(h.x - a.x, h.z - a.z) < 13)) continue; had.push(a); this.lay(this.what(), a.x + R(-.4, .4), null, a.z + R(-.4, .4)); n++; }
   }
   what(k = random()) { const r = random(); if (r < .56) { const t = k < .5 ? 0 : k < .8 ? 1 : k < .95 ? 2 : 3; return { id: pick(TIERS[t]), t }; } return r < .74 ? { id: 'ammo', t: 0 } : r < .86 ? { id: 'bandage', t: 1 } : r < .96 ? { id: 'vest', t: 2 } : { id: 'grenade', t: 1 }; }
@@ -128,47 +143,100 @@ export class Royale {
   // ---------- the way down
   step(dt) {
     if (!this.on || this.phase !== 'air') return false; const W = this.W, P = W.player, I = W.in, F = this.fall, c = cos(P.yaw), s = sin(P.yaw), g = max(W.ter.h(P.p.x, P.p.z), -5), up = P.p.y - g; P.pp.copy(P.p); P.eye += (1.66 - P.eye) * min(1, 10 * dt);
-    if (!F.open && (up < 85 || I.jump && up < HIGH - 40)) { F.open = .01; W.sfxRaw.play('cloth', { v: 1.6 }); W.shake(.5); this.mine.visible = true; } if (F.open) F.open = min(1, F.open + dt * 1.6);
+    if (!F.open && (up < 85 || I.jump && up < this.high - 40)) { F.open = .01; W.sfxRaw.play('cloth', { v: 1.6 }); W.shake(.5); this.mine.visible = true; } if (F.open) F.open = min(1, F.open + dt * 1.6);
     const k = F.open ? 11 : 21, l = max(1, hypot(I.mx, I.my)), vx = (I.mx * c - I.my * s) / l * k, vz = (-I.mx * s - I.my * c) / l * k; F.vx += (vx - F.vx) * min(1, dt * 1.6); F.vz += (vz - F.vz) * min(1, dt * 1.6); F.v += ((F.open ? 6.5 - 1.5 * cl(1 - up / 12) : 40) - F.v) * min(1, dt * (F.open ? 2.6 : .55));
     let mx = F.vx * dt, mz = F.vz * dt; const h = hypot(mx, mz); if (h > 1e-4) { const q = W.phys.ray(A.set(P.p.x, P.p.y + .9, P.p.z), D.set(mx / h, 0, mz / h), h + .4, null); if (q) { mx = mz = 0; F.vx *= -.2; F.vz *= -.2; } }
     P.p.x = cl(P.p.x + mx, -W.size / 2 + 6, W.size / 2 - 6); P.p.z = cl(P.p.z + mz, -W.size / 2 + 6, W.size / 2 - 6); const dy = F.v * dt, q = W.phys.ray(A.set(P.p.x, P.p.y + 1, P.p.z), D.set(0, -1, 0), 1.05 + dy, null), gy = W.ter.h(P.p.x, P.p.z), y = P.p.y - dy, to = q && q.p.y > gy ? q.p.y : gy; P.p.y = max(y, to);
     P.body.setNextKinematicTranslation({ x: P.p.x, y: P.p.y + .9, z: P.p.z }); P.v.set(F.vx * .5, 0, F.vz * .5); P.sp = 0; P.gr = false; P.air = 0; P.swim = false; W.phys.ground([P.p], 1);
     this.mine.position.set(P.p.x, P.p.y + 2.62 - .62 * (.3 + .7 * F.open), P.p.z); /* its lines end above the eyes, also while it opens */ this.mine.rotation.set(-F.vz * .012, P.yaw, F.vx * .012); this.mine.scale.set(.25 + .75 * F.open, .3 + .7 * F.open, .25 + .75 * F.open); this.wind ||= W.sfxRaw.loop?.('amb_wind', { v: .8 }); this.wind?.set?.({ v: cl(F.v / 36, .15, 1) });
-    if (y <= to + .01 || W.wet(P.p.x, P.p.y, P.p.z) > .2) { this.phase = 'ground'; this.mine.visible = false; this.wind?.stop(.4); this.wind = null; P.gr = true; W.sfx.step?.('grass', { run: 1 }); W.log.push(['royale', 'landed']); W.ui.toast('Find something to defend yourself with'); }
+    if (y <= to + .01 || W.wet(P.p.x, P.p.y, P.p.z) > .2) { this.phase = 'ground'; this.mine.visible = false; this.wind?.stop(.4); this.wind = null; P.gr = true; W.sfx.step?.('grass', { run: 1 }); W.log.push(['royale', 'landed']); /* somebody who has just come down, above all with empty hands, is left alone for a moment */ this.said = this.t + 14; this.safe = this.t + 10; W.ui.toast('Find something to defend yourself with'); }
     return true;
   }
 
   // ---------- the player is hit, or down. Half of what comes goes into the vest
   soak(v) { if (!(this.vest > 0)) return v; const k = min(v * .5, this.vest / 100); this.vest -= k * 100; return v - k; }
   fell(by) {
-    const W = this.W; if (this.down || this.over) return true; const place = this.alive; this.down = 1; W.player.hp = .01; const f = this.hurtBy && W.t - this.hurtT < 8 ? this.hurtBy : null; if (f) { f.kills++; this.tell(f.name, 'You', f.gun); } else this.tell(null, 'You', by || 'The dust'); this.end(place, f ? f.name : (by || 'The dust')); return true;
+    const W = this.W; if (this.down || this.over) return true; const place = this.alive; this.down = 1; this.low = W.player.eye; W.player.hp = .01; const f = this.hurtBy && W.t - this.hurtT < 8 ? this.hurtBy : null; if (f) { f.kills++; this.tell(f.name, 'You', this.hurtHow || 'Fists'); } else this.tell(null, 'You', by || 'The dust'); this.end(place, f ? f.name : (by || 'The dust'), f); return true;
   }
-  end(place, by) {
-    if (this.over) return; const W = this.W, u = W.ui, b = this.best; this.over = 1; this.place = place; const won = place === 1, rec = { place, kills: this.kills, t: floor(this.t) }; if (!b || place < b.place || place === b.place && this.kills > b.kills) { this.best = rec; try { localStorage.setItem('homm-royale-1', JSON.stringify(rec)); } catch { /* storage may be blocked */ } }
+  end(place, by, f) {
+    if (this.over) return; const W = this.W, u = W.ui, b = this.best; this.over = 1; this.place = place; this.goals(); this.past = [...this.past, place].slice(-6); this.keep(); this.turn = f ? { f, t: 0 } : null; const won = place === 1, s = this.stat, next = GOALS[this.goal], rec = { place, kills: this.kills, t: floor(this.t) }; if (!b || place < b.place || place === b.place && this.kills > b.kills) { this.best = rec; try { localStorage.setItem('homm-royale-1', JSON.stringify(rec)); } catch { /* storage may be blocked */ } }
     W.log.push(['royale', won ? 'won' : 'lost', place, this.kills]); W.trig = 0; if (W.drive) this.api.exitCar(); u.releaseAll?.(); u.over = 'royale'; const e = this.el.end; e.className = 'rend' + (won ? ' won' : '');
-    e.innerHTML = `<div><p>${won ? 'Last one standing' : 'Beaten by ' + esc(by)}</p><h2>${won ? 'You won' : nth(place)}</h2><p class="of">${won ? 'out of 100' : 'of 100'}</p><dl><div><dt>Beaten</dt><dd>${this.kills}</dd></div><div><dt>Time</dt><dd>${clock(this.t)}</dd></div><div><dt>Best place</dt><dd>${nth(this.best.place)}</dd></div></dl><nav><button class="btn main" data-k="again">Play again</button><button class="btn" data-k="quit">Main menu</button></nav></div>`;
-    e.onclick = v => { const k = v.target?.dataset?.k; if (k === 'again') { this.leave(); this.enter(); u.lock(); } else if (k === 'quit') u.$.quit.click(); }; W.delay.push([won ? 1.4 : .6, () => { if (!this.on || !this.over) return; e.hidden = false; if (document.pointerLockElement) document.exitPointerLock(); e.querySelector?.('button')?.focus(); }]); W.sfxRaw.play(won ? 'church_bell' : 'body_fall', { v: 1 });
+    if (won) this.champ = this.kills + 1;
+    const how = f ? `${this.hurtHow || 'Bare hands'}, ${max(1, Math.round(this.hurtD || 1))} m away, ${Math.ceil(max(1, f.q ? f.q.hp : f.hp))} health left` : '';
+    e.innerHTML = `<div><p>${won ? 'Last one standing' : 'Beaten by ' + esc(by)}</p>${how ? `<p class="rhow">${esc(how)}</p>` : ''}<h2>${won ? 'You won' : nth(place)}</h2><p class="of">${won ? 'out of 100' : 'of 100'}</p><dl><div><dt>Beaten</dt><dd>${this.kills}</dd></div><div><dt>Time</dt><dd>${clock(this.t)}</dd></div><div><dt>Best place</dt><dd>${nth(this.best.place)}</dd></div></dl>${s.done.map(t => `<p class="rgoal done">${t}</p>`).join('')}${s.done.length ? `<p class="rhow">Your next parachute is ${CHUTE[this.goal][0]}</p>` : ''}${next ? `<p class="rgoal"><span>Next goal</span>${next[0]}</p>` : ''}${this.past.length > 1 ? `<p class="rhow">Your last matches: ${this.past.map(nth).join(', ')}</p>` : ''}<nav><button class="btn main" data-k="again">Play again</button><button class="btn" data-k="quit">Main menu</button></nav></div>`;
+    e.onclick = v => { const k = v.target?.dataset?.k; if (k === 'again') { this.leave(); this.enter(); u.lock(); } else if (k === 'quit') u.$.quit.click(); }; W.delay.push([won ? 1.4 : f ? 2.2 : 1, () => { if (!this.on || !this.over) return; e.hidden = false; if (document.pointerLockElement) document.exitPointerLock(); e.querySelector?.('button')?.focus(); }]); W.sfxRaw.play(won ? 'church_bell' : 'body_fall', { v: 1 });
   }
   // somebody else is down. by: a fighter, 'me', or a word for what did it
   out(f, by) {
-    if (f.dead) return; f.dead = 1; f.foe = null; const mine = by === 'me', W = this.W; if (mine) { this.kills++; W.ui.toast('You beat ' + f.name, 1800); } else if (by?.name) { by.kills++; by.hp = min(100, by.hp + 25); if (f.rank > by.rank) { by.gun = f.gun; by.rank = f.rank; by.held = null; } }
-    this.tell(mine ? 'You' : by?.name || null, f.name, mine ? W.item?.name : by?.name ? by.gun : by || 'The dust'); const x = f.q ? f.q.x : f.x, z = f.q ? f.q.z : f.z, y = f.q ? f.q.pos.y : null; if (f.gun) { const l = this.lay({ id: f.gun, t: this.tier(f.gun) }, x + .5, y, z + .3), h = f.held?.m.group; if (h?.visible && f.q?.vis !== false) this.slip(l, h); } if (random() < .7) this.lay({ id: 'ammo', t: 0 }, x - .5, y, z + .4); if (random() < .4) this.lay({ id: random() < .5 ? 'vest' : 'bandage', t: 1 }, x, y, z - .6);
-    f.held = null; if (f.q) f.q.arms = null; const n = this.alive; W.log.push(['royale', 'out', f.i, mine ? 'me' : by?.i ?? 'dust', n]); if (n === 1 && !this.down) this.end(1);
+    if (f.dead) return; f.dead = 1; f.foe = null; const mine = by === 'me', W = this.W; if (mine) { this.kills++; W.ui.toast('You beat ' + f.name, 1800); const id = W.item?.id, P = this.where, s = this.stat; if (!W.drive) { s.far = max(s.far, hypot((f.q || f).x - P.x, (f.q || f).z - P.z)); s.with.add(id); if (!this.api.GUNS[id]) s.blows++; } if (W.band?.worn > W.t) s.patched++; } else if (by?.name) { by.kills++; by.hp = min(100, by.hp + 25); if (f.rank > by.rank) { by.gun = f.gun; by.rank = f.rank; by.held = null; } }
+    if (!by && hypot((f.q || f).x - this.zone.x, (f.q || f).z - this.zone.z) < this.zone.r - 1) by = 'An accident'; this.tell(mine ? 'You' : by?.name || null, f.name, mine ? W.item?.name : by?.name ? by.gun || 'Fists' : by || 'The dust'); const x = f.q ? f.q.x : f.x, z = f.q ? f.q.z : f.z, y = f.q ? f.q.pos.y : null; if (f.gun) { const l = this.lay({ id: f.gun, t: this.tier(f.gun) }, x + .5, y, z + .3), h = f.held?.m.group; if (h?.visible && f.q?.vis !== false) this.slip(l, h); } if (random() < .7) this.lay({ id: 'ammo', t: 0 }, x - .5, y, z + .4); if (random() < .4) this.lay({ id: random() < .5 ? 'vest' : 'bandage', t: 1 }, x, y, z - .6);
+    f.held = null; if (f.q) f.q.arms = null; const n = this.alive; W.log.push(['royale', 'out', f.i, mine ? 'me' : by?.i ?? 'dust', n]); if (n === 1 && !this.down) this.end(1); else this.goals();
   }
   tell(a, b, how) { const g = this.api.GUNS[how]?.n || how || ''; this.feed.unshift({ t: this.t, h: `${a ? `<b${a === 'You' ? ' class="me"' : ''}>${esc(a)}</b>` : ''}<i>${esc(g)}</i><b${b === 'You' ? ' class="me"' : ''}>${esc(b)}</b>` }); this.feed.length = min(5, this.feed.length); this.fd = 1; }
 
   // ---------- the others: ways through the town
+  // the largest part of the pavements that hangs together: nobody starts, or looks for the way, on a path that leads nowhere
+  joined() {
+    const N = this.W.people.nav.N, had = new Set(); let best = []; for (const n of N) { if (n.off || had.has(n)) continue; const L = [n]; had.add(n); for (let i = 0; i < L.length; i++) for (const l of L[i].adj) if (!l.n.off && !had.has(l.n)) { had.add(l.n); L.push(l.n); } if (L.length > best.length) best = L; }
+    this.on_ = new Set(best); return best;
+  }
   path(f, x, z) {
-    const N = this.W.people.nav, a = f.node?.off ? null : f.node || N.near(f.x, f.z, 40, n => !n.off), b = N.near(x, z, 60, n => !n.off); if (!a || !b || a === b) { f.path = b ? [b] : null; return; }
+    const N = this.W.people.nav, a = f.node?.off ? null : f.node || N.near(f.x, f.z, 60, n => !n.off && this.on_.has(n)), b = N.near(x, z, 60, n => !n.off && this.on_.has(n)); if (!a || !b || a === b) { f.path = b ? [b] : null; return; }
     // straight for the goal, by way of what is linked: the nearest open end first
     const m = ++this.mark, H = [[hypot(a.x - b.x, a.z - b.z), 0, a, null]], push = e => { let i = H.push(e) - 1; while (i) { const p = i - 1 >> 1; if (H[p][0] <= e[0]) break; H[i] = H[p]; i = p; } H[i] = e; }, pop = () => { const t = H[0], e = H.pop(); if (H.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= H.length) break; if (c + 1 < H.length && H[c + 1][0] < H[c][0]) c++; if (H[c][0] >= e[0]) break; H[i] = H[c]; i = c; } H[i] = e; } return t; };
     let best = H[0], bd = 1e9, n = 0; while (H.length && n++ < 1600) { const e = pop(), p = e[2]; if (this.seen[p.i] === m) continue; this.seen[p.i] = m; const d = hypot(p.x - b.x, p.z - b.z); if (d < bd) { bd = d; best = e; } if (p === b) break; for (const l of p.adj) if (!l.n.off && this.seen[l.n.i] !== m) { const g = e[1] + l.d; push([g + hypot(l.n.x - b.x, l.n.z - b.z) * 1.15, g, l.n, e]); } }
-    const L = []; for (let e = best; e; e = e[3]) L.push(e[2]); L.reverse(); f.path = L;
+    const L = []; for (let e = best; e; e = e[3]) L.push(e[2]); L.reverse(); if (L.length > 1 && hypot(L[1].x - f.x, L[1].z - f.z) < hypot(L[1].x - L[0].x, L[1].z - L[0].z)) L.shift(); /* not back to where they have just been */ f.path = L;
+  }
+  // across the gardens and round the houses, two metres at a time: as near to a place as one can get on foot
+  cut(f, x, z) {
+    const S = 2, x0 = f.x, z0 = f.z, n = Math.ceil((hypot(x - x0, z - z0) + 24) / S), w = n * 2 + 1, was = new Map(), O = [[0, 0]], key = (i, j) => (i + n) * w + j + n, dist = (i, j) => hypot(x0 + i * S - x, z0 + j * S - z), P = this.W.people; if (n > 48) return this.path(f, x, z);
+    was.set(key(0, 0), null); let best = [0, 0], bd = dist(0, 0); const free = (i, j) => { const u = x0 + i * S, v = z0 + j * S; return !lotAt(u, v, .7) && !P.hitOb(u, v, .45) && waterD(u, v) > 1; };
+    for (let k = 0; k < O.length && k < 2600; k++) { const [i, j] = O[k], d = dist(i, j); if (d < bd) { bd = d; best = O[k]; if (d < S) break; } for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const p = i + a, q = j + b, c = key(p, q); if (abs(p) > n || abs(q) > n || was.has(c)) continue; if (!free(p, q)) { was.set(c, 0); continue; } was.set(c, O[k]); O.push([p, q]); } }
+    const L = []; for (let e = best; e; e = was.get(key(...e))) L.push({ x: x0 + e[0] * S, z: z0 + e[1] * S, cut: 1 }); L.reverse(); // only the corners are kept, where one cannot see any further
+    const R_ = []; for (let i = 0; i < L.length - 1;) { let j = i + 1; while (j < L.length - 1 && j - i < 14 && this.open(L[i], L[j + 1])) j++; R_.push(L[j]); i = j; } f.path = R_; f.node = null; return bd;
+  }
+  open(a, b) { const d = hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / .8); for (let i = 1; i < n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n; if (lotAt(x, z, .5) || this.W.people.hitOb(x, z, .4) || waterD(x, z) < 1) return false; } return true; }
+  // somebody who stays in a house for long gets a grenade against the wall, and there is no wall any more
+  flush(f) {
+    const W = this.W, q = f.q, P = W.player, d = hypot(P.p.x - q.x, P.p.z - q.z); if (!(this.camp > 16) || this.t < this.nade || d > 17 || d < 5 || !f.gun || !this.api.throwIt) return; this.nade = this.t + R(12, 20);
+    const T = .55 + d * .035, o = new V3(q.x, q.y + 1.7, q.z), v = new V3((P.p.x - q.x) / T, (P.p.y + .6 - o.y) / T + 4.9 * T, (P.p.z - q.z) / T), u = v.clone().normalize(); o.addScaledVector(u, .3); this.api.throwIt('grenade', o, u, o, v); W.sfxRaw.play('swing_light', { p: [q.x, q.y + 1.5, q.z], v: .9 }); W.log.push(['royale', 'grenade', f.i]);
+    W.delay.push([2.5, () => { if (this.on && !this.down && hypot(P.p.x - q.x, P.p.z - q.z) < 26) this.struck(f, d, 'Grenade'); }]); this.cut(f, q.x + (q.x - P.p.x) / d * 9, q.z + (q.z - P.p.z) / d * 9); f.rest = 0; f.asked = this.t + 1;
   }
   // where to next: into the coming ring if outside of it, otherwise somewhere near that may have something
-  aim(f) { const Z = this.next, d = hypot(f.x - Z.x, f.z - Z.z), r = Z.r, a = random() * 6.3; let x, z; if (d > r * .8 || random() < .3) { const k = max(1, r * .75) * sqrt(random()); x = Z.x + cos(a) * k; z = Z.z + sin(a) * k; } else { x = f.x + cos(a) * R(18, 60); z = f.z + sin(a) * R(18, 60); } this.path(f, x, z); f.rest = random() < .4 && d < r ? R(2, 9) : 0; }
+  aim(f) { if (f.crate?.up) f.crate = null; if (f.crate) { if (hypot(f.crate.x - f.x, f.crate.z - f.z) < 6) { f.path = null; f.rest = 1.2; return; } this.path(f, f.crate.x, f.crate.z); f.rest = 0; return; } const Z = this.next, d = hypot(f.x - Z.x, f.z - Z.z), r = Z.r, a = random() * 6.3; let x, z; if (d > r * .8 || random() < .3) { const k = max(1, r * .75) * sqrt(random()); x = Z.x + cos(a) * k; z = Z.z + sin(a) * k; } else { x = f.x + cos(a) * R(18, 60); z = f.z + sin(a) * R(18, 60); } this.path(f, x, z); f.rest = random() < .4 && d < r ? R(2, 9) : 0; }
   walk(f, v, dt) { // one that has no body
-    if (!f.path?.length) return; let go = v * dt; while (go > 0 && f.path.length) { const n = f.path[0], dx = n.x - f.x, dz = n.z - f.z, d = hypot(dx, dz); if (d <= go) { f.x = n.x; f.z = n.z; f.node = n; f.path.shift(); go -= d; } else { f.x += dx / d * go; f.z += dz / d * go; go = 0; } }
+    if (!f.path?.length) return; let go = v * dt; while (go > 0 && f.path.length) { const n = f.path[0], dx = n.x - f.x, dz = n.z - f.z, d = hypot(dx, dz); if (d <= go) { f.x = n.x; f.z = n.z; f.node = n.cut ? null : n; f.path.shift(); go -= d; } else { f.x += dx / d * go; f.z += dz / d * go; go = 0; } }
+  }
+
+  // ---------- they pick up what lies there, leave the worse gun in its place, and what is in a crate goes to whoever is first
+  wants(f, l) { const k = RANK[l.id]; return k ? k > f.rank : l.id === 'vest' ? !(f.vest > 30) : l.id === 'bandage' && f.kit < 2; }
+  spot(f, r) {
+    let b = null, bd = r; for (const l of this.loot) { if (l.fly || l === f.no || !f.q && (l.g || l.in) || abs(l.x - f.x) > bd || abs(l.z - f.z) > bd || !this.wants(f, l) || l.by && l.by !== f && !l.by.dead && l.by.goal === l) continue; const d = hypot(l.x - f.x, l.z - f.z) * (RANK[l.id] || !f.rank ? 1 : 1.6); if (d < bd && (!f.q || abs(l.y - f.q.y) < 1 && !this.W.people.wall(f.x, f.z, l.x, l.z))) { bd = d; b = l; } }
+    return b;
+  }
+  grab(f, l) {
+    const i = this.loot.indexOf(l); if (i < 0) return; this.loot.splice(i, 1); this.lift(l); if (f.q) this.W.sfxRaw.play('pickup', { p: [l.x, l.y + .3, l.z], v: .8 });
+    if (RANK[l.id]) { if (f.gun) this.lay({ id: f.gun, t: this.tier(f.gun) }, l.x, l.y, l.z); f.gun = l.id; f.rank = RANK[l.id]; f.n = 0; f.load = 0; } else if (l.id === 'vest') f.vest = 100; else f.kit++;
+  }
+  // somebody with a body on the way to a thing or a crate; true while it takes them
+  fetch(f, l, dt) {
+    const q = f.q, g = f.goal; if (f.bow > 0) { f.bow -= dt; l.v = 0; q.duck = .45 * sin(cl(f.bow / .7) * PI); return true; } if (!g) return false; const crate = !g.id, d = hypot(g.x - q.x, g.z - q.z); f.gt = (f.gt || 0) + dt;
+    if (f.gt > 9 || (crate ? g.up : !this.loot.includes(g))) { f.no = g; f.goal = null; f.gt = 0; f.node = null; f.path = null; return false; }
+    if (d < (crate ? 1.6 : .8)) { l.v = 0; if (crate && g.y > g.g0) { f.gt = 0; return true; } f.goal = null; f.gt = 0; f.bow = .7; f.node = null; f.path = null; if (crate) { f.crate = null; this.unpack(g, q); } else this.grab(f, g); return true; }
+    l.x = g.x; l.z = g.z; l.v = d < 1.6 ? 1.8 : 4; l.yaw = null; return true;
+  }
+  // without a gun: away from whoever has one, and with the fists at whoever has none, or is too close to run from
+  fists(f, o, me, l, dt) {
+    const W = this.W, q = f.q, dx = o.x - q.x, dz = o.z - q.z, d = hypot(dx, dz) || 1, armed = me ? !!W.am[W.item?.id] || !!W.drive : !!o.gun; if (f.goal && RANK[f.goal.id] && hypot(f.goal.x - q.x, f.goal.z - q.z) < d) return false;
+    if (armed && d > 3.5 || f.away > 0) { f.away = (f.away > 0 ? f.away : R(3, 5)) - dt; if (!f.path?.length || f.from !== o) { f.from = o; let b = null, bs = -1e9; for (let i = 0; i < 9; i++) { const a = random() * 6.3, x = q.x + cos(a) * 32, z = q.z + sin(a) * 32, s = hypot(x - o.x, z - o.z) - max(0, hypot(x - this.zone.x, z - this.zone.z) - this.zone.r) * 3; if (s > bs) { bs = s; b = [x, z]; } } f.goal = null; this.path(f, ...b); f.rest = 0; } return false; }
+    l.yaw = atan2(-dx, -dz); l.x = o.x - dx / d * .85; l.z = o.z - dz / d * .85; l.v = d > 1.15 ? 4.4 : 0; const was = f.sw || 0; f.sw = max(0, was - dt); q.arms = { arm: 1, gun: 'hands', aim: 1, pitch: 0, sw: f.sw };
+    if (was > FISTS[1] / 2 && f.sw <= FISTS[1] / 2 && d < 1.7) { W.sfxRaw.play('punch_light', { p: [q.x, q.y + 1.3, q.z], v: 1 }); if (me) { this.struck(f, d, 'Bare hands'); W.hurt(this.soak(FISTS[0] / 100), q.pos, f.name); } else if (o.q && !o.q.gone) o.q.hurt(FISTS[0] * 1.6, B.copy(o.q.pose.P[CHEST]).clone(), D.set(dx / d, 0, dz / d).clone(), CHEST, { kind: 'fist', by: f, dist: d }); else this.wound(o, FISTS[0] * 1.6, f); }
+    else if (d < 1.4 && f.sw <= 0 && f.cd <= 0) { f.sw = FISTS[1]; f.cd = R(.75, 1.2); W.sfxRaw.play('swing_light', { p: [q.x, q.y + 1.3, q.z], v: .6 }); } return true;
+  }
+  // a bandage, when nobody is about
+  bind(f, l, dt) {
+    const q = f.q, C = this.W.people.crowd; if (!(f.wrap > 0)) { if (q.hp > 55 || !f.kit || this.W.t - f.hit < 3.5) return false; f.wrap = 2.8; this.W.sfxRaw.play('cloth', { p: [q.x, q.y + 1.2, q.z], v: 1.2 }); }
+    f.wrap -= dt; l.v = 0; q.duck = .22; const k = cl(1 - f.wrap / 2.8); q.arms = { arm: 1, gun: f.gun, aim: 0, two: 1, pitch: -.7, sw: 0, load: k }; if (q.slot >= 0) C.wrap?.(q.slot, k); if (f.wrap <= 0) { f.kit--; q.hp = min(100, q.hp + 45); f.hp = q.hp; } return true;
   }
 
   // ---------- a body for those who are near
@@ -191,9 +259,9 @@ export class Royale {
   // one near the player: five times a second, whom they go for
   mind(f) {
     const W = this.W, q = f.q, P = this.where, ex = q.x, ez = q.z, G = ARMS[f.gun], reach = G ? min(SEE, G[1] * 1.25) : 16; let b = null, bs = 1e9; if (f.foe && f.foe !== 'me' && (f.foe.dead || hypot(f.foe.x - ex, f.foe.z - ez) > SEE * 1.3)) f.foe = null;
-    const dp = hypot(P.x - ex, P.z - ez), many = this.after_ || 0; if (!this.down && this.phase !== 'air' && dp < reach * (W.player.noise > .8 ? 1.3 : W.player.crouched || W.in.crouch ? .6 : 1) && (f.foe === 'me' || many < (this.t < 120 ? AGGRO - 1 : AGGRO) || dp < 12)) { const front = cos(atan2(-(P.x - ex), -(P.z - ez)) - q.yaw) > -.1 || W.player.noise > .8 || dp < 6 || f.foe === 'me'; if (front && this.clear(f)) { b = 'me'; bs = dp * (f.foe === 'me' ? .5 : .85); f.seenT = W.t; } }
+    const dp = hypot(P.x - ex, P.z - ez), many = this.after_ || 0; if (!this.down && this.phase !== 'air' && (this.t > this.safe + (W.am[W.item?.id] ? 0 : 15) || f.foe === 'me') && dp < reach * (W.player.noise > .8 ? 1.3 : W.player.crouched || W.in.crouch ? .6 : 1) && (f.foe === 'me' || many < (this.t < 120 ? AGGRO - 1 : AGGRO) || dp < 12)) { const front = cos(atan2(-(P.x - ex), -(P.z - ez)) - q.yaw) > -.1 || W.player.noise > .8 || dp < 6 || f.foe === 'me'; if (front && this.clear(f)) { b = 'me'; bs = dp * (f.foe === 'me' ? .5 : .85); f.seenT = W.t; } }
     if (f.foe === 'me' && b !== 'me' && W.t - (f.seenT || 0) < 5) { b = 'me'; bs = dp * .9; } // lost from sight, not forgotten
-    for (const o of this.all) { if (o === f || o.dead || o.air) continue; const d = hypot(o.x - ex, o.z - ez); if (d < reach && d < bs && !W.people.wall(ex, ez, o.x, o.z)) { bs = d; b = o; } } if (b !== f.foe) f.on = 0; f.foe = b;
+    for (const o of this.all) { if (o === f || o.dead || o.air) continue; const d = hypot(o.x - ex, o.z - ez); if (d < (o === f.foe ? reach : min(reach, this.t < 80 ? 9 + this.t * .3 : 99, this.ahead < 0 && this.alive > 6 ? 16 : 99)) && d < bs && !W.people.wall(ex, ez, o.x, o.z)) { bs = d; b = o; } } if (b !== f.foe) f.on = 0; f.foe = b;
   }
   clear(f) { const W = this.W, q = f.q, P = W.drive ? W.drive.pos : W.player.p, y = P.y + (W.drive ? 1 : W.player.eye - .15); A.set(q.x, q.y + 1.55, q.z); D.set(P.x - A.x, y - A.y, P.z - A.z); const d = D.length(); if (d < .8) return true; if (W.people.wall(A.x, A.z, P.x, P.z) && !W.inB) return false; D.multiplyScalar(1 / d); const h = W.phys.ray(A.clone(), D.clone(), d - .4, q); return !h || h.e?.t === 'car' && h.e.v === W.drive || h.e?.p?.g; }
   body(f, dt) {
@@ -208,36 +276,41 @@ export class Royale {
       const m = hypot(l.x - q.x, l.z - q.z); l.v = m < .4 || f.crouch ? 0 : d > G[1] ? 4.2 : 2.6; if (d > G[1] && !(W.people.wall(q.x, q.z, o.x, o.z))) { l.x = o.x; l.z = o.z; }
       if (f.load > 0) { f.load -= dt; q.arms.pitch = -.7; q.arms.aim = 0; q.arms.load = cl(1 - f.load / (RELOAD[f.gun] || 1.9)); } else if (cd <= 0 && d < G[1] * 1.15 && f.on > .7 + (1 - f.skill) * .9) { if (!me || W.t - f.seenT < .7) this.shoot(f, o, me, d, ty); else f.cd = .25; } this.hold(f); return;
     }
-    q.arms = f.gun ? { arm: 1, gun: f.gun, aim: 0, two: G?.[4], pitch: -.45, sw: 0 } : null; this.travel(f, l, dt); this.hold(f);
+    if (o) { f.wrap = 0; if (!G && this.fists(f, o, me, l, dt)) { this.hold(f); return; } } else { f.away = 0; f.from = null; if (this.bind(f, l, dt)) { this.hold(f); return; } }
+    if (!f.goal && !(f.away > 0) && (f.look = (f.look || 0) - dt) < 0) { f.look = R(.5, 1); f.goal = f.crate && !f.crate.up && hypot(f.crate.x - q.x, f.crate.z - q.z) < 26 && !W.people.wall(q.x, q.z, f.crate.x, f.crate.z) ? f.crate : this.spot(f, f.gun ? 15 : 24); if (f.goal) { f.goal.by = f; f.gt = 0; } }
+    q.arms = f.gun ? { arm: 1, gun: f.gun, aim: 0, two: G?.[4], pitch: -.45, sw: 0 } : null; if (!this.fetch(f, l, dt)) this.travel(f, l, dt); this.hold(f);
   }
   travel(f, l, dt) {
-    const q = f.q; if (f.rest > 0) { f.rest -= dt; l.v = 0; if (f.rest <= 0) f.path = null; return; } if (!f.path?.length) { this.aim(f); if (f.path?.length && !f.node) while (f.path.length > 1 && hypot(f.path[1].x - q.x, f.path[1].z - q.z) < hypot(f.path[0].x - q.x, f.path[0].z - q.z)) f.path.shift(); return; }
-    const n = f.path[0], d = hypot(n.x - q.x, n.z - q.z), out = hypot(q.x - this.zone.x, q.z - this.zone.z) > this.zone.r - 6; if (d < 1.1) { f.node = n; f.path.shift(); f.stuck = 0; return; } l.x = n.x; l.z = n.z; l.v = out || this.shrink ? 4.6 : 3.3; l.yaw = null; f.stuck = (f.stuck || 0) + dt; if (f.stuck > 6) { f.stuck = 0; f.node = null; f.path = null; }
+    const q = f.q; if (f.rest > 0) { f.rest -= dt; l.v = 0; if (f.rest <= 0) f.path = null; return; } if (!f.path?.length && f.hunt > this.t) { this.flush(f); if (!f.path?.length) f.rest = .8; return; } if (!f.path?.length) { this.aim(f); if (f.path?.length && !f.node) while (f.path.length > 1 && hypot(f.path[1].x - q.x, f.path[1].z - q.z) < hypot(f.path[0].x - q.x, f.path[0].z - q.z)) f.path.shift(); return; }
+    const n = f.path[0], d = hypot(n.x - q.x, n.z - q.z), out = hypot(q.x - this.zone.x, q.z - this.zone.z) > this.zone.r - 6; if (d < 1.1) { f.node = n.cut ? null : n; f.path.shift(); f.stuck = 0; return; } l.x = n.x; l.z = n.z; l.v = f.away > 0 ? 5 : out || this.shrink || f.crate || f.hunt > this.t ? 4.6 : 3.3; l.yaw = null; f.stuck = (f.stuck || 0) + dt; if (f.stuck > 6) { f.stuck = 0; f.node = null; f.path = null; }
   }
   shoot(f, o, me, d, ty) {
     const W = this.W, q = f.q, G = ARMS[f.gun], P = W.player, mz = this.muzzle(f); f.n = (f.n || 0) + 1; f.kick = 1; f.cd = f.n % G[2] ? (f.gun === 'double' ? .3 : .11) : G[3] * R(.8, 1.4); if (f.n >= (G[2] > 1 ? G[2] * 4 : 6)) { f.n = 0; f.load = RELOAD[f.gun] || 1.9; }
     W.sfxRaw.gun(f.gun, { p: [mz.x, mz.y, mz.z], occl: W.inB ? .35 : 0 }); q.pose.fx -= .05; D.set(o.x - mz.x, ty - mz.y, o.z - mz.z).normalize(); if (q.vis !== false && hypot(mz.x - W.cam.position.x, mz.z - W.cam.position.z) < 80) { W.flash(mz, [1, .78, .45], 30, 10, .05); W.fx.p(mz, { x: D.x * 2, y: D.y * 2, z: D.z * 2 }, { size: .15, grow: .6, life: .05, col: [1, .72, .35], a: .9, k: 1 }); }
     // the chance to hit: worse with the distance, at somebody who runs or ducks, and right after they were noticed
-    let c = (.30 + .5 * f.skill) * exp(-d / (G[1] * 1.15)) * cl(.35 + f.on * .4); if (me) c *= (1 - .42 * cl((P.sp || 0) / 5)) * (P.crouched || W.in.crouch ? .75 : 1) * (W.drive ? .5 : 1) * .9; const hit = random() < c;
+    let c = (.30 + .5 * f.skill) * exp(-d / (G[1] * 1.15)) * cl(.35 + f.on * .4); if (me) c *= (1 - .42 * cl((P.sp || 0) / 5)) * (P.crouched || W.in.crouch ? .75 : 1) * (W.drive ? .5 : 1) * .9; else c *= cl(this.ahead ?? 1, .15, 1); const hit = random() < c;
     if (!hit) { const e = .02 + 1.1 / (d + 3); D.x += R(-e, e); D.y += R(-e, e) * .7; D.z += R(-e, e); D.normalize(); } W.fx.p(mz, { x: D.x * 170, y: D.y * 170, z: D.z * 170 }, { size: .04, grow: 0, life: min(.35, d / 170 + .02), col: [1.6, .9, .3], a: .8, k: 1, drag: 0 });
     if (me) {
-      if (hit && this.clear(f)) { const k = G[0] / 100 * .40 * (f.gun === 'shotgun' || f.gun === 'double' ? cl(1.3 - d / 16, .2) : 1); this.hurtBy = f; this.hurtT = W.t; if (W.drive) { W.hurtCar(W.drive, G[0] * .5, new V3(P.p.x, P.p.y + 1, P.p.z), D.clone()); W.hurt(k * .5, q.pos, f.name); } else W.hurt(this.soak(k), q.pos, f.name); return; }
+      if (hit && this.clear(f)) { const k = G[0] / 100 * .40 * (f.gun === 'shotgun' || f.gun === 'double' ? cl(1.3 - d / 16, .2) : 1); this.struck(f, d); if (W.drive) { W.hurtCar(W.drive, G[0] * .5, new V3(P.p.x, P.p.y + 1, P.p.z), D.clone()); W.hurt(k * .5, q.pos, f.name); } else W.hurt(this.soak(k), q.pos, f.name); return; }
       if (d > 4 && random() < .6) W.sfxRaw.play('whiz', { p: [P.p.x + R(-1, 1), P.p.y + 1.6, P.p.z + R(-1, 1)], v: .8 });
     } else if (hit) { const dm = G[0] * (.7 + random() * .5); if (o.q && !o.q.gone) o.q.hurt(dm * .8, B.copy(o.q.pose.P[CHEST]).clone(), D.clone(), random() < .1 ? HEAD : CHEST, { kind: f.gun, by: f, dist: d, bleed: .7 }); else this.wound(o, dm, f); return; }
     const h = W.phys.ray(mz, D.clone(), 90, q); if (h && h.e && h.e.t !== 'person') { W.fx.dust(h.p, 2, .12, [.5, .47, .42], .6); if (hypot(h.p.x - P.p.x, h.p.z - P.p.z) < 30) W.sfx.play('bullet_' + ({ wood: 'wood', metal: 'metal', glass: 'glass' }[h.e.p?.snd || h.e.snd] || (h.e.t === 'car' ? 'metal' : 'dirt')), { p: h.p, v: .8 }); if (h.e.t === 'piece' && h.e.p?.g) W.des.hit(h.e, 20, h.p, D.clone(), 1); }
   }
+  struck(f, d, how) { this.hurtHow = how || this.api.GUNS[f.gun]?.n || 'Bare hands'; this.hurtBy = f; this.hurtT = this.W.t; this.hurtD = d; }
   wound(o, d, by) { if (o.vest > 0) { o.vest -= d * .4; d *= .6; } o.hp -= d; if (o.hp <= 0) this.out(o, by); }
 
   // ---------- twice a second: those far away
   far(dt) {
-    const L = this.all, W = this.W, P = this.where, Z = this.zone, n = this.alive, t = this.t, want = max(1, 100 * exp(-max(0, t - 40) / 140)), pace = cl((n / want) ** 2.5, .03, 5) * .32; let me = 0;
+    const L = this.all, W = this.W, P = this.where, Z = this.zone, n = this.alive, t = this.t, ahead = this.ahead = (n - due(t) + 1.5) / 4, pace = n < 6 ? 0 : cl(ahead, .01, 5) * .32; /* the last few are not settled by dice: they come and look for the player */ let me = 0;
     for (const f of L) {
-      if (f.dead || f.air) continue; if (f.foe === 'me') me++; if (!f.gun || f.rank < 4) if ((f.find -= dt) < 0) { f.find = R(18, 60); const k = random(), g = pick(TIERS[k < .5 ? 0 : k < .85 ? 1 : k < .97 ? 2 : 3].filter(i => ARMS[i])); if (g && RANK[g] > f.rank) { f.gun = g; f.rank = RANK[g]; } if (random() < .35) f.vest = 100; } if (f.hp < 100 && W.t - (f.hit || 0) > 8 && !f.q) f.hp = min(100, f.hp + dt * 4);
+      if (f.dead || f.air) continue; if (f.foe === 'me') me++; if (!f.q) { const l = random() < (f.gun ? .3 : .7) ? this.spot(f, f.gun ? 9 : 18) : null; if (l) this.grab(f, l); const q = f.crate; if (q && !q.up && q.y === q.g0 && hypot(q.x - f.x, q.z - f.z) < 7) { f.crate = null; this.unpack(q, f); } }
+      // what they find in the houses, where nobody watches them
+      if ((!f.gun || f.rank < 4) && (!f.q || !f.open && f.d > 40)) if ((f.find -= dt) < 0) { f.find = R(40, 110); const k = random(), g = pick(TIERS[k < .5 ? 0 : k < .85 ? 1 : k < .97 ? 2 : 3].filter(i => ARMS[i])); if (g && RANK[g] > f.rank) { f.gun = g; f.rank = RANK[g]; } if (random() < .35) f.vest = 100; } if (f.hp < 100 && W.t - (f.hit || 0) > 8 && !f.q) f.hp = min(100, f.hp + dt * 4);
       if (hypot(f.x - Z.x, f.z - Z.z) > Z.r) { const d = RINGS[min(this.ring, RINGS.length - 1)][3] * 100 * dt * .6; if (f.q) { f.q.hp -= d; if (f.q.hp <= 0) { f.by = null; f.byT = W.t; f.q.fall({ x: 0, y: 0, z: 0 }, null, null, 0, { tone: .4 }); } } else { f.hp -= d; if (f.hp <= 0) { this.out(f, null); continue; } } }
-      if (f.q) { this.wear(f); continue; } if (f.rest > 0) { f.rest -= dt; if (f.rest <= 0) f.path = null; } else if (f.path?.length) this.walk(f, this.shrink || hypot(f.x - this.next.x, f.z - this.next.z) > this.next.r ? 4.4 : 2.9, dt); else if ((this.paths = (this.paths || 0) + 1) < 7) this.aim(f);
+      if (f.q) { this.wear(f); continue; } if (f.rest > 0) { f.rest -= dt; if (f.rest <= 0) f.path = null; } else if (f.path?.length) this.walk(f, this.shrink || f.hunt > t || f.crate || hypot(f.x - this.next.x, f.z - this.next.z) > this.next.r ? 4.4 : 2.9, dt); else if ((this.paths = (this.paths || 0) + 1) < 7) this.aim(f);
     }
     this.paths = 0; this.after_ = me; this.draw_in(me, dt);
-    for (let i = 0; i < L.length; i++) { const f = L[i]; if (f.dead || f.air || f.q || !f.gun) continue; for (let j = 0; j < L.length; j++) { const o = L[j]; if (i === j || o.dead || o.air || o.q) continue; const d = hypot(o.x - f.x, o.z - f.z); if (d > 48 || d > ARMS[f.gun][1]) continue; f.rest = max(f.rest || 0, .6); if (random() < .34 * pace * dt * (.5 + f.skill) * (.6 + f.rank * .1)) this.wound(o, R(28, 75), f); if (!f.dead) this.noise(f); break; } }
+    for (let i = 0; i < L.length; i++) { const f = L[i]; if (f.dead || f.air || f.q || !f.gun) continue; for (let j = 0; j < L.length; j++) { const o = L[j]; if (i === j || o.dead || o.air || o.q) continue; const d = hypot(o.x - f.x, o.z - f.z); if (d > 48 || d > ARMS[f.gun][1]) continue; if (pace > .1 && !this.shrink && !f.crate && !(f.hunt > t) && hypot(f.x - this.next.x, f.z - this.next.z) < this.next.r) f.rest = max(f.rest || 0, .6); /* they stop to fight, but not for ever, and not where the dust is coming */ if (random() < .34 * pace * dt * (.5 + f.skill) * (.6 + f.rank * .1)) this.wound(o, R(28, 75), f); if (!f.dead) this.noise(f); break; } }
     this.bodies(P);
   }
   // Who has a body: those near the player, and those in sight a long way off, who cost little and are what a rifle is for.
@@ -257,9 +330,9 @@ export class Royale {
   }
   // Shots bring others along, and when nothing has happened to the player for a while, somebody comes looking
   draw_in(me, dt) {
-    const W = this.W, P = this.where, far = f => hypot(f.x - P.x, f.z - P.z), go = f => { const a = random() * 6.3, d = R(2, 9); f.node = f.q ? null : f.node; this.path(f, P.x + cos(a) * d, P.z + sin(a) * d); f.rest = 0; f.asked = this.t; }; if (this.phase === 'air' || this.down) return;
-    const loud = W.player.noise > .9 && random() < .5; this.calm = me ? 0 : (this.calm || 0) + dt; let n = 0; for (const f of this.all) if (f.hunt > this.t && !f.dead) { if (f.foe) { f.hunt = 0; continue; } n++; if (this.t - f.asked > 4) go(f); } // they follow for a while, and give up when they do not find anybody
-    if (n > 2 || !loud && !(this.calm > 22 && this.t > 60)) return; const f = this.all.filter(f => !f.dead && !f.air && f.gun && !f.foe && !(f.hunt > this.t) && far(f) > 16 && far(f) < (loud ? 130 : 260)).sort((a, b) => far(a) - far(b))[0]; if (f) { f.hunt = this.t + 50; go(f); }
+    const W = this.W, P = this.where, far = f => hypot(f.x - P.x, f.z - P.z), go = f => { const a = random() * 6.3, d = R(2, 9); f.node = f.q ? null : f.node; if (f.q && far(f) < 70) this.cut(f, P.x, P.z); else this.path(f, P.x + cos(a) * d, P.z + sin(a) * d); f.rest = 0; f.asked = this.t; }; if (this.phase === 'air' || this.down) return;
+    this.camp = W.inB && !W.drive ? this.camp + dt : 0; const loud = W.player.noise > .9 && random() < .5; this.calm = me ? 0 : (this.calm || 0) + dt; let n = 0; for (const f of this.all) if (f.hunt > this.t && !f.dead) { if (f.foe) { f.hunt = 0; continue; } n++; if (this.t - f.asked > 4) go(f); } // they follow for a while, and give up when they do not find anybody
+    const few = this.alive < 7; if (n > (few ? 5 : this.calm > 45 ? 3 : 2) || !few && !loud && !(this.calm > 22 && this.t > 60)) return; const f = this.all.filter(f => !f.dead && !f.air && f.gun && !f.foe && !(f.hunt > this.t) && far(f) > 16 && far(f) < (few ? 999 : loud ? 130 : this.calm > 45 ? 260 : 150)).sort((a, b) => far(a) - far(b))[0]; if (f) { f.hunt = this.t + 50; go(f); }
   }
   noise(f) { const W = this.W; if (W.t < this.shot || random() < .45) return; const d = hypot(f.x - W.cam.position.x, f.z - W.cam.position.z); if (d > 420) return; this.shot = W.t + R(.25, 1.2); const n = ARMS[f.gun][2]; for (let i = 0; i < min(4, n); i++) W.delay.push([i * .11, () => this.on && W.sfxRaw.gun(f.gun, { p: [f.x, 2, f.z], occl: .25 })]); }
 
@@ -272,19 +345,24 @@ export class Royale {
         void main(){ float s=vU.x*floor(uR*.9+4.); vec2 p=vec2(s,vP.y*.11); float a=n(p*vec2(1.,1.)+vec2(uT*.35,-uT*.12))*.55+n(p*2.7+vec2(-uT*.5,uT*.1))*.3+n(p*7.+vec2(uT,0.))*.15;
           float d=distance(vP,cameraPosition),k=smoothstep(1.,0.,vU.y); float al=(.26+.62*a)*pow(k,.8)*smoothstep(.3,6.,d); al=max(al,.5*smoothstep(.9,0.,vP.y-cameraPosition.y+40.)*0.); gl_FragColor=vec4(uC*(.62+.6*a)*uB,clamp(al,0.,.9)); }` }); const w = new THREE.Mesh(g, m); w.frustumCulled = false; w.renderOrder = 8; return w; })(); this.scene.add(this.wall); this.dress_wall();
   }
-  dress_wall() { const Z = this.zone, w = this.wall; w.position.set(Z.x, -12, Z.z); w.scale.set(max(.01, Z.r), 95, max(.01, Z.r)); w.material.uniforms.uR.value = R0 * .6; w.material.uniforms.uT.value = this.t; w.material.uniforms.uB.value = /night/.test(this.W.time) ? .12 : /dusk|dawn/.test(this.W.time) ? .5 : .95; }
+  dress_wall() { const Z = this.zone, w = this.wall; w.position.set(Z.x, -12, Z.z); w.scale.set(max(.01, Z.r), 95, max(.01, Z.r)); w.material.uniforms.uR.value = this.R0 * .6; w.material.uniforms.uT.value = this.t; w.material.uniforms.uB.value = /night/.test(this.W.time) ? .12 : /dusk|dawn/.test(this.W.time) ? .5 : .95; }
   close(dt) {
     const Z = this.zone, S = RINGS[this.ring]; if (!S) return; this.left -= dt; if (!this.shrink) { if (this.left <= 0) { this.shrink = 1; this.left = S[1]; this.from = { ...Z }; this.W.ui.toast('The dust is closing in', 3000); this.W.sfxRaw.play('explosion_far', { v: .5 }); } }
-    else { const k = cl(1 - this.left / S[1]), a = this.from, b = this.next; Z.x = a.x + (b.x - a.x) * k; Z.z = a.z + (b.z - a.z) * k; Z.r = a.r + (b.r - a.r) * k; if (k >= 1) { this.shrink = 0; this.ring++; const n = RINGS[this.ring]; if (n) { this.next = this.after(Z, n[2]); this.left = n[0]; if (n[2] > 0) this.supply(); } else this.left = 0; } }
+    else { const k = cl(1 - this.left / S[1]), a = this.from, b = this.next; Z.x = a.x + (b.x - a.x) * k; Z.z = a.z + (b.z - a.z) * k; Z.r = a.r + (b.r - a.r) * k; if (k >= 1) { this.shrink = 0; this.ring++; const n = RINGS[this.ring]; if (n) { this.next = this.after(Z, this.radius(this.ring)); this.left = n[0]; if (n[2] > 0) this.supply(); } else this.left = 0; } }
     const P = this.where; this.outside = hypot(P.x - Z.x, P.z - Z.z) > Z.r; if (this.outside && !this.down && !this.over && this.phase !== 'air') { this.ouch = (this.ouch || 0) + dt; if (this.ouch > 1) { this.ouch = 0; this.hurtBy = null; this.W.hurt(RINGS[min(this.ring, RINGS.length - 1)][3], null, 'The dust'); if (random() < .4) this.W.fx.dust(new V3(P.x, P.y + 1.4, P.z), 8, 2, [.6, .5, .38], 2); } } else this.ouch = 0;
   }
 
   // ---------- every step
   update(dt) {
-    if (!this.on) return; const W = this.W, P = this.where; this.t += dt; if (this.over) W.player.v.set(0, W.player.v.y, 0);
+    if (!this.on) return; const W = this.W, P = this.where; this.t += dt; if (this.over) W.player.v.set(0, W.player.v.y, 0); if (this.down) this.sink(dt);
     let up = 0; for (const f of this.all) { if (!f.air) continue; up++; const d = max(.01, hypot(f.tx - f.x, f.tz - f.z)), g = f.node.x === f.tx ? this.gy(f) : 0, h = f.y - g; if (!f.open && h < 90) f.open = 1; if (f.open) f.sail = min(1, (f.sail || 0) + dt * .8); f.v = (f.v || 4) + ((f.open ? 6 : 38) - (f.v || 4)) * min(1, dt * (f.open ? 2 : .5)); const k = min(1, (f.open ? 9 : 17) * dt / d); f.x += (f.tx - f.x) * k; f.z += (f.tz - f.z) * k; f.y -= f.v * dt; if (f.y <= g) { f.air = 0; f.y = g; f.x = f.tx; f.z = f.tz; } }
     if (up) this.air.draw(this.all, this.t, W.cam.position); else if (this.up) this.air.hide(); this.up = up;
     this.close(dt); this.fallen(dt); this.dress_wall(); for (const f of this.all) if (f.q) this.body(f, dt); this.slips(dt); this.guns(); if ((this.slow -= dt) < 0) { this.slow = .5; this.far(.5); this.near(P); } if ((this.tick -= dt) < 0) { this.tick = .1; this.draw(); }
+  }
+  // down: the eyes sink to the ground and turn to whoever it was
+  sink(dt) {
+    const p = this.W.player, o = this.turn; p.eye = this.low += (.42 - this.low) * min(1, dt * 5); if (!o || (o.t += dt) > 2.4) return; const q = o.f.q || o.f, dx = q.x - p.p.x, dz = q.z - p.p.z, d = hypot(dx, dz) || 1, y = (o.f.q ? o.f.q.y : p.p.y) + 1.3 - p.p.y - p.eye, a = atan2(-dx, -dz) - p.yaw, k = 1 - exp(-dt * 5);
+    p.yaw += atan2(sin(a), cos(a)) * k; p.pitch += (cl(atan2(y, d), -1, 1) - p.pitch) * k;
   }
   guns() { const R = this.rack; R.begin(); for (const f of this.all) if (f.held?.m.group.visible) R.put(f.held.m); for (const l of this.loot) if (l.g && l.m) R.put(l.m); R.end(); }
   gy(f) { return f.g ??= this.W.people.floor(f.tx, f.tz); }
@@ -296,7 +374,7 @@ export class Royale {
   }
   draw() {
     const e = this.el, n = this.alive, P = this.where, Z = this.next, d = max(0, hypot(P.x - Z.x, P.z - Z.z) - Z.r), last = !RINGS[this.ring], way = this.phase === 'air' ? `<em>${this.fall.open ? 'W A S D to steer' : 'W A S D to steer, Space opens the parachute'}</em>` : this.outside ? '<em class="bad">You are in the dust. Get out of it</em>' : d > 0 ? `<em>${this.shrink ? 'Run' : 'Next circle'} ${Math.round(d / 5) * 5} m</em>` : '<em class="ok">Inside the next circle</em>';
-    const h = `<span><b>${n}</b> left</span><span><b>${this.kills}</b> beaten</span><span class="${this.shrink ? 'on' : ''}"><b>${last ? '0:00' : clock(max(0, this.left))}</b> ${this.shrink ? 'closing' : 'until it closes'}</span>${this.vest > 0 ? `<span><b>${Math.ceil(this.vest)}</b> vest</span>` : ''}${way}`; if (h !== this.html) { this.html = h; e.top.innerHTML = h; }
+    const h = `<span><b>${n}</b> left</span><span><b>${this.kills}</b> beaten</span><span class="${this.shrink ? 'on' : ''}"><b>${last ? '0:00' : clock(max(0, this.left))}</b> ${this.shrink ? 'closing' : 'until it closes'}</span>${this.vest > 0 ? `<span><b>${Math.ceil(this.vest)}</b> vest</span>` : ''}${way}${!this.over && (this.phase === 'air' || this.t < this.said) && GOALS[this.goal] ? `<em class="rgoal">Goal: ${GOALS[this.goal][0].toLowerCase()}</em>` : ''}`; if (h !== this.html) { this.html = h; e.top.innerHTML = h; }
     const k = this.feed.length; while (this.feed.length && this.t - this.feed.at(-1).t > 9) this.feed.pop(); if (this.fd || k !== this.feed.length) { this.fd = 0; e.feed.innerHTML = this.feed.map(q => `<p>${q.h}</p>`).join(''); }
     const M = this.W.map; if (d > 0 && !this.down) { const a = atan2(P.z - Z.z, P.x - Z.x), r = Z.r * .97; M.mark = { x: Z.x + cos(a) * r, z: Z.z + sin(a) * r, story: 1 }; } else M.mark = null;
   }
