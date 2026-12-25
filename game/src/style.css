@@ -311,3 +311,4 @@
 .recipes i{font-style:normal;font-size:13px;color:#e58a80}.recipes i.ok{color:#93cf8c}
 .chats{left:calc(24px + var(--sl));bottom:calc(96px + var(--sb));display:grid;gap:3px}.chats[hidden]{display:none}
 .chats div{padding:7px 14px 7px 9px;background:rgba(11,13,15,.66);font-size:15px;white-space:nowrap}.chats b{display:inline-block;min-width:20px;margin-right:8px;text-align:center;color:var(--w);font-weight:600}
+.gpu{margin:-4px 0 12px;font-size:13px;color:#aab2b8;max-width:52ch}.gpu.warn{color:#ffb3a8}

@@ -82,7 +82,10 @@ export class Scatter{
   constructor(scene,q,R){this.scene=scene;this.q=q;this.R=R;this.kinds=[];this.sets=[];this.last=[1e9,0,0,0];this.gone=new Set();
     // where each level starts to fade and where it is gone, in metres
     const n=q.low?[17,21]:[40,47],m=q.low?[52,60]:[112,126];this.D={near:n,mid:m,b0:[14,19],b1:[33,42],end:q.low?[36,44]:[64,76],small:q.low?[9,11]:[15,18],tiny:q.low?[20,25]:[36,44],cast:q.low?80:215};this.mats=new Map();}
-  lod(a,b){return{value:new THREE.Vector4(a?.[0]||0,a?.[1]||0,b[0],b[1])};}
+  lod(a,b){const v={value:new THREE.Vector4(a?.[0]||0,a?.[1]||0,b[0],b[1])};(this.lods||=[]).push([v,a,b]);return v;}
+  // Ultra low: every level of detail begins nearer. The lists of distances are changed in place, so that shaders and lists agree.
+  light(on){const D=this.D,F=this.full||(this.full=structuredClone(D)),L={near:[14,18],mid:[46,54],b0:[4,6],b1:[15,20],end:[22,28],small:[5,7],tiny:[10,14],cast:70};for(const k in D)if(Array.isArray(D[k])){const v=on?L[k]:F[k];D[k][0]=v[0];D[k][1]=v[1];}else D[k]=on?L[k]:F[k];
+    for(const[v,a,b]of this.lods||[])v.value.set(a?.[0]||0,a?.[1]||0,b[0],b[1]);for(const S of this.sets){S.fd=S.end[1];if(S.nd)S.nd=S.has?D.small[1]:S.end[1];if(S.md)S.md=D.small[0];}this.last[0]=1e9;}
   bark(layer,tint,mossy,lod,key){const k='b'+layer+(tint||'')+mossy+key;let m=this.mats.get(k);if(!m){m=patch(new THREE.MeshStandardMaterial(),'layer',mossy?{MOSSY:mossy.toFixed(2)}:{},{uLayer:{value:LI[layer]??0},uTint:{value:new THREE.Color(tint||'#ffffff')},uLod:lod},{key:'lod',vp:VP,vert:VERT,fp:FP,nrm:'lodFade();\n'});this.mats.set(k,m);}return m;}
   leaf(name,tint,lod,key,inn=.08){const k='l'+name+(tint||'')+key;let m=this.mats.get(k);if(!m){m=patch(new THREE.MeshStandardMaterial({side:THREE.DoubleSide,alphaToCoverage:true}),'leaf',{CARD:1},{tLeaf:{value:this.tex[name]||this.tex.bush},uLayer:{value:inn},uTint:{value:new THREE.Color(tint||'#ffffff')},uLod:lod},{key:'lod',vp:VP,vert:VERT,fp:FP,map:'lodFade();\n'+LEAF});this.mats.set(k,m);}return m;}
   // leaves are gone in the Shadow Realm, so their shadows thin out as well
@@ -114,7 +117,7 @@ export class Scatter{
    
     for(const{d,name,l}of by.values()){const S={list:l,M:this.matrices(l)};this.grid(l,S);const solid=/rocks|logs|stumps/.test(name),big=/hedge|boxwood|yew|shrub|burgundy|hydrangea|bush|reeds|rocks/.test(name),end=big?D.end:D.tiny,has=!!d.lod,near=has?this.lod(null,D.small):this.lod(null,end),far=this.lod(D.small,end),cap=Math.min(l.length,name==='corn'?(low?900:3200):(low?400:1500));
       const mk=(P,ld,key,cast)=>P.map(p=>this.mesh(ren(p.geo),p.leaf?this.leaf(p.leaf,p.tint,ld,name+key):this.bark(p.layer,p.tint,solid?1:0,ld,name+key),cap,{cast,leaf:p.leaf,layers:cast||0}));
-      const small=/mushroom|flowers|corn/.test(name);S.near=has&&low?null:mk(d.parts,near,'n',!low&&!small?(has||/weeds/.test(name)?3:7):0);S.mid=has?mk(d.lod,low?this.lod(null,end):far,'m',!low&&!small&&!/fern/.test(name)?5:0):null;S.nd=low&&has?0:has?D.small[1]:end[1];S.fd=end[1];S.md=has&&!low?D.small[0]:0;this.sets.push(S);}
+      const small=/mushroom|flowers|corn/.test(name);S.near=has&&low?null:mk(d.parts,near,'n',!low&&!small?(has||/weeds/.test(name)?3:7):0);S.mid=has?mk(d.lod,low?this.lod(null,end):far,'m',!low&&!small&&!/fern/.test(name)?5:0):null;S.nd=low&&has?0:has?D.small[1]:end[1];S.fd=end[1];S.end=end;S.has=has;S.md=has&&!low?D.small[0]:0;this.sets.push(S);}
     return this;}
   // ---- each frame: rewrite the instance lists when the view has moved enough. Trees at once, low plants over the next few frames.
   update(c,fx,fz,fov,force){

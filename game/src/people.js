@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import {TOWN,along,roadsAt,lotAt,waterD,bridgeAt,deckAt} from './town.js';
 import {Crowd,Pose,lookOf,HITS,JOINT,PART,PARENT,NB,TW,HIPS,CHEST,HEAD,UAL,UAR,FAL,FAR,HAL,HAR,THL,THR,SHL,SHR,FTL,FTR} from './body.js';
 import {HitMethods} from './hits.js';
-import {FRIENDS} from './figure.js';
+import {FRIENDS,HR} from './figure.js';
+import {sway} from './hair.js';
 import {CloseHeads} from './closehead.js';
 const {sin,cos,abs,min,max,PI,exp,hypot,sqrt,floor,atan2,random}=Math,V3=THREE.Vector3,cl=(v,a=0,b=1)=>min(b,max(a,v)),wrap=a=>atan2(sin(a),cos(a)),pick=a=>a[floor(random()*a.length)],R=(a,b)=>a+random()*(b-a);
 const HELLO=['Morning!','Hello there.','Nice day, isn\'t it?','Hey, how are you?','Afternoon.','Lovely weather today.','Hi! Lost?','Good to see you.','The bakery is worth a visit.','Mind the traffic.','Hey, neighbor.','Have a good one.'],EVENING=['Good evening.','Getting dark, isn\'t it?','Evening. Off home?'],ANGRY=['Hey! Watch it!','Ow! What was that for?','Leave me alone!','Stop that!'];
@@ -101,7 +102,7 @@ export class People{
   touch(e,d){const q=e.person;this.W.sfx.play('rustle',{p:q.pos,v:.8});if(q.rag){q.thaw();q.push(e.part,d,16);return;}q.vx+=d.x*1.1;q.vz+=d.z*1.1;q.pose.fx+=.1;if(!(q.fear>0)){q.greet=1.2;q.nudge=(q.nudge||0)+1;if(q.nudge%3===0){this.say(q,pick(ANGRY));this.voice(q,'voice_ouch',.5);}}}
   room(keep){const f=this.list.filter(p=>p.rag?.b&&p!==keep);if(f.length>=(this.W.q.low?2:7))f.sort((a,b)=>b.rag.t-a.rag.t)[0].freeze();}
   // how many people suit this place and hour
-  want(){const W=this.W;if(!this.on)return 0;let k=this.goal??0;if(this.max!=null)return min(this.max,48);const tm={day:1,morning:.75,dawn:.3,dusk:.45,night:.08}[W.time]??1;return Math.round(min(W.q.low?10:25,k)*tm*(W.weather==='clear'?1:.5));}
+  want(){const W=this.W;if(!this.on)return 0;let k=this.goal??0;if(this.max!=null)return min(this.max,48);const tm={day:1,morning:.75,dawn:.3,dusk:.45,night:.08}[W.time]??1;return Math.round(min(W.q.low||W.q.lite?10:25,k)*tm*(W.weather==='clear'?1:.5));}
   // ---- every step
   update(dt){const W=this.W,P=W.drive?W.drive.pos:W.player.p,cam=W.cam.position;this.t+=dt;
     if(!W.drive&&W.player.noise>.93&&W.t-this.gun>.25){this.gun=W.t;this.alarm(P,48);}
@@ -212,8 +213,9 @@ export class People{
       if(ox<oz){const s=lx>=0?ox:-ox;q.x+=s*c.c;q.z-=s*c.n;}else{const s=lz>=0?oz:-oz;q.x+=s*c.n;q.z+=s*c.c;}}}
   // loose things that fly into someone
   thrown(q,dp){if((this.tick+q.id)%2||dp>45)return;for(const d of this.W.des.live){if(!d.body||d.age<.03||d.hitP===q.id)continue;const t=d.body.translation(),r=.28+min(.5,(d.size||.2)*.4);if(abs(t.x-q.x)>r||abs(t.z-q.z)>r||t.y<q.y-.1||t.y>q.y+1.8)continue;const v=d.body.linvel(),s=hypot(v.x,v.y,v.z);if(s<2.6)continue;d.hitP=q.id;const m=min(60,d.mass||1);q.hurt(min(120,m*s*.55),new V3(t.x,t.y,t.z),new V3(v.x/s,v.y/s,v.z/s),t.y-q.y>1.45?HEAD:t.y-q.y>.9?CHEST:THL,{fall:m*s>70,kind:'thrown',force:min(240,m*s)});d.body.setLinvel({x:v.x*.4,y:v.y*.6,z:v.z*.4},true);if(q.rag)return;}}
+  bySlot(i){for(const q of this.list)if(q.slot===i)return q;return null;}
   // ---- every picture
-  draw(){const W=this.W,n=this.near,f=this.far,s=this.sh,C=W.cam.position,NR=W.q.low?0:15;n.length=f.length=s.length=0;let mv=0;for(const q of this.list){if(q.slot<0)continue;const dx=q.x-C.x,dz=q.z-C.z,d=hypot(dx,dz);if(d<(W.q.low?22:46))s.push(q.slot);if(d<17&&(!q.rag||q.rag.b))mv=2;else if(d<30&&!mv&&q.v>.1)mv=1;if(d>120||d>4&&(dx*W.fx_+dz*W.fz_)/d<cos(min(3,W.hf/2+1.6/d)))continue;(this.crowd.mid||=new Uint8Array(64))[q.slot]=d>(this.crowd.mid[q.slot]?4.2:4.8)?1:0;(d<NR?n:f).push(q.slot);}this.moving=mv;if(FRIENDS){const c=this.cl||(this.cl=[]);c.length=0;for(const q of this.list)if(q.slot>=0&&FRIENDS[q.L.who%FRIENDS.length]?.close&&n.includes(q.slot))c.push([hypot(q.x-C.x,q.pos.y+.7-C.y,q.z-C.z),q.slot,q]);if(c.length||this.close?.used.length)(this.close||(this.close=new CloseHeads(W,this.crowd.scene,this.crowd))).show(c);}this.crowd.show(n,f,s);}
+  draw(){const W=this.W,n=this.near,f=this.far,s=this.sh,C=W.cam.position,NR=W.q.low?0:W.q.lite?3.5:15;n.length=f.length=s.length=0;let mv=0;for(const q of this.list){if(q.slot<0)continue;const dx=q.x-C.x,dz=q.z-C.z,d=hypot(dx,dz);if(d<(W.q.low||W.q.lite?22:46))s.push(q.slot);if(d<17&&(!q.rag||q.rag.b))mv=2;else if(d<30&&!mv&&q.v>.1)mv=1;if(d>120||d>4&&(dx*W.fx_+dz*W.fz_)/d<cos(min(3,W.hf/2+1.6/d)))continue;(this.crowd.mid||=new Uint8Array(64))[q.slot]=d>(this.crowd.mid[q.slot]?4.2:4.8)?1:0;(d<NR?n:f).push(q.slot);}this.moving=mv;if(FRIENDS){const c=this.cl||(this.cl=[]);c.length=0;if(!W.q.lite)for(const q of this.list)if(q.slot>=0&&FRIENDS[q.L.who%FRIENDS.length]?.close&&n.includes(q.slot))c.push([hypot(q.x-C.x,q.pos.y+.7-C.y,q.z-C.z),q.slot,q]);if(c.length||this.close?.used.length)(this.close||(this.close=new CloseHeads(W,this.crowd.scene,this.crowd))).show(c,W.air||(W.air=[0,0,0]));for(const i of n){const q=this.bySlot(i);if(q&&FRIENDS)sway(q,this.crowd.d,i*TW*4+HEAD*12,W.t,(i*TW+HR)*4,W.air,!!q.pup?.car);}}this.crowd.show(n,f,s);}
   stats(){const o={};for(const p of this.list)o[p.state]=(o[p.state]||0)+1;return{n:this.list.length,want:this.want(),near:this.near.length,far:this.far.length,...o};}
 }
 // A single person for other modules: makePerson(W,x,z,{sex,yaw,still,top,...})

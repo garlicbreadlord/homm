@@ -4,12 +4,14 @@
 import * as THREE from 'three';
 import {patch} from './shaders.js';
 import {loadBytes,unstep} from './blob.js';
+import {HairSim,guides} from './hair.js';
 import {FRIENDS,ROW,TW,HEAD,GLOB,LIT,FIN,PORES} from './figure.js';
 const url=p=>(globalThis.__EMBED&&globalThis.__EMBED[p])||p,V3=THREE.Vector3,NEAR=3.4,FAR=4.0,MOST=2,KEEP=4;let hairPic=null;
-const VPC=`attribute vec3 aB;attribute vec3 aJ;attribute vec3 aT;attribute vec3 aC;attribute float aK;uniform vec4 uLid;uniform vec3 uE1;uniform vec3 uE2;
+const VPC=`attribute vec3 aB;attribute vec3 aJ;attribute vec3 aT;attribute vec3 aC;attribute float aK;attribute vec4 aG;uniform vec3 uG[288];uniform vec4 uLid;uniform vec3 uE1;uniform vec3 uE2;
 varying vec2 vT;varying vec3 vR;varying vec3 vS;varying vec3 vC;flat varying float vK;varying vec3 vE;
 `;
 const VERTC=`{vec3 q=position+aB*uLid.x+aJ*uLid.w,n_=normal;vE=vec3(0.);if(aK>.5&&aK<2.5){vec3 c=aK<1.5?uE1:uE2;q-=c;vE=q;float a=uLid.y,b=uLid.z;mat3 m=mat3(cos(a),0.,sin(a),0.,1.,0.,-sin(a),0.,cos(a))*mat3(1.,0.,0.,0.,cos(b),-sin(b),0.,sin(b),cos(b));q=m*q;n_=m*n_;vE=q;q+=c;}
+ if(aK>2.5&&aK<3.5){float f=aG.w/50.;int i=int(min(floor(f),4.));f-=float(i);int a=int(aG.x+.5)*6+i,b=int(aG.y+.5)*6+i;q+=mix(mix(uG[a],uG[a+1],f),mix(uG[b],uG[b+1],f),aG.z/255.);} // the hair goes with its guides (hair.js)
  transformed=q;vNormal=normalize(normalMatrix*n_);vT=uv;vR=position;vS=normalMatrix*aT;vC=aC;vK=aK;}
 `;
 const FPC='uniform sampler2D hC;uniform sampler2D hN;uniform sampler2D hM;uniform sampler2D hH;uniform sampler2D hE;uniform vec3 uHair;uniform vec3 uBrow;uniform vec3 uNeck;uniform vec4 uLid;varying vec2 vT;varying vec3 vR;varying vec3 vS;varying vec3 vC;flat varying float vK;varying vec3 vE;\n'+GLOB+PORES;
@@ -26,11 +28,11 @@ const NRMC=`{float k=floor(vK+.5),dist=length(vViewPosition),bump=0.,r1=.5;vec3 
 }
 `;
 async function load(n){const d=await loadBytes(`close_${n}.png`),l=new DataView(d.buffer,d.byteOffset).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(d.subarray(4,4+l))),b=d.subarray(4+l),v=unstep(b.subarray(0,h.n*h.s),h.s),D=new DataView(v.buffer),N=h.n,o=h.o,q=h.q;
-  const P=new Float32Array(N*3),B=new Float32Array(N*3),J=new Float32Array(N*3),T=new Uint16Array(N*2),n8=new Int8Array(N*3),t8=new Int8Array(N*3),C=new Uint8Array(N*3),K=new Uint8Array(N);
-  for(let i=0;i<N;i++){const a=i*h.s;for(let k=0;k<3;k++){P[i*3+k]=D.getInt16(a+k*2,true)/q+o[k];B[i*3+k]=D.getInt16(a+10+k*2,true)/q;J[i*3+k]=D.getInt16(a+16+k*2,true)/q;n8[i*3+k]=D.getInt8(a+22+k);t8[i*3+k]=D.getInt8(a+25+k);C[i*3+k]=v[a+28+k];}T[i*2]=D.getUint16(a+6,true);T[i*2+1]=D.getUint16(a+8,true);K[i]=v[a+31];}
-  const g=new THREE.BufferGeometry(),at=(n_,a,s,z=false)=>g.setAttribute(n_,new THREE.BufferAttribute(a,s,z));at('position',P,3);at('normal',n8,3,true);at('uv',T,2,true);at('aB',B,3);at('aJ',J,3);at('aT',t8,3,true);at('aC',C,3,true);at('aK',K,1);g.setIndex(new THREE.BufferAttribute(new Uint16Array(unstep(b.subarray(h.n*h.s,h.n*h.s+h.i*2),2).buffer),1));
+  const P=new Float32Array(N*3),B=new Float32Array(N*3),J=new Float32Array(N*3),T=new Uint16Array(N*2),n8=new Int8Array(N*3),t8=new Int8Array(N*3),C=new Uint8Array(N*3),K=new Uint8Array(N),W=new Uint8Array(N*4);
+  for(let i=0;i<N;i++){const a=i*h.s;for(let k=0;k<3;k++){P[i*3+k]=D.getInt16(a+k*2,true)/q+o[k];B[i*3+k]=D.getInt16(a+10+k*2,true)/q;J[i*3+k]=D.getInt16(a+16+k*2,true)/q;n8[i*3+k]=D.getInt8(a+22+k);t8[i*3+k]=D.getInt8(a+25+k);C[i*3+k]=v[a+28+k];}T[i*2]=D.getUint16(a+6,true);T[i*2+1]=D.getUint16(a+8,true);K[i]=v[a+31];if(h.s>32)for(let k=0;k<4;k++)W[i*4+k]=v[a+32+k];}
+  const g=new THREE.BufferGeometry(),at=(n_,a,s,z=false)=>g.setAttribute(n_,new THREE.BufferAttribute(a,s,z));at('position',P,3);at('normal',n8,3,true);at('uv',T,2,true);at('aB',B,3);at('aJ',J,3);at('aT',t8,3,true);at('aC',C,3,true);at('aK',K,1);at('aG',W,4);g.setIndex(new THREE.BufferAttribute(new Uint16Array(unstep(b.subarray(h.n*h.s,h.n*h.s+h.i*2),2).buffer),1));
   const tl=new THREE.TextureLoader(),t=(f,cs)=>tl.loadAsync(url(`models/${f}.webp`)).then(x=>{x.colorSpace=cs?THREE.SRGBColorSpace:THREE.NoColorSpace;x.anisotropy=8;return{value:x};}),[hC,hN,hM,hH,hE]=await Promise.all([t(`close_${n}_c`,1),t(`close_${n}_n`),t(`close_${n}_m`),hairPic||(hairPic=t('close_hair')),t(`close_${n}_e`,1)]);
-  return{g,hair:h.hair,brow:h.brow,eyes:h.eyes,neck:h.neck,uni:{hC,hN,hM,hH,hE}};}
+  return{g,hair:h.hair,brow:h.brow,eyes:h.eyes,neck:h.neck,move:h.move?guides({...h.move,rest:new Float32Array(h.move.rest)}):null,uni:{hC,hN,hM,hH,hE}};}
 
 export class CloseHeads{
   constructor(W,scene,crowd){this.W=W;this.scene=scene;this.crowd=crowd;this.kinds=new Map();this.on=!W.q?.low;this.used=[];}
@@ -38,11 +40,11 @@ export class CloseHeads{
   tidy(){const old=[...this.kinds.values()].filter(k=>k.ok).sort((a,b)=>b.t-a.t).slice(KEEP);for(const k of old){if(this.used.some(u=>u[1]===k))continue;for(const m of k.all){this.scene.remove(m);m.material.dispose();}k.L.g.dispose();for(const[n,u]of Object.entries(k.L.uni))if(n!=='hH')u.value.dispose();this.kinds.delete(k.n);}}
   // the head of friend n, ready to be shown, or null while it is on its way
   kind(n){let k=this.kinds.get(n);if(k)k.t=performance.now();else{k={n,free:[],all:[],t:performance.now()};this.kinds.set(n,k);load(n).then(async L=>{k.L=L;const m=this.make(k);k.free.push(m);const R=this.W.R;if(R?.compileAsync){for(const u of Object.values(L.uni))R.initTexture(u.value);await R.compileAsync(m,this.W.cam,this.scene).catch(()=>{});if(R.properties?.get(m.material).currentProgram?.diagnostics?.runnable===false)throw new Error('cannot be drawn here');}k.ok=1;this.tidy();}).catch(e=>{console.warn('close head',n,e.message);k.bad=1;});}return k.ok?k:null;}
-  make(k){const L=k.L,u={...L.uni,uLid:{value:new THREE.Vector4()},uE1:{value:new V3(...L.eyes[0])},uE2:{value:new V3(...L.eyes[1])},uNeck:{value:new V3(...L.neck)},uHair:{value:new THREE.Color(L.hair)},uBrow:{value:new THREE.Color(L.brow)}};
+  make(k){const L=k.L,u={...L.uni,uLid:{value:new THREE.Vector4()},uE1:{value:new V3(...L.eyes[0])},uE2:{value:new V3(...L.eyes[1])},uNeck:{value:new V3(...L.neck)},uHair:{value:new THREE.Color(L.hair)},uBrow:{value:new THREE.Color(L.brow)},uG:{value:new Float32Array(864)}};
     const mat=patch(new THREE.MeshStandardMaterial({roughness:.6,metalness:0,side:THREE.DoubleSide,alphaToCoverage:true}),'plain',{PEOPLE:1},u,{key:'closehead',vp:VPC,vert:VERTC,fp:FPC,nrm:NRMC,lit:LIT,fin:FIN}),m=new THREE.Mesh(L.g,mat);m.name='close head';m.u=u;m.matrixAutoUpdate=false;m.frustumCulled=false;m.receiveShadow=true;m.visible=false;this.scene.add(m);k.all.push(m);return m;}
   // list: [distance, slot, person] of everybody drawn near by who has such a head. Says for each slot whether the crowd leaves its head out
-  show(list){const C=this.crowd,off=C.bare||(C.bare=new Uint8Array(64)),was=this.used;for(const[m,k]of was){m.visible=false;k.free.push(m);}this.used=[];const old=this.old||(this.old=new Set()),now=new Set();off.fill(0);if(!this.on)return;
+  show(list,air){const C=this.crowd,off=C.bare||(C.bare=new Uint8Array(64)),was=this.used;for(const[m,k]of was){m.visible=false;k.free.push(m);}this.used=[];const old=this.old||(this.old=new Set()),now=new Set();off.fill(0);if(!this.on)return;
     list.sort((a,b)=>a[0]-b[0]);let n=0;for(const[d,s,q]of list){if(d>9)break;const k=this.kind(FRIENDS[q.L.who%FRIENDS.length].close);if(!k||q.nohead||n>=MOST||d>(old.has(q)?FAR:NEAR))continue;n++;now.add(q);const m=k.free.pop()||this.make(k),a=C.d,o=(s*TW+HEAD*3)*4,r=(s*TW+ROW)*4;
-      m.matrix.set(a[o],a[o+1],a[o+2],a[o+3],a[o+4],a[o+5],a[o+6],a[o+7],a[o+8],a[o+9],a[o+10],a[o+11],0,0,0,1);m.matrixWorldNeedsUpdate=true;m.u.uLid.value.set(.10+.9*Math.min(1,Math.max(0,a[r+3])),a[r+32]/.0135,a[r+33]/.0135,Math.min(.8,a[r+31]*1.7));m.visible=true;off[s]=1;this.used.push([m,k]);}
+      m.matrix.set(a[o],a[o+1],a[o+2],a[o+3],a[o+4],a[o+5],a[o+6],a[o+7],a[o+8],a[o+9],a[o+10],a[o+11],0,0,0,1);m.matrixWorldNeedsUpdate=true;if(k.L.move){const h=q.hair?.d===k.L.move?q.hair:(q.hair=new HairSim(k.L.move));m.u.uG.value.set(h.to(a,o,this.W.t,air,!!q.pup?.car));}m.u.uLid.value.set(.10+.9*Math.min(1,Math.max(0,a[r+3])),a[r+32]/.0135,a[r+33]/.0135,Math.min(.8,a[r+31]*1.7));m.visible=true;off[s]=1;this.used.push([m,k]);}
     this.old=now;}
 }
