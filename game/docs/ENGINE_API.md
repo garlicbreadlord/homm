@@ -109,3 +109,6 @@ Carrier (`apc`) and helicopter (`heli`) come from army.bin: tools/pack_army.mjs 
 - `Water.ask/hid`: occlusion queries tell whether lake or creek is really seen; after 8 empty answers the copy pass is skipped.
 - Widest sun shadow draws six-triangle trunks (`post()` in scatter.js).
 - Tests: `play.mjs hitch` takes `ARG` `comp` (slowest parts), `calls` (names every call over that many ms), `seed`, `dump`; `play.mjs tri_by` lists triangles by owner.
+
+## Home and what is kept
+- `src/home.js`: `W.home`. Signs in five yards sell a house (`OFFERS`); the bought one moves `W.town.spawn`, `/tp home` and the thank-you car there. `first(kind)` puts a trophy on the wall, `present(name)` a present; `wall(B)` finds a bare piece of wall by rays once the player is inside. Money, pockets, house and keepsakes are in localStorage (`homm-purse-1`, `homm-home-1`), never written during the story or in the flat world. Test: `node tools/play.mjs home`, `ARG={"all":1}` tries a wall in every kind of house.
