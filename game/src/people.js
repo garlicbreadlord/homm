@@ -52,7 +52,7 @@ class Person{
     for(const e of E){const n=e.n;if(n.off)continue;const dx=(n.x-a.x)/e.d,dz=(n.z-a.z)/e.d;let s=(dx*hx+dz*hz)/hl*1.6+random()*2.0-(n===this.from?4.5:0)-(e.cross?.5:0)+(n.main?.5:0)-(n.path&&n.lot!=null?2.6:0);if(T)s=(hypot(n.x-T.x,n.z-T.z)-hypot(a.x-T.x,a.z-T.z))/e.d*6+random()-(n===this.from?1:0);if(s>bs){bs=s;b=e;}}
     if(!b)return this.go(null);this.from=a;this.to=b.n;this.cross=b.cross;this.hold=b.cross&&!T?1:0;}
   // hurt: it happened to them. Some duck first, some scream
-  scare(p,t=R(7,12),hurt=0){if(this.hp<=0)return;if(this.rag||this.state==='rise'||this.state==='crawl'){this.threat={x:p.x,z:p.z};this.fear=max(this.fear||0,t);return;}const first=!(this.fear>0),d=hypot(p.x-this.x,p.z-this.z);if(first&&!hurt&&d<30&&random()<.38)this.duck=R(.9,3);this.threat={x:p.x,z:p.z};this.fear=max(this.fear||0,t);if(this.still&&(this.state==='stand'||this.state==='greet')){this.state='cower';}else if(this.state!=='run'){this.leave();this.state='run';
+  scare(p,t=R(7,12),hurt=0){if(this.hp<=0)return;if(this.brave&&!hurt){this.duck=R(.6,1.4);return;}if(this.rag||this.state==='rise'||this.state==='crawl'){this.threat={x:p.x,z:p.z};this.fear=max(this.fear||0,t);return;}const first=!(this.fear>0),d=hypot(p.x-this.x,p.z-this.z);if(first&&!hurt&&d<30&&random()<.38)this.duck=R(.9,3);this.threat={x:p.x,z:p.z};this.fear=max(this.fear||0,t);if(this.still&&(this.state==='stand'||this.state==='greet')){this.state='cower';}else if(this.state!=='run'){this.leave();this.state='run';
       // turn round when the danger lies ahead
       if(this.to&&this.from&&(this.to.x-this.x)*(p.x-this.x)+(this.to.z-this.z)*(p.z-this.z)>0){[this.from,this.to]=[this.to,this.from];}}
     if(first&&!hurt&&random()<.75)this.M.voice(this,d<16&&random()<.55?'voice_scream':'voice_fright');}
@@ -90,7 +90,7 @@ export class People{
         a2.subVectors(a1,a0);const wx=o.x-a0.x,wy=o.y-a0.y,wz=o.z-a0.z,uu=a2.lengthSq(),ud=a2.x*d.x+a2.y*d.y+a2.z*d.z,uw=a2.x*wx+a2.y*wy+a2.z*wz,dw=d.x*wx+d.y*wy+d.z*wz,den=uu-ud*ud;let k=den>1e-9?cl((uw-ud*dw)/den):0;const t=k*ud-dw,ex=wx+d.x*t-a2.x*k,ey=wy+d.y*t-a2.y*k,ez=wz+d.z*t-a2.z*k,g=ex*ex+ey*ey+ez*ez;if(g>R0*R0)continue;const T=t-sqrt(R0*R0-g);if(T<.05||T>=bt)continue;bt=T;const p=new V3(o.x+d.x*T,o.y+d.y*T,o.z+d.z*T);b={t:T,p,n:new V3(p.x-a0.x-a2.x*k,p.y-a0.y-a2.y*k,p.z-a0.z-a2.z*k).normalize(),e:q.ent(i),part:i};}}
     return b;}
   // thrown outwards: what is nearer gets more, so a body turns over as it flies
-  blast(p,r,k){for(const q of[...this.list]){if(q.net)continue;const dx=q.x-p.x,dy=q.pos.y+.9-p.y,dz=q.z-p.z,l=hypot(dx,dy,dz);if(l>=r*1.25)continue;const f=cl(1.15-l/(r*1.25))*k;q.hp-=f*150;q.bleed=min(3,(q.bleed||0)+f);
+  blast(p,r,k){for(const q of[...this.list]){if(q.net)continue;const dx=q.x-p.x,dy=q.pos.y+.9-p.y,dz=q.z-p.z,l=hypot(dx,dy,dz);if(l>=r*1.25)continue;const f=cl(1.15-l/(r*1.25))*k;q.hp-=f*150;if(f>.05&&this.W.t-(this.W.next||0)<4)this.W.favors?.wrong(q,q.hp<=0);q.bleed=min(3,(q.bleed||0)+f);
       const at=(i,P,o)=>{a1.set(P.x-p.x,0,P.z-p.z);const d=hypot(P.x-p.x,P.y-p.y,P.z-p.z),h=a1.length()||1,v=f*9.5*cl(1.5*l/(l+(d-l)*2.6+.35),.45,1.9);o.x+=a1.x/h*v;o.z+=a1.z/h*v;o.y+=(1.6+f*4.2)*cl(l/(d+.2),.6,1.5);};
       if(q.rag){q.thaw();for(const e of q.rag.b||[])if(e){const t=e.b.translation(),v=e.b.linvel();a2.set(v.x,v.y,v.z);at(e.i,t,a2);e.b.setLinvel(a2,true);}q.rag.still=0;q.soft(0);}else{q.fall({x:0,y:0,z:0},null,null,0,{at,spin:R(-3,3),tone:q.hp>0?.6:.2});if(q.hp>0)this.voice(q,'voice_pain');}
       if(f>.35)for(let i=0;i<2;i++){a2.set(q.x+R(-.15,.15),q.pos.y+R(.7,1.3),q.z+R(-.15,.15));q.wound(i?CHEST:THL,a2,-1,.05+f*.06,f);}if(q.hp>0)q.scare(p,14,1);}
@@ -123,7 +123,7 @@ export class People{
     if(q.rag){if(!q.rag.b)this.stir(q,cars,dt);const d=this.dist(q);if(q.rag?.b){q.stepRag(dt);if(!q.rag)return;}else{q.rag.t+=dt;if(q.hp>0&&d<60)q.rag.t=min(q.rag.t,30);if(q.rag.t>75){q.fade=(q.fade||0)+dt*.5;}if(q.fade>=1||q.rag.t>12&&d>35&&!this.seen(q.x,q.z,W.cam.position)){q.gone=1;return;}}if(!q.rag)return; /* just got up */if(q.rag.b||!q.rag.wrote||q.fade){q.rag.wrote=!q.rag.b;q.pose.write(this.crowd.d,q.slot,q.s);if(q.fade)this.sink(q);}return;}
     const dx=q.x-P.x,dz=q.z-P.z,dp=hypot(dx,dz),far=dp>55;
     // a body led by the story or by another player goes where it is told
-    if(q.pup){const u=q.pup,o=q.yaw;q.fear=0;q.state='stand';q.vx=(u.x-q.x)/dt||0;q.vz=(u.z-q.z)/dt||0;q.x=u.x;q.z=u.z;q.y=u.y;q.yaw=u.yaw;q.v+=(u.v-q.v)*(1-exp(-12*dt));q.pos.set(q.x,q.y,q.z);if(!q.net)this.cars_(q,cars,dt);if(!q.rag&&!q.gone)this.show_(q,dt,P,dp,wrap(q.yaw-o));return;}
+    if(q.pup){const u=q.pup,o=q.yaw;q.fear=0;q.state='stand';q.vx=(u.x-q.x)/dt||0;q.vz=(u.z-q.z)/dt||0;q.x=u.x;q.z=u.z;q.y=u.y;q.yaw=u.yaw;q.v+=(u.v-q.v)*(1-exp(-12*dt));q.pos.set(q.x,q.y,q.z);if(!q.net&&!u.car)this.cars_(q,cars,dt);if(!q.rag&&!q.gone)this.show_(q,dt,P,dp,wrap(q.yaw-o));return;}
     // thinking happens five times a second, each at their own moment
     if((q.think-=dt)<0){q.think+=.2;this.mind(q,P,dp,cars);}
     if(q.fear>0){q.fear-=dt;if(q.fear<=0){q.fear=0;if(q.state==='run'||q.state==='cower')q.state=q.still?'stand':'walk';q.cool=R(10,25);}}
@@ -206,7 +206,7 @@ export class People{
   }
   traffic(q,a,cars){for(const c of cars){if(c.s<1.5)continue;const mx=(q.x+a.x)/2-c.x,mz=(q.z+a.z)/2-c.z,d=hypot(mx,mz);if(d<5+c.s*2.8&&(mx*c.vx+mz*c.vz)>0)return true;}return false;}
   cars_(q,cars,dt){for(const c of cars){const ex=q.x-c.x,ez=q.z-c.z;if(ex*ex+ez*ez>16||abs(c.v.pos.y-q.y)>1.6)continue;const lx=ex*c.c-ez*c.n,lz=ex*c.n+ez*c.c,ox=c.w+.24-abs(lx),oz=c.l+.22-abs(lz);if(ox<=0||oz<=0)continue;
-      if(c.s>2.6){const e=c.s*c.s*.9,d=a3.set(c.vx/c.s,0,c.vz/c.s).clone(),s=c.s;q.hp-=max(0,e-9);if(q.hp<=0)q.died=this.W.t;const pt=new V3(q.x-d.x*.12,q.y+.55,q.z-d.z*.12);this.W.sfx.impact('fabric',.9,{p:q.pos});this.W.sfx.play('flesh_thud',{p:q.pos,v:cl(s/9,.4,1)});
+      if(c.s>2.6){if(c.v===this.W.drive)this.W.favors?.wrong(q,c.s>10);const e=c.s*c.s*.9,d=a3.set(c.vx/c.s,0,c.vz/c.s).clone(),s=c.s;q.hp-=max(0,e-9);if(q.hp<=0)q.died=this.W.t;const pt=new V3(q.x-d.x*.12,q.y+.55,q.z-d.z*.12);this.W.sfx.impact('fabric',.9,{p:q.pos});this.W.sfx.play('flesh_thud',{p:q.pos,v:cl(s/9,.4,1)});
         // the bumper takes the legs along, the rest lags behind and comes down on the hood; the faster, the higher
         const at=(i,P,o)=>{const h=cl((P.y-q.y)/1.6),k=s<5?.95-.35*h:1.04-.62*h;o.x+=c.vx*k;o.z+=c.vz*k;o.y+=s<5?.3:min(5.2,.35+s*.24)*(1.12-.35*h);};q.fall({x:-q.vx*.5,y:0,z:-q.vz*.5},null,null,0,{at,spin:R(-1.5,1.5),tone:q.hp>0?.5:.15});
         if(s>6){this.W.blood?.spray(pt,d,cl(s/16,.2,1),{wide:.5,skip:q});q.wound(random()<.5?THL:THR,pt,-1,.05+s*.003,.6);if(s>10)q.wound(HEAD,q.pose.P[HEAD].clone().addScaledVector(d,-.1),-1,.05,.5);q.bleed=(q.bleed||0)+cl(s/12,.2,1.6);}this.voice(q,q.hp>0?'voice_pain':'voice_groan',.9);if(q.hp>0)q.scare({x:c.x,z:c.z},12,1);this.alarm(q.pos,26,q);return;}
