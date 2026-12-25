@@ -5,7 +5,7 @@ const STEPS = [
   { t: 'Break something', h: W => { const n = W.ui.slots.findIndex(q => /^(hammer|axe|crowbar)$/.test(q?.id)); return `${n < 0 ? 'Anything' : `Press ${n + 1} for the ${W.ui.slots[n].name.toLowerCase()} and hit anything. The fence`} will do. Every wall, window and tree in this town can come down`; }, done: (W, g) => g.broken > 2, wait: 100 },
   { t: 'Go for a drive', h: 'Walk up to any car and press E to get in', done: W => W.drive, wait: 150 },
   { t: 'Open the toolbox', h: 'Press Q. Cars, guns, furniture, people and monsters are all in there', done: W => W.ui.menuOpen, wait: 45 },
-  { t: 'Have a look at the black arch', h: 'It is a rift to the Shadow Realm. Walk in when you feel brave, and walk through another one to get back', done: W => W.realm?.on, wait: 45, arch: 1 },
+  { t: 'Have a look at the black arch', h: 'It leads to the Shadow Realm. Walk in when you feel brave, and walk through another one to get back', done: W => W.realm?.on, wait: 45, arch: 1 },
   { t: 'Get a place of your own', h: 'The house with the sign is for sale. People pay for favors: walk up to anybody and press E. Shops buy what you find and hunt', wait: 40, done: W => W.home?.lot, sale: 1 },
   { t: 'The town is yours', h: 'J is your notebook, with everything there is to do. M is the map, K makes things, I shows your pockets', wait: 14 },
 ];

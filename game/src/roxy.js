@@ -29,6 +29,9 @@ export class Roxy {
   }
   done() { const { k, d, c, n } = this.rec; this.rec = null; if (n < 4) return; const i = this.reel.findIndex(q => q.k === k); if (i >= 0) this.reel.splice(i, 1); this.reel.push({ k, d, c, n }); if (this.reel.length > KEEP) this.reel.shift(); this.W.log.push(['filmed', k]); }
 
+  // one frame of a clip as a picture of its own
+  still(q, i = q.n >> 1) { const c = document.createElement('canvas'); c.width = FW; c.height = FH; c.getContext('2d')?.drawImage(q.c, i % COLS * FW, floor(i / COLS) * FH, FW, FH, 0, 0, FW, FH); return c; }
+
   // ---------- the film: [seconds, draw(t, 0..1)]
   cut() {
     const card = (s, a, b) => [s, (t, u) => this.card(a, b)], L = [[2.7, (t, u) => this.leader(t)], card(3.2, 'HOLLOW PINE NEWSREEL', 'All of it true. Some of it on purpose.')], R = [...this.reel].reverse().sort((a, b) => NEWS[b.k].w(1) - NEWS[a.k].w(1)).slice(0, 4);
