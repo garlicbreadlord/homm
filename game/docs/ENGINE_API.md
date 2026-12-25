@@ -138,3 +138,6 @@ Carrier (`apc`) and helicopter (`heli`) come from army.bin: tools/pack_army.mjs 
 - The most important event so far is photographed: `due` makes the next frame call `shoot(canvas)`, at most once in 40 s. The picture is turned into dots when it is printed and kept in localStorage `homm-paper-1`.
 - What was wrecked before the last edition is built again with the next one, when the player is more than 150 m away (`mend()`, `W.stream.mend(L)` for one lot).
 - It lies by `W.town.spawn` and can be read at every `newsbox`. While it is open, `ui.sheet` holds it: anything with `close()` can use that. Test: `paper`.
+
+## Officer Hale
+`src/law.js` (`W.law`, test `law`). He reacts to people hurt and to theft, never to walls. `write(kind, heat)` adds to his list (`save`: hurt, dead, stole, broke; kept in `homm-law-1`), and from a heat of 2.6 he comes 8 to 15 seconds later; heat fades by 1 in 90 s. `on.step` goes `come`, `talk`, `way`, `cell`. He is a person with `law: 1` in the state `tail` with a `haste`, which falls while he runs. A door with `locked` does not open (`setDoor`). An arch clears the list, and so does paying, at the police station's desk too. Off in the story, the flat world, creative mode, god mode, together with others, and with the setting `law` off. The log says `['law', 'comes' | 'paid' | 'cell' | 'served' | 'broke' | 'ran' | 'fled' | 'arch']`.
