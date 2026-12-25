@@ -120,7 +120,7 @@ export class Favors {
     const rough = f.kind === 'ride' && f.bumps > 2; this.clear(); S.n = min(MOST, S.n + 1); S.rep = min(10, S.rep + (rough ? 1 : 2)); if (f.face != null) S.who[f.face] = rough ? 'hurt' : f.kind; q.recalled = 1; this.was = f.item || this.was; this.keep(); this.hail = 45 + random() * 40; W.log.push(['favor done', f.kind]);
     W.talk.close(); W.talk.tell(q, f.kind === 'ride' ? (rough ? 'We arrived. That is the best I can say about it.' : f.bumps ? 'A little rough, but here we are. Thank you.' : 'Smooth as butter. Thank you!') : pick(THANKS), 4200); q.greet = 3;
     if (!rough) W.store.give(pick(f.kind === 'beast' || f.kind === 'realm' ? ['ammo_shotgun', 'ammo_rifle', 'ammo_pistol', 'bandage'] : ['pie', 'battery', 'bandage', 'ammo_pistol', 'pie']), [q.x, q.y + 1, q.z]);
-    const pay = rough ? 5 : PAY[f.kind]; W.store.cash += pay; W.sfx.play('coins', {}); this.later(() => W.ui.toast(`${f.who} paid you $${pay}. You have $${W.store.cash}`, 4500), 1.2); if (!rough) W.home?.present(f.who);
+    const pay = rough ? 5 : PAY[f.kind]; W.store.cash += pay; W.sfxRaw?.coins?.(); this.later(() => W.ui.toast(`${f.who} paid you $${pay}. You have $${W.store.cash}`, 4500), 1.2); if (!rough) W.home?.present(f.who);
     if (S.n === 3) this.later(() => W.ui.card('Three favors', 'People know your name', 5200)); if (S.n === 6) this.later(() => { W.ui.card('Six favors', 'They left a car at your house', 5200); this.gift(); }); if (S.n === 12) this.later(() => W.ui.card('Twelve favors', `The friend of ${W.town.name || 'the town'}`, 5200));
   }
   later(f, t = 4) { this.W.delay.push([t, () => { if (this.free) f(); }]); }

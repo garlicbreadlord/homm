@@ -978,6 +978,8 @@ export class Sfx {
 
   // ---- things: a sound for the object, not just its material ----
   // thing(kind, {p, v}): curtain, fence, mailbox, car ... (see THINGS). Returns false if the kind is unknown.
+  // money put into a hand: brass, small, a few pieces one after another
+  coins(o = {}) { this.play('cloth', { ...o, v: .8 }); for (let i = 0, t = .05; i < 5; i++, t += .04 + Math.random() * .09) this.play('shell_casing', { ...o, v: (.5 - i * .06) * (o.v || 1), rate: 1.35 + Math.random() * .55, delay: t, again: i > 2 }); }
   thing(kind, o = {}) { const t = THINGS[kind]; if (!t) return false; const n = Array.isArray(t) ? t[Math.random() * t.length | 0] : t; if (typeof n === 'function') n(this, o); else this.play(n, o); return true; }
   // pc is a building or prop piece {k,s,m,snd,sup,g,mir,pic,leaf}, or anything with th: 'thing name'
   touchPiece(pc, o = {}) { const k = Sfx.kindOf(pc); if (k && this.thing(k, { ...o, snd: pc.snd })) return; this.touch(pc && pc.snd, { size: pc && pc.s ? Math.max(...pc.s) : undefined, ...o }); }
