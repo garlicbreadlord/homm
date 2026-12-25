@@ -60,6 +60,12 @@ const VP='varying vec3 vRp;\n',SAW={};
 const NEAR={key:'creature',vp:VP+'attribute float aAo;varying float vAo;\n',vert:'vAo=aAo;vRp=position;\n',fp:VP+'varying float vAo;uniform float uAsh,uGl;\n',nrm:'gAO=vAo;gRough=clamp(texture2D(normalMap,vNormalMapUv).b*.85+.15,.24,1.);gMetal=0.;\n'+ASH};
 const FAR={key:'creaturefar',vp:VP+'attribute vec4 aFar;varying vec4 vFar;\n',vert:'vFar=aFar;vRp=position;\n',fp:VP+'varying vec4 vFar;uniform float uAsh,uGl;\n',nrm:'diffuseColor.rgb=vFar.rgb*vFar.rgb*.82;totalEmissiveRadiance*=vFar.a;gRough=.72;gMetal=0.;\n'+ASH};
 
+// A thing made with the creatures' tools that does not move: a head on the wall, a covered dish. Comes as a mesh, once its files are here
+export async function still(kind){
+  const L=await loadKind(kind),m=new THREE.Mesh(L.near,L.mat||(L.mat=patch(new THREE.MeshStandardMaterial({map:L.c,normalMap:L.n,roughness:1,metalness:0,side:THREE.DoubleSide}),'plain',{CREATURE:1},{uAsh:{value:0},uGl:{value:0}},NEAR)));
+  L.mat.defines.USE_PACKED_NORMALMAP='';m.name=kind;m.castShadow=m.receiveShadow=true;m.layers.mask=7;return m;
+}
+
 // ------------------------------------------------------------------ one creature
 let ids=0;const v1=new V3(),v2=new V3(),v3=new V3(),v4=new V3(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),e1=new THREE.Euler();
 class Creature{
