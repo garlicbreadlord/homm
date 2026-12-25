@@ -1,12 +1,12 @@
 // What stands about in the Shadow Realm and at the lagoons, all made in Blender (packed by tools/pack_street.*):
-//   in the realm    dead trees, standing stones (rings, and by the rifts), bone piles, the Weaver's egg sacs
+//   in the realm    standing stones: in rings with bones in the middle, by the rifts, and alone in the open
 //   in both worlds  swamp trees and cattails in the shallows of the Blackwood lagoon and the lake, a stone arch round every rift
 //   W.scenery = new Scenery(W, scene, W.stand); .update() every frame, .realm(on) at the change, .repair()
 // Near the player a solid thing is a real prop of the stream (pieces of world.js, so it is stood on, hit and broken like any other);
 // further off it is only drawn. What clutter.js finds of these kinds (also from the toolbox) is drawn here too.
 import * as THREE from 'three';
 import {patch} from './shaders.js';
-import {later} from './late.js';
+import {later,soon} from './late.js';
 import {propPieces,SIZE} from './world.js';
 import {KIND} from './clutter.js';
 import {waterD,lotAt,roadsAt} from './town.js';
@@ -17,7 +17,7 @@ const SHOW={deadtree:{near:22,far:150,cap:6,tone:1.8},swamptree:{near:30,far:190
 const SITE=36,GONE=48,GLOW={deadtree:0,standstone:1.6,eggsacs:.9,riftarch:2.2};
 export class Scenery{
   constructor(W,scene,stand){this.W=W;this.on=false;this.recs=[];this.live=new Set();this.sets={};this.key='';this.at=new V3(1e9,0,0);this.n=0;const M=stand.M,cl=this.cl=stand.clutter,tl=new THREE.TextureLoader();
-    const tex=(f,cs)=>{if(!/^rift/.test(f))return later(f,cs);const t=tl.load(url('models/'+f+'.webp'));t.colorSpace=cs?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=8;return t;};
+    const tex=(f,cs)=>{if(!/^rift/.test(f))return later(f,cs);return soon('models/'+f+'.webp',cs);};
     for(const k in SHOW){const S=SHOW[k],m=KIND[k].m,g=M.info.scenery[m].glow,ext={key:'scenery'+(S.sway?1:0),vp:'attribute vec4 color2;varying float vAo;\n'+(S.sway?'uniform float uSw;\n':''),vert:'vAo=color2.r;\n'+(S.sway?'{vec3 w_=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float b_=max(0.,transformed.y);b_*=b_*.035;transformed.x+=b_*(sin(uSw*1.7+w_.x*.6+transformed.x*2.)+.4*sin(uSw*3.9+w_.z));transformed.z+=b_*.6*cos(uSw*1.3+w_.z*.7);}\n':''),fp:'varying float vAo;uniform vec3 uGl;\n',nrm:'gAO=vAo;gGlow=uGl*texture2D(roughnessMap,vRoughnessMapUv).r;\n'};
       const c=new THREE.Color(g||'#000');if(!GLOW[k])c.set(0);else c.multiplyScalar(GLOW[k]);const uni={uGl:{value:new V3(c.r,c.g,c.b)}};if(S.sway)uni.uSw=this.sw={value:0};
       const mat=n=>patch(new THREE.MeshStandardMaterial({color:new THREE.Color().setScalar(S.tone||1),map:tex(n+'_c',1),normalMap:tex(n+'_n'),roughnessMap:tex(n+'_r'),metalnessMap:tex(n+'_r'),roughness:1,metalness:1,side:S.two?THREE.DoubleSide:THREE.FrontSide}),'plain',{},uni,ext);
@@ -40,7 +40,7 @@ export class Scenery{
     for(let i=0,n=0;i<4000&&n<4;i++){const x=(r()-.5)*2*E*.8,z=(r()-.5)*2*E*.8,y=H(x,z);let ok=1;for(let j=0;j<8&&ok;j++){const a=j/8*2*PI,X=x+cos(a)*5.4,Z=z+sin(a)*5.4;ok=open(X,Z,1.4)&&abs(H(X,Z)-y)<1.1;}if(!ok||!open(x,z,2))continue;n++;add('bonepile',x,y,z,r()*6,{solid:1,dark:1});for(let j=0;j<8;j++){if(j===5)continue;const a=j/8*2*PI,X=x+cos(a)*5.4,Z=z+sin(a)*5.4;add('standstone',X,H(X,Z)-r()*.35,Z,PI/2-a+(r()-.5)*.4,{solid:1,dark:1,s:.95+r()*.3});}}
     for(const f of W.realm?.rifts||[])for(let i=0,n=0;i<40&&n<3;i++){const a=r()*6.28,d=5.5+r()*5,x=f.x+cos(a)*d,z=f.z+sin(a)*d;if(abs(sin(a-(PI/2-f.yaw)))<.55||!open(x,z,1.6))continue;n++;add('standstone',x,H(x,z)-r()*.3,z,r()*6.28,{solid:1,dark:1,s:.9+r()*.3});}
     const scatter=(k,n,m,sz)=>{for(let i=0,c=0;i<n*14&&c<n;i++){const x=(r()-.5)*2*E,z=(r()-.5)*2*E;if(!open(x,z,m))continue;const y=H(x,z);if(abs(H(x+1,z)-H(x-1,z))+abs(H(x,z+1)-H(x,z-1))>1.6)continue;c++;add(k,x,y-.05,z,r()*6.28,{solid:1,dark:1,s:sz[0]+r()*sz[1]});}};
-    scatter('deadtree',720,3.4,[.8,.55]);scatter('bonepile',230,1.5,[.85,.4]);scatter('eggsacs',170,1.6,[.75,.6]);scatter('standstone',60,1.6,[.8,.5]);
+    scatter('standstone',210,1.8,[.9,.75]); // each throws a long shadow to hide in where there is no house
     this.grid=new Map();for(const q of this.recs){const k=(q.x>>6)+','+(q.z>>6);(this.grid.get(k)||this.grid.set(k,[]).get(k)).push(q);}}
   // ---- real props close by
   make(q){const o=propPieces({k:q.k},q.i);if(q.s!==1)for(const p of o.pieces){p.p=p.p.map(v=>v*q.s);p.s=p.s.map(v=>v*q.s);}if(q.dead)return;const B=this.W.stream.prop(q,o,1);B.scen=q;this.live.add(q);return B;}

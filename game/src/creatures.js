@@ -2,6 +2,7 @@
 // them by itself: they come from the toolbox, /creature, or realm(true). A kind is only loaded when it is first wanted.
 //   W.creatures.spawn(kind,x,z,{y,yaw,pack,still})  remove(c)  clear()  realm(on)  preload(kinds)  set(on)  list  KINDS  max
 import * as THREE from 'three';
+import {soon} from './late.js';
 import {patch} from './shaders.js';
 import {RAPIER} from './physics.js';
 import {Feet} from './feet.js';
@@ -52,7 +53,7 @@ async function read(kind){
     for(const n in c.p)tr.push(new THREE.VectorKeyframeTrack(n+'.position',t,Float32Array.from(c.p[n],(v,i)=>v+off[n][i%3])));clips[k]=Object.assign(new THREE.AnimationClip(k,c.duration,tr),{stride:c.stride,hit:c.hitTime});}
   if(!clips.run)clips.run=clips.walk;if(!clips.hurt)clips.hurt=null;
   const K={kind,H,near:geo(H.mesh.near),far:geo(H.mesh.far),clips,pics:0};K.near.computeBoundingBox();const bb=K.near.boundingBox;K.R=bb.getSize(new V3()).length()*.5+1;K.C=bb.getCenter(new V3());
-  const tx=(s,cs)=>{const t=new THREE.TextureLoader().load(url(`models/cr_${kind}_${s}.webp`),()=>{K.pics++;});t.flipY=true;t.colorSpace=cs?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=8;return t;};K.c=tx('c',1);K.n=tx('n');K.m=tx('m');
+  const tx=(s,cs)=>{return soon(`models/cr_${kind}_${s}.webp`,cs,()=>{K.pics++;});};K.c=tx('c',1);K.n=tx('n');K.m=tx('m');
   return K;}
 const ASH='if(uAsh>0.){float q=vn(vRp.xy*9.+vRp.z*7.)*.6+vn(vRp.zy*31.+vRp.x*23.)*.4;if(q<uAsh*1.05)discard;float e=smoothstep(uAsh*1.05+.16,uAsh*1.05,q);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012),min(1.,uAsh*2.+e));totalEmissiveRadiance+=vec3(1.6,.35,.06)*pow(e,5.)*uGl;}\n';
 const VP='varying vec3 vRp;\n',SAW={};
@@ -121,13 +122,13 @@ class Creature{
     if(this.burn){this.hp-=dt*this.K.hp/5.5;if(random()<dt*26){const b=this.caps?.[random()*this.caps.length|0];b&&W.fx.p(v1.copy(b.A).lerp(b.Z,random()),{x:R(-.3,.3),y:R(.6,1.7),z:R(-.3,.3)},{size:R(.06,.16),grow:2,life:R(.8,1.9),col:[.05,.045,.05],a:.7,g:-.3});}this.ash=min(.42,this.ash+dt*.07);if(this.hp<=0){this.die(null);return;}}
     this.voice-=dt;if(this.voice<0&&this.state!=='attack'){this.voice=R(6,17);if(this.dn<60&&W.t-(M.lastIdle||-9)>2.2){M.lastIdle=W.t;this.say('idle',.8);}}
     const dp=P?hypot(P.x-this.x,P.z-this.z):1e9,dy=P?P.y-this.y:0;this.dp=dp;
-    if(P&&(this.sight=(this.sight||0)-dt)<0){this.sight=.3+random()*.1;this.sees=dp<this.K.see&&(dp<7||M.los(this,P));if(this.sees||T.noise>.9&&dp<this.K.see*1.6){if(!this.passive&&(!this.alert||W.t-this.alert>14)){if(!this.pack||W.t-(this.pack.cry||-9)>2){if(this.pack)this.pack.cry=W.t;this.say('alert');}M.hint(this,dp);}this.alert=W.t;this.lx=P.x;this.lz=P.z;}}
-    if(this.passive&&P&&(dp<11||T.noise>.9&&dp<26))this.passive=0;const hunt=P&&!this.passive&&!(this.blind>W.t)&&!this.burn&&this.alert!=null&&W.t-this.alert<(M.on?30:14)&&!this.still;
+    if(P&&(this.sight=(this.sight||0)-dt)<0){this.sight=.3+random()*.1;this.sees=dp<(W.shade?.reach(this)??this.K.see)&&(dp<7||M.los(this,P));if(this.sees||T.noise>.9&&dp<this.K.see*1.6){if(!this.passive&&(!this.alert||W.t-this.alert>14)){if(!this.pack||W.t-(this.pack.cry||-9)>2){if(this.pack)this.pack.cry=W.t;this.say('alert');}M.hint(this,dp);}this.alert=W.t;this.lx=P.x;this.lz=P.z;}}
+    if(this.passive&&P&&(dp<11&&!W.shade?.hid||T.noise>.9&&dp<26))this.passive=0;const hunt=P&&!this.passive&&!(this.blind>W.t)&&!this.burn&&this.alert!=null&&W.t-this.alert<(M.on?30:14)&&!this.still&&!(W.shade?.hid&&!this.sees&&W.t-this.alert>2.5);
     if(this.state==='rise'){this.stop(dt,6);this.move(dt);if(this.st>this.dur('rise'))this.set('idle');return;}
     if(this.state==='hurt'){this.stop(dt,5);if(this.st>this.dur('hurt')*.9)this.set('idle');this.move(dt);return;}
     if(this.state==='attack'){this.struck(dt,P,dp,dy);return;}
     if(this.state==='power'){this.M.powers.go(this,dt,P,dp);return;}if(hunt&&this.M.powers.may(this,P,dp,dy,T,dt))return;
-    this[this.K.brain||this.kind](dt,hunt?P:null,dp,dy,T);if(this.gone)return;this.move(dt);this.gait(dt);}
+    this[this.K.brain||this.kind](dt,hunt?P:null,dp,dy,T);if(this.gone)return;if(W.shade?.burn(this,dt,T)){this.vx*=.8;this.vz*=.8;if(this.dead)return;}this.move(dt);this.gait(dt);}
   // stands there to be looked at, until somebody hurts it
   show(dt){const C=this.W.cam.position;this.age+=dt;this.st+=dt;this.dn=hypot(this.x-C.x,this.z-C.z);this.px=this.x;this.pz=this.z;this.py=this.y;this.pyaw=this.yaw;this.fly=!!this.L?.H.floats;this.play('idle',.3);}
   struck(dt,P,dp,dy){const h=this.hitAt,lunge=/hound|dragger|weaver/.test(this.kind);if(P&&this.st<h*1.05&&!this.wreck_)this.face(P,dt,this.K.m>2?2.4:6);
@@ -237,7 +238,7 @@ export class Creatures{
   say(e,p,v){const s=this.W.sfx;try{if(e.t==='door')s.impact(e.snd||'wood',v,{p});else if(e.t==='car')s.impact('metal',v,{p});else if(e.t==='piece'&&!this.W.des.live)s.hitPiece?.(e.p,v,{p});}catch{/* no sound for it */}}
   // black blood that turns to smoke
   ichor(p,d,k,c){const fx=this.W.fx,n=4+k*9|0,C1=c?.K.red?[.10,.006,.005]:[.012,.010,.018],C2=c?.K.red?[.12,.02,.018]:[.03,.027,.04];for(let i=0;i<n;i++)fx.p(p,{x:d.x*R(.4,3)+R(-1.1,1.1),y:d.y*2+R(.2,2.2),z:d.z*R(.4,3)+R(-1.1,1.1)},{size:R(.02,.06),grow:.2,life:R(.4,.9),col:C1,a:.95,g:9.8,drag:.6});for(let i=0;i<2+k*2;i++)fx.p(p,{x:R(-.3,.3)+d.x*.5,y:R(.1,.6),z:R(-.3,.3)+d.z*.5},{size:.1+k*.08,grow:2.6,life:R(.6,1.4),col:C2,a:.42});}
-  killed(c){const W=this.W;if(!c.fell){c.fell=1;if(!c.K.animal)W.craft?.creature(c);}this.ichor(c.pos,UP,1,c);W.log.push(['creature',c.kind]);}
+  killed(c){const W=this.W;if(!c.fell){c.fell=1;if(!c.K.animal){W.craft?.creature(c);if(W.t-(c.hitT||-9)<20||c.dp<60)W.home?.first(c.kind);}}this.ichor(c.pos,UP,1,c);W.log.push(['creature',c.kind]);}
   ray(o,d,m,skip){let b=null,bt=m;for(const c of this.list){if(!c.L||c.dead&&c.st>(c.back?9:c.K.animal?60:5)||skip&&skip.c===c)continue;const rr=c.L.R*1.2*max(1,c.s),cx=c.x-o.x,cy=c.y+c.L.C.y-o.y,cz=c.z-o.z,l=cx*d.x+cy*d.y+cz*d.z;if(l<-rr||l>bt+rr||cx*cx+cy*cy+cz*cz-l*l>rr*rr)continue;
       for(let i=0;i<c.caps.length;i++){const q=c.caps[i],r=q.r*c.s,a=v1.subVectors(q.Z,q.A),wx=o.x-q.A.x,wy=o.y-q.A.y,wz=o.z-q.A.z,uu=a.lengthSq(),ud=a.x*d.x+a.y*d.y+a.z*d.z,uw=a.x*wx+a.y*wy+a.z*wz,dw=d.x*wx+d.y*wy+d.z*wz,den=uu-ud*ud,k=den>1e-9?cl((uw-ud*dw)/den):0,t=k*ud-dw,ex=wx+d.x*t-a.x*k,ey=wy+d.y*t-a.y*k,ez=wz+d.z*t-a.z*k,g=ex*ex+ey*ey+ez*ez;if(g>r*r)continue;const T=t-sqrt(r*r-g);if(T<.05||T>=bt)continue;bt=T;const p=new V3(o.x+d.x*T,o.y+d.y*T,o.z+d.z*T);b={t:T,p,n:new V3(p.x-q.A.x-a.x*k,p.y-q.A.y-a.y*k,p.z-q.A.z-a.z*k).normalize(),e:c.ent(i),part:q.part};}}return b;}
   blast(p,r,k){for(const c of this.list){if(c.dead)continue;const l=c.pos.distanceTo(p),R0=r*1.3+c.K.r;if(l>=R0)continue;const f=cl(1.15-l/R0)*k;c.hurt(f*230,c.pos.clone(),v1.subVectors(c.pos,p).normalize().clone(),{kind:'blast'});if(c.K.m<2&&!c.sub&&!c.fly&&!c.dead){c.vy=2+f*3;c.air=1;}}}

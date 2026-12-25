@@ -1,5 +1,6 @@
 // HUD, title screen, creative menu and all input (keyboard, mouse, touch). No three.js here.
 // Everything the player does leaves through `hooks`; everything shown is set through the methods below.
+import { BLANK, CONTROLS, LEVELS } from './graphics.js';
 import './style.css';
 
 const SAVE = 'homm-town-ui-2';
@@ -26,8 +27,7 @@ const ICON = {
   close: ic('<path d="M5 5l14 14M19 5 5 19"/>'),
   search: ic('<circle cx="10.500" cy="10.500" r="6"/><path d="m15 15 5 5"/>'),
 };
-const TABS = [['weapons', 'Tools'], ['vehicles', 'Vehicles'], ['props', 'Furniture'], ['street', 'Street'], ['plants', 'Plants'], ['build', 'Building'], ['houses', 'Houses'], ['people', 'People'], ['creatures', 'Creatures'], ['world', 'Weather'], ['settings', 'Settings']];
-const QUALITY = [['auto', 'Auto'], ['min', 'Ultra low'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']];
+const TABS = [['weapons', 'Tools'], ['vehicles', 'Vehicles'], ['props', 'Furniture'], ['street', 'Street'], ['plants', 'Plants'], ['build', 'Building'], ['houses', 'Houses'], ['people', 'People'], ['creatures', 'Creatures'], ['world', 'Weather'], ['graphics', 'Graphics'], ['settings', 'Settings']];
 const KEYS = [['W A S D', 'Move, drive'], ['Mouse', 'Look'], ['Left click', 'Use tool, punch (hold for a hard one), place, chop trees with the axe'], ['Right click', 'Aim'], ['Hold C', 'Zoom, wheel changes it'], ['E', 'Use, open, get in or out, say hello'],
   ['Shift', 'Run'], ['Space', 'Jump, swim up, handbrake'], ['Z or Ctrl', 'Crouch, fly down'], ['R', 'Reload'], ['F', 'Flashlight, headlights'], ['H', 'Horn'], ['V', 'Third person, next car view'], ['In a tank', 'Mouse aims, left click cannon, right click machine gun, V hatch and sight'], ['Helicopter', 'Space up, Z down, W S A D fly'], ['M', 'Town map'], ['I', 'Pockets'], ['K', 'Crafting'], ['1 to 9', 'Pick a slot'], ['Q or Tab', 'Toolbox'], ['G, B', 'Creative mode, spectator mode'], ['Space twice', 'Fly, in creative mode'], ['X, U', 'Delete what you look at, undo (creative)'], ['T', 'Tinker: change what you look at'], ['/', 'Command line'], ['F3', 'Frame counter'], ['Enter', 'Chat, in a room with friends']];
 const TOUCH = [['Left side', 'Drag to move, push far to run'], ['Right side', 'Drag to look'], ['Hand button', 'Use, open, get in'], ['Grid button', 'Item menu'], ['Slots', 'Tap to switch']];
@@ -42,8 +42,8 @@ export class UI {
     this.lookMode = this.touch ? 'touch' : 'lock';   // 'lock' | 'drag' | 'touch'
     this.playing = false; this.menuOpen = false; this.paused = false; this.driving = false;
     this.items = []; this.slots = Array(9).fill(null); this.sel = 0; this.tab = 'weapons';
-    this.settings = { quality: 'auto', volume: .8, sens: 1, invert: false, fov: 75, minimap: true, coords: true, bars: true, blood: true, creatures: true, fps: false };
-    this.world = { time: 'day', weather: 'clear', fog: 0, slowmo: false };
+    this.settings = { quality: 'auto', volume: .8, sens: 1, invert: false, fov: 75, minimap: true, coords: true, bars: true, blood: true, creatures: true, fps: false, ...BLANK };
+    this.world = { time: 'day', weather: 'clear', fog: 0, slowmo: false, passing: false };
     this.held = new Set(); this.keys = {}; this.move = [0, 0];
     this.load();
     root.classList.add('ui'); root.classList.toggle('is-touch', this.touch);
@@ -110,11 +110,16 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       <section data-p="world" class="form" hidden>
         <h3>Time</h3>${seg('time', 'world', [['day', 'Day'], ['morning', 'Morning'], ['dusk', 'Dusk'], ['night', 'Night'], ['dawn', 'Dawn']])}
         <h3>Weather</h3>${seg('weather', 'world', [['clear', 'Clear'], ['rain', 'Rain'], ['snow', 'Snow']])}
-        ${range('fog', 'world', 0, 1, .05, 'Fog')}${sw('slowmo', 'world', 'Slow motion')}
+        ${range('fog', 'world', 0, 1, .05, 'Fog')}${sw('passing', 'world', 'Time passes, day and night')}${sw('slowmo', 'world', 'Slow motion')}
         <div class="row"><span>Broken walls, doors and glass</span><button class="btn" data-r="repair">Repair town</button></div></section>
+      <section data-p="graphics" class="form" hidden>
+        <h3>Picture quality</h3>${seg('quality', 'settings', LEVELS)}<p class="gpu" data-r="card"></p>
+        ${this.touch ? '' : `<h3>Your own mix. Picking a quality above sets all of these.</h3>
+        <div class="row pick"><span>${CONTROLS[0][1]}</span>${seg(CONTROLS[0][0], 'settings', CONTROLS[0][2])}</div>${range('gScale', 'settings', .35, 1.25, .05, 'Picture sharpness')}
+        ${CONTROLS.slice(1).map(([k, n, l]) => `<div class="row pick"><span>${n}</span>${seg(k, 'settings', l)}</div>`).join('')}
+        <div class="row"><span>See which part slows this computer down</span><button class="btn" data-r="costs">Test it</button></div>`}</section>
       <section data-p="settings" class="form" hidden>
-        <h3>Picture quality</h3>${seg('quality', 'settings', QUALITY)}<p class="gpu" data-r="card"></p>
-        ${range('volume', 'settings', 0, 1, .05, 'Sound volume')}${range('sens', 'settings', .2, 3, .1, 'Look speed')}${range('fov', 'settings', 60, 100, 1, 'Field of view')}
+                ${range('volume', 'settings', 0, 1, .05, 'Sound volume')}${range('sens', 'settings', .2, 3, .1, 'Look speed')}${range('fov', 'settings', 60, 100, 1, 'Field of view')}
         ${sw('invert', 'settings', 'Flip up and down look')}${sw('minimap', 'settings', 'Small map in the corner')}${sw('coords', 'settings', 'Coordinates')}${sw('bars', 'settings', 'Health bars')}${sw('blood', 'settings', 'Blood')}${sw('creatures', 'settings', 'Creatures')}${this.touch ? '' : sw('fps', 'settings', 'Frame counter (F3)')}</section>
     </div>
     <footer><div class="slots big" data-r="mslots"></div>
@@ -151,7 +156,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     this.$.play.onclick = () => this.start();
     this.$.resume.onclick = () => this.resume();
     this.$.opts.onclick = () => { this.setPaused(false); this.openMenu('settings'); };
-    this.$.topts.onclick = () => this.openMenu('settings');
+    this.$.topts.onclick = () => this.openMenu('settings'); if (this.$.costs) this.$.costs.onclick = () => { if (!this.playing) return this.toast('Start playing first, then run the test where it feels slow'); this.closeMenu(); this.h.onCosts?.(); };
     this.$.flat.onclick = () => this.start('flat');
     this.$.quit.onclick = () => this.toTitle();
     this.$.goon.onclick = () => this.start('story', this.story?.at);
@@ -315,18 +320,18 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     addEventListener('pointermove', e => this.dragMove(e)); addEventListener('pointerup', e => this.dragEnd(e)); addEventListener('pointercancel', () => this.dragEnd());
   }
   setVal(path, v) {
-    const [s, k] = path.split('.'); this[s][k] = v; this.syncControls(); this.save();
+    const [s, k] = path.split('.'); this[s][k] = v; if (k === 'quality') Object.assign(this.settings, BLANK); this.syncControls(); this.save();
     (s === 'world' ? this.h.onWorld : this.h.onSetting)?.(k, v);
   }
   syncControls() {
-    const get = p => { const [s, k] = p.split('.'); return this[s][k]; }, r = this.root;
+    const get = p => { const [s, k] = p.split('.'); return this[s][k] || (k in BLANK ? this.h.picture?.()[k] : this[s][k]); }, r = this.root;
     r.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', String(get(b.dataset.set)) === b.dataset.v));
     r.querySelectorAll('[data-range]').forEach(e => { const v = get(e.dataset.range); e.value = v; e.style.setProperty('--p', `${(v - e.min) / (e.max - e.min) * 100}%`); });
     r.querySelectorAll('[data-out]').forEach(o => { const v = get(o.dataset.out), k = o.dataset.out; o.textContent = k.endsWith('fov') ? `${v}°` : k.endsWith('sens') ? `${(+v).toFixed(1)}×` : `${Math.round(v * 100)}%`; });
     r.querySelectorAll('[data-check]').forEach(e => { e.checked = get(e.dataset.check); });
   }
   setTab(t) {
-    this.tab = t; const form = t === 'world' || t === 'settings';
+    this.tab = t; const form = t === 'world' || t === 'settings' || t === 'graphics';
     this.root.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
     this.root.querySelectorAll('[data-p]').forEach(p => { p.hidden = p.dataset.p !== t; });
     this.$.pick.hidden = form; if (!form) this.drawGrid();
@@ -358,7 +363,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     setTimeout(() => { this._dragged = false; }, 0);
   }
   openMenu(tab) {
-    const only = !this.playing || !!this.limited; if (this.menuOpen || (!this.playing && tab !== 'settings')) return; if (only) tab = 'settings'; this.root.classList.toggle('only-set', only); this.menuOpen = true; this.releaseAll(); this.$.menu.hidden = false; this.root.classList.add('in-menu');
+    const only = !this.playing || !!this.limited; if (this.menuOpen || (!this.playing && tab !== 'settings' && tab !== 'graphics')) return; if (only && tab !== 'graphics') tab = 'settings'; this.root.classList.toggle('only-set', only); this.menuOpen = true; this.releaseAll(); this.$.menu.hidden = false; this.root.classList.add('in-menu');
     this.$.toasts.replaceChildren(); this.setTab(tab || this.tab); this.h.onMenu?.(true); if (document.pointerLockElement) document.exitPointerLock();
   }
   closeMenu(quiet) {

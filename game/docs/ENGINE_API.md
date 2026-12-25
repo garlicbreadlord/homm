@@ -77,9 +77,9 @@ Rays return `{e:{t:'person',person,part,hurt(dmg,p,dir,part)}}`.
 
 ## Shadow Realm
 - `src/realm.js`: `W.realm` = `{on, k, rifts, enter(), leave(), toggle(), nearest(x,z)}`. The realm is the time of day `'realm'` (`T.realm` and the `rl` lines in sky.js) and runs on the night programs.
-- What grows on surfaces is `REALM` in shaders.js, inside `#if NUM_SPOT_LIGHTS>0`: daylight programs do not contain it. `uRealm`: x growth (0 = off), y ground height at the player, z ground fog, w seconds. `gGlow` adds light of its own.
-- `Realm.tone/untone` changes lamps and room lights and puts them back; `Scatter.wither(on)` takes most leaves; `uAsh` turns the snow flakes of effects.js into ash.
-- Rifts: `SPOTS` in realm.js, each moves to the nearest free spot. `post.fu.uRif` bends the picture round one, `uTr` is the passage. Both are 0 when unused.
+- The look: the world is bleached like paper by a black sun, and every shadow is a window full of stars. `realm()` in shaders.js does it from the direct light each pixel gets, inside `#if NUM_SPOT_LIGHTS>0`: daylight programs do not contain it. `STARS` there is the night itself; the water uses it too. `uRealm`: x how far it has come (0 = off), z how deep the player stands in shadow, w seconds. A material made with `patch(m,'plain',{KEEP:1})` keeps its colour over there (the player's hands and lost things do).
+- `src/shade.js`: `W.shade` = what shadows mean there. `at(x,y,z)` is somebody in the shade; `hid` (in shade, no flashlight, no shot lately) hides the player from creatures; `slip` is crouch + Shift inside a shadow; `burn(c,dt,T)` is the flashlight on a creature. The town's people are there as shadows only (people.js). `Realm.tone/untone` puts all lamps out and back. Test: `node tools/play.mjs shade`.
+- Arches: `SPOTS` in realm.js, each moves to the nearest free spot. The doorway is flat, turned by `rift.yaw` (scenery.js), and shows `tex/rift_view.webp` (tools/rift_view.mjs, then .py). `through(r,P,deep)` tells who walks in. `post.fu.uRif` bends the picture round one, `uTr` is the passage. Both are 0 when unused.
 - Going in or out calls `W.creatures?.realm?.(on)`. Sounds `realm_amb`, `rift_loop` (loops) and `rift_open` are played when they exist.
 - Commands: `/realm`, `/rift`. Menu changes of time or weather made over there are kept for the way back. Test: `node tools/play.mjs realm`.
 
@@ -109,3 +109,13 @@ Carrier (`apc`) and helicopter (`heli`) come from army.bin: tools/pack_army.mjs 
 - `Water.ask/hid`: occlusion queries tell whether lake or creek is really seen; after 8 empty answers the copy pass is skipped.
 - Widest sun shadow draws six-triangle trunks (`post()` in scatter.js).
 - Tests: `play.mjs hitch` takes `ARG` `comp` (slowest parts), `calls` (names every call over that many ms), `seed`, `dump`; `play.mjs tri_by` lists triangles by owner.
+
+## Home and what is kept
+- `src/home.js`: `W.home`. Signs in five yards sell a house (`OFFERS`); the bought one moves `W.town.spawn`, `/tp home` and the thank-you car there. `first(kind)` puts a trophy on the wall, `present(name)` a present; `wall(B)` finds a bare piece of wall by rays once the player is inside. Money, pockets, house and keepsakes are in localStorage (`homm-purse-1`, `homm-home-1`), never written during the story or in the flat world. Test: `node tools/play.mjs home`, `ARG={"all":1}` tries a wall in every kind of house.
+
+## Day and night
+- `src/clock.js`: `W.clock` walks through `DAY` (morning, day, dusk, night, dawn; about 27 minutes, 4.5 of them night). `W.ui.world.passing === false` (Weather tab, "Time passes") stops it. It also stops in the story, the realm, the flat world and with friends.
+- `W.dl.drift(time, secs)` glides the sky to a time in small steps, `W.dl.set` jumps. While `dl.dr` is set, `mood()` leaves the sky alone. `W.time` changes, with `relight()`, partway through the glide.
+- Night shaders are prepared at dusk through `nightReady`, and night waits for them. `quality()` asks for them again when Low is switched on or off.
+- On Low at night the nearest lamp throws no shadow and at most `LOW_LAMPS` are lit. If night still runs much slower than dusk, the clock shortens it to a dusk that turns into dawn.
+- `visitors()` lets at most two creatures out of the nearest arch at night and takes them back at dawn. Test: `clock`.

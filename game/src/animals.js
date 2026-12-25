@@ -74,6 +74,6 @@ export class Animals {
   uses(add) { const P = this.W.player.p; for (const c of this.W.creatures?.list || []) if (c.K.animal && c.dead && !c.gone && c.st > .8 && hypot(c.x - P.x, c.z - P.z) < 3) add(c.pos, `Take the ${/rabbit|turkey/.test(c.kind) ? c.K.name.toLowerCase().replace('wild ', '') : 'meat and hide'}`, () => this.take(c), .6); }
   take(c) {
     if (c.gone || c.taken) return; c.taken = 1; const W = this.W, got = []; for (const [id, a, b] of c.K.loot) { const n = a + (random() * (b - a + 1) | 0); if (n) { W.store.add(id, n); got.push(NAME(id) + (n > 1 ? ' ×' + n : '')); } }
-    W.sfx.play('cloth', { p: c.pos.clone(), v: 2 }); W.sfx.play('rustle', { p: c.pos.clone(), v: .9, rate: .7 }); W.fx.dust(c.pos.clone(), 3, .5, [.3, .28, .22], .5); W.ui.toast(got.join(', '), 3600); W.store.list(5); W.log.push(['hunt', c.kind, ...got]); W.creatures.remove(c);
+    W.sfx.play('cloth', { p: c.pos.clone(), v: 2 }); W.sfx.play('rustle', { p: c.pos.clone(), v: .9, rate: .7 }); W.fx.dust(c.pos.clone(), 3, .5, [.3, .28, .22], .5); W.ui.toast(got.join(', '), 3600); W.store.list(5); W.log.push(['hunt', c.kind, ...got]); W.home?.first(c.kind); W.creatures.remove(c);
   }
 }

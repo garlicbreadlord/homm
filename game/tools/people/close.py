@@ -22,7 +22,7 @@ for name,kind in KIND:
     V.append(np.concatenate([B(np.round(p*Q),'<i2'),B(np.round(np.clip(uv,0,1)*65535),'<u2'),B(np.round(b*Q),'<i2'),B(np.round(j*Q),'<i2'),s8(nn),s8(t),B(np.clip(co*255,0,255),np.uint8),np.full((len(p),1),kind,np.uint8),np.stack([np.array(mv['guideA']),np.array(mv['guideB']),np.round(np.array(mv['mix'])*255),np.round(np.clip(mv['along'],0,5)*50)],1).astype(np.uint8) if mv and kind==3 else np.zeros((len(p),4),np.uint8)],1));I.append(T.ravel()+base);base+=len(p)
 V=np.concatenate(V);I=np.concatenate(I).astype('<u2');assert base<65536
 # the colour the body's neck has: the head runs over into it
-b=open(f'{out}/people.bin','rb').read();k=struct.unpack('<I',b[:4])[0];H=json.loads(b[4:4+k]);lin=lambda a:np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4);c=H['friends'][n-1]['skin'];neck=lin(np.array([int(c[i:i+2],16)/255 for i in(1,3,5)]))*[1.056,1.09,1.08]
+b=open(f'{out}/people.bin','rb').read();k=struct.unpack('<I',b[:4])[0];H=json.loads(b[4:4+k]);lin=lambda a:np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4);c=H['friends'][n-1]['skin'];neck=lin(np.array([int(c[i:i+2],16)/255 for i in(1,3,5)]))*[.925,.823,.773]
 if mv: # its strands, balls and floors, turned and scaled like the head
     gd=np.array(mv['guides'],float).reshape(-1,3)*R*K+O;fl=np.array(mv['floor'],float).reshape(-1,4)*[-1,1,-1,K];rd=lambda a:[round(float(q),5) for q in np.ravel(a)]
     mv=dict(n=len(mv['stiff']),m=mv['nodes'],rest=rd(gd),stiff=mv['stiff'],floor=rd(fl),skull=[rd([*(np.array(c[:3])*R*K+O),c[3]*K]) for c in mv['skull']])
