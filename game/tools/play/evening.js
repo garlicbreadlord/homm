@@ -3,6 +3,7 @@
 const o={bad:[],out:[]},ok=(t,c,x)=>{if(!c){const s=t+(x!==undefined?' '+JSON.stringify(x):'');o.bad.push(s);}},H=W.home,F=W.favors,C=W.cookout,T=W.thief;
 {const m={};Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:k=>m[k]??null,setItem:(k,v)=>{m[k]=String(v);}}});}
 W.ui.playing=true;W.ui.seen={guide:9,rift:1};W.god=true;let worst=0;const run=async(n,on)=>{for(let i=0;i<n;i+=10){const t=performance.now();try{step(10);}catch(e){ok('error in '+on,false,e.stack.split('\n').slice(0,4));throw e;}worst=Math.max(worst,(performance.now()-t)/10);if(i%50===0)await sleep(1);}};
+try{process.getBuiltinModule('v8').setFlagsFromString('--expose-gc');globalThis.gc??=process.getBuiltinModule('vm').runInNewContext('gc');}catch{} // what is left over only counts after a clean-up
 const ST=()=>({mb:(global.gc?.(),process.memoryUsage().heapUsed/1048576|0),cols:W.phys.w.colliders.len(),map:W.phys.map.size,people:W.people.list.length,mine:W.people.list.filter(q=>q.mine).length,lights:W.lights.length,loops:W.sfxRaw.loops?.size??-1,delay:W.delay.length,scene:W.scene.children.length,build:W.buildings.length,cre:W.creatures.list.length,cars:W.cars.length});
 W.store.cash=9999;const q=H.sales[0];await GAME.go(q.rec.x+2,q.rec.z+2,0);H.buy(q);await run(120,'buying');F.save={n:3,rep:3,who:{0:'ride',1:'bring',2:'beast',3:'realm'}};W.creatures.preload?.(['zombie','hound','dragger']);o.out.push(ST());
 const R=ARG.rounds||6,dinner=W.stream.lots.find(l=>l.l.plan==='diner');for(let k=0;k<R;k++){
