@@ -199,7 +199,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     if (this.touch) this.$.touch.hidden = false;
     this.h.onPlay?.(mode, arg);
     const it = this.slots[this.sel]; if (it) this.h.onSelect?.(it, this.sel);
-    this.tip('start', [['W A S D', 'walk'], ['Shift', 'run'], ['E', 'open, use, drive'], ['Q', 'toolbox'], ['F', 'flashlight'], ['Esc', 'all keys']]);
+    this.tip('start', [['W A S D', 'walk'], ['Shift', 'run'], ['E', 'open, use, drive'], ...(this.limited ? [['M', 'map']] : [['Q', 'toolbox']]), ['F', 'flashlight'], ['Esc', 'all keys']]);
     this.lock();
   }
   setPaused(on) { this.paused = on; this._pt = performance.now(); this.$.pause.hidden = !on; this.root.classList.toggle('is-paused', on); if (on) this.releaseAll(); this.h.onPause?.(on); }

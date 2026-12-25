@@ -44,11 +44,11 @@ export class Creative{
   get aloft(){return this.spec||this.flying;}
 
   // ---- modes
-  setMode(m){const W=this.W,P=W.player;if(W.drive&&m==='spectator')this.api.exitCar();const was=this.spec;if(!was&&m==='spectator')this.back=this.on?'creative':'survival';this.on=m==='creative';this.spec=m==='spectator';W.god=m!=='survival'||!!this.godKeep;if(!this.on){if(this.flying)W.soft=1;this.flying=false;}if(this.spec){this.drop();this.api.setView(null);}
+  setMode(m,quiet){const W=this.W,P=W.player;if(W.drive&&m==='spectator')this.api.exitCar();const was=this.spec;if(!was&&m==='spectator')this.back=this.on?'creative':'survival';this.on=m==='creative';this.spec=m==='spectator';W.god=m!=='survival'||!!this.godKeep;if(!this.on){if(this.flying)W.soft=1;this.flying=false;}if(this.spec){this.drop();this.api.setView(null);}
     if(!W.drive)P.col.setEnabled(!this.spec);this.snap();P.v.set(0,0,0);
     if(was&&!this.spec){const f=this.floorBelow(P.p);if(!this.on)this.jumpTo(P.p.x,f,P.p.z);else this.flying=P.p.y>f+1;const it=W.ui.slots?.[W.ui.sel];if(it){this.api.setView(it);this.select(it);}}
     const tip=m==='creative'?W.ui.tip?.('creative',[['Space twice','fly'],['Q','toolbox'],['X','delete'],['Middle click','copy'],['U','undo'],['G','back to normal']]):m==='spectator'?W.ui.tip?.('spectator',[['W A S D','fly where you look'],['Space, Ctrl','up, down'],['Wheel','speed'],['B','back']]):W.ui.endTip?.();
-    this.toast(tip?{creative:'Creative mode',spectator:'Spectator mode'}[m]:{creative:'Creative mode. Double Space to fly, Q for the toolbox',spectator:'Spectator mode. Fly anywhere, walls let you through',survival:'Back to normal play'}[m],2600);W.ui.setMode?.(m);this.hint();}
+    if(!quiet)this.toast(tip?{creative:'Creative mode',spectator:'Spectator mode'}[m]:{creative:'Creative mode. Double Space to fly, Q for the toolbox',spectator:'Spectator mode. Fly anywhere, walls let you through',survival:'Back to normal play'}[m],2600);W.ui.setMode?.(m);this.hint();}
   toggleFly(v=!this.flying){this.flying=v;this.snap();this.W.player.v.y=0;if(v&&!this.spec)this.W.ui.tip?.('fly',[['Space','up'],['Ctrl','down'],['Shift','faster'],['Wheel','speed'],['Space twice','stop flying']]);this.hint();}
   snap(){const c=this.W.phys.cc;if(this.aloft)c.disableSnapToGround();else c.enableSnapToGround(.32);}
   floorBelow(p){const h=this.W.phys.ray(new V3(p.x,p.y+.5,p.z),{x:0,y:-1,z:0},400,null);return h?h.p.y+.05:this.W.ter.h(p.x,p.z)+.05;}
