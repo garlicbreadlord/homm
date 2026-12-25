@@ -2,12 +2,13 @@
 // can reach them: a warm spark over the grass shows the place, and when the dial is turned so that its shadow falls there (dial.js), the
 // thing comes up. Its owner gets it back in town. Whoever has something missing says so, asked about strange things, and marks the dial.
 //   W.lost = new Lost(W)   update(dt)   uses(c)   opts(q)   say(q, k)   clue(q)   .n how many are back   .all every one
+import { mapKey } from './maps/index.js';
 import * as THREE from 'three';
 import { relic, free } from './relics.js';
 import { REALM_SUN } from './sky.js';
 import { lotAt, roadsAt } from './town.js';
 import { waterD } from './townapi.js';
-const { hypot, sin, cos, min, max, abs, PI, random } = Math, V3 = THREE.Vector3, SAVE = 'homm-lost-1', AWAY = 13, PAY = 40, v = new V3();
+const { hypot, sin, cos, min, max, abs, PI, random } = Math, V3 = THREE.Vector3, SAVE = mapKey('homm-lost-1'), AWAY = 13, PAY = 40, v = new V3();
 // owner: [thing, how it is called, how big it is drawn, what they say has happened, what they say when it is back]
 const THINGS = {
   Robin: ['candle', 'the last birthday candle', 2.6, 'I put a candle on a cake last week and blew it out. The light went, and then the candle went, straight down into its own shadow.', 'It is still warm! Do you want some cake? There is only the corner left.'],

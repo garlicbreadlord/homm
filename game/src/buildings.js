@@ -2,6 +2,7 @@
 // Local origin is the centre of the main footprint at ground level; the front faces +z.
 import {F,PALS,place,sndOf,kit,seedLooks,q_,LB} from './furniture.js';
 import {LI} from './texlist.js';
+import {URBAN,LITE} from './urban.js';
 const PI=Math.PI,H2=PI/2,T=.2,TI=.12,SL=.22;
 const pick=(r,a)=>a[Math.floor(r()*a.length)%a.length];
 // newer texture layers fall back to the nearest one that is loaded
@@ -41,7 +42,8 @@ const ROOMC={living:['#e9e2d2','#d6dbd0','#dccfb6','#cfd8dc'],hall:['#ece6d8','#
  sales:['#efe8d8'],back:['#d8d4c8'],nave:['#efe8d6'],bar:['#6a4a38'],barn:['#ffffff'],office:['#dcdfd4'],cell:['#c4c8c4'],exam:['#e4ecea'],shop:['#dcd8cc'],sun:['#f0ece0','#e6ece4'],dress:['#e8dfd4','#dde4e6'],class:['#e8e2cc'],lobby:['#e8e0cc']};
 const FLOORM={bath:['tile_white','#d8dcd8'],class:['tile_white','#d6cfb8'],lobby:['tile_white','#d8d0c0'],exam:['tile_white','#d4dcd8'],garage:['concrete','#a8a6a0'],laundry:['tile_white','#c4bca8'],back:['concrete','#a09c94'],cell:['concrete','#98989a'],shop:['concrete','#a4a29c'],bed:['carpet',null],kid:['carpet',null],barn:['dirt','#ffffff']};
 
-class B{
+// lite: tall city buildings. Bigger panels, plain windows and stairs, so that a block of six floors costs no more than a house
+export class B{
   constructor(id,name,kind,r,st){Object.assign(this,{id,name,kind,r,st,w:0,d:0,h:0,floors:1,pieces:[],doors:[],rooms:[],lights:[],extLights:[],use:[],stairs:[],solidRamps:[],ext:{x0:0,x1:0,z0:0,z1:0}});this.P=pick(r,PALS);this.R=[];seedLooks(name+id)}
   add(k,m,c,sx,sy,sz,x,y,z,o={}){if(sx<=.0005||sy<=.0005||sz<=.0005)return null;const p={k,p:[x,y,z],s:[sx,sy,sz],m:L(m),c,snd:o.snd||sndOf(m),hp:30,...o};if(p.mi)p.mi=L(p.mi);
     if(p.c[0]==='@'){p.ck=p.c.slice(1);p.c=this.pal[p.ck]}if(p.ci&&p.ci[0]==='@')p.ci=this.pal[p.ci.slice(1)];this.pieces.push(p);return p}
@@ -53,14 +55,14 @@ class B{
 
   // A straight wall. A = start [x,z] on the wall centre line, yaw = direction it faces, u runs along local +x.
   wall(A,yaw,L,y0,H,t,ops,mat,inn,o={}){
-    const c=Math.cos(yaw),s=Math.sin(yaw),X=(u,n=0)=>[A[0]+u*c+n*s,A[1]-u*s+n*c],W=o.pw||1.25;
+    const c=Math.cos(yaw),s=Math.sin(yaw),X=(u,n=0)=>[A[0]+u*c+n*s,A[1]-u*s+n*c],W=this.lite?Math.max(o.pw||0,3.3):o.pw||1.25;
     const piece=(u0,u1,v0,v1,ex={})=>{if(u1-u0<.004||v1-v0<.004)return;const[x,z]=X((u0+u1)/2),q=inn?inn(x,z):null;
       const um=(u0+u1)/2,ov=o.over&&o.over.find(w=>um>w.u0&&um<w.u1),M=ov?ov.mat:mat;this.add('box',M[0],M[1],u1-u0,v1-v0,t,x,y0+(v0+v1)/2,z,{...(yaw?{r:[0,yaw,0]}:{}),b:0,sup:'wall',hp:o.hp||WALLHP[mat[0]]||60,...(q?{mi:q[0],ci:q[1]}:{}),...(o.in?{in:1,snd:'plaster'}:{}),...ex})};
     const cuts=[0,L,...(o.over||[]).flatMap(w=>[w.u0,w.u1]).filter(u=>u>.02&&u<L-.02),...(o.cuts||[]).filter(u=>u>.02&&u<L-.02)];for(const w of ops)cuts.push(w.u0,w.u1);
     const cs=[...new Set(cuts.map(v=>+v.toFixed(4)))].sort((a,b)=>a-b);
     for(let i=0;i<cs.length-1;i++){const a=cs[i],b=cs[i+1],m=(a+b)/2,op=ops.find(w=>m>w.u0&&m<w.u1),n=Math.max(1,Math.ceil((b-a)/W-.05));
       if(op){const k=Math.max(1,Math.ceil((b-a)/(W*1.3)));for(let j=0;j<k;j++){const p=a+(b-a)*j/k,q=a+(b-a)*(j+1)/k;piece(p,q,0,op.v0);piece(p,q,op.v1,H)}}
-      else for(let j=0;j<n;j++){const p=a+(b-a)*j/n,q=a+(b-a)*(j+1)/n,hs=H>3.6?3:2;for(let h=0;h<hs;h++)piece(p,q,H*h/hs,H*(h+1)/hs)}}
+      else for(let j=0;j<n;j++){const p=a+(b-a)*j/n,q=a+(b-a)*(j+1)/n,hs=this.lite?1:H>3.6?3:2;for(let h=0;h<hs;h++)piece(p,q,H*h/hs,H*(h+1)/hs)}}
     for(const w of ops)this.opening(w,X,yaw,y0,t,o)}
 
   opening(w,X,yaw,y0,t,o){
@@ -76,6 +78,7 @@ class B{
       if(w.open){for(let i=0;i<4;i++){const[x,z]=X(um,-.75-i*.62);this.add('box','metal_painted',w.dc||'#d8d4c8',W-.06,.6,.05,x,y+H-.05,z,{r:[H2,yaw,0],hp:40,in:1,nocol:1,sup:'trim',snd:'metal'})}}
       else for(let i=0;i<4;i++){const h=H/4;pt(um,y+h*(i+.5),-.02,W-.05,h-.002,.05,'metal_painted',w.dc||'#d8d4c8',{hp:45,nocol:0,snd:'metal',b:.012,mi:'metal_painted',ci:'#a8a69e',grp:this.id+'.gd'+um.toFixed(1)});const nj=Math.max(3,Math.round(W/.82)),gr=this.id+'.gd'+um.toFixed(1);for(let j=0;j<nj;j++)pt(u0+W*(j+.5)/nj,y+h*(i+.5),.008,W/nj-.13,h*.62,.014,i===3?'plastic':'metal_painted',i===3?'#26323a':(w.dc||'#e4e0d6'),{hp:i===3?5:20,snd:i===3?'glass':'metal',grp:gr})}
       return}
+    if(this.lite&&!w.shop)return this.liteWin(w,pt,{W,H,um,y,t,tc,o});
     // window: jambs line the opening, flat casing outside, a sash frame round recessed glass
     // one deep board a side is jamb and casing at once
     const cw=w.cw||.1,o2=t/2+.012,out=o.in?0:.016;
@@ -95,7 +98,7 @@ class B{
 
   // tiles a rectangle minus one hole
   slab(x0,x1,z0,z1,hole,fn){let R=[[x0,x1,z0,z1]];if(hole){const h=[Math.max(x0,hole.x0),Math.min(x1,hole.x1),Math.max(z0,hole.z0),Math.min(z1,hole.z1)];if(h[1]-h[0]>.01&&h[3]-h[2]>.01)R=[[x0,x1,z0,h[2]],[x0,x1,h[3],z1],[x0,h[0],h[2],h[3]],[h[1],x1,h[2],h[3]]]}
-    for(const[a,b,c,d]of R){if(b-a<.01||d-c<.01)continue;const nx=Math.max(1,Math.ceil((b-a)/2.2)),nz=Math.max(1,Math.ceil((d-c)/2.2));for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)fn(a+(b-a)*i/nx,a+(b-a)*(i+1)/nx,c+(d-c)*j/nz,c+(d-c)*(j+1)/nz)}}
+    for(const[a,b,c,d]of R){if(b-a<.01||d-c<.01)continue;const S=this.lite?3.7:2.2,nx=Math.max(1,Math.ceil((b-a)/S)),nz=Math.max(1,Math.ceil((d-c)/S));for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)fn(a+(b-a)*i/nx,a+(b-a)*(i+1)/nx,c+(d-c)*j/nz,c+(d-c)*(j+1)/nz)}}
   flat(m,c,mi,ci,x0,x1,z0,z1,top,th,o={}){return this.add('box',m,c,x1-x0,z1-z0,th,(x0+x1)/2,top-th/2,(z0+z1)/2,{r:[-H2,0,0],b:0,sup:'floor',hp:90,snd:sndOf(m),in:1,...(mi?{mi,ci}:{}),...o})}
 
   // One rectangular part of the building with rooms, all its walls and floors.
@@ -138,7 +141,7 @@ class B{
           const hiW=v.sideWin&&!front&&side!=='z0'&&q.k==='sales';if(hiW)ws={w:1.5,h:.62,s:2.5,c:2,r:1};else{if(v.shopWin&&!front&&(q.k!=='office'&&q.k!=='back'&&q.k!=='cell'))continue;if(v.shopWin&&i===0&&side!=='z0'&&!front)continue}
           let free=[[s0+.3,s1-.3]];for(const o of q.ops)if(o.s===side)free=free.flatMap(([a,c])=>o.b+.22<=a||o.a-.22>=c?[[a,c]]:[[a,o.a-.22],[o.b+.22,c]]);
           if(this.block)for(const o of this.block)if(o.s===side&&o.fl===fl)free=free.flatMap(([a,c])=>o.b<=a||o.a>=c?[[a,c]]:[[a,o.a],[o.b,c]]);
-          for(const[a,c]of free){let ww=ws.w;const len=c-a;if(len<Math.min(ww,1)+.05){if(len<.75)continue;ww=len-.1}ww=Math.min(ww,len);const gap=shop?.22:hiW?2.6:front?(st.wgap||1.35):2.2,n=shop?Math.max(1,Math.round(len/2.5)):Math.max(1,Math.min(3,Math.floor((len+gap)/(ww+gap))));if(shop)ww=(len-gap*(n-1))/n;
+          for(const[a,c]of free){let ww=ws.w;const len=c-a;if(len<Math.min(ww,1)+.05){if(len<.75)continue;ww=len-.1}ww=Math.min(ww,len);const gap=shop?.22:hiW?2.6:front||this.lite?(st.wgap||1.35):2.2,n=shop?Math.max(1,Math.round(len/2.5)):Math.max(1,Math.min(this.lite?99:3,Math.floor((len+gap)/(ww+gap))));if(shop)ww=(len-gap*(n-1))/n;
             for(let k=0;k<n;k++){const cc=shop?a+ww/2+k*(ww+gap):a+len*(k+.5)/n,vh=Math.min(ws.s+ws.h,wh-.12),sh=front&&st.shut&&!v.shopWin&&ww<1.3&&len/n>ww+.92?st.shut:null;
               const rm=/living|bed|kid|dining|study|dress/.test(q.k)&&!v.shopWin&&!v.barn,cu=rm&&r()<.62;put(q,cc,ww,{type:'win',shop,hi:hiW,v0:ws.s,v1:vh,c:ww<.8?1:ws.c,r:ws.r,stain:ws.stain&&q.k==='nave'?1+(n>1?k:0)+(side==='x0'?0:2):0,mull:ws.mull,plain:st.plain||hiW||(side!=='z1'&&!v.shopWin),sash:st.sash,shut:sh,box:front&&st.wbox&&i===0&&ww<1.3,cur:cu?q.cc||(q.cc=pick(r,['#f2eee4','#d8cdb8','#a8b4bc','#c8b49c','#e8e2d2','#9aa68c','#c89a86'])):null,blind:!cu&&!v.shopWin&&!v.barn&&!/garage|back|hall/.test(q.k)&&r()<.6?.2+r()*.3:0})}}}
         const over=(this.over||[]).filter(w=>w.s===side&&w.fl===fl).map(w=>{const a=toU(w.a),e=toU(w.b);return{u0:Math.min(a,e),u1:Math.max(a,e),mat:w.mat}});
@@ -148,7 +151,7 @@ class B{
       if(!v.noCorner&&!/brick|stone|log|stucco/.test(m0[0])){for(const[x,z,a,c]of[[x0,z1,-1,1],[x1,z1,1,1],[x0,z0,-1,-1],[x1,z0,1,-1]]){if(v.skip&&(v.skip[a<0?'x0':'x1']||v.skip[c<0?'z0':'z1']))continue;this.bb('painted_wood',st.t,Math.min(x+a*.022,x-a*.11),Math.max(x+a*.022,x-a*.11),y0,yc,Math.min(z+c*.022,z-c*.11),Math.max(z+c*.022,z-c*.11),{sup:'trim',hp:20,nocol:1})}}
       if(!v.noCorner&&this.kind==='house'&&!/brick|stone|log|stucco/.test(m0[0]))for(const[sd,a,c,d,e]of[['z1',wx,wX,z1,z1+.03],['z0',wx,wX,z0-.03,z0],['x1',z0,z1,x1,x1+.03],['x0',z0,z1,x0-.03,x0]]){if(v.skip&&v.skip[sd])continue;const f=(y,h)=>sd[0]==='z'?this.bb('painted_wood',st.t,a-.03,c+.03,y,y+h,d,e,{sup:'trim',hp:20,nocol:1}):this.bb('painted_wood',st.t,d,e,y,y+h,a,c,{sup:'trim',hp:20,nocol:1});if(!i&&b>.15)f(y0-.15,.14);if(i<v.floors.length-1)f(yc-.19,.18)}
       // baseboards
-      if(!v.barn)for(const q of rooms){if(/garage|back|bath|cell|shop/.test(q.k))continue;this.inner(q);for(const s of['x0','x1','z0','z1']){const al=s[0]==='z',a=al?q.i0:q.k0,c=al?q.i1:q.k1;let fr=[[a,c]];if(fp.doors?.some(d=>d.none&&(d.a===q.n||d.b===q.n)))continue;for(const o of q.ops)if(o.s===s&&o.door)fr=fr.flatMap(([p,e])=>o.b+.06<=p||o.a-.06>=e?[[p,e]]:[[p,o.a-.06],[o.b+.06,e]]);
+      if(!v.barn&&!this.lite)for(const q of rooms){if(/garage|back|bath|cell|shop/.test(q.k))continue;this.inner(q);for(const s of['x0','x1','z0','z1']){const al=s[0]==='z',a=al?q.i0:q.k0,c=al?q.i1:q.k1;let fr=[[a,c]];if(fp.doors?.some(d=>d.none&&(d.a===q.n||d.b===q.n)))continue;for(const o of q.ops)if(o.s===s&&o.door)fr=fr.flatMap(([p,e])=>o.b+.06<=p||o.a-.06>=e?[[p,e]]:[[p,o.a-.06],[o.b+.06,e]]);
           for(const[p,e]of fr){if(e-p<.08)continue;const o={in:1,sup:'trim',nocol:1,hp:12,b:.004},t=.014,h=.1;if(al){const z=s==='z0'?q.k0:q.k1-t;this.bb('painted_wood','#e0dccf',p,e,y0,y0+h,z,z+t,o)}else{const x=s==='x0'?q.i0:q.i1-t;this.bb('painted_wood','#e0dccf',x,x+t,y0,y0+h,p+t,e-t,o)}}}}
       if(fp.stair)this.stair(fp.stair,y0,F,rooms);
       if(hole)this.rail(hole,y0,rooms,fp.stair&&Math.abs(fp.stair.x-hole.x0)<.1);
@@ -162,7 +165,7 @@ class B{
   inner(q){q.i0=q.x0+(q.e.x0?0:TI/2);q.i1=q.x1-(q.e.x1?0:TI/2);q.k0=q.z0+(q.e.z0?0:TI/2);q.k1=q.z1-(q.e.z1?0:TI/2);return q}
   // stairs climb towards -z from zb
   holeOf(s,F){const n=Math.ceil(F/.2),run=(n-1)*.255;return{x0:s.x,x1:s.x+s.w,z0:s.zb-run,z1:s.zb-.255,open:s.open}}
-  stair(s,y0,F,rooms){const n=Math.ceil(F/.2),rise=F/n,run=.255,o={in:1,sup:'floor',hp:60,b:.004},Lz=(n-1)*run,k0=y0>2?2:6; // the first k0 steps stand on the floor, the others are open below
+  stair(s,y0,F,rooms){if(this.lite)return this.liteStair(s,y0,F,rooms);const n=Math.ceil(F/.2),rise=F/n,run=.255,o={in:1,sup:'floor',hp:60,b:.004},Lz=(n-1)*run,k0=y0>2?2:6; // the first k0 steps stand on the floor, the others are open below
     for(let i=0;i<n-1;i++){const z=s.zb-run*(i+1),y=y0+rise*(i+1);this.bb('floor_wood','#9a7048',s.x-.0,s.x+s.w,y-.035,y,z,z+run+.025,o);this.bb('painted_wood','#d8d4c6',s.x+.012,s.x+s.w-.012,i<k0?y0:y-.3,y-.036,z+.001,z+run,o)}
     const sl=Math.atan2(rise,run),L=Math.hypot(F,Lz+run);
     if(n>k0+3){const c=Math.cos(sl),q=Math.sin(sl),h=rise*c+.015,za=s.zb-run*k0,zb=s.zb-Lz,ya=y0+rise*k0-.3,yb=y0+rise*(n-1)-.3; // smooth from below
@@ -175,7 +178,7 @@ class B{
     this.add('box','wood_grain','#6a4028',.06,.05,(ra-rb)/Math.cos(sl),x,rh((ra+rb)/2),(ra+rb)/2,{r:[sl,0,0],in:1,hp:25,nocol:1,sup:'trim'});
     this.bb('wood_grain','#6a4028',x-.045,x+.045,y0,y0+1.06,s.zb+.01,s.zb+.1,{in:1,hp:40,sup:'trim'});this.bb('wood_grain','#5a3420',x-.06,x+.06,y0+1.06,y0+1.09,s.zb-.005,s.zb+.115,{in:1,hp:12,nocol:1,sup:'trim',b:.008});
     const q=rooms.find(q=>q.x0<=s.x+.1&&q.x1>=s.x+s.w-.1&&q.z1>=s.zb-.1&&q.z0<=s.zb-Lz/2);if(q)q.occ.push([s.x-(s.open<0?.85:.1),s.x+s.w+(s.open>0?.85:.1),s.zb-Lz-.3,s.zb+.9,9])}
-  rail(h,y0,rooms,up){const x=h.open<0?h.x0-.03:h.x1+.03,o={in:1,hp:14,sup:'trim',nocol:1},z0=h.z0+.05,z1=h.z1+.03;
+  rail(h,y0,rooms,up){if(this.lite)return this.liteRail(h,y0,rooms,up);const x=h.open<0?h.x0-.03:h.x1+.03,o={in:1,hp:14,sup:'trim',nocol:1},z0=h.z0+.05,z1=h.z1+.03;
     for(let z=z0;z<z1;z+=.32)this.bb('painted_wood','#d8d4c6',x-.016,x+.016,y0,y0+.9,z,z+.032,o);this.bb('wood_grain','#6a4028',x-.03,x+.03,y0+.9,y0+.95,z0-.04,z1+.03,{...o,nocol:0,hp:30});
     // the next flight starts over this one: its foot stays open
     if(!up){const a=h.x0,b=h.x1;for(let xx=a+.05;xx<b;xx+=.32)this.bb('painted_wood','#d8d4c6',xx,xx+.032,y0,y0+.9,z1-.016,z1+.016,o);if(h.open>0)this.bb('wood_grain','#6a4028',a,x-.03,y0+.9,y0+.95,z1-.03,z1+.03,{...o,nocol:0,hp:30});else this.bb('wood_grain','#6a4028',x+.03,b,y0+.9,y0+.95,z1-.03,z1+.03,{...o,nocol:0,hp:30});}
@@ -392,7 +395,7 @@ function planRow(W,D,r,fl){const w=W/2,d=D/2,x1=w-T,sw=1,zb=d-3.9,zm1=zb+.95,zm0
   const floors=[];for(let i=0;i<fl;i++)floors.push({rooms:rs(i),doors:[{a:'front'+i,b:'hall'+i,at:.5,ax:'x',w:i?.86:1.1,gap:i?0:1},{a:'hall'+i,b:'bath'+i,at:zm0+.9},{a:'hall'+i,b:'back'+i,at:.5,ax:'x',w:i?.86:1,gap:i?0:1}],ext:i?[]:[{s:'z1',n:'front0',at:1.75},{s:'z0',n:'back0',at:-1.6,glass:1}],stair:i<fl-1?{x:x1-sw,w:sw,zb,open:-1}:null});
   return{front:1.75,floors}}
 
-const mk=(spec,kind,name,st)=>{if(spec.pal){st.c='@wall';st.t='@trim';st.rc='@roof';if(st.d)st.d='@door';if(st.shut)st.shut='@accent'}const b=new B(spec.id||kind,name,kind,spec.rng||Math.random,st);b.mir=spec.mirror;b.pal=spec.pal||{wall:'#fff',trim:'#fff',door:'#fff',roof:'#fff',accent:'#fff'};return b};
+export const mk=(spec,kind,name,st)=>{if(spec.pal){st.c='@wall';st.t='@trim';st.rc='@roof';if(st.d)st.d='@door';if(st.shut)st.shut='@accent'}const b=new B(spec.id||kind,name,kind,spec.rng||Math.random,st);b.mir=spec.mirror;b.pal=spec.pal||{wall:'#fff',trim:'#fff',door:'#fff',roof:'#fff',accent:'#fff'};return b};
 // Turns a finished building into its mirror image across x = 0.
 function mirrorB(b){const X=p=>{p[0]=-p[0]},R=r=>[r[0],-r[1],-r[2]];
   for(const p of b.pieces){p.p=[-p.p[0],p.p[1],p.p[2]];const r=p.r||[0,0,0];if(p.k==='wedge'){if(p.mi){p.s=[p.s[1],p.s[0],p.s[2]];p.r=[r[0],-r[1],H2-r[2]]}else p.r=[-r[0],PI-r[1],r[2]]}else if(p.r)p.r=R(r)}
@@ -403,6 +406,7 @@ function mirrorB(b){const X=p=>{p[0]=-p[0]},R=r=>[r[0],-r[1],-r[2]];
 
 // ---- massing: roofs with real hips, valleys and dormers, wings, bays, porches
 const TH=.14,sub=(R,cuts)=>{for(const[a,b]of cuts||[])R=R.flatMap(([p,q])=>b<=p||a>=q?[[p,q]]:[[p,a],[b,q]].filter(r=>r[1]-r[0]>.02));return R};
+Object.assign(B.prototype,LITE);
 Object.assign(B.prototype,{
   // One roof plane. It faces `yaw`; (ox,oz) is the middle of its wall line, a runs along local x and u inward up the slope.
   // l and r are [at u=0, change per metre of u]; e is the overhang; cuts are ranges of a without overhang.
@@ -866,4 +870,4 @@ Object.assign(S,{
 function oldHouse(s){const q=STYLES[s.style],two=q.fl>1,W=two?9.6:q.garage?13.5:10,D=two?8.8:8.6;return{...s,pal:{wall:q.c,trim:q.t,door:q.d,roof:q.rc,accent:q.shut||q.d},h:{n:q.n,W,D,mirror:s.mirror,plan:two?'two':q.garage?'long':'one',st:{b:q.b,m:q.m,rk:q.rk,win:q.win,shut:q.shut?1:0},roof:{type:q.roof,p:q.p||.4,e:Math.min(q.o||.4,.7),ax:'x',vent:'louver'},...(q.porch?{porch:{x0:-W/2+.3,x1:W/2-.3,dp:2}}:{}),...(q.chim?{chim:{x:-1.5,z:-1}}:{}),wings:q.garage&&s.garage?[{s:two?'x1':'x0',at:-.6,w:6.2,d:4,k:'garage'}]:[]}}}
 export const KINDS=['house','row',...Object.keys(S)];
 // spec:{id,type:'house'|'row'|store kind,style,rng,garage,mirror,txt,w,d}
-export function makeBuilding(spec){spec={...spec,rng:spec.rng||(()=>.5)};if(spec.type==='house'&&!spec.h)spec=oldHouse(spec);if(spec.h)return home(spec);if(spec.type==='row')return row(spec);if(!S[spec.type])throw new Error('unknown building '+spec.type);return S[spec.type](spec)}
+export function makeBuilding(spec){spec={...spec,rng:spec.rng||(()=>.5)};if(spec.type==='house'&&!spec.h)spec=oldHouse(spec);if(spec.h)return home(spec);if(spec.type==='row')return row(spec);if(spec.type==='urban')return URBAN[spec.style](spec);if(!S[spec.type])throw new Error('unknown building '+spec.type);return S[spec.type](spec)}

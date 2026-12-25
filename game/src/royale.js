@@ -106,6 +106,8 @@ export class Royale {
     for (const r of [...b.b.rooms].sort(() => random() - .5)) {
       if (n > 3 || /bath|cell|vestibule/.test(r.k)) continue; for (let i = 0; i < 6; i++) { const p = b.world([R(r.min[0] + .5, r.max[0] - .5), r.min[1] + 1.5, R(r.min[2] + .5, r.max[2] - .5)]), h = W.phys.ray(p, { x: 0, y: -1, z: 0 }, 1.9, null); if (!h || h.n.y < .9 || h.p.y > p.y - .5) continue; this.lay(this.what(random() * .85 + .15), h.p.x, h.p.y, h.p.z).in = 1; n++; break; }
     }
+    // a flat roof with a way up is worth the climb: something better lies there
+    if (L.l.kind === 'urban' && random() < .6) for (let i = 0; i < 8; i++) { const e = L.l.e, p = b.world([R(e.x0 + 2, e.x1 - 2), 60, R(e.z0 + 3, e.z1 - 3)]), h = W.phys.ray(p, { x: 0, y: -1, z: 0 }, 58, null); if (!h || h.n.y < .9 || h.p.y < p.y - 54) continue; const t = random() < .3 ? 3 : 2; this.lay({ id: pick(TIERS[t]), t }, h.p.x, h.p.y, h.p.z).in = 1; break; }
   }
   // the thing itself, made when the player comes near: it lies on a ring in the color of how rare it is
   show(l) {

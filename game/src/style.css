@@ -270,6 +270,7 @@
 .breath.low i{background:#e8705a}
 
 /* Main menu: a list over the town, its pages beside it */
+.maps{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:18px}.ui .maps button{display:grid;gap:3px;padding:0 0 12px;text-align:left;background:rgba(238,241,243,.07);border-radius:3px;overflow:hidden}.ui .maps button:hover{background:rgba(238,241,243,.18)}.ui .maps .on{outline:2px solid #fff}.maps img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#1c2830}.maps b{font-size:18px;padding:8px 14px 0}.maps small{font-size:14px;color:#dfe8ed;padding:0 14px}
 .ui .mm{display:grid;justify-items:start;gap:2px;margin-left:-14px}
 .ui .mm button{min-height:44px;padding:5px 14px;font-size:21px;font-weight:400;line-height:1.25;color:#fff;background:none;text-align:left;border-radius:2px;text-shadow:0 1px 8px rgba(8,22,32,.75);transition:background .12s}
 .ui .mm button:hover,.ui .mm button.on{background:rgba(238,241,243,.16)}.ui .mm button:active{background:rgba(238,241,243,.24)}
