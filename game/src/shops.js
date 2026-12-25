@@ -33,10 +33,13 @@ const FOOD = { food: 1 }, SHOPS = {
   postoffice: { top: '#3a5a86', hi: ['Next window. I am joking, there is one window.'], life: 'Half the letters are for houses that you knocked down.', sell: [it('letters', 1), it('tape', 3)], buy: { paper: 1 } },
   motel: { top: '#7a4a3a', late: 1, hi: ['Room or directions?'], life: 'Room six has a view. I will not say of what.', sell: [it('towel', 3), it('soap', 2)] },
   cinema: { top: '#7a2a2c', late: 1, hi: ['One for the matinee?'], life: 'I have seen every ending four hundred times.', sell: [it('soda', 2)] } };
+// What a shop somewhere sells is never worth more than half of what it costs there, or one could buy and sell for ever
+const CAP = {}; for (const S of Object.values(SHOPS)) for (const g of S.sell) if (g.id && g.p) CAP[g.id] = min(CAP[g.id] ?? 1e9, g.p / 2);
 const NEAR = 30, FAR = 42, THEFT = ['Hey! Hands out of my register!', 'I saw that! Put it back!'], ANGRY = ['You are not buying anything here today. Thief.', 'I count my money every night. I know what is missing.'], SHUT = ['We are closed. For you.', 'I have heard about you. Please leave.'];
 const hash = s => { let h = 7; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 
 export class Shops {
+  static ALL = SHOPS;
   constructor(W) {
     this.W = W; this.out = new Map(); this.shut = new Map(); this.t = 0; this.n = 0;
     const S = W.store, tg = S.toggle.bind(S); S.toggle = (B, a) => { tg(B, a); if (a.kd === 'till' && B.sto?.get(a.k)?.to) this.theft(B); };
@@ -82,7 +85,7 @@ export class Shops {
   // ---------- talking, called by talk.js
   get loved() { return !!this.W.favors?.loved; }
   price(g) { return g.p && max(1, round(g.p * (this.loved ? .8 : 1))); }
-  worth(S, id) { const w = WORTH[id], b = S.buy; if (!b) return 0; const v = VAL[id] ?? (w ? MAT[w[0]] * w[1] : 0); return v * (id in b ? b[id] : w && b[w[0]] || 0) * (S.k || 1); }
+  worth(S, id) { const w = WORTH[id], b = S.buy; if (!b) return 0; const v = VAL[id] ?? (w ? MAT[w[0]] * w[1] : 0); return min(CAP[id] ?? 1e9, v * (id in b ? b[id] : w && b[w[0]] || 0) * (S.k || 1)); }
   wares(S) { const W = this.W, f = W.favors?.f; return [...W.store.pocket].filter(([id]) => f?.item !== id).map(([id, n]) => [id, n, Math.floor(this.worth(S, id) * n)]).filter(l => l[2] > 0).sort((a, b) => b[2] - a[2]).slice(0, 7); }
   hello(q) {
     const W = this.W, T = W.talk, o = q.job, no = o.angry > 0 ? ANGRY : W.favors?.save.rep <= -3 ? SHUT : null; W.people.greet(q.ent(1)); T.tell(q, no ? pick(no) : pick(o.S.hi), 3200); if (no) T.close(); else T.open(q);

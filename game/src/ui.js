@@ -177,6 +177,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     if (done) { const p = document.createElement('p'); p.textContent = 'You have finished the story. Every chapter can be played again.'; this.$.chs.append(p); }
   }
   toTitle() {
+    this.sheet?.close();
     this.setPaused(false); this.closeMenu(true); this.playing = false; this.$.hud.hidden = true; if (this.$.touch) this.$.touch.hidden = true; this.$.toasts.replaceChildren(); this.setGoal(null); this.over = null;
     for (const k of ['talk', 'paper', 'chcard']) this.$[k].hidden = true;
     if (document.pointerLockElement) document.exitPointerLock();
@@ -372,7 +373,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   }
 
   // ---------- input shared by keyboard, mouse and touch
-  get live() { return this.playing && !this.menuOpen && !this.paused && !this.over && !this.mapOpen && !this.craftOpen; }
+  get live() { return this.playing && !this.menuOpen && !this.paused && !this.over && !this.mapOpen && !this.craftOpen && !this.sheet; }
   btn(name, down) {
     if (down === this.held.has(name) || (down && !this.live)) return;
     down ? this.held.add(name) : this.held.delete(name);
@@ -399,6 +400,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       if (!this.playing) { if (e.code === 'Escape') { if (this.menuOpen) this.closeMenu(); else if (this._page) this.page(this._page); } else if (e.code === 'Enter' && !this.menuOpen && !this.$.title.hidden && !/BUTTON|INPUT/.test(document.activeElement?.tagName)) this.start(); return; }
       const typing = e.target.matches?.('input[type=search]');
       if (this.mapOpen) { if (/^(Escape|KeyM|Tab)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) this.h.onMap?.(false); } return; }
+      if (this.sheet) { if (/^(Escape|KeyE|Tab)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) this.sheet.close(); } return; } // something to read in the hand
       if (this.craftOpen) { if (/^(Escape|KeyK|Tab)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) this.h.onCraft?.(false); } return; }
       if (e.code === 'KeyK' && !e.repeat && this.live) { e.preventDefault(); this.h.onCraft?.(true); return; }
       if (e.code === 'KeyM' && !e.repeat && this.live) { e.preventDefault(); this.h.onMap?.(true); return; }

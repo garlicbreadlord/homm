@@ -3,8 +3,10 @@
 // things to remember: a present from everybody they helped, a trophy of everything they hunted or fought. Moving takes them along.
 //   W.home = new Home(W)   before W.signs.build(): the signs are drawn with the others of the town
 //   begin(api)  update(dt)  uses(c)  first(id)  present(name)  lot  spot()  buy(sale)
+// Furniture and plants put down in the house or its yard are there again next time, and so is the car that was parked in front.
 import * as THREE from 'three';
-const V3 = THREE.Vector3, { hypot, sin, cos, min, max, round, abs } = Math, HOME = 'homm-home-1', PURSE = 'homm-purse-1';
+import { lotAt } from './town.js';
+const V3 = THREE.Vector3, { hypot, sin, cos, min, max, round, abs } = Math, HOME = 'homm-home-1', PURSE = 'homm-purse-1', STUFF = 'homm-stuff-1', ROOM = 80;
 const read = k => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch { return {}; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage may be blocked */ } };
 // Presents: one from each person of the town. [thing, what the player reads, looking at it]
 const PRESENTS = {
@@ -38,7 +40,7 @@ export class Home {
   }
   begin(api) {
     this.api = api; const S = this.W.store, s = read(PURSE); if (Array.isArray(s.pocket)) { S.pocket = new Map(s.pocket.filter(e => Array.isArray(e) && S.kind(e[0]) && e[1] > 0).map(([k, n]) => [k, min(999, n | 0)])); S.cash = max(0, min(1e6, +s.cash | 0)); }
-    this.purse = this.count(); this.settle();
+    this.purse = this.count(); this.settle(); if (this.lot) this.fetch();
   }
   // ---------- what is kept
   count() { const S = this.W.store; return JSON.stringify({ cash: S.cash, pocket: [...S.pocket] }); }
@@ -57,9 +59,26 @@ export class Home {
   cost(q) { return max(0, q.price - this.save.paid); } // the old house is taken back for what it cost
   buy(q) {
     const W = this.W, S = W.store, p = this.cost(q); if (S.cash < p) { W.sfx.play('ui_tick'); W.ui.toast(`You have $${S.cash} of $${p}. People pay for favors, and shops buy what you find or hunt`, 6500); return false; }
-    S.cash -= p; const moved = !!this.lot; this.save.at = [round(q.L.x * 10) / 10, round(q.L.z * 10) / 10]; this.save.paid = max(this.save.paid, q.price); this.takeDown(); this.keep(); this.settle(); W.sfx.play('register', {}); W.log.push(['bought', q.name, p]);
-    W.ui.card(moved ? 'You moved' : 'This house is yours', moved ? q.name + ' is yours now' : 'You will wake up here from now on', 5600); W.ui.tip?.('home', [['The bed', 'sleep until morning'], ['One wall', 'fills up with what you did in town']]); return true;
+    S.cash -= p; const moved = !!this.lot; this.save.at = [round(q.L.x * 10) / 10, round(q.L.z * 10) / 10]; this.save.paid = max(this.save.paid, q.price); this.takeDown(); this.keep(); this.settle(); this.back = null; this.parked = null; W.sfx.play('register', {}); W.log.push(['bought', q.name, p]);
+    W.ui.card(moved ? 'You moved' : 'This house is yours', moved ? q.name + ' is yours now. The furniture stays in the old one' : 'You will wake up here from now on', 5600); W.ui.tip?.('home', [['The bed', 'sleep until morning'], ['One wall', 'fills up with what you did in town'], ['Q', 'put furniture in. It stays']]); return true;
   }
+
+  // ---------- what the player put there
+  // in the house or around it, up to the street
+  mine(x, z) { const L = this.lot; if (!L) return false; const e = L.l.e, dx = x - L.x, dz = z - L.z, u = dx * cos(L.yaw) - dz * sin(L.yaw), v = dx * sin(L.yaw) + dz * cos(L.yaw), o = lotAt(x, z); return u > e.x0 - 7 && u < e.x1 + 7 && v > e.z0 - 9 && v < e.z1 + 14 && (!o || o === L.l); }
+  // the list as text: [toolbox id, x, y, z, turn (4), size, loose]
+  stuff() {
+    const C = this.W.creative, r = v => round(v * 1000) / 1000, L = [];
+    for (const T of C.things) { if (L.length >= ROOM) break; if (!T.it?.id || !(T.ps || T.plant) || T.gone || T.ghost || T.nid || !T.B && !T.d && !T.plant) continue; if (T.B) { let n = 0; for (let i = 0; i < T.B.n; i++) n += !!T.B.isDead(i); if (n > T.B.n / 2) continue; } C.pose(T); if (this.mine(T.x, T.z)) L.push([T.it.id, r(T.x), r(T.y), r(T.z), r(T.q.x), r(T.q.y), r(T.q.z), r(T.q.w), r(T.sc), T.d ? 1 : 0]); }
+    return JSON.stringify({ at: this.save.at, L, car: this.parked });
+  }
+  // reads the list. The things are set down once the house around them is there, see unpack()
+  fetch() { const s = read(STUFF), a = this.save.at; if (!Array.isArray(s.at) || s.at[0] !== a[0] || s.at[1] !== a[1]) return; const num = l => l.every(Number.isFinite); this.back = (Array.isArray(s.L) ? s.L : []).filter(l => Array.isArray(l) && l.length === 10 && num(l.slice(1))).slice(0, ROOM); const c = s.car; if (Array.isArray(c) && c.length === 6 && num(c.slice(2))) { this.parked = c; const v = this.api.addCar(c[0], c[1], c[2], c[4], c[5], c[3]); this.car = v?.rec; if (this.W.favors) this.W.favors.gave = 1; } }
+  unpack() {
+    const W = this.W, C = W.creative, L = this.back; this.back = null; for (const [id, x, y, z, a, b, c, d, sc, loose] of L) { const it = C.items.find(i => i.id === id); if (!it) continue; const T = C.fresh(it); Object.assign(T, { x, y, z, sc }); T.q.set(a, b, c, d).normalize(); C.build(T); if (loose && T.ps) C.free(T, 1); } W.log.push(['unpacked', L.length]);
+  }
+  // The last car the player drove counts as theirs when it is left at the house, and no longer when it is left somewhere else
+  park() { const v = this.W.drive; if (v) { this.car = v.rec; return; } const r = this.car; if (!r) return; const p = r.v?.pos || r, q = r.v?.q || r.q, w = r.v || r.v0; if (!this.W.fleet.recs.includes(r) || w?.wreck || !this.mine(p.x, p.z)) { this.parked = null; return; } const f = q && new V3(0, 0, -1).applyQuaternion(new THREE.Quaternion(q.x, q.y, q.z, q.w)), n = v => round(v * 100) / 100; this.parked = [r.kind, r.hex || null, n(p.x), n(p.y + .1), n(p.z), n(f ? Math.atan2(-f.x, -f.z) : r.yaw)]; }
 
   // ---------- things to remember
   first(k) { k = SAME[k] || k; const W = this.W; if (!ALL[k] || this.save.got[k] || !this.free) return; this.save.got[k] = 1; this.keep(); this.fresh = 1; W.log.push(['trophy', k]);
@@ -96,10 +115,10 @@ export class Home {
   update(dt) {
     const W = this.W, P = W.player; if (this.nap) { const a = this.nap; a.t += dt; P.black = min(1, a.t / .8); if (a.t > 1.5) { this.nap = null; P.hp = 1; W.shops?.shut.clear(); const f = W.favors; if (f?.save.rep < 0) { f.save.rep++; f.keep(); } this.api.setWorld('time', 'morning'); W.ui.toast('You slept until morning', 4200); W.log.push(['slept']); } }
     if ((this.t -= dt) > 0) return; this.t = .5; if (!this.free) return;
-    if ((this.st -= .5) <= 0) { this.st = 2; const s = this.count(); if (s !== this.purse) write(PURSE, this.purse = s); }
+    if ((this.st -= .5) <= 0) { this.st = 2; const s = this.count(); if (s !== this.purse) write(PURSE, this.purse = s); if (this.lot && !W.net?.on && !W.realm?.on) { this.park(); if (!this.back) { const t = this.stuff(); if (t !== this.had) write(STUFF, this.had = t); } } }
     const x = W.drive ? W.drive.pos.x : P.p.x, z = W.drive ? W.drive.pos.z : P.p.z; for (const q of this.sales) { const d = hypot(q.rec.x - x, q.rec.z - z), want = q.L !== this.lot && d < 130; if (want && !q.rec.B) W.stream.prop(q.rec, { pieces: q.pieces.map(p => ({ ...p, p: [...p.p], s: [...p.s] })) }, 1); else if (q.rec.B && (q.L === this.lot || d > 150)) W.stream.unprop(q.rec); }
     const L = this.lot, B = L?.B, near = B && B.inner === 2 && hypot(L.x - x, L.z - z) < 34; if (this.rec?.B && (!near || this.of !== B || this.fresh && !this.rec.B.dead)) { W.stream.unprop(this.rec); if (this.of !== B) this.rec = null; }
-    if (near && !this.rec && W.inB === B && !this.none) { this.of = B; this.rec = this.wall(B); if (!this.rec) this.none = 1; } if (near && this.rec && !this.rec.B && !this.rec.dead) this.putUp();
+    if (near && this.back && !W.net?.on) this.unpack(); if (near && !this.rec && W.inB === B && !this.none) { this.of = B; this.rec = this.wall(B); if (!this.rec) this.none = 1; } if (near && this.rec && !this.rec.B && !this.rec.dead) this.putUp();
   }
   bed(B) { return B.bed_ ||= B.ps.filter(p => p.m === 'fabric' && /^(bed|cot)$/.test(p.fk) && p.s[2] > 1.8).map(p => B.world([p.p[0], p.p[1] + .2, p.p[2]])); }
   // what E does near all of it

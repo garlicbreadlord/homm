@@ -315,3 +315,14 @@
 .bench table{width:100%;margin:14px 0 6px;border-collapse:collapse;font-size:13px}.bench td{padding:3px 0}.bench td:nth-child(2){width:36%;padding:0 12px}.bench td i{display:block;height:6px;background:rgba(238,241,243,.75)}.bench td:last-child{text-align:right;white-space:nowrap}
 .ui:has(.goal:not([hidden])) .perf{top:calc(150px + var(--st))} /* clear of the goal box */
 .in-flat .mini{display:none}
+
+.courier{position:absolute;inset:0;display:grid;place-items:center;overflow:auto;padding:24px;background:rgba(3,4,5,.55);pointer-events:auto;z-index:6}.courier[hidden]{display:none}
+.sheet{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:0 26px;width:min(860px,94vw);padding:26px 34px 18px;background:#ece4d0;color:#1f1c18;box-shadow:0 24px 70px rgba(0,0,0,.65);transform:rotate(-.5deg);font-family:Georgia,"Times New Roman",serif}
+.sheet header{grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:wrap;border-bottom:3px double #1f1c18;padding-bottom:7px;margin-bottom:16px;font-size:13px;color:#4d463b}
+.sheet h1{flex:0 0 100%;margin:0 0 9px;padding-bottom:9px;border-bottom:1px solid #1f1c18;color:#1f1c18;font-size:clamp(30px,5vw,50px);font-weight:700;line-height:1;text-align:center;letter-spacing:-.01em}
+.sheet h2{margin:0 0 12px;font-size:clamp(25px,3.5vw,36px);font-weight:700;line-height:1.06;text-wrap:balance}.sheet h3{margin:0 0 6px;font-size:18px;font-weight:700;line-height:1.15}.sheet h4{margin:0;font-size:15px;font-weight:700}
+.sheet p{margin:0;font-size:15px;line-height:1.45}.sheet header p{font-size:13px}.sheet .lead{font-size:17px;line-height:1.5}
+.sheet figure{margin:0 0 12px}.sheet img{display:block;width:100%}.sheet figcaption{margin-top:5px;font-size:13px;font-style:italic;color:#4d463b}
+.sheet aside{border-left:1px solid #9a917e;padding-left:24px}.sheet article+article{margin-top:16px;padding-top:14px;border-top:1px solid #9a917e}
+.sheet section{grid-column:1/-1;display:grid;grid-template-columns:auto repeat(3,1fr);gap:0 20px;margin-top:18px;padding-top:11px;border-top:3px double #1f1c18}.sheet section p{font-size:13.5px;line-height:1.4}
+.sheet footer{grid-column:1/-1;margin-top:14px;font:13px "Segoe UI",sans-serif;color:#5f5749}
