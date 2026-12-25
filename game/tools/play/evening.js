@@ -1,0 +1,21 @@
+// Everything of free play at once, round after round: favors, a thief, dinner, the other side, night, monsters, a new paper. ARG {"rounds":6}
+// Looks for errors, for things that are left behind, and for one part of the game that gets in the way of another.
+const o={bad:[],out:[]},ok=(t,c,x)=>{if(!c){const s=t+(x!==undefined?' '+JSON.stringify(x):'');o.bad.push(s);}},H=W.home,F=W.favors,C=W.cookout,T=W.thief;
+{const m={};Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:k=>m[k]??null,setItem:(k,v)=>{m[k]=String(v);}}});}
+W.ui.playing=true;W.ui.seen={guide:9,rift:1};W.god=true;let worst=0;const run=async(n,on)=>{for(let i=0;i<n;i+=10){const t=performance.now();try{step(10);}catch(e){ok('error in '+on,false,e.stack.split('\n').slice(0,4));throw e;}worst=Math.max(worst,(performance.now()-t)/10);if(i%50===0)await sleep(1);}};
+const ST=()=>({mb:(global.gc?.(),process.memoryUsage().heapUsed/1048576|0),cols:W.phys.w.colliders.len(),map:W.phys.map.size,people:W.people.list.length,mine:W.people.list.filter(q=>q.mine).length,lights:W.lights.length,loops:W.sfxRaw.loops?.size??-1,delay:W.delay.length,scene:W.scene.children.length,build:W.buildings.length,cre:W.creatures.list.length,cars:W.cars.length});
+W.store.cash=9999;const q=H.sales[0];await GAME.go(q.rec.x+2,q.rec.z+2,0);H.buy(q);await run(120,'buying');F.save={n:3,rep:3,who:{0:'ride',1:'bring',2:'beast',3:'realm'}};W.creatures.preload?.(['zombie','hound','dragger']);o.out.push(ST());
+const R=ARG.rounds||6,dinner=W.stream.lots.find(l=>l.l.plan==='diner');for(let k=0;k<R;k++){
+ // dinner, and monsters come by
+ {const r=C.rec;ok(k+' grill',r);await GAME.go(r.x+2.5,r.z,0);await run(60,'home');C.last=-1;W.store.pocket.set('meat',3);if(!r.B?.dead?.[0]){C.start();await run(1500,'dinner');ok(k+' dinner is on',C.on);if(k%3===1){W.creatures.spawn('zombie',r.x+9,r.z+3,{mine:1,one:1});await run(900,'dinner with a zombie');}else if(k%3===2){W.des.blast(new P.p.constructor(r.x+6,r.y+.5,r.z+2),3);await run(120,'dinner with a bang');ok('nobody stays for that',!C.on);}else{C.feed();await run(300,'eating');C.line();await run(700,'lining up');C.take();await run(60,'picture');C.shoot({width:1280,height:720});await run(300,'after the picture');}}}
+ // a favor in the street
+ {const p=W.people.list.find(p=>!p.mine&&!p.rag&&p.hp>0&&!p.party);if(p&&!F.f){const f=F.offer(p);if(f)F.take(p,f);await run(200,'favor '+f?.kind);if(F.f)F.fail('');await run(30,'favor dropped');ok(k+' favor over',!F.f);}}
+ // shops and a thief, while the car runs
+ await GAME.go(dinner.x-2,dinner.z-22,0);await run(300,'main street');const L=T.shop();if(L&&!T.on)T.start(L);await run(120,'thief');if(T.on){const p=T.on.q;p.hurt?.(20,p.pos.clone(),p.pos.clone().set(1,0,0),1,{kind:'fist',force:200});await run(60,'caught');ok(k+' caught',T.on?.step==='mine',T.on?.step);}
+ const v=GAME.addCar('sedan',null,P.p.x,P.p.z-5,1.5);await run(20,'car');GAME.enterCar(v);input({my:1,mx:.2});await run(400,'driving');input({my:0,mx:0});if(W.drive)GAME.exitCar();
+ // the other side, with the money in the pocket
+ W.realm.swap(true);W.realm.cool=99;await run(700,'realm');W.dial.rest=0;const D=W.scenery.recs.filter(q=>q.k==='sundial').sort((a,b)=>hyp(a.x-P.p.x,a.z-P.p.z)-hyp(b.x-P.p.x,b.z-P.p.z))[0];if(D)W.dial.turn(D);await run(420,'dial');W.realm.swap(false);await run(200,'back');ok(k+' daylight again',!W.realm.on&&!C.on);
+ // night, sleep, a new paper
+ H.api.setWorld('time','night');await run(500,'night');const no=W.paper.no;W.paper.since=999;H.api.setWorld('time','morning');W.log.push(['slept']);await run(120,'morning');ok(k+' a new paper',W.paper.no>no,[no,W.paper.no]);if(T.on)T.kept();T.t=1e9;W.fleet.remove(v);W.creatures.clear();
+ await GAME.go(W.town.spawn.x,W.town.spawn.z,0);await run(200,'home again');ok(k+' nobody is stuck in the list',W.people.list.filter(q=>q.mine&&!q.guest&&!q.job).length<2,W.people.list.filter(q=>q.mine).map(q=>[q.state,q.job?'job':'',q.guest,q.party,q.thief]));o.out.push(ST());await say('round '+(k+1));}
+const a=o.out[1],b=o.out.at(-1);ok('grows',b.mb<a.mb*1.35&&b.lights<=a.lights+6&&b.loops<=a.loops+4&&b.delay<30&&b.scene<=a.scene+30,[a,b]);o.out=o.out.map(s=>Object.entries(s).map(e=>e.join(' ')).join(', '));o.out.push('slowest ten steps '+worst.toFixed(1)+' ms a step');return o;
