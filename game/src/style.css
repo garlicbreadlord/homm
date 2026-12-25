@@ -207,8 +207,12 @@
 .ui:has(.console:not([hidden])) .belt,.ui:has(.console:not([hidden])) .chold{visibility:hidden}.sw+.row{margin-top:8px}.ui .tinker .row:has([role=switch])>span{flex:1}
 .ui:has(.tinker:not([hidden])) .mini,.ui:has(.tinker:not([hidden])) .pocket,.ui:has(.tinker:not([hidden])) .batt{visibility:hidden}
 
-.sub { position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); max-width: 70vw; padding: 5px 14px; border-radius: 4px; background: rgba(12, 13, 14, .58); color: #f3f0e8; font-size: 17px; line-height: 1.35; text-align: center; opacity: 0; transition: opacity .18s; pointer-events: none; }
+.sub { position: absolute; left: 50%; bottom: calc(112px + var(--sb)); transform: translateX(-50%); max-width: 70vw; padding: 5px 14px; border-radius: 4px; background: rgba(12, 13, 14, .58); color: #f3f0e8; font-size: 17px; line-height: 1.35; text-align: center; opacity: 0; transition: opacity .18s; pointer-events: none; }
 .sub.on { opacity: 1; }
+/* from the bottom up: belt or dash, key hints, speech, messages. Each makes room for the ones that show */
+.hud:has(.chold:not([hidden])) .sub { bottom: calc(152px + var(--sb)); }
+.hud:has(.sub.on) ~ .toasts { bottom: calc(178px + var(--sb)); }
+.hud:has(.chold:not([hidden])):has(.sub.on) ~ .toasts { bottom: calc(218px + var(--sb)); }
 
 /* Flashlight battery, pockets, small map, town map */
 .belt [data-r=bat],.belt .bar:first-child{visibility:hidden!important}
