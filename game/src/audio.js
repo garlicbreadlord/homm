@@ -310,6 +310,7 @@ function SYNTH() {
     speaker(o, 90, 6200, 1.7); return o;
   }, { g: .18, ref: 3, loop: 1, sr: 22050 });
   const VOW = [[730, 1090, 2440], [270, 2290, 3010], [300, 870, 2240], [530, 1840, 2480], [570, 840, 2410], [440, 1020, 2240], [660, 1720, 2410]];
+  def('tv_snow', 1, () => { const o = mk(3); noise(o, 0, 3, { ty: 'h', f: 2600, q: .5, g: .7, a: .001, c: .001 }); noise(o, 0, 3, { f: 900, q: .4, g: .25, a: .001, c: .001 }); crackle(o, 0, 3, 40, 2500, 7000, .5); return o; }, { g: .1, ref: 3, loop: .3 }); // a television without a picture
   def('tv', 1, () => {        // two muffled voices with no real words, plus a little hiss
     const o = mk(9); let t = .1;
     for (let who = 0; t < 8.4;) {
