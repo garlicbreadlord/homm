@@ -2,19 +2,21 @@
 // Also what people and creatures sometimes leave behind when they fall.
 import * as THREE from 'three';
 const V3=THREE.Vector3,R=Math.random,pick=a=>a[R()*a.length|0];
-export const MATS={wood:'Wood',cloth:'Cloth',metal:'Metal',paper:'Paper',glass:'Glass',plastic:'Plastic',food:'Food',chem:'Chemicals',fire:'Fire',bone:'Claw and bone',silk:'Silk',essence:'Shadow essence'};
-const OF={cloth:'socks shirt jeans*2 towel*2 cloth sponge shoes bandage hide*2 rope*3',metal:'cutlery spatula opener pan*3 pot*3 tray*2 can keys coins watch wrench*2 screwdriver*2 pliers*2 nails*2 tuna scrap*2',paper:'letters cards photo notebook*2 folder book*3 paper cereal cash',glass:'glassw jar beer bulb glasses mugs bowls plates',plastic:'pens tape*2 soda',food:'flour*2 milk eggs*2 cheese butter apple lettuce leftovers*2 pie*3',chem:'pills cleaner*2 soap toothpaste battery*2',fire:'matches lighter*2 candle',wood:'wood*2',bone:'claw*2',silk:'silk*2',essence:'essence'};
+export const MATS={wood:'Wood',cloth:'Cloth',metal:'Metal',paper:'Paper',glass:'Glass',plastic:'Plastic',food:'Food',chem:'Chemicals',fire:'Fire',bone:'Claw and bone',silk:'Silk',feather:'Feathers',essence:'Shadow essence'};
+const OF={cloth:'socks shirt jeans*2 towel*2 cloth sponge shoes bandage hide*2 rope*3',metal:'cutlery spatula opener pan*3 pot*3 tray*2 can keys coins watch wrench*2 screwdriver*2 pliers*2 nails*2 tuna scrap*2',paper:'letters cards photo notebook*2 folder book*3 paper cereal cash',glass:'glassw jar beer bulb glasses mugs bowls plates',plastic:'pens tape*2 soda',food:'flour*2 milk eggs*2 cheese butter apple lettuce leftovers*2 pie*3 meat*3',chem:'pills cleaner*2 soap toothpaste battery*2',fire:'matches lighter*2 candle',wood:'wood*2',bone:'claw*2 antler*3',silk:'silk*2',feather:'feather',essence:'essence'};
 export const WORTH={};for(const m in OF)for(const s of OF[m].split(' ')){const[id,n]=s.split('*');WORTH[id]=[m,+(n||1)];}
 // Where to look for each, shown while something is short
-const WHERE={wood:'trees, with an axe',cloth:'dressers and wardrobes',metal:'tool chests, kitchen cupboards',paper:'desks, filing cabinets',glass:'kitchen cupboards',plastic:'desks, fridges',food:'fridges and cupboards',chem:'bathrooms, under sinks',fire:'kitchen drawers',bone:'hounds and big creatures',silk:'Weavers',essence:'Shadow Realm creatures'};
+const WHERE={wood:'trees, with an axe',cloth:'dressers and wardrobes',metal:'tool chests, kitchen cupboards',paper:'desks, filing cabinets',glass:'kitchen cupboards',plastic:'desks, fridges',food:'fridges, shops, or hunt in the woods',chem:'bathrooms, under sinks',fire:'kitchen drawers',feather:'wild turkeys in the woods',bone:'deer antlers, hounds and big creatures',silk:'Weavers',essence:'Shadow Realm creatures'};
 export const RECIPES=[
   {id:'bandage',n:'Bandage',d:'Heals you when you are badly hurt',need:{cloth:2},item:'bandage'},
   {id:'meal',n:'Hot meal',d:'Restores your health right now',need:{food:3,fire:1},do:(W,c)=>{W.player.hp=1;c.say('That was good. You feel fine again');W.sfxRaw.play('cloth',{});}},
+  {id:'roast',n:'Hunter\'s roast',d:'Blows hurt half as much for two minutes',need:{food:6,fire:1},do:(W,c)=>{W.player.hp=1;W.player.tough=W.t+120;c.say('A proper meal. You feel hard to knock over');W.sfxRaw.play('cloth',{});}},
   {id:'battery',n:'Batteries',d:'For the flashlight',need:{metal:1,chem:2},item:'battery'},
   {id:'bullets',n:'Pistol rounds',d:'24 rounds, fits the magnum and SMG too',need:{metal:2,chem:1},item:'ammo_pistol'},
   {id:'shells',n:'Shotgun shells',d:'8 shells',need:{metal:1,paper:1,chem:1},item:'ammo_shotgun'},
   {id:'rifle',n:'Rifle rounds',d:'Rifles, sniper and machine gun',need:{metal:3,chem:2},item:'ammo_rifle'},
   {id:'arrows',n:'Arrows',d:'8 arrows for the bow',need:{wood:2,metal:1},ammo:['bow',8]},
+  {id:'arrows2',n:'Feathered arrows',d:'16 arrows for the bow',need:{wood:2,feather:2},ammo:['bow',16]},
   {id:'grenade',n:'Grenades',d:'Two of them',need:{metal:3,chem:2,fire:1},ammo:['grenade',2],gun:'grenade'},
   {id:'axe',n:'Axe',d:'Chops down trees',need:{wood:2,metal:3},gun:'axe'},
   {id:'crowbar',n:'Crowbar',d:'Quick, and opens most things',need:{metal:4},gun:'crowbar'},
