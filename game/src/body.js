@@ -70,7 +70,7 @@ export class Pose{ // where every part is: P joint positions, R rotations (rest 
   // One step of the animation. o: {x,y,z,yaw,s:scale,v:speed,look:[yaw,pitch] of the head relative to the body, sit, talk, wave, fear, ground:(x,z)=>y}
   animate(dt,o){const s=o.s,v=o.v/s;this.t+=dt;this.spd=damp(this.spd,abs(v),12,dt);const sp=this.spd,t=this.t,run=ss(2.0,2.9,sp),mv=ss(.04,.45,sp);
     const L=mixf(1.36*sqrt(max(.25,sp)/1.3),1.75+.26*sp,run),D=mixf(.62,.38,run);const p0=this.phase;this.phase=((p0+v*dt/L)%1+1)%1;const lm=this.limp=damp(this.limp,o.limp||0,5,dt),bad=o.limpL?0:1;this.crouch=damp(this.crouch,o.duck||0,o.duck?6:2.6,dt);{const h=min(dt,.03);this.dipV+=(-this.dip*90-this.dipV*13)*h;this.dip=max(0,this.dip+this.dipV*h);}this.step=(p0<.02&&this.phase>=.02||p0>this.phase&&this.phase>=.02)?1:p0<.52&&this.phase>=.52?2:0;
-    this.sit=damp(this.sit,o.sit?1:0,4.5,dt);this.wave=damp(this.wave,o.wave?1:0,7,dt);this.talk=damp(this.talk,o.talk||0,4,dt);this.fear=damp(this.fear,o.fear||0,4,dt);this.look=damp(this.look,cl(o.look?.[0]||0,-1.25,1.25),5,dt);this.lookY=damp(this.lookY,cl(o.look?.[1]||0,-.5,.5),5,dt);this.lean=damp(this.lean,cl((o.v-(this.v0??o.v))/max(dt,.001)*.02,-.12,.16),5,dt);this.v0=o.v;this.turn=damp(this.turn,cl((o.turn||0)*.05*mv,-.12,.12),6,dt);
+    this.sit=damp(this.sit,o.sit?1:0,4.5,dt);this.slump=damp(this.slump||0,o.sit&&this.lap===2&&!o.talk&&!o.wave?1:0,2.2,dt);this.wave=damp(this.wave,o.wave?1:0,7,dt);this.talk=damp(this.talk,o.talk||0,4,dt);this.fear=damp(this.fear,o.fear||0,4,dt);this.look=damp(this.look,cl(o.look?.[0]||0,-1.25,1.25),5,dt);this.lookY=damp(this.lookY,cl(o.look?.[1]||0,-.5,.5),5,dt);this.lean=damp(this.lean,cl((o.v-(this.v0??o.v))/max(dt,.001)*.02,-.12,.16),5,dt);this.v0=o.v;this.turn=damp(this.turn,cl((o.turn||0)*.05*mv,-.12,.12),6,dt);
     const dk=exp(-6*dt);this.fx*=dk;this.fz*=dk;this.fr*=dk;const hk=exp(-7.5*dt);this.hx*=hk;this.hz*=hk;this.hr*=hk;
     const ph=this.phase*2*PI,sit=this.sit,idle=(1-mv)*(1-sit),sw=(sin(t*.23+this.style[2]*9)*.35+(this.lead=damp(this.lead??(this.style[2]<.5?-1:1),sin(t*.11+this.style[3]*20)>0?1:-1,1.6,dt))*1.15)*idle/* the weight rests on one leg */,P=this.P,R=this.R;
     // feet: on the ground they move back exactly as fast as the body goes forward, so they stand still on the pavement
@@ -82,13 +82,13 @@ export class Pose{ // where every part is: P joint positions, R rotations (rest 
       const bz=piv?.055:-.125,ca=cos(a),sa=sin(a),oy=.085,oz=-bz;/* ankle above and behind the pivot */const ay=oy*ca-oz*sa,az=bz+oy*sa+oz*ca;
       const x=sd*mixf(.097,mixf(.07,.05,run),mv)+(k?.028:-.028)*(.4+this.style[3])*idle,sf=((k?-1:1)*(this.style[2]<.5?-.055:.055)-.01)*idle; /* one foot a little ahead, out to the side */
       let fy=mixf(.085,ay+y,mv),fz=mixf(sf,-f+az,mv);pit[k]=a*mv;
-      if(sit>.01){fy=mixf(fy,.088,sit);fz=mixf(fz,-.01-(k?.07:0),sit);pit[k]*=1-sit;}
+      if(sit>.01){fy=mixf(fy,.088,sit);fz=mixf(fz,-.01-(k===(this.style[2]<.5?1:0)?.05+.11*this.style[3]:0)+.05*this.slump,sit);pit[k]*=1-sit;}
       F[k].set(mixf(x,sd*.11,sit),fy,fz);if(o.ground&&sit<.5){const c=cos(o.yaw),q=sin(o.yaw),wx=o.x+(F[k].x*c+F[k].z*q)*s,wz=o.z+(-F[k].x*q+F[k].z*c)*s;F[k].y+=(o.ground(wx,wz)-o.y)/s;}
       const reach=(L1+L2)*mixf(.992,.985,mv),dx=F[k].x-sd*.092,dz=F[k].z-sit*.49,air=p>=D&&mv>.3;const h=F[k].y+sqrt(max(.04,reach*reach-dx*dx-dz*dz))+.02;if(!air||run>.5)hip=min(hip,air?h+.2:h);}
     hip=min(hip,.93)-lm*mv*.045*(1+cos(ph-(bad?PI:0)))-min(.22,this.dip);hip=mixf(hip,.50,this.crouch*(1-sit));if(run>.01)hip=mixf(hip,min(hip,.885+.035*sin(ph*2+1.1)),run);hip=mixf(hip-.004*idle,.535,sit);this.hy=this.hy?damp(this.hy,hip,mixf(26,20,run),dt):hip;
     const cross=cos(ph)*mv;// 1 when the left foot is ahead
-    P[0].set(sw*.036-sin(ph)*.018*mv*(1-run),this.hy+.0,sit*.49);eul(R[0],-.03*run-this.lean*.4+this.fx*.25+sit*.08,-cross*.10+sw*.05,sin(ph)*mixf(.038,.056,this.f||0)*mv*(1-run*.5)+sw*.065+this.turn+this.fz*.2+lm*mv*(bad?-1:1)*.11*(1+cos(ph-(bad?PI:0)))*.5);
-    const br=sin(t*1.45)*.008;eul(q1,-(.015+.17*run+this.fear*.22*(1-run)+this.lean+lm*.10+this.crouch*.85+min(.4,this.dip))+br+this.fx+this.talk*.03+sit*-.02,cross*.20+this.look*.16+this.fr,-sw*.08-sin(ph)*.03*mv+this.fz);
+    P[0].set(sw*.036-sin(ph)*.018*mv*(1-run),this.hy+.0,sit*.49);eul(R[0],-.03*run-this.lean*.4+this.fx*.25+sit*(.08-.26*this.slump),-cross*.10+sw*.05,sin(ph)*mixf(.038,.056,this.f||0)*mv*(1-run*.5)+sw*.065+this.turn+this.fz*.2+lm*mv*(bad?-1:1)*.11*(1+cos(ph-(bad?PI:0)))*.5);
+    const br=sin(t*1.45)*.008;eul(q1,-(.015+.17*run+this.fear*.22*(1-run)+this.lean+lm*.10+this.crouch*.85+min(.4,this.dip))+br+this.fx+this.talk*.03+sit*(-.02-.42*this.slump),cross*.20+this.look*.16+this.fr,-sw*.08-sin(ph)*.03*mv+this.fz);
     const at=(c,p)=>{const a=JOINT[c],b=JOINT[p];P[c].set(a[0]-b[0],a[1]-b[1],a[2]-b[2]).applyQuaternion(R[p]).add(P[p]);};
     at(1,0);R[1].copy(R[0]).multiply(q1);at(2,1);P[2].y-=.016;
     // the head stays level and looks where it wants to
@@ -109,7 +109,7 @@ export class Pose{ // where every part is: P joint positions, R rotations (rest 
       v4.copy(A).addScaledVector(v2,h).addScaledVector(v3,w);P[shn].copy(v4);
       const bone=(q,top,bot)=>{const y=v2.subVectors(top,bot).normalize(),X=v4.crossVectors(y,v3).multiplyScalar(-1).normalize();const zx=X.y*y.z-X.z*y.y,zy=X.z*y.x-X.x*y.z,zz=X.x*y.y-X.y*y.x;m1.set(X.x,y.x,zx,0,X.y,y.y,zy,0,X.z,y.z,zz,0,0,0,0,1);q.setFromRotationMatrix(m1);}; // y up the bone, x the knee's axis
       v2.copy(A).add(v1);P[ft].copy(v2);BA.copy(P[shn]);BB.copy(P[ft]);bone(R[th],A,BA);bone(R[shn],BA,BB);eul(R[ft],pit[k],-sd*.10,0);}
-    this.rest(dt,mv,o);
+    this.rest(dt,mv,o);if(sit>.01)this.seated(dt,o);
     // into the world
     const c=cos(o.yaw),n=sin(o.yaw);q3.setFromAxisAngle(AY,o.yaw);for(let i=0;i<NB;i++){const p=P[i],x=p.x*s,z=p.z*s;p.set(o.x+x*c+z*n,o.y+p.y*s,o.z-x*n+z*c);R[i].premultiply(q3);}
     this.clutch(dt,o,s);}
@@ -120,6 +120,18 @@ export class Pose{ // where every part is: P joint positions, R rotations (rest 
       if(m===1){v1.set(sd*.05,-.05+k*.025,-.232-k*.036);v3.set(sd*.8,-.35,.28);}else if(m===2){v1.set(sd*.05,-.03+k*.015,.195+k*.018);v3.set(sd*.75,-.15,.45);}else{v1.set(sd*.212,.085,-.015);v3.set(sd*.75,.05,.62);} // clasped in front, behind the back, on the hip
       v1.applyQuaternion(R[HIPS]).add(P[HIPS]).sub(A);let d=v1.length();const l1=.272,l2=.262,dm=(l1+l2)*.995;if(d>dm){v1.multiplyScalar(dm/d);d=dm;}v3.applyQuaternion(R[CHEST]);v2.copy(v1).multiplyScalar(1/d);v3.addScaledVector(v2,-v3.dot(v2)).normalize();const ca=cl((l1*l1+d*d-l2*l2)/(2*l1*d),-1,1);BA.copy(A).addScaledVector(v2,l1*ca).addScaledVector(v3,l1*sqrt(1-ca*ca));BB.copy(A).add(v1);v3.negate();
       along(q1,A,BA);along(q2,BA,BB);R[ua].slerp(q1,w);R[fa].slerp(q2,w);for(const[c,p]of[[fa,ua],[ha,fa]]){const a=JOINT[c],b=JOINT[p];P[c].set(a[0]-b[0],a[1]-b[1],a[2]-b[2]).applyQuaternion(R[p]).add(P[p]);}q3.copy(R[fa]).multiply(m===3?eul(q1,-.2,sd*1.1,sd*.75):m===2?eul(q1,.1,0,-sd*.35):eul(q1,-.05,-sd*.4,-sd*.8)/* one hand holds the other */);R[ha].slerp(q3,w);}}
+  // The hands of somebody who sits: 0 on the thighs, 1 folded in the lap, 2 leaning on the knees with the hands together (only on a bench, o.free), 3 one on the thigh and one in the lap
+  seated(dt,o){this.lapT=(this.lapT??0)-dt;if(this.lapT<=0){const r=Math.random();this.lap=r<.34?0:r<.58?1:r<.80&&o.free?2:3;this.lapT=12+Math.random()*25;}
+    const P=this.P,R=this.R,m=this.lap,sl=this.slump,l1=.272,l2=.262;this.lapW||=[0,0];
+    for(let k=0;k<2;k++){const w0=this.lapW[k]=damp(this.lapW[k],o.sit&&!(this.talk>.15||this.fear>.2||o.hold||o.arm?.[k]||k&&this.wave>.1)?1:0,3.5,dt),w=w0*this.sit;if(w<.01)continue;
+      const sd=k?1:-1,ua=UAL+k,fa=FAL+k,ha=HAL+k,A=P[ua],T=P[THL+k],K=P[SHL+k],lay=m===0||m===3&&k===(this.style[2]<.5?1:0)?1:0,L=(this.lapL||=[lay,lay]);L[k]=damp(L[k],lay,3,dt);const y=L[k];
+      v4.subVectors(K,T).normalize();v2.set(0,1,0).addScaledVector(v4,-v4.y).normalize();                              // along the thigh, and up from it
+      BA.copy(T).lerp(K,.50+.06*this.style[3]).addScaledVector(v2,.105);BA.x-=sd*.004;                                  // the wrist above the thigh
+      BB.set(sd*mixf(.075,.052,sl),mixf(K.y+.125+(k?.022:0),K.y+.075+(k?.02:0),sl),mixf(T.z-.215-(k?.02:0),K.z-.10-(k?.025:0),sl));v1.copy(BB).lerp(BA,y).sub(A); // or before the belly
+      // the hand: fingers along f, palm down
+      v3.copy(v4).multiplyScalar(y).add(BA.set(-sd*.80,-.20,-.55).multiplyScalar(1-y));v3.addScaledVector(v2,-.16*y).normalize().negate();const Y=BA.copy(v3),X=BB.copy(v2).multiplyScalar(sd);X.x+=(1-y)*sd*.55;X.addScaledVector(Y,-X.dot(Y)).normalize();v4.crossVectors(X,Y);m1.makeBasis(X,Y,v4);q3.setFromRotationMatrix(m1);
+      let d=v1.length();const dm=(l1+l2)*.995;if(d>dm){v1.multiplyScalar(dm/d);d=dm;}v3.set(sd*.75,-.45,.45);v2.copy(v1).multiplyScalar(1/d);v3.addScaledVector(v2,-v3.dot(v2)).normalize();const ca=cl((l1*l1+d*d-l2*l2)/(2*l1*d),-1,1);BA.copy(A).addScaledVector(v2,l1*ca).addScaledVector(v3,l1*sqrt(1-ca*ca));BB.copy(A).add(v1);v3.negate();
+      along(q1,A,BA);along(q2,BA,BB);R[ua].slerp(q1,w);R[fa].slerp(q2,w);for(const[c,p]of[[fa,ua],[ha,fa]]){const a=JOINT[c],b=JOINT[p];P[c].set(a[0]-b[0],a[1]-b[1],a[2]-b[2]).applyQuaternion(R[p]).add(P[p]);}R[ha].slerp(q3,w);}}
   // a hand goes to the wound: o.hold={part,p: place on that part in its own axes}, the arm that can
   clutch(dt,o,s){const H=o.hold;this.hold=damp(this.hold,H?1:0,6,dt);if(this.hold<.02||!(H||this.lastH))return;const h=this.lastH=H||this.lastH,P=this.P,R=this.R,k=h.k,w=this.hold,ua=UAL+k,fa=FAL+k,ha=HAL+k;v1.copy(h.p).applyQuaternion(R[h.part]).add(P[h.part]);const A=P[ua],l1=.272*s,l2=.262*s;v2.subVectors(A,v1).normalize();v1.addScaledVector(v2,.085*s);
     v2.set(0,0,-1).applyQuaternion(R[1]);const f=v3.subVectors(v1,P[1]).dot(v2);if(f<.12*s)v1.addScaledVector(v2,.12*s-f);/* round the chest, not through it */
