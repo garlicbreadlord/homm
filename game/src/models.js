@@ -13,7 +13,7 @@ import {Clutter} from './clutter.js';
 
 export async function loadModels(file='models.png'){
   const A=THREE.BufferAttribute,cache={},read=async f=>{const b=await loadBytes(f),n=new DataView(b.buffer,b.byteOffset).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n))),d=b.subarray(4+n);for(const k in h.parts)h.parts[k].d=d;return h;};
-  const h=await read(file);if(file==='models.png'){const h2=await read('street.png');Object.assign(h.parts,h2.parts);Object.assign(h.info,h2.info);} // the wagon and the street clutter: tools/pack_street.mjs
+  const h=await read(file);if(file==='models.png'){const h2=await read('street.png');Object.assign(h.parts,h2.parts);Object.assign(h.info,h2.info);const h3=await read('city.png');Object.assign(h.parts,h3.parts);h3.info.cars=[...h2.info.cars,...h3.info.cars];Object.assign(h.info,h3.info);} // the wagon and the street clutter: tools/pack_street.mjs
   const geo=(k,name='color')=>{if(cache[k])return cache[k];const p=h.parts[k],d=p.d,v=unstep(d.subarray(p.v,p.v+p.n*16),16),D=new DataView(v.buffer),P=new Float32Array(p.n*3),N=new Float32Array(p.n*3),T=new Float32Array(p.n*2),C=new Float32Array(p.n*(name==='color'?3:4)).fill(1),s=C.length/p.n;
     for(let i=0;i<p.n;i++){const o=i*16;for(let a=0;a<3;a++){P[i*3+a]=D.getInt16(o+a*2,true)/32767*p.p;N[i*3+a]=D.getInt8(o+10+a)/127;C[i*s+a]=v[o+13+a]/255;}for(let a=0;a<2;a++)T[i*2+a]=D.getInt16(o+6+a*2,true)/32767*p.u;}
     const g=new THREE.BufferGeometry(),x=unstep(d.subarray(p.x,p.x+p.i*2),2);g.setAttribute('position',new A(P,3));g.setAttribute('normal',new A(N,3));g.setAttribute('uv',new A(T,2));g.setAttribute(name,new A(C,s));g.setIndex(new A(new Uint16Array(x.buffer),1));g.computeBoundingSphere();return cache[k]=g;};
@@ -47,8 +47,9 @@ export class Stand{
     this.pole=mk('pole.body',mat('pole'),40);const PV={key:'wagon',vp:AO.vp+'attribute vec3 aTone;varying vec3 vTone;\n',vert:AO.vert+'vTone=aTone;\n',fp:AO.fp+'varying vec3 vTone;\n',nrm:AO.nrm+`diffuseColor.rgb*=mix(vec3(1.),vTone*${TONE.toFixed(2)},texture2D(roughnessMap,vRoughnessMapUv).r);\n`};
     const car=n=>patch(new THREE.MeshStandardMaterial({map:tex(n+'_c',1),normalMap:tex(n+'_n'),roughnessMap:tex(n+'_r'),metalnessMap:tex(n+'_r'),roughness:1,metalness:1}),'plain',{},{},PV),tone=i=>{i.geometry.setAttribute('aTone',i.tone=new THREE.InstancedBufferAttribute(new Float32Array(i.instanceMatrix.count*3),3));i.tone.setUsage(THREE.DynamicDrawUsage);return i;};
     const pane=patch(new THREE.MeshStandardMaterial({color:0x0b1013,roughness:.06,metalness:0,envMapIntensity:1}),'plain',{},{},AO);
+    const clear=patch(new THREE.MeshStandardMaterial({color:0x0b1013,roughness:.06,metalness:0,envMapIntensity:1,transparent:true,opacity:.36,depthWrite:false}),'plain',{},{},AO); // a bus shows its seats
     // body: whole and near, low: simple and further off
-    this.sets={};for(const k of M.info.cars){const S=this.sets[k]={R:M.info[k].wheelR,mat:car(k+'_far'),c:0,f:0};S.body=tone(mk(k+'.body',car(k),12));S.low=tone(mk(k+'.far',S.mat,24));S.body.layers.mask=S.low.layers.mask=3;S.glass=mk(k+'.glass',pane,12);S.glass.layers.mask=1;S.glass.castShadow=false;}
+    this.sets={};for(const k of M.info.cars){const S=this.sets[k]={R:M.info[k].wheelR,mat:car(k+'_far'),c:0,f:0};S.body=tone(mk(k+'.body',car(k),12));S.low=tone(mk(k+'.far',S.mat,24));S.body.layers.mask=S.low.layers.mask=3;S.glass=mk(k+'.glass',k==='bus'?clear:pane,12);if(k==='bus')S.glass.renderOrder=2;S.glass.layers.mask=1;S.glass.castShadow=false;}
     carSkins(W,M,tex,AO);this.clutter=new Clutter(W,scene,M,tex,AO);W.clutter=this.clutter;}
   // The town's parked cars look like the Blender ones until somebody drives or hurts them; the car that is driven keeps the colour.
   // Far off the fleet draws the simple one (see Cars.warm).

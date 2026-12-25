@@ -2,7 +2,7 @@
 // river with bridges through the middle, a poorer west bank with a parking garage and a building site. 800 m across; the
 // streets take up about 500 m of that, hills close it off. town.js calls these functions in the order they stand here.
 import {yards,newYards,inRects,cut} from './yards.js';
-const YD=newYards();
+const YD=newYards(),STOPS=[];
 const {min,max,abs,hypot,sin,cos,floor,PI,atan2}=Math;
 const AV=[-85,25,135,245],ST=[-220,-147,-73,0,73,147,220],WEST=-240; // centre lines
 const SQ={x:80,z:36.5,w:92,d:56},PK={x:-113,z:0,w:32,d:250},GAR={x:190,z:-110};
@@ -72,7 +72,7 @@ export const city={
     // pavements: what a city leaves standing at the kerb
     for(const q of roads){if(!q.walk||q.id==='main'||q.id==='north')continue;for(const side of[-1,1]){let n=0;for(let s=13+r()*5;s<q.len-12;s+=8.5+r()*6){const p=sideAt(q,s,side,.75);if(other(q,p,3)||crossAt(q,s,3.4))continue;const k=n++%7===3?'hydrant':any(['bin','newsbox','bench','bin','planter','bikerack','postbox','aframe','bin','phonebox']);
         const turn=/newsbox|postbox|phonebox|bench/.test(k)?PI:k==='bikerack'?PI/2:0;prop(k,p.x,p.z,p.yaw+turn,k==='planter'?{v:floor(r()*3)}:k==='aframe'?{txt:any(['LUNCH 5.95','SALE TODAY','COFFEE','COME ON IN'])}:{},k==='bench'||k==='bikerack'?.95:.45)}}}
-    for(const[id,s,side]of[['st2',60,1],['st5',150,-1],['av1_4',36,1],['av2_1',36,-1],['st4',250,1]])for(const j of[0,3,-3,6,-6]){const p=sideAt(byId[id],s+j,side,1.1);if(!other(byId[id],p,4)&&prop('busstop',p.x,p.z,p.yaw,{},1.7))break}
+    for(const[id,s,side]of[['st2',60,1],['st5',150,-1],['av1_4',36,1],['av2_1',36,-1],['st4',250,1]])for(const j of[0,3,-3,6,-6]){const p=sideAt(byId[id],s+j,side,1.1);if(!other(byId[id],p,4)&&prop('busstop',p.x,p.z,p.yaw,{},.9)){const c=sideAt(byId[id],s+j,side,-1.45),d=along(byId[id],s);if(STOPS.length<3){STOPS.push([c.x,c.z,atan2(-d.dx*side,-d.dz*side)])}break}}
     // behind the houses
     const B=[];for(let k=0;k<3;k++)for(let i=0;i<6;i++)if(byId['al'+k+'_'+i])B.push({x0:AV[k]+7,x1:AV[k+1]-7,z0:ST[i],z1:ST[i+1],alley:(ST[i]+ST[i+1])/2-(k===1&&i===2?2.5:0)});yards(YD,B,{lots,prop,fence,hold,mul,toW,okAt});
     // what is left standing along the alleys, against whatever closes them in
@@ -90,6 +90,8 @@ export const city={
     // roadworks and cones
     for(const[id,s]of[['av0_4',38],['st1',120]]){const q=byId[id];for(let i=0;i<4;i++){const p=sideAt(q,s+i*2.2,1,-1.6);prop(i%2?'cone':'barrier',p.x,p.z,p.yaw+PI/2,{force:1},.5)}}},
   cars({roads,car,pick,CARC,KD,r0,sideAt,along,crossAt,roadsAt,driveAt,bridgeAt}){
-    for(const r of roads)if(/^(av|st)$/.test(r.kind))for(let s=15;s<r.len-14;s+=6.9)for(const side of[-1,1]){if(r0()>.36||crossAt(r,s,6))continue;const p=along(r,s),q=sideAt(r,s,side,-1.12);if(roadsAt(q.x,q.z).some(o=>o.r!==r&&o.e<6)||bridgeAt(q.x,q.z,4))continue;car(r0()<.12?'boxtruck':pick(KD),pick(CARC),q.x,q.z,atan2(-p.dx*side,-p.dz*side))}
+    // city buses wait at the stops
+    for(const[x,z,yaw]of STOPS)car('bus',null,x,z,yaw);
+    for(const r of roads)if(/^(av|st)$/.test(r.kind))for(let s=15;s<r.len-14;s+=6.9)for(const side of[-1,1]){if(r0()>.36||crossAt(r,s,6))continue;const p=along(r,s),q=sideAt(r,s,side,-1.12);if(STOPS.some(b=>hypot(b[0]-q.x,b[1]-q.z)<9.5)||roadsAt(q.x,q.z).some(o=>o.r!==r&&o.e<6)||bridgeAt(q.x,q.z,4))continue;const t=r0();car(t<.10?'boxtruck':t<.28?'taxi':pick(KD),t>=.10&&t<.28?null:pick(CARC),q.x,q.z,atan2(-p.dx*side,-p.dz*side))}
     for(const[x,z,yaw,k]of YD.bays)car(k||pick(KD),pick(CARC),x,z,yaw)}
 };
