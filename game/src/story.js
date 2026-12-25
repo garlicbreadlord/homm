@@ -74,7 +74,7 @@ export class Story {
   aimAt(x, z) { const m = this.W.map.mark; if (m?.story) { m.x = x; m.z = z; } else this.W.map.mark = { x, z, story: 1 }; }
   advance() { const s = this.step; if (!s) return; s.end?.(); if (!this.on || this.step !== s) return; if (this.i + 1 < this.steps.length) { this.W.sfx.play('ui_place'); this.enter(this.i + 1); } else if (this.ch + 1 < CHAPTERS.length) { this.step = null; this.chapter(this.ch + 1); } else this.finish(); }
   finish() {
-    const W = this.W, id = this.run; this.step = null; this.save = { at: 0, open: 6, done: true }; this.keep(); W.ui.setGoal(null); W.map.mark = null; W.ui.card('The end', 'One small stone is still out there. It hums', 7000); setTimeout(() => { if (this.on && this.run === id) W.ui.toTitle(); }, 6600);
+    const W = this.W, id = this.run; this.step = null; this.save = { at: 0, open: 6, done: true }; this.keep(); W.ui.setGoal(null); W.map.mark = null; W.log.push(['story end']); W.ui.card('The end', 'One small stone is still out there. It hums', 7000); setTimeout(() => { if (this.on && this.run === id) W.ui.toTitle(); }, 6600);
   }
   // Knocked out: the step begins again. True when the story took care of it
   fell(by) {
