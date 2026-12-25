@@ -33,7 +33,7 @@ const FOOD = { food: 1 }, SHOPS = {
   bank: { top: '#2a2c34', hi: ['Good day. Do you have an account with us? No?', 'Welcome to the savings bank.'], life: 'I count other people\'s money. It is very calming.', sell: [] },
   postoffice: { top: '#3a5a86', hi: ['Next window. I am joking, there is one window.'], life: 'Half the letters are for houses that you knocked down.', sell: [it('letters', 1), it('tape', 3)], buy: { paper: 1 } },
   motel: { top: '#7a4a3a', late: 1, hi: ['Room or directions?'], life: 'Room six has a view. I will not say of what.', sell: [it('towel', 3), it('soap', 2)] },
-  cinema: { top: '#7a2a2c', late: 1, hi: ['One for the matinee?'], life: 'I have seen every ending four hundred times.', sell: [it('soda', 2)] } };
+  cinema: { top: '#7a2a2c', late: 1, hi: ['One for the matinee? Go right in, it is free.', 'It starts when you walk in. It is that kind of cinema.'], life: 'I have seen every ending four hundred times. Now we show the news. It has you in it, did you know?', sell: [it('soda', 2)] } };
 // What a shop somewhere sells is never worth more than half of what it costs there, or one could buy and sell for ever
 const CAP = {}; for (const S of Object.values(SHOPS)) for (const g of S.sell) if (g.id && g.p) CAP[g.id] = min(CAP[g.id] ?? 1e9, g.p / 2);
 const NEAR = 30, FAR = 42, THEFT = ['Hey! Hands out of my register!', 'I saw that! Put it back!'], ANGRY = ['You are not buying anything here today. Thief.', 'I count my money every night. I know what is missing.'], SHUT = ['We are closed. For you.', 'I have heard about you. Please leave.'];
