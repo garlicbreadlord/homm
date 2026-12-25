@@ -96,7 +96,14 @@ export class Daylight{
     const mk=a=>{const t=new THREE.DataTexture(a,w,h);t.wrapS=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;};this.su.tClA.value=mk(A);this.su.tClB.value=mk(B);this.dirty=1;}
   get isDay(){return this.now?this.now.moon<.5:true;}
   // Pass snap to jump there; otherwise it drifts over a few seconds.
-  set(time,weather,snap){this.to=T[time]||T.day;this.time=time;this.weather=weather;if(snap||!this.now){this.now={...this.to,tint:[...this.to.tint]};this.dirty=1;}else if(Math.sign(this.to.az)!==Math.sign(this.now.az))this.now.az=this.to.az;this.jump=1;}
+  // Goes over to another time so slowly that nobody sees it move. One step takes a second: the air is worked out two rows a frame, and
+  // only then everything moves on together
+  drift(time,secs){if(!this.now)return this.set(time,this.weather,1);const f=this.from={...this.now,tint:[...this.now.tint]};this.to={...(T[time]||T.day)};this.time=time;if(this.to.moon)this.to.az=f.az;else if(f.moon)f.az=this.to.az;this.dr={t:0,T:secs,u:0,next:0,s:null};}
+  creep(dt){const D=this.dr,n=this.now,f=this.from,t=this.to;D.t+=dt;if(!D.s&&D.t>=D.next){const u=cl(D.t/D.T),k=u*u*(3-2*u),v={};for(const q in t)v[q]=q==='tint'?f.tint.map((a,i)=>lerp(a,t.tint[i],k)):q==='moon'?n.moon:lerp(f[q]??0,t[q],k);D.s={u,v,air:{el:v.el,az:v.az,turb:v.turb,j:0,d:new Float32Array(NU*NV/2*3)}};}
+    const s=D.s;if(!s)return;if(this.rows(s.air,2))return;Object.assign(n,s.v);n.moon=t.el<-8?(n.el<-4?1:n.moon):(n.el>-6?0:n.moon);this.air=s.air;this.build();this.pend=0;D.u=s.u;D.s=null;D.next=D.t+1;if(D.u>=1)this.dr=null;}
+  // the light of the air for a stand of the sun, some rows at a time. True while there is more to do
+  rows(A,n){const sun=V(Math.cos(A.el*D2R)*-Math.sin(A.az*D2R),Math.sin(A.el*D2R),Math.cos(A.el*D2R)*Math.cos(A.az*D2R)),d=V(),o=[0,0,0];for(;n>0&&A.j<NV/2;n--,A.j++){if(A.el<=-13)continue;const v=(A.j+NV/2+.5)/NV*2-1,y=v*v,c=Math.sqrt(1-y*y);for(let i=0;i<NU;i++){const a=((i+.5)/NU-.5)*2*Math.PI;d.set(Math.cos(a)*c,y,Math.sin(a)*c);scatter(d,sun,A.turb,o);A.d.set(o,(A.j*NU+i)*3);}}return A.j<NV/2;}
+  set(time,weather,snap){this.dr=null;this.to=T[time]||T.day;this.time=time;this.weather=weather;if(snap||!this.now){this.now={...this.to,tint:[...this.to.tint]};this.dirty=1;}else if(Math.sign(this.to.az)!==Math.sign(this.now.az))this.now.az=this.to.az;this.jump=1;}
   // Works the sky out again for the present sun and weather.
   build(){
     const n=this.now,w=this.wx,ov=cl(Math.max(w.rain,w.snow*.97)),S=V(),tb=n.turb;const dirOf=(el,az)=>V(Math.cos(el*D2R)*-Math.sin(az*D2R),Math.sin(el*D2R),Math.cos(el*D2R)*Math.cos(az*D2R));
@@ -105,8 +112,9 @@ export class Daylight{
     // sky picture; an overcast sky turns to an even grey a little brighter overhead
     const d=V(),o=[0,0,0],gE=[0,0,0],up=[0,0,0],side=[0,0,0];let wu=0,ws=0;const HF=THREE.DataUtils.toHalfFloat,row=[];
     const nb=[.0038,.0052,.0080];const grey=Math.max(.04,Math.sin(Math.max(n.el,1)*D2R))*SUN*.105*(1-.35*w.rain)*fade+.004*night;
+    let A=this.air;if(!A||A.el!==n.el||A.az!==n.az||A.turb!==tb||A.j<NV/2){A=this.air={el:n.el,az:n.az,turb:tb,j:0,d:new Float32Array(NU*NV/2*3)};this.rows(A,NV);}
     const HZ=[0,0,0],lw_=cl((n.el-2)/16);
-    for(let j=NV/2;j<NV;j++){const v=(j+.5)/NV*2-1,y=v*v,c=Math.sqrt(1-y*y);for(let i=0;i<NU;i++){const a=((i+.5)/NU-.5)*2*Math.PI;d.set(Math.cos(a)*c,y,Math.sin(a)*c);if(n.el>-13){scatter(d,sun,tb,o);const L=o[0]*.21+o[1]*.72+o[2]*.07,lw=cl((n.el-2)/16),sa=lerp(.72,1.04,lw),br=lerp(1.12,1.95*Math.pow(1/Math.max(L,.05),.32),lw);for(let q=0;q<3;q++)o[q]=Math.max(0,L+(o[q]-L)*sa)*br+(1-lw)*L*[.02,-.02,.16][q];}else o[0]=o[1]=o[2]=0;
+    for(let j=NV/2;j<NV;j++){const v=(j+.5)/NV*2-1,y=v*v,c=Math.sqrt(1-y*y);for(let i=0;i<NU;i++){const a=((i+.5)/NU-.5)*2*Math.PI;d.set(Math.cos(a)*c,y,Math.sin(a)*c);if(n.el>-13){const e=((j-NV/2)*NU+i)*3;o[0]=A.d[e];o[1]=A.d[e+1];o[2]=A.d[e+2];const L=o[0]*.21+o[1]*.72+o[2]*.07,lw=cl((n.el-2)/16),sa=lerp(.72,1.04,lw),br=lerp(1.12,1.95*Math.pow(1/Math.max(L,.05),.32),lw);for(let q=0;q<3;q++)o[q]=Math.max(0,L+(o[q]-L)*sa)*br+(1-lw)*L*[.02,-.02,.16][q];}else o[0]=o[1]=o[2]=0;
       {const L=o[0]*.21+o[1]*.72+o[2]*.07,k=.75*lw_*cl(1-y/.22);for(let q=0;q<3;q++)o[q]=lerp(o[q],L*[.90,1,1.16][q],k);} // the long low path through the air comes out yellow-green in this model; real haze is a pale blue
       const gr=grey*(.62+.5*y);for(let q=0;q<3;q++){o[q]=lerp(o[q],gr*[.955,1.,1.035][q],ov*.96)+nb[q]*(.7+.5*(1-y))*(1+ov*.9);}
       if(rl)for(let q=0;q<3;q++)o[q]=[.10,.085,.08][q];
@@ -158,7 +166,7 @@ export class Daylight{
   detail(n){if(this.cas[0].l.shadow.mapSize.x===n)return;for(const k of this.cas){const s=k.l.shadow;s.mapSize.setScalar(n);k.tx=k.r*2/n;if(s.map){s.map.depthTexture?.dispose();s.map.dispose();s.map=null;}k.x=1e9;}U.uCsmR.value.set(...[0,1,2].map(i=>this.cas[Math.min(i,this.cas.length-1)].tx));this.jump=1;}
   // wx: {snow, rain, fog} 0..1; near: buildings whose windows matter
   update(dt,cam,indoors,near,wx){
-    if(!this.now)this.set('day','clear',1);const n=this.now,t=this.to,k=this.jump===1&&this.dirty?1:1-Math.exp(-dt*.8);let ch=0;for(const q in t){if(q==='tint'){n.tint=n.tint.map((v,i)=>lerp(v,t.tint[i],k));continue;}if(q==='moon'){const v=t.el<-8?(n.el<-4?1:n.moon):(n.el>-6?0:n.moon);if(v!==n.moon)ch=1;n.moon=v;continue;}const v=Math.abs(t[q]-n[q])<1e-4*(1+Math.abs(t[q]))?t[q]:lerp(n[q],t[q],k);if(v!==n[q])ch=1;n[q]=v;}
+    if(!this.now)this.set('day','clear',1);const n=this.now,t=this.to,k=this.jump===1&&this.dirty?1:1-Math.exp(-dt*.8);let ch=0;if(this.dr)this.creep(dt);else for(const q in t){if(q==='tint'){n.tint=n.tint.map((v,i)=>lerp(v,t.tint[i],k));continue;}if(q==='moon'){const v=t.el<-8?(n.el<-4?1:n.moon):(n.el>-6?0:n.moon);if(v!==n.moon)ch=1;n.moon=v;continue;}const v=Math.abs(t[q]-n[q])<1e-4*(1+Math.abs(t[q]))?t[q]:lerp(n[q],t[q],k);if(v!==n[q])ch=1;n[q]=v;}
     if(wx)for(const q in wx){if(Math.abs(wx[q]-this.wx[q])>.004||wx[q]!==this.wx[q]&&(wx[q]===0||wx[q]===1)){this.wx[q]=wx[q];ch=1;}}
     this.pend=this.pend||ch;if(this.dirty||this.pend&&this.frame%5===0){this.build();this.dirty=0;this.pend=0;}
     const cz=U.uCld.value;cz.x=(cz.x+dt*.00062*(1+this.wx.rain*2))%1;cz.y=(cz.y+dt*.00027)%1;{const b=this.su.uCb.value;b.w=(b.w+dt*.00005)%1;b.y=Math.cos(b.w*2*Math.PI);b.z=Math.sin(b.w*2*Math.PI);}
