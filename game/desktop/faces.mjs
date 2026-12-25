@@ -5,4 +5,5 @@ fs.writeFileSync(js, `[0,1,2,3,4,5,6,7].map(i=>['face_'+i,{cam:[-.28,1.66,-1.35]
 const go = (c, a, e = {}) => { const r = spawnSync(c, a, { stdio: 'inherit', env: { ...process.env, ...e } }); if (r.status !== 0) process.exit(1); };
 go('node', [path.join(root, 'tools', 'figure.mjs'), tmp, js, '320', '320'], { ALPHA: '1' });
 go('python3', ['-I', '-c', 'import sys;from PIL import Image\nfor i in range(8):Image.open(f"{sys.argv[1]}/face_{i}.png").resize((160,160),Image.LANCZOS).save(f"{sys.argv[2]}/face_{i}.webp",quality=84)', tmp, path.join(root, 'private')]);
+go('python3', ['-I', '-c', 'import sys;from PIL import Image\nbad=[i for i in range(8) if (Image.open(f"{sys.argv[1]}/face_{i}.webp").convert("RGBA").getchannel("A").resize((1,1),Image.BOX).getpixel((0,0))<40)]\nif bad:sys.exit(f"empty face pictures: {bad}")', path.join(root, 'private')]); // tools/figure.mjs leaves people out when their shader does not compile
 fs.rmSync(tmp, { recursive: true });
