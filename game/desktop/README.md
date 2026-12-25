@@ -11,6 +11,6 @@ An Electron window around the built game. It serves the game from its own files,
    then `node desktop/faces.mjs` for the eight toolbox pictures.
 4. `node desktop/build.mjs` writes `game/dist-desktop/HOMM-Town-Setup.exe`; `--small` makes it a fifth smaller but takes about five minutes. It stops with a message if the game's menus changed in a way `page.js` relies on.
 
-`node desktop/build.mjs --linux` makes a copy for testing on Linux; `xvfb-run -a -s "-screen 0 960x540x24" node desktop/check.mjs` plays with it (run it alone: two at once are too slow to draw). `desktop/royale.mjs` plays part of a battle royale match the same way.
+`node desktop/build.mjs --linux` makes a copy for testing on Linux; `xvfb-run -a -s "-screen 0 960x540x24" node desktop/check.mjs` plays with it (run it alone: two at once are too slow to draw). `desktop/royale.mjs` plays part of a battle royale match the same way; `... royale.mjs <folder> city` does it on the city map.
 
 **Never commit or publish `game/private` or `game/dist-desktop`.** Both hold faces made from photos of real people.
