@@ -30,6 +30,16 @@ function saveState() { try { fs.writeFileSync(stateFile(), JSON.stringify(state)
 loadState(); // before the window: whether frames wait for the screen can only be chosen while Chromium starts
 const synced = state.limit; if (!synced) for (const s of ['disable-frame-rate-limit', 'disable-gpu-vsync']) app.commandLine.appendSwitch(s);
 
+// Story progress and settings, kept in a file as well: Chromium's own storage has come up empty when the app was opened again right after closing.
+// preload.cjs sends every change and puts back what is missing before the game reads it. The file before the last one stays as saves.old.json
+const savesFile = (n = 'saves.json') => path.join(app.getPath('userData'), n);
+const okSaves = o => !!o && typeof o === 'object' && !Array.isArray(o) && Object.entries(o).every(([k, v]) => /^homm-/.test(k) && typeof v === 'string');
+function readSaves() { for (const n of ['saves.json', 'saves.old.json']) try { const o = JSON.parse(fs.readFileSync(savesFile(n), 'utf8')); if (okSaves(o)) return o; } catch { /* the next one */ } return {}; }
+function writeSaves(o) {
+  if (!okSaves(o) || !Object.keys(o).length) return; const t = savesFile('saves.new.json');
+  try { const f = fs.openSync(t, 'w'); try { fs.writeSync(f, JSON.stringify(o)); fs.fsyncSync(f); } finally { fs.closeSync(f); } try { fs.renameSync(savesFile(), savesFile('saves.old.json')); } catch { /* none yet */ } fs.renameSync(t, savesFile()); } catch (e) { console.error('saves:', e.message); }
+}
+
 function serve(req) {
   const u = new URL(req.url), f = path.normalize(path.join(ROOT, decodeURIComponent(u.pathname)));
   if (u.host !== 'town' || !f.startsWith(ROOT + path.sep)) return new Response('', { status: 403 });
@@ -74,11 +84,15 @@ else {
     const mine = e => !!win && e.sender === win.webContents;
     ipcMain.on('quit', e => { if (mine(e)) app.quit(); });
     ipcMain.on('full', (e, on) => { if (mine(e)) setFull(!!on); });
+    ipcMain.on('saves-read', e => { e.returnValue = mine(e) ? readSaves() : {}; });
+    ipcMain.on('saves', (e, o) => { if (mine(e)) writeSaves(o); e.returnValue = 1; });
     ipcMain.on('limit', (e, on) => { if (mine(e)) { state.limit = !!on; saveState(); } });
     ipcMain.handle('is-full', () => !!win?.isFullScreen());
     ipcMain.handle('rate', () => ({ limit: state.limit, synced, hz: (win && screen.getDisplayMatching(win.getBounds()).displayFrequency) || 60 }));
     open();
   });
-  app.on('before-quit', () => session.defaultSession.flushStorageData());
-  app.on('window-all-closed', () => { session.defaultSession.flushStorageData(); app.quit(); });
+  // Saves reach the disk a little later by themselves. So they are written out every few seconds, and the app stays a moment after its window is gone
+  let done = false; const flush = () => session.defaultSession.flushStorageData(); app.whenReady().then(() => setInterval(flush, 5000));
+  app.on('before-quit', e => { if (done || !app.isReady()) return; e.preventDefault(); flush(); win?.destroy(); win = null; setTimeout(flush, 100); setTimeout(() => { done = true; app.quit(); }, 1000); });
+  app.on('window-all-closed', () => app.quit());
 }
