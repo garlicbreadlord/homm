@@ -27,7 +27,7 @@ const ICON = {
   search: ic('<circle cx="10.500" cy="10.500" r="6"/><path d="m15 15 5 5"/>'),
 };
 const TABS = [['weapons', 'Tools'], ['vehicles', 'Vehicles'], ['props', 'Furniture'], ['street', 'Street'], ['plants', 'Plants'], ['build', 'Building'], ['houses', 'Houses'], ['people', 'People'], ['creatures', 'Creatures'], ['world', 'Weather'], ['settings', 'Settings']];
-const QUALITY = [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']];
+const QUALITY = [['auto', 'Auto'], ['min', 'Ultra low'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']];
 const KEYS = [['W A S D', 'Move, drive'], ['Mouse', 'Look'], ['Left click', 'Use tool, punch (hold for a hard one), place, chop trees with the axe'], ['Right click', 'Aim'], ['Hold C', 'Zoom, wheel changes it'], ['E', 'Use, open, get in or out, say hello'],
   ['Shift', 'Run'], ['Space', 'Jump, swim up, handbrake'], ['Z or Ctrl', 'Crouch, fly down'], ['R', 'Reload'], ['F', 'Flashlight, headlights'], ['H', 'Horn'], ['V', 'Third person, next car view'], ['In a tank', 'Mouse aims, left click cannon, right click machine gun, V hatch and sight'], ['Helicopter', 'Space up, Z down, W S A D fly'], ['M', 'Town map'], ['I', 'Pockets'], ['K', 'Crafting'], ['1 to 9', 'Pick a slot'], ['Q or Tab', 'Toolbox'], ['G, B', 'Creative mode, spectator mode'], ['Space twice', 'Fly, in creative mode'], ['X, U', 'Delete what you look at, undo (creative)'], ['T', 'Tinker: change what you look at'], ['/', 'Command line'], ['F3', 'Frame counter'], ['Enter', 'Chat, in a room with friends']];
 const TOUCH = [['Left side', 'Drag to move, push far to run'], ['Right side', 'Drag to look'], ['Hand button', 'Use, open, get in'], ['Grid button', 'Item menu'], ['Slots', 'Tap to switch']];
@@ -113,7 +113,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
         ${range('fog', 'world', 0, 1, .05, 'Fog')}${sw('slowmo', 'world', 'Slow motion')}
         <div class="row"><span>Broken walls, doors and glass</span><button class="btn" data-r="repair">Repair town</button></div></section>
       <section data-p="settings" class="form" hidden>
-        <h3>Picture quality</h3>${seg('quality', 'settings', QUALITY)}
+        <h3>Picture quality</h3>${seg('quality', 'settings', QUALITY)}<p class="gpu" data-r="card"></p>
         ${range('volume', 'settings', 0, 1, .05, 'Sound volume')}${range('sens', 'settings', .2, 3, .1, 'Look speed')}${range('fov', 'settings', 60, 100, 1, 'Field of view')}
         ${sw('invert', 'settings', 'Flip up and down look')}${sw('minimap', 'settings', 'Small map in the corner')}${sw('coords', 'settings', 'Coordinates')}${sw('bars', 'settings', 'Health bars')}${sw('blood', 'settings', 'Blood')}${sw('creatures', 'settings', 'Creatures')}${this.touch ? '' : sw('fps', 'settings', 'Frame counter (F3)')}</section>
     </div>

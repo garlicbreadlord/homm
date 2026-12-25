@@ -77,7 +77,7 @@ export class Worn{
       const A=THREE.BufferAttribute;g.setAttribute('position',new A(P,3));g.setAttribute('normal',new A(N,3));g.setAttribute('uv',new A(T,2));g.setAttribute('color2',new A(K,4));g.setIndex(new A(I.length>65535?new Uint32Array(I):I,1));g.computeBoundingSphere();me.p0=P.slice();me.receiveShadow=true;this.scene.add(me);this.mesh.push(me);}
     this.count=this.cards.length;this.cards=null;}
   // nothing is drawn of tiles that are out of reach
-  update(c){for(const m of this.mesh){const s=m.geometry.boundingSphere;m.visible=Math.hypot(s.center.x-c.x,s.center.z-c.z)-s.radius<FAR;}}
+  update(c){const far=this.lite?12:FAR;for(const m of this.mesh){const s=m.geometry.boundingSphere;m.visible=Math.hypot(s.center.x-c.x,s.center.z-c.z)-s.radius<far;}}
   broke(e){const B=e.B,own=B.L||B.rec,l=own&&this.by.get(own);if(!l)return;const p=e.p,r=p.r||[0,0,0],m=e.wm,V=this.v||(this.v=new THREE.Vector3()),M=this.M||(this.M=new THREE.Matrix4());M.copy(m).invert();const pole=own.p?.src?.k==='pole';
     for(const c of l){if(c.off)continue;V.set(...c.p).applyMatrix4(M);if(!pole&&(Math.abs(V.x)>p.s[0]/2+.14||Math.abs(V.y)>p.s[1]/2+.14||Math.abs(V.z)>p.s[2]/2+.30))continue;this.put(c,0);}}
   put(c,on){const a=c.m.geometry.attributes.position,o=c.i*12;c.off=!on;for(let i=0;i<12;i++)a.array[o+i]=on?c.m.p0[o+i]:c.m.p0[o+i%3];a.addUpdateRange(o,12);a.needsUpdate=true;}

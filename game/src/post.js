@@ -152,7 +152,7 @@ export class Post{
   pass(m,rt){this.q.material=m;this.R.setRenderTarget(rt);this.R.render(this.sc,this.cam);}
   render(scene,camera){
     const R=this.R,c=this.c; R.setRenderTarget(this.rS);R.setClearColor(0,1); // cleared by three after the shadows are drawn: a phone would otherwise put the picture aside and fetch it back
-    const ac=R.autoClear;R.autoClear=true;R.render(scene,camera);R.autoClear=ac; this.info={calls:R.info.render.calls,tris:R.info.render.triangles};const lite=this.low&&this.day&&!this.ao;
+    const ac=R.autoClear;R.autoClear=true;R.render(scene,camera);R.autoClear=ac; this.info={calls:R.info.render.calls,tris:R.info.render.triangles};const lite=(this.low||this.bare)&&this.day&&!this.ao;
     c.tDepth.value=this.rS.depthTexture;c.uPI.value.copy(camera.projectionMatrixInverse);c.uP.value.copy(camera.projectionMatrix);c.uCW.value.copy(camera.matrixWorld);c.uCam.value.setFromMatrixPosition(camera.matrixWorld);
     let S=this.rS;if(this.water?.prepare(camera)){S=this.pool();this.water.draw(R,camera,this.rS,S);c.tDepth.value=S.depthTexture;} // haze and shade then end at the water, not on its bed
     this.volU.uRes.value.set(this.w,this.h); if(!lite)this.pass(this.day?(this.ao?this.volDAO:this.volD):this.ao?this.volAO:this.vol,this.rV);
