@@ -528,7 +528,8 @@ float sunSh(vec3 p,vec3 n){ if(uShd<.5)return gIn>.25?0.:
 float sunSh(vec3 p,vec3 n){return 1.;}
 #endif
 float cloudSh(vec3 p){ if(uCsh<=0.)return 1.; vec2 q=(p.xz+uSunD.xz/max(uSunD.y,.12)*1500.)/9000.+uCld.xy; float a=textureLod(uNoiT,q,1.).r; if(uFast<.5)a-=(textureLod(uNoiT,q*3.7+.31,1.).g-.5)*.2; return 1.-uCsh*smoothstep(1.-uCld.z,1.-uCld.z+.2,a); }
-vec3 skyR(vec3 d,float r){ vec4 s=textureLod(uSkyT,vec2(atan(d.z,d.x)*.15915494+.5,.5+.5*sign(d.y)*sqrt(abs(d.y))),r*4.5); return mix(s.rgb,uCldR,s.a); }
+// on a rough surface the sky passes into the ground over a wide band; at the sharp horizon of the picture satin cloth showed hard dark patches
+vec3 skyR(vec3 d,float r){ float b=r*r,y=mix(d.y,sqrt(d.y*d.y+b*b*.25),step(.2,b)); vec4 s=textureLod(uSkyT,vec2(atan(d.z,d.x)*.15915494+.5,.5+.5*sign(y)*sqrt(abs(y))),r*4.5); vec3 c=mix(s.rgb,uCldR,s.a); return b<.2?c:mix(uGnd,c,smoothstep(-b,b,d.y)); }
 `;
 const TILES=()=>{ // metres per tile, as a constant array lookup
   return 'TILE_M[int(l)]';
