@@ -31,6 +31,9 @@ const pace = { limit: false, synced: true, hz: 60, waiting: () => 0 };
 
 function add() {
   const mm = at('.mm'), pause = at('[data-r=quit]'), set = at('section[data-p=graphics]'), fr = at('section[data-mp=friends]'), frb = at('[data-pg=friends]'), G = graphics();
+  // with Quit game the menu is longer than a low window: smaller there, then in two columns, so nothing falls off the bottom
+  document.head.append(el('style', { textContent: `@media (max-height:900px){.title{padding-block:24px}.tin{gap:14px}.title h1{font-size:clamp(34px,7.5vh,56px);white-space:nowrap}.title h1 br{display:none}.ui .mm{gap:0}.ui .mm button{min-height:38px;padding-block:3px;font-size:19px}.mm small{font-size:13px}}
+    @media (max-height:680px){.ui .mm{grid-template-columns:auto auto;column-gap:18px}}` }));
   mm.append(el('button', { textContent: 'Quit game', id: 'app-quit', onclick: () => D.quit() }));
   pause.after(el('button', { className: 'btn', textContent: 'Quit game', id: 'app-quit2', onclick: () => D.quit() }));
   const box = el('input', { type: 'checkbox', id: 'app-full', onchange: () => D.setFull(box.checked) }); box.setAttribute('role', 'switch');
