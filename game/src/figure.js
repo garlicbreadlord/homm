@@ -73,7 +73,8 @@ if(aS.w>12.5&&aS.w<13.5){vec4 h_=pt(${HR});vec3 e_=q_-vec3(0.,1.64,-.01);float l
 ${a}=bone(aS.x,q_,1.)*(1.-aS.z)+bone(aS.y,q_,1.)*aS.z;${n}
 if(need!=0&&(has&need)==0)${a}=vec3(0.,-500.,0.);}`;
 export const VERT=POSE('transformed',`if(aS.w>12.5&&aS.w<13.5||aS.w>5.5&&aS.w<6.5)no_=normalize(mix(no_,normalize(position-vec3(0.,1.64,-.01)),.72)); // locks take the light as one head of hair
-vec3 n_=bone(aS.x,no_,0.)*(1.-aS.z)+bone(aS.y,no_,0.)*aS.z;vNormal=normalize(normalMatrix*n_);vR=position;vZ=aS.w;vI=aId;vT=uv;`)+'\n';
+vec3 n_=bone(aS.x,no_,0.)*(1.-aS.z)+bone(aS.y,no_,0.)*aS.z;vNormal=normalize(normalMatrix*n_);vR=position;vZ=aS.w;vI=aId+(abs((aS.z<.5?aS.x:aS.y)-${FAL}.)<.1||abs((aS.z<.5?aS.x:aS.y)-${HAL}.)<.1?.25:0.);vT=uv; // the quarter: this belongs to the left forearm
+`)+'\n';
 // pores and fine lines close by: height in metres; x the pores, y the grain between them
 export const GLOB='float gSk=0.,gHr=0.,gWet=0.,gSkT=0.;vec3 gNs=vec3(0.,0.,1.),gHt=vec3(0.,1.,0.);\n'; // skin, hair, wet eye, thin skin; the smooth normal; which way the hair runs
 export const PORES=`vec2 pores(vec3 p,float dist,inout float bump){float n=smoothstep(3.2,1.1,dist);if(n<=0.)return vec2(0.);vec2 q=vec2(atan(p.x,-p.z)*.085+p.z*.25,p.y);n*=smoothstep(.0011,.00035,max(length(dFdx(q)),length(dFdy(q))));float a=smoothstep(.56,.86,vn(q*1050.))*n,b=vn(q*vec2(640.,900.)+7.)*n;bump+=b*.00003-a*.000045;return vec2(a,b);}
@@ -135,7 +136,7 @@ if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>(nw?(has&${TUCK})!=0?.985:.93:.79)||zn<.5&&(
   if((has&${BIT.fire})!=0&&zn>2.5&&zn<3.5){float b=abs(p.y-.30);if(b<.040){float t=smoothstep(.0205,.0195,b);c=mix(vec3(.62,.66,.05),vec3(.60,.62,.62),t)*(.85+.2*dot(c,vec3(.33)));r1=mix(.7,.38,t);}} // the bright bands of a fireman's trousers
   if((has&16)!=0&&zn>2.5&&zn<3.5)gAO*=mix(.72,1.,smoothstep(1.0,.8,p.y));
  }else if(zn<2.5){ // skin
-  float lum=dot(pSkin.rgb,vec3(.33)),pale=smoothstep(.10,.50,lum),wm=pHair.w,age=floor(pEye.w+.01),sd=fract(pTop.r*7.3+pBot.g*13.7+pSkin.g*5.1);
+  float lum=dot(pSkin.rgb,vec3(.33)),pale=smoothstep(.10,.50,lum),wm=pHair.w,age=mod(floor(pEye.w+.01),2.),sd=fract(pTop.r*7.3+pBot.g*13.7+pSkin.g*5.1);
   float br=0.,lp=0.,hr=0.;if(zn<1.5){br=k.r;lp=k.g;hr=k.b;}
   float l0=dot(c,vec3(.3,.6,.1));c=mix(vec3(l0),c,mix(.55,1.05,pale));c=mix(c,vec3(l0),lp*.8);
   c*=pSkin.rgb;float mot=vn(p.xy*70.+p.zz*50.)*.6+vn(p.xy*190.+p.zz*90.)*.4;c*=mix(vec3(1.),mix(vec3(.98,.93,.93),vec3(1.03,.88,.85),pale),mot*.55);if(nw)c*=vec3(1.,.90,.85);r1=nw?rk*.55+.10*mot+.12:.50+.10*mot;ns=.95;gSk=1.;gSoft=1.;
@@ -186,6 +187,8 @@ if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>(nw?(has&${TUCK})!=0?.985:.93:.79)||zn<.5&&(
   vec2 w1=(g-vec2(-.0021,.0024))/vec2(.00125,.0015);gWet=smoothstep(1.15,.75,max(abs(w1.x),abs(w1.y)))*.55*smoothstep(5.,2.,dist);gWet+=smoothstep(.0009,.0003,abs(yl+.0052-e.x*e.x*18.))*.10*smoothstep(3.,1.,dist);
  }else{ // lashes
   float w=fract(p.x*mix(900.,1300.,pHair.w)+vT.y*.6);if(vT.y>.04&&(w>mix(.62,.18,vT.y)||vT.y>mix(.45,.95,pHair.w)))discard;c=vec3(.022,.016,.013);r1=.6;nm=vec2(0.);}
+ if(pEye.w>1.99&&fract(vI)>.1&&p.y>.890&&p.y<1.045&&gl_FrontFacing&&(zn<.5||zn>1.5&&zn<2.5||zn>7.5&&zn<8.5)){ // a bandage on the left forearm (Crowd.wrap): three turns, each over the edge of the one before
+  float a_=atan(p.z-.004,-(p.x+.172))/6.2832+.5,b_=(p.y-.900)/.031-a_,t_=b_-1.,on=floor(pEye.w/2.+.005)*3./8.;if(b_>0.&&b_<on+.6&&p.y<1.035){float f_=fract(b_),w_=fwidth(b_)+.02,e_=smoothstep(w_+.10,0.,f_)*step(1.,b_);c=vec3(.66,.64,.575)*(1.-.40*e_)*(.93+.07*sin(p.y*2600.)*sin(a_*280.)*smoothstep(1.,.4,fwidth(p.y)*2600.));r1=.95;nm=vec2(0.,e_*.5);}}
  if(!gl_FrontFacing&&(zn<5.5||zn>6.5)&&zn<12.5)c*=p.y>1.03&&p.y<1.33&&side<.23?.92:p.y>1.33&&side<.16?.8:.45; // the inside of a sleeve or a collar
  // where a shot went in: a small dark hole with a frayed edge, and the blood round it, which spreads, runs down and dries
  int mk=int(pt(${ROW+6}).w+.5);for(int i=0;i<6;i++){if(i>=mk||zn>11.5)break;vec4 m=pt(${MK}+i);vec3 e=p-m.xyz;vec4 b=pt(${MK+MARKS}+i);

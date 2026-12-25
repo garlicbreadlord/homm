@@ -107,12 +107,12 @@ export class Royale {
   slips(dt) { for (const l of this.loot) { const y = l.fly; if (!y) continue; if (!l.g) { l.fly = null; continue; } y.t += dt; const k = min(1, y.t / y.T), over = y.t - y.T; y.w.position.lerpVectors(y.p0, y.p1, k); y.w.position.y = y.p0.y + (y.p1.y - y.p0.y) * k * k + (over > 0 && over < .22 ? sin(over / .22 * PI) * .07 : 0); y.w.quaternion.slerpQuaternions(y.q0, y.q1, over > 0 ? min(1, .8 + over / .22 * .2) : k * .8); if (over > 0 && !y.hit) { y.hit = 1; this.W.sfxRaw.play?.('grenade_bounce', { p: l.g.position, v: .6, rate: .6 }); } if (over > .22) { y.ring.visible = true; l.fly = null; y.w.position.copy(y.p1); y.w.quaternion.copy(y.q1); } } }
   lift(l) { if (!l.g) return; l.m = null; this.scene.remove(l.g); l.g = null; }
   uses(c) { if (!this.on || this.down || this.phase === 'air') return; for (const q of this.crates) if (q.y === q.g0 && !q.up) c(A.set(q.x, q.y + .7, q.z).clone(), 'Open supply crate', () => this.unpack(q), .6); for (const l of this.loot) if (l.g) c(A.set(l.x, l.y + .1, l.z).clone(), 'Take ' + this.called(l), () => this.take(l)); }
-  called(l) { return { ammo: 'ammunition', bandage: 'medkit', vest: 'armor vest' }[l.id] || (this.api.GUNS[l.id]?.n || l.id).toLowerCase(); }
+  called(l) { return { ammo: 'ammunition', bandage: 'bandage', vest: 'armor vest' }[l.id] || (this.api.GUNS[l.id]?.n || l.id).toLowerCase(); }
   take(l) {
     const W = this.W, u = W.ui, G = this.api.GUNS[l.id], i = this.loot.indexOf(l); if (i < 0) return; if (l.id === 'vest' && this.vest >= 100) { u.toast('Your vest is as good as new'); return; }
     if (l.id === 'ammo' && !u.slots.some(s => s && this.api.GUNS[s.id]?.mag)) { u.toast('Nothing to load it into yet'); return; }
     this.loot.splice(i, 1); this.lift(l); W.sfxRaw.play('pickup', { v: 1 }); W.log.push(['royale', 'took', l.id]);
-    if (l.id === 'vest') { this.vest = 100; u.toast('Armor vest: takes half of every hit'); } else if (l.id === 'bandage') W.store.add('bandage'), u.toast('Medkit: used by itself when you are badly hurt');
+    if (l.id === 'vest') { this.vest = 100; u.toast('Armor vest: takes half of every hit'); } else if (l.id === 'bandage') W.store.add('bandage'), u.toast('Bandage: press H to put it on');
     else if (l.id === 'ammo') { for (const s of u.slots) { const g = s && this.api.GUNS[s.id]; if (g?.mag && W.am[s.id]) W.am[s.id].s += g.mag * (g.mag < 8 ? 3 : 2); } const a = W.am[W.item?.id]; if (a) u.setAmmo(a.c, a.s); u.toast('Ammunition for all your guns'); }
     else {
       const it = W.items.find(q => q.id === l.id), have = u.slots.findIndex(s => s?.id === l.id); if (have >= 0) { const a = W.am[l.id]; if (a) { a.s += (l.am?.c ?? G.mag) + (l.am?.s ?? G.mag); if (W.item?.id === l.id) u.setAmmo(a.c, a.s); } u.toast('More for your ' + it.name.toLowerCase()); return; }

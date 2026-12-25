@@ -310,7 +310,7 @@
 .bars span,.myhp span{display:block;height:6px;background:rgba(8,10,12,.6);border:1px solid rgba(8,10,12,.7);border-radius:2px;overflow:hidden}
 .bars i,.myhp i{display:block;height:100%;background:#d8443a;transform-origin:0 50%}
 .myhp{left:calc(24px + var(--sl));bottom:calc(26px + var(--sb));width:190px;text-shadow:0 1px 2px #000}.myhp b{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
-.myhp span{height:10px}.myhp i{background:#5fae5a;transition:transform .25s}.myhp.low i{background:#d8443a}
+.myhp em{font-style:normal;font-weight:500;opacity:.9;margin-left:8px;white-space:pre}.myhp span{height:10px}.myhp i{background:#5fae5a;transition:transform .25s}.myhp.low i{background:#d8443a}
 .craft{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(820px,94vw);max-height:86vh;display:flex;flex-direction:column;padding:20px 22px 22px;background:rgba(14,16,18,.94);pointer-events:auto;z-index:6}
 .craft[hidden]{display:none}.craft header{display:flex;justify-content:space-between;align-items:center}.craft h2{margin:0;font-size:24px;font-weight:600}
 .craft p{margin:10px 0 14px;color:#d5dade;font-size:14px;line-height:1.5;white-space:pre-wrap}.craft header button{padding:7px 14px;background:rgba(238,241,243,.12);font-size:14px}

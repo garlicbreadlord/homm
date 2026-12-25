@@ -8,7 +8,7 @@ export const WORTH={};for(const m in OF)for(const s of OF[m].split(' ')){const[i
 // Where to look for each, shown while something is short
 const WHERE={wood:'trees, with an axe',cloth:'dressers and wardrobes',metal:'tool chests, kitchen cupboards',paper:'desks, filing cabinets',glass:'kitchen cupboards',plastic:'desks, fridges',food:'fridges, shops, or hunt and fish',chem:'bathrooms, under sinks',fire:'kitchen drawers',feather:'wild turkeys in the woods',bone:'deer antlers, hounds and big creatures',silk:'Weavers',essence:'Shadow Realm creatures'};
 export const RECIPES=[
-  {id:'bandage',n:'Bandage',d:'Heals you when you are badly hurt',need:{cloth:2},item:'bandage'},
+  {id:'bandage',n:'Bandage',d:'Press H to put it on when you are hurt',need:{cloth:2},item:'bandage'},
   {id:'meal',n:'Hot meal',d:'Restores your health right now',need:{food:3,fire:1},do:(W,c)=>{W.player.hp=1;c.say('That was good. You feel fine again');W.sfxRaw.play('cloth',{});}},
   {id:'roast',n:'Hunter\'s roast',d:'Blows hurt half as much for two minutes',need:{food:6,fire:1},do:(W,c)=>{W.player.hp=1;W.player.tough=W.t+120;c.say('A proper meal. You feel hard to knock over');W.sfxRaw.play('cloth',{});}},
   {id:'battery',n:'Batteries',d:'For the flashlight',need:{metal:1,chem:2},item:'battery'},

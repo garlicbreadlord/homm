@@ -213,7 +213,7 @@ export class Storage{
   give(id,p){const W=this.W,S=W.sfxRaw,x=I[id];W.log.push(['take',id]);S.play('cloth',{p,v:2.2});S.play('pickup',{p});S.touch(x.snd||'plastic',{p,v:1,size:Math.max(...x.s)});
     const g=GIVE[id];let say='';if(g){const L=Array.isArray(g[0])?g:[g];for(const[k,c]of L)this.o.addAmmo(k,c);say=`${x.n} +${L[0][1]}`;}
     else if(id==='battery'){this.add(id);say='Batteries';if(W.bat<.6)this.reload(1),say='Fresh batteries in the flashlight';}
-    else if(id==='bandage'){if(W.player.hp<.98){W.player.hp=1;say='Bandaged up';}else{this.add(id);say='Bandage, used when you are hurt';}}
+    else if(id==='bandage'){this.add(id);say='Bandage. Press H to put it on';}
     else if(id==='cash'||id==='coins'){const n=id==='cash'?[5,10,12,20,25,40][Math.random()*6|0]:1;this.cash+=n;say=`$${n}`;}
     else{this.add(id);say=x.n;}
     this.o.say(say);this.list(4);}
@@ -237,7 +237,6 @@ export class Storage{
   get free(){const C=this.W.creative;return!!(C===1||C?.on||C?.spec);} // batteries last for ever in creative mode
   light(){const b=this.free?1:this.W.bat??1;if(b>.125)return 1;const k=.22+.78*(b/.125);return b<.04&&Math.sin(this.W.t*23)*Math.sin(this.W.t*7.1)>.55?k*.35:k;}
   gauge(dt){const W=this.W;W.bat??=1;if(this.free)W.bat=Math.max(W.bat,1);else if(W.torch&&!W.drive&&W.play&&!W.paused){W.bat=Math.max(0,W.bat-dt/720);if(W.bat<=0&&!this.reload()){W.torch=false;W.sfxRaw.play('flashlight');this.o.say('The flashlight went out: the batteries are empty.');}}
-    if(W.player.hp<.45&&W.player.hp>0&&this.pocket.get('bandage')){this.add('bandage',-1);W.player.hp=1;this.o.say('Used a bandage');}
     const E=this.el;if(!E)return;const on=!!W.torch&&!W.drive,n=Math.ceil(W.bat*5-.02),s=on?n+'|'+(this.pocket.get('battery')||0)+(this.free?'c':''):'';if(s!==this.gs){this.gs=s;E.g.hidden=!on;if(on){E.c.forEach((c,i)=>c.className=i<n?'on':'');E.g.classList.toggle('low',n<=1);E.x.textContent=this.free?'∞':'×'+(this.pocket.get('battery')||0);}}
     if(E.till&&performance.now()>E.till){E.till=0;E.l.classList.remove('on');}}
   hud(){const root=this.W.ui?.root;if(!root?.nodeType)return;const g=document.createElement('div');g.className='batt';g.hidden=true;g.innerHTML='<span><i></i><i></i><i></i><i></i><i></i></span><em></em>';const l=document.createElement('div');l.className='pocket';(this.W.ui.$.hud||root).append(g,l);this.el={g,c:[...g.querySelectorAll('i')],x:g.querySelector('em'),l,till:0};}

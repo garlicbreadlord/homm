@@ -4,7 +4,8 @@ const V3=THREE.Vector3,v=new V3(),d=new V3(),N=10;
 export class Bars{
   constructor(W){this.W=W;this.t=0;this.live=new Map();this.pool=[];const root=W.ui?.root;if(!root?.nodeType)return;const box=this.box=document.createElement('div');box.className='bars';(W.ui.$.hud||root).append(box);
     for(let i=0;i<N;i++){const e=document.createElement('div');e.innerHTML='<b></b><span><i></i></span>';e.hidden=true;box.append(e);this.pool.push({e,n:e.querySelector('b'),i:e.querySelector('i'),w:-1,s:''});}
-    const h=this.me=document.createElement('div');h.className='myhp';h.innerHTML='<b>Health</b><span><i></i></span>';this.mi=h.querySelector('i');(W.ui.$.hud||root).append(h);}
+    const h=this.me=document.createElement('div');h.className='myhp';h.innerHTML='<b>Health <em></em></b><span><i></i></span>';this.mi=h.querySelector('i');this.me_=h.querySelector('em');(W.ui.$.hud||root).append(h);}
+  note(s){if(this.me_)this.me_.textContent=s;}
   max(o){return o.K?.hp||100;}
   top(o){return o.K?(o.y??o.pos.y)+(o.L?.H.height||o.L?.H.h||(o.L?.C?o.L.C.y+o.L.R*.75:1.9))*(o.s&&!o.L?.C?o.s:1)+.15:(o.pos.y)+2.05;}
   find(){const W=this.W,C=W.cam.getWorldPosition(new V3()),D=W.cam.getWorldDirection(new V3()),h=W.phys.ray(C,D,45,null),aim=h?.e?.t==='person'?h.e.person:h?.e?.t==='creature'?h.e.c:null,out=[],calm=W.story?.lines||W.talk?.q||!W.item||/^(hands|flashlight)$/.test(W.item.id); /* nobody measures up a friend */
