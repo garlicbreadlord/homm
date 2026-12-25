@@ -32,6 +32,7 @@ export class Notes {
       { id: 'lost', t: 'Find what everybody has lost', n: `${lost} of ${all}`, done: lost === all, h: 'Ask people if they have seen anything strange' },
       { id: 'dinner', t: 'Have people over for dinner', n: H?.lot ? `${W.cookout?.friends().length || 0} would come` : '', done: W.cookout?.save.n > 0, h: H?.lot ? 'The grill is in your front yard. Bring meat, and take a picture' : 'You need a house first, and people who like you' },
       ...(W.stone?.open ? [{ id: 'stone', t: 'Find the stone that Wren threw away', done: !!W.stone.got, h: 'South, in the woods around Turquoise Lagoon. You will not see it. Listen' }] : []),
+      { id: 'ladder', t: 'Find out who has the ladder', done: !!W.ladder?.done, h: W.ladder?.hint || '' },
       { id: 'six', t: 'Do six favors', n: `${min(6, F?.save.n || 0)} of 6`, done: F?.save.n >= 6, h: 'People like that have been given a car' },
       { id: 'thief', t: 'Catch a thief', done: !!this.flags.thief, h: 'Now and then one runs out of a shop with the money' },
       { id: 'queen', t: 'See what lives under Dry Wash', done: !!this.flags.queen, h: 'It is large. Bring more than an axe' },
