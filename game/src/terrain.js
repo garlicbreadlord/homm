@@ -145,7 +145,7 @@ const VGR=`
   transformed.xz+=wv*h2*hgt;
   for(int i=0;i<4;i++){vec2 dv=gp+transformed.xz-uPush[i].xy;float dl=length(dv);float k=smoothstep(uPush[i].z,0.,dl)*uPush[i].w;transformed.xz+=dv/max(dl,.05)*k*.35*vH*min(1.,hgt*3.);transformed.y*=1.-k*.65;
     if(i>0){vec4 cb=uCarB[i-1];vec2 r_=gp+transformed.xz-uPush[i].xy;r_=abs(vec2(r_.x*cb.x-r_.y*cb.y,r_.x*cb.y+r_.y*cb.x));if(r_.x<cb.z&&r_.y<cb.w)transformed.y=clamp(transformed.y,-.1,.13);}} // none of it comes up through the floor of a car
-  transformed.y*=(1.-uSnow*.45); transformed*=gs;
+  transformed.y*=(1.-uSnow*.66); transformed*=gs;
   vec2 wp=gp+transformed.xz; float gy=texture2D(tHgt,wp/uSize*(1.-1./TH)+.5).r; transformed.y+=gy-.012; transformed.xz=wp;
   transformed.y+=LIFT_H*step(.5,ZN.b)*clamp((HD.r+LIFT_W)/(LIFT_W-.15),0.,1.)*(1.-step(-.03,HD.r)); // the verge rises to the top of the kerb
   vec3 gc=grassCol(gp,mown,wheat); float br=color2.r,b2=color2.b;
@@ -198,7 +198,7 @@ export class Terrain{
     const none=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);none.needsUpdate=true;
     this.uni={tSpA:{value:W.tA},uSize:{value:SIZE},tHardW:{value:this.rtW.texture},tHardN:{value:this.rtN.texture},tZone:{value:this.rtZ.texture},uNear:{value:new THREE.Vector4(0,0,NEAR,0)},tCan:{value:none},uLag:{value:[0,1,2,3].map(i=>{const w=(town.MAP?.water||{}),l=w.lagoons?.[i],L=w.lake;return l?new THREE.Vector4(l.x,l.z,l.r*1.3+9,l.y):i===3&&L?new THREE.Vector4(L.x,L.z,L.rx*1.3+8,L.y):new THREE.Vector4(0,0,0,0);})},uDes:{value:town.MAP?.desert?new THREE.Vector4(town.MAP.desert.x,town.MAP.desert.z,town.MAP.desert.r,0):new THREE.Vector4()},uCanO:{value:new THREE.Vector2()},uCanD:{value:new THREE.Vector2(q.low?60:120,q.low?90:170)}};
     this.mat=patch(new THREE.MeshStandardMaterial(),'terrain',{NSCALE:'1.0'},this.uni,{key:'v2',fp:HARD+GREEN+'uniform sampler2D tCan;uniform vec4 uLag[4];uniform vec4 uDes;uniform vec2 uCanO;uniform vec2 uCanD;uniform float uTime;\n'+CRK+'\n#ifndef HAS_SHADE\n#endif\n',map:TMAP.replaceAll('L_CONC',LI.concrete+'')});
-    this.index(plan);this.mesh(scene,W,q);this.lines(scene,plan.roads);if(flora)this.grass(scene,flora,q);
+    this.index(plan);this.mesh(scene,W,q);this.lines(scene,plan.roads);if(flora){this.grass(scene,flora,q);this.lawns();}
   }
   // ---- distance maps
   maps(plan){
@@ -224,7 +224,7 @@ export class Terrain{
   index(plan){const g=this.grid=new Map(),C=12,put=(x0,x1,z0,z1,o)=>{for(let i=Math.floor(x0/C);i<=Math.floor(x1/C);i++)for(let j=Math.floor(z0/C);j<=Math.floor(z1/C);j++){const k=i*4096+j;let a=g.get(k);if(!a)g.set(k,a=[]);a.push(o);}};
     for(const s of plan.hard){if(s.pts)for(let i=1;i<s.pts.length;i++){const a=s.pts[i-1],b=s.pts[i],m=s.w/2+.5;put(Math.min(a[0],b[0])-m,Math.max(a[0],b[0])+m,Math.min(a[1],b[1])-m,Math.max(a[1],b[1])+m,{a,b,h:s.w/2,ch:s.ch,j:s.joint});}else if(s.r)put(s.x-s.r,s.x+s.r,s.z-s.r,s.z+s.r,s);else{const r=Math.hypot(s.x1-s.x0,s.z1-s.z0)+Math.hypot(s.x0,s.z0)*0;put(s.x-r,s.x+r,s.z-r,s.z+r,{...s,c:Math.cos(s.yaw||0),n:Math.sin(s.yaw||0)});}}}
   hard(x,z){let b=9;for(const s of this.grid.get(Math.floor(x/12)*4096+Math.floor(z/12))||[]){let o;if(s.a){const vx=s.b[0]-s.a[0],vz=s.b[1]-s.a[1],t=Math.min(1,Math.max(0,((x-s.a[0])*vx+(z-s.a[1])*vz)/(vx*vx+vz*vz||1)));o=Math.hypot(x-s.a[0]-vx*t,z-s.a[1]-vz*t)<=s.h;}else if(s.r)o=Math.hypot(x-s.x,z-s.z)<=s.r;else{const dx=x-s.x,dz=z-s.z,u=dx*s.c-dz*s.n,v=dx*s.n+dz*s.c;o=u>=s.x0&&u<=s.x1&&v>=s.z0&&v<=s.z1;}if(o&&s.ch<b)b=s.ch;}return b;}
-  surface(x,z,snow){if(this.flat&&x>2000)return'concrete';const c=this.hard(x,z);if(c<2)return'asphalt';if(c===2)return'concrete';if(snow>.4)return'snow';const a=this.px(this.W.A,x,z);if(a[1]>110)return'gravel';if(c===3||a[0]>120)return'dirt';if(a[2]>120)return'leaves';return'grass';}
+  surface(x,z,snow){if(this.flat&&x>2000)return'concrete';if(this.ice?.at(x,z))return'ice';const c=this.hard(x,z);if(c<2)return'asphalt';if(c===2)return'concrete';if(snow>.4)return'snow';const a=this.px(this.W.A,x,z);if(a[1]>110)return'gravel';if(c===3||a[0]>120)return'dirt';if(a[2]>120)return'leaves';return'grass';}
   // ---- lane paint, laid a little above the asphalt and worn by noise
   lines(scene,roads){
     const P=[],I=[],C=[],Y=[.60,.40,.07],Wt=[.62,.62,.58];const strip=(p,w,c,on)=>{let pr=-1,d=0;for(let i=0;i<p.length;i++){const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l*w/2,nz=(b[0]-a[0])/l*w/2;if(i)d+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);const i0=P.length/3;for(const s of[-1,1]){const x=p[i][0]+nx*s,z=p[i][1]+nz*s;P.push(x,(p[i][2]>this.h(x,z)+.12?p[i][2]:this.h(x,z))+.022,z);C.push(...c);}if(i&&pr>=0&&on(d,p[i]))I.push(pr,pr+1,i0,i0,pr+1,i0+1);pr=i0;}};
@@ -277,13 +277,18 @@ export class Terrain{
   shuffle(x,n){const a=x.array,k=a.length/n,b=new a.constructor(a.length);for(let i=0;i<n;i++){const j=i*2<n?i*2:(i*2-n)|1;b.set(a.subarray(j*k,j*k+k),i*k);}x.array.set(b);return x;}
   // For slower cards: fewer and wider blades in each tuft, not so far out
   light(on){(this.rings||[]).forEach((r,i)=>{r.full=r.full||{rad:r.rad,wid:r.u.uWid.value,n:r.g.index.count};const F=r.full;r.rad=on?F.rad*(i?.72:.8):F.rad;r.inner=i?this.rings[0].rad-1:0;r.u.uFade.value.set(r.rad,r.inner);r.u.uWid.value=F.wid*(on?1.45:1);const b=on?.52:1;r.g.setDrawRange(0,b<1?Math.round(r.blades*b)*F.n/r.blades:Infinity);r.fx=r.fz=0;});}
+  // Where grass can stand at all, read back once from the drawn map of paved ground: tufts on streets and under houses are
+  // folded away in the shader, but the card still has to work out every corner of them.
+  async lawns(){const n=this.rtW.width,b=new Uint8Array(n*n*4),R=this.R;try{await R.readRenderTargetPixelsAsync(this.rtW,0,0,n,n,b)}catch{return}
+    const m=n>>1,G=new Uint8Array(m*m),far=Math.round((1.05/8+.5)*255);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=(j*n+i)*4;if(b[k]<far&&b[k+1]<far&&b[k+2]<far&&b[k+3]<far)G[(j>>1)*m+(i>>1)]=1}
+    this.lawn={G,m};for(const r of this.rings||[])r.fx=r.fz=0}
   // Keep only the tufts in front of the camera, refresh the close-up map and pick chunk detail.
   update(cam,fx,fz,fov){
     const u=this.uni.uNear.value;if(!u.w||Math.max(Math.abs(cam.x-u.x),Math.abs(cam.z-u.y))>14){const s=NEAR/this.nN,x=Math.round(cam.x/s)*s,z=Math.round(cam.z/s)*s;this.draw(this.mH,this.rtN,x,z,NEAR);u.set(x,z,NEAR,1);}
     for(const o of this.paint||[])if(o.far<1e9){const s=o.geometry.boundingSphere;o.visible=Math.hypot(s.center.x-cam.x,s.center.z-cam.z)<o.far+s.radius;}
-    const up=cam.y-this.h(cam.x,cam.z);this.gm.update(cam.x,cam.z,up);for(const r of this.rings||[]){r.m.visible=up<r.rad&&!r.off&&cam.x<2000;if(!r.m.visible)continue;const cx=Math.floor(cam.x/r.cell),cz=Math.floor(cam.z/r.cell);if(r.g.instanceCount&&cx===r.u.uGrid.value.x&&cz===r.u.uGrid.value.y&&fx*r.fx+fz*r.fz>.99985&&Math.abs(fov-r.fv)<.02)continue;r.fx=fx;r.fz=fz;r.fv=fov;r.u.uGrid.value.x=cx;r.u.uGrid.value.y=cz;const A=r.a.array,N=r.N,c=Math.cos(Math.min(3.1,fov*.5+.14));let j=0;const R2=(r.rad/r.cell+1)**2,I2=Math.max(0,r.inner*.75/r.cell)**2;
-      for(let z=-N;z<=N;z++)for(let x=-N;x<=N;x++){const d2=x*x+z*z;if(d2>R2||d2<I2)continue;if(d2>9){const d=Math.sqrt(d2);if((x*fx+z*fz)/d<c-1.6/d)continue;}A[j]=x;A[j+1]=z;j+=4;}
-      r.g.instanceCount=j/4;r.a.clearUpdateRanges();r.a.addUpdateRange(0,j);r.a.needsUpdate=true;}
+    const up=cam.y-this.h(cam.x,cam.z);this.gm.update(cam.x,cam.z,up);for(const r of this.rings||[]){r.m.visible=up<r.rad&&!r.off&&cam.x<2000;if(!r.m.visible)continue;const cx=Math.floor(cam.x/r.cell),cz=Math.floor(cam.z/r.cell);if(r.n>=0&&cx===r.u.uGrid.value.x&&cz===r.u.uGrid.value.y&&fx*r.fx+fz*r.fz>.99985&&Math.abs(fov-r.fv)<.02)continue;r.fx=fx;r.fz=fz;r.fv=fov;r.u.uGrid.value.x=cx;r.u.uGrid.value.y=cz;const A=r.a.array,N=r.N,c=Math.cos(Math.min(3.1,fov*.5+.14));let j=0;const M=this.lawn,S1=M?M.m/this.SIZE:0,R2=(r.rad/r.cell+1)**2,I2=Math.max(0,r.inner*.75/r.cell)**2;
+      for(let z=-N;z<=N;z++)for(let x=-N;x<=N;x++){const d2=x*x+z*z;if(d2>R2||d2<I2)continue;if(d2>9){const d=Math.sqrt(d2);if((x*fx+z*fz)/d<c-1.6/d)continue;}if(M){const u=((cx+x+.5)*r.cell*S1+M.m/2)|0,v=((cz+z+.5)*r.cell*S1+M.m/2)|0;if(u>=0&&v>=0&&u<M.m&&v<M.m&&!M.G[v*M.m+u])continue}A[j]=x;A[j+1]=z;j+=4;}
+      r.n=r.g.instanceCount=j/4;r.a.clearUpdateRanges();r.a.addUpdateRange(0,j);r.a.needsUpdate=true;}
   }
   // painted tree shade for the distance: tex holds crown cover, sun is the direction to the sun
   setCanopy(tex,sun){this.uni.tCan.value=tex;if(sun)this.setSun(sun);}

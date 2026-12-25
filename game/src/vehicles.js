@@ -220,8 +220,10 @@ const SPEC = {
   hatchback: { L: 4.04, W: 1.71, H: 1.5, sill: .24, belt: .92, nose: .78, tail: .9, cowl: -.72, roofF: -.15, roofR: 1.6, deck: 1.82, wb: 2.669, fo: .705, R: .3023, tw: .18, mass: 1050, cut: [.03, .4, .9, .97], doors: [-.5, .48, 1.4], lamps: 'quad', rim: 'cap', color: '#8a9a5a', bench: 1 },
   offroader: { L: 4.06, W: 1.8, H: 1.87, sill: .34, belt: 1.1, nose: .95, tail: 1.1, cowl: -.78, roofF: -.5, roofR: 1.85, deck: 1.92, wb: 2.724, fo: .683, R: .3965, tw: .24, mass: 1800, cut: [.03, .4, .9, .97], doors: [-.58, .4, 1.5], lamps: 'round', rim: 'steel', color: '#5a6a48', bench: 1 },
   boxtruck: { L: 5.98, W: 2.11, H: 2.1, sill: .36, belt: 1.12, nose: .98, tail: 1.1, cowl: -1.62, roofF: -1.05, roofR: .3, deck: .4, wb: 3.558, fo: .99, R: .416, tw: .24, mass: 3400, cut: [.04, .84], sit: .28, doors: [-1.34, -.12], lamps: 'rect', rim: 'steel', color: '#d8d4c8', bed: [.5, 2.9] },
+  bus: { L: 11, W: 2.5, H: 3.06, sill: .36, belt: 1.32, nose: 1.2, tail: 1.3, cowl: -5.2, roofF: -4.9, roofR: 5.0, deck: 5.2, wb: 5.9, fo: 2.35, R: .5, tw: .35, mass: 9500, cut: [.04, .3], panel: 1, doors: [-4.86, -3.92], lamps: 'round', rim: 'steel', color: '#2d4a6e', inBuilt: { seat: [-.60, 2.06, -4.13, .86, 1.36], wheel: [-.60, 1.50, -4.68, -.8] } }, // its shape, seats and dash are the model's (wagon.js)
   police: { L: 4.95, W: 1.86, H: 1.46, sill: .25, belt: .91, nose: .8, tail: .89, cowl: -.8, roofF: -.1, roofR: 1.05, deck: 1.58, wb: 2.9, fo: .95, R: .34, tw: .215, mass: 1750, cut: [.03, .4, .9, .97], doors: [-.74, .3, 1.18], lamps: 'quad', rim: 'steel', color: '#d6d6d0', bench: 1, police: 1 },
 };
+SPEC.taxi = { ...SPEC.sedan, color: '#f0b01e' }; // the sedan with a roof sign, lettering and a partition; its colour is in the picture
 export const VEHICLE_KINDS = [...Object.keys(SPEC), 'tractor'], EXTRA = {}; // EXTRA: kinds made elsewhere (army.js), kind -> color => vehicle
 
 function shell(spec, kit) {
@@ -443,8 +445,10 @@ function makeCar(kind, color) {
     k.box('beaconR', [.44, .11, .24], [-.36, H + .1, .3], { rad: .03, seg: 2, color: '#a01212' }); k.box('beaconB', [.44, .11, .24], [.36, H + .1, .3], { rad: .03, seg: 2, color: '#1537a8' });
     k.both(s => { k.box('trim', [.04, .42, .05], [s * .28, sill + .3, zf - .16], { cell: 'black' }); k.cyl('trim', .07, .085, .1, [s * (hw - .02), belt + .1, cowl + .06], { r: [PI / 2, 0, 0], n: 12, cell: 'chrome' }); }); k.box('trim', [.62, .04, .05], [0, sill + .46, zf - .165], { cell: 'black' });
   }
+  if (sp.inBuilt) { delete k.b.interior; wheelM.makeTranslation(...sp.inBuilt.wheel.slice(0, 3)).multiply(new THREE.Matrix4().makeRotationX(sp.inBuilt.wheel[3])); }
   return assemble(kind, sp, k, color || sp.color, {
-    wheelPos: [[-1, axF], [1, axF], [-1, axR], [1, axR]].map(([s, z]) => [s * (hw - tw / 2 - .03), R, z]), head: headL, tail: tailL, seat: [-sx, Math.min(sy + .78, H - .17), seatZ + (bed ? -.04 : .02), fl + .02, Math.min(sy + .78, H - .17) - (bed ? .77 : .70)], exhaust: [hw - .45, sill - .02, zr + .06], size: [W, H, L],
+    inBuilt: sp.inBuilt ? 1 : 0,
+    wheelPos: [[-1, axF], [1, axF], [-1, axR], [1, axR]].map(([s, z]) => [s * (hw - tw / 2 - .03), R, z]), head: headL, tail: tailL, seat: sp.inBuilt ? sp.inBuilt.seat : [-sx, Math.min(sy + .78, H - .17), seatZ + (bed ? -.04 : .02), fl + .02, Math.min(sy + .78, H - .17) - (bed ? .77 : .70)], exhaust: [hw - .45, sill - .02, zr + .06], size: [W, H, L],
     tint: sp.police ? (x, y, z) => (y > belt - .005 && y < H + .2 && z > cowl - .02 && z < deck + .02) || (z > dr[0] && z < dr[2] && y > sill) ? 1 : .035 : null, belt, sill, ra, R, axF, axR, steerM: wheelM, steerR: .18,
   });
 }
@@ -550,7 +554,7 @@ export function assemble(kind, sp, k, color, o) {
   const soft = Object.values(meshes);
   const api = {
     kind, group, body, wheels, meshes, size: o.size, wheelR: sp.R || o.R, wheelRadii: o.wheelRadii ? o.wheelRadii : o.wheels ? [.44, .44, .78, .78] : Array(4).fill(sp.R), wheelPos: o.wheelPos, mass: sp.mass, seat: o.seat, exhaust: o.exhaust,
-    lights: { head: o.head, tail: o.tail }, glass: glass ? [glass] : [], panes, beacons, steerMesh: steer || null, steerM: o.steerM, steerR: o.steerR,
+    lights: { head: o.head, tail: o.tail }, glass: glass ? [glass] : [], panes, beacons, inBuilt: o.inBuilt, steerMesh: steer || null, steerM: o.steerM, steerR: o.steerR,
     setLights(on, brake) { head.material.emissiveIntensity = on ? 9 : 0; tail.material.emissiveIntensity = brake ? 1.8 : on ? .7 : 0; },
     setSiren(t) { beacons.forEach((b, i) => { b.material.emissiveIntensity = t == null ? 0 : (Math.sin(t * 14) > 0) === !!i ? 8 : .2; }); },
     breakGlass(i) { const p = panes[i]; if (!p || p.broken) return false; p.broken = true; const a = glass.geometry.index; for (let j = p.start; j < p.start + p.count; j++) a.setX(j, 0); a.needsUpdate = true; return true; },
