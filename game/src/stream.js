@@ -103,7 +103,7 @@ export class Stream{
     this.props=PROPS.map((p,i)=>({i,p,x:p.x,y:p.y,z:p.z,yaw:p.yaw||0,B:null,sh:lods.props[i]>=0?lods.shapes[lods.props[i]]:null,hurt:0}));
     this.pg=new Map();for(const p of this.props){const k=(p.x>>4)*4096+(p.z>>4);let a=this.pg.get(k);if(!a)this.pg.set(k,a=[]);a.push(p);}
     this.ptile=new Map();for(const p of this.props){if(!p.sh)continue;const q=p.sh.tall?1:0,S=q?260:low?72:100,k=q+':'+Math.floor(p.x/S)+','+Math.floor(p.z/S);let t=this.ptile.get(k);if(!t)this.ptile.set(k,t={k,q,x:(Math.floor(p.x/S)+.5)*S,z:(Math.floor(p.z/S)+.5)*S,l:[],m:[],st:0});p.tile=t;t.l.push(p);}
-    this.propMat=[lodMat(low,{value:new V3(this.R.prop-12,this.R.prop-7,this.R.propM)}),lodMat(low,{value:new V3(this.R.prop-12,this.R.prop-7,this.R.tall)})];this.propDepth=tileDepth();this.goneProps=[];
+    this.propR=[this.R.propM,this.R.tall].map(d=>({value:new V3(this.R.prop-12,this.R.prop-7,d)}));this.propMat=this.propR.map(r=>lodMat(low,r));this.propDepth=tileDepth();this.goneProps=[];
   }
   lot(l,i){const h=this.lods.plans[l.plan],c=Math.cos(l.yaw),s=Math.sin(l.yaw);return{i,l,x:l.x,y:l.y,z:l.z,yaw:l.yaw,r:h.r,h:h.h,plan:l.plan,hd:h,B:null,up:0,mf:0,ff:0,sv:{doors:{},lt:{}},mat:[c,0,-s,0,0,1,0,0,s,0,c,0,l.x,l.y,l.z,1],pk:[0,1,2,3].map(k=>num(l.pal?.[PAL[k]])),pk4:num(l.pal?.accent)};}
   plan(k){let p=this.plans[k];if(!p){const h=this.lods.plans[k];p=this.plans[k]={mid:new Copies(this.scene,geo(this.lods.at(h.m)),this.mat,false),ml:[]};}return p;}
@@ -163,6 +163,8 @@ export class Stream{
   later(L,g,p){L.q=1;this.jobs.push({L,p,g,end:()=>{L.q=0;}});}
   setOut(p,k){p.q=1;const S=this;this.jobs.push({p:k,g:(function*(){yield;if(!p.B)S.prop(p,propPieces(p.p));})(),end:()=>{p.q=0;}});}
   // ---- each frame
+  // Ultra low: the finest level only close by. The two pictures of a level overlap, so nothing goes missing on the way
+  light(on){const R=this.R,F=this.full||(this.full={...R});Object.assign(R,on?{near:30,out:40,mid:110,far:850,in:16,prop:30,propM:64,tall:170}:F);this.propMat.forEach((m,i)=>this.propR[i].value.set(R.prop-12,R.prop-7,i?R.tall:R.propM));}
   update(cam,P,fx,fz,hf,dt,ahead){const W=this.W,R=this.R,cx=cam.position.x,cz=cam.position.z;this.cone=Math.cos(Math.min(3.1,hf*.5+.16));this.fx=fx;this.fz=fz;
     const near=W.near=[];let midN=0,farN=0;for(const k in this.plans)this.plans[k].ml.length=0;const tb=this.table.image.data;let ch=0;
     let px=P.x,pz=P.z;const fast=ahead.length?ahead[ahead.length-1]:null,high=Math.max(0,cam.position.y-P.y>6?0:P.y-W.ter.h(P.x,P.z)-22);

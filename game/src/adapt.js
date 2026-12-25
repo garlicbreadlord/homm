@@ -25,11 +25,11 @@ if(this.lock){if(m<this.lock*1.35)return;this.lock=0;} // settled on purpose; on
 // Nothing changes while the frames come in time. When they are late and the card is the reason, the resolution goes down just far enough, in
 // one move of at most a fifth; only at the bottom of the scale do effects go. It comes back in small steps, and only when the measured
 // time says that the finer picture will fit as well. The gap between the two limits is what keeps it from swinging to and fro.
-export const FX_TOP=3;
+export const FX_TOP=4;
 const LATE=18,AIM=12.8,BACK=13.4,LOW=.64,STEP=.04,q2=s=>Math.round(s*25)/25,part=(a,k)=>a.sort((x,y)=>x-y)[Math.min(a.length-1,a.length*k|0)];
 export class Scaler{
   constructor(set){this.set=set;this.reset();}
-  reset(){this.s=1;this.fx=0;this.t=0;this.skip=1500;this.calm=0;this.gain=[1.2,1.2,1.2];this.ban=10000;this.hold=20000;this.until=0;this.up=-1e9;this.lock=0;this.from=null;this.clear();}
+  reset(){this.s=1;this.fx=0;this.t=0;this.skip=1500;this.calm=0;this.gain=[1.2,1.2,1.2,1.4];this.ban=10000;this.hold=20000;this.until=0;this.up=-1e9;this.lock=0;this.from=null;this.clear();}
   clear(){this.a=[];this.c=[];this.g=[];this.sum=0;}
   to(s,fx){this.s=q2(Math.min(1,Math.max(LOW,s)));this.fx=fx;this.calm=0;this.skip=500;this.clear();this.set({s:this.s,fx});}
   frame(ms,cpu=0,gpu=0){

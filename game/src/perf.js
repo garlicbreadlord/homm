@@ -1,7 +1,7 @@
 // How fast the game runs: the time the graphics card needs, the counter (F3) and the half-minute test drive (/bench).
 import {ROADS} from './townapi.js';
-const N=180,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),QN={auto:'Auto',low:'Low',medium:'Medium',high:'High',ultra:'Ultra'};
-const FX=['all effects','lighter edges','no soft corner shade','coarser shadows'];
+const N=180,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),QN={auto:'Auto',min:'Ultra low',low:'Low',medium:'Medium',high:'High',ultra:'Ultra'};
+const FX=['all effects','lighter edges','no soft corner shade','coarser shadows','ultra low'];
 export const SECONDS=30;
 // {avg,low,worst,late} from frame times in ms. low: the rate of the slowest hundredth of the frames
 export function sum(a){const v=[...a].sort((x,y)=>x-y),n=v.length;if(!n)return{avg:0,low:0,worst:0,late:0,n};const k=Math.max(1,Math.round(n*.01));let t=0,l=0;for(let i=0;i<n;i++){t+=v[i];if(i>=n-k)l+=v[i];}return{avg:1000*n/t,low:1000*k/l,worst:v[n-1],late:v.filter(x=>x>20).length,n};}
@@ -10,6 +10,9 @@ export class Perf{
   constructor(W,api){this.W=W;this.api=api;this.a=new Float32Array(N);this.i=0;this.n=0;this.cpu=this.gpu=0;this.on=false;this.t=0;const g=this.gl=W.R.getContext();
     try{this.x=g.getExtension('EXT_disjoint_timer_query_webgl2');}catch{this.x=null;}if(typeof this.x?.TIME_ELAPSED_EXT!=='number'||!g.createQuery)this.x=null;this.free=[];this.busy=[];this.q=null;}
   get card(){if(this.name)return this.name;const g=this.gl,e=g.getExtension('WEBGL_debug_renderer_info');let s=String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER)||'Unknown card');const m=/^ANGLE \([^,]+,\s*(.+?)(?:\s*\(0x[0-9a-f]+\))?(?:\s+Direct3D.*|\s*,.*|\s+OpenGL.*)?\)$/i.exec(s);return this.name=(m?m[1]:s).replace(/^NVIDIA (?=GeForce)/,'').slice(0,60);}
+  // No graphics card at work: the browser draws with the processor, which is many times slower
+  get soft(){return/swiftshader|llvmpipe|softpipe|basic render|software/i.test(this.card);}
+  tell(){const e=this.W.ui.root?.querySelector?.('[data-r=card]');if(!e)return;e.classList.toggle('warn',this.soft);e.textContent=this.soft?`No graphics card in use (${this.card}). Turn on graphics acceleration in your browser's settings, under System, then restart the browser.`:`Graphics card: ${this.card}`;}
   // ---- the card's own clock. Answers arrive a few frames late
   begin(){const g=this.gl,x=this.x;if(!x||this.busy.length>5)return;this.q=this.free.pop()||g.createQuery();g.beginQuery(x.TIME_ELAPSED_EXT,this.q);}
   end(){const g=this.gl,x=this.x;if(!x)return;if(this.q){g.endQuery(x.TIME_ELAPSED_EXT);this.busy.push(this.q);this.q=null;}
@@ -21,7 +24,7 @@ export class Perf{
   toggle(){const u=this.W.ui;u.setVal?u.setVal('settings.fps',!this.on):this.show(!this.on);}
   key(e){if(e.code==='F3'){if(!e.repeat)this.toggle();return true;}if(this.panel&&!this.panel.hidden&&e.code==='Enter'){this.panel.hidden=true;return true;}if(this.run&&e.code==='KeyE'){this.stop();return true;}return false;}
   draw(ms){if(!this.c)return;graph(this.c,180,40,this.a,this.i,this.n);if((this.t-=ms)>0)return;this.t=300;const s=sum(this.n<N?this.a.subarray(0,this.n):this.a),i=this.W.post.info||{};
-    this.big.textContent=Math.round(s.avg)+' fps';this.sub.textContent=`slowest ${s.worst.toFixed(0)} ms`;this.inf.textContent=`game ${this.cpu.toFixed(1)} ms${this.gpu?`, card ${this.gpu.toFixed(1)} ms`:''}\n${this.detail()}\n${i.calls||0} draws, ${((i.tris||0)/1e6).toFixed(2)} M triangles`;}
+    this.big.textContent=Math.round(s.avg)+' fps';this.sub.textContent=`slowest ${s.worst.toFixed(0)} ms`;this.inf.textContent=`${this.soft?'No graphics card in use: turn on graphics acceleration in the browser\n':''}${this.card}\ngame ${this.cpu.toFixed(1)} ms${this.gpu?`, card ${this.gpu.toFixed(1)} ms`:''}\n${this.detail()}\n${i.calls||0} draws, ${((i.tris||0)/1e6).toFixed(2)} M triangles`;}
 
   // ---- /bench: the same drive every time, at the same hour and in clear weather, then everything is put back
   route(){if(this.path)return this.path;const L=this.W.stream.lots;let b=-1,road=null;for(const r of ROADS){if(!r.pts||r.pts.length<4)continue;let s=0,l=0;for(let i=1;i<r.pts.length;i++){const p=r.pts[i],q=r.pts[i-1],d=Math.hypot(p[0]-q[0],p[1]-q[1]);l+=d;let n=0;for(const o of L)if(Math.abs(o.x-p[0])<60&&Math.abs(o.z-p[1])<60)n++;s+=n*d;}if(l<240)continue;s=s/l*Math.min(l,480);if(s>b){b=s;road=r;}}

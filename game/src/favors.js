@@ -101,7 +101,7 @@ export class Favors {
     if (f.kind === 'realm') { this.W.creatures?.preload?.(['hound', 'dragger']); f.ready = () => f.got; this.goal(`Find ${this.their(f.what)}`, 'Walk into the black arch. Bring a flashlight and something to fight with', [f.rift.x, f.rift.z]); }
   }
   their(s) { return s.replace(/^my\b/, this.f.who + '\'s').replace(/^an? /, 'the '); }
-  pin(q) { q.leave?.(); q.mine = true; q.still = true; q.tail = 0; q.fear = 0; q.state = 'stand'; }
+  pin(q) { q.leave?.(); q.mine = true; q.still = true; q.brave = 1; q.tail = 0; q.fear = 0; q.state = 'stand'; } // a loud favor makes them duck, not run
   goal(t, h, at) { const W = this.W, f = this.f; W.ui.setGoal(t, h || ''); f.goal = [t, h]; f.mark = at || null; if (at) W.map.mark = { x: at[0], z: at[1], story: 1, favor: 1 }; else if (W.map.mark?.favor) W.map.mark = null; }
   tellBring() { const f = this.f, n = min(f.n, this.W.store.pocket.get(f.item) || 0), ok = n >= f.n; f.had = n; this.goal(ok ? `Take it back to ${f.who}` : `Find ${f.what} for ${f.who}`, ok ? 'Walk up and press E' : f.where + (f.n > 1 ? `. You have ${n} of ${f.n}` : ''), ok ? [f.home.x, f.home.z] : null); }
   back(why) { const f = this.f; f.step = 9; this.goal(`Go back to ${f.who}`, why, [f.home.x, f.home.z]); f.ready = () => true; this.play('ui_place'); }
@@ -110,7 +110,7 @@ export class Favors {
   // ---------- the end of it, one way or another
   clear() {
     const W = this.W, f = this.f; this.f = null; if (!f) return; if (W.map.mark?.favor) W.map.mark = null; W.ui.setGoal(null); if (f.g) { W.scene.remove(f.g); f.g.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); } if (f.l) { f.l.on = 0; f.l.gone = 1; const i = W.lights.indexOf(f.l); if (i >= 0) W.lights.splice(i, 1); }
-    for (const c of f.foes || []) if (!c.gone && !c.dead) W.creatures.remove(c); const q = f.q; if (q && !q.gone) { if (q.pup?.car) this.out(q); q.mine = false; if (!q.rag && q.hp > 0) { q.tail = 0; q.still = false; q.state = 'walk'; q.go?.(null); } } return f;
+    for (const c of f.foes || []) if (!c.gone && !c.dead) W.creatures.remove(c); const q = f.q; if (q && !q.gone) { if (q.pup?.car) this.out(q); q.mine = false; q.brave = 0; if (!q.rag && q.hp > 0) { q.tail = 0; q.still = false; q.state = 'walk'; q.go?.(null); } } return f;
   }
   drop() { this.clear(); this.hail = 60; }
   fail(t) { this.clear(); this.hail = 75; this.W.ui.toast(t, 5000); }
@@ -152,6 +152,8 @@ export class Favors {
     const W = this.W, f = this.f, P = W.drive ? W.drive.pos : W.player.p; let q = f.q;
     if (q && (q.hp <= 0)) { this.fail(`${f.who} is dead. Nobody will thank you now`); return false; }
     if (!q || q.gone) { const h = f.home; if (f.kind === 'ride') { this.fail(`You lost ${f.who} on the way`); return false; } f.q = null; if (hypot(P.x - h.x, P.z - h.z) > 85) return null; const on = W.people.on; if (W.people.max === 0) return null; q = W.people.spawn(h.x, h.z, { ...h.L, still: 1, yaw: h.yaw }); W.people.on = on; if (!q) return null; f.q = q; f.id = q.id; q.met = 1; q.recalled = 1; q.called = f.who; this.pin(q); }
+    // hurt by something else and gone to hide: that is where to find them now
+    const h = f.home; if (f.kind !== 'ride' && !q.rag && !(q.fear > 0) && q.state === 'stand' && hypot(q.x - h.x, q.z - h.z) > 1.5) { if (f.mark && f.mark[0] === h.x && f.mark[1] === h.z) this.goal(...f.goal, [q.x, q.z]); h.x = q.x; h.z = q.z; h.y = q.y; }
     return q;
   }
   do_bring(f) { const n = min(f.n, this.W.store.pocket.get(f.item) || 0); if (n !== f.had) this.tellBring(); }
