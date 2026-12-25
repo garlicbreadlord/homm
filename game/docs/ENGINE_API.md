@@ -98,6 +98,15 @@ Ten kinds: walker, hound, wraith, lurker, weaver, warden, dragger, watcher, brut
 - `node tools/play.mjs realm_mix` mixes realm, creatures and lagoons with driving, flying, scopes, dying and removal; `PAGE=1 LITE=1 node tools/play.mjs page10 320 180` watches graphics memory over realm switches.
 
 ## Scenery (scenery.js)
+- Sundials (`sundial`, `sundialf` broken) stand on open ground of the realm, turned to `REALM_SUN` (sky.js), 46 m or more apart. `Shade.at` counts the shadow of their blocks, and those of standing stones and arches, so it hides the player where one is seen. New models go into street.bin with `tools/add_scenery.mjs`; `tex` in `SHOW` names a repeating picture for near and far.
+- `src/dial.js`: `W.dial.turn(q)` (E on a whole sundial) moves `REALM_SUN` a quarter round in six seconds, turns every whole dial with it and, at the end, their colliders (`settle`). Creatures get `lull` and lose the player meanwhile. `at` counts the quarters and lasts until the page is closed; friends get it as event `z`. Test: `node tools/play.mjs dial`.
+- `src/guests.js`: customers on the chairs and booths of the nearest shop (`SAY` by plan; three, or one when `W.q.dim`). `q.guest` keeps them seated: no favors, no 'Come with me', and they duck instead of running. Test: `node tools/play.mjs guests`.
+- `src/notes.js`: the notebook on J. `todo()` and `people()` look everything up in the parts it is about; new things to do belong there too. Only for free play. Test: `node tools/play.mjs notes`.
+- `src/thief.js`: every five to nine minutes somebody runs out of an open shop 16 to 60 m away. `on.step` is 'run', then 'mine' once caught (hurt, knocked down, or run into). Giving the money back is a line at that shop's counter; walking off with it costs a good name. Test: `node tools/play.mjs thief`.
+- `src/cookout.js`: a grill stands in the yard of the player's house, where the sign was. E on it asks everybody over whom the player helped and never hurt (`friends()`, from favors and lost things, two at least), once per edition of the paper. Guests have `q.party`; the street has that many fewer people meanwhile (`n`). The picture is cut to the group (`crop`), kept in localStorage `homm-cookout-1`, hung with `home.gap()` and printed in the paper. Test: `node tools/play.mjs cookout`, ARG `{"all":1}` for every house.
+- `src/stone.js`: once the story is done, Wren's small stone lies in the woods by the lagoon and hums (`stone_hum`); it is found by ear. Whoever has it hears the nearest lost thing hum in the Shadow Realm. Test: `node tools/play.mjs stone`.
+- `src/ladder.js`: who has the hardware store's ladder. The clerk asks, notes beside five doors lead across the map, and in the end it leans behind the store. Afterwards it stands at the player's house, except that every third edition of the paper somebody has borrowed it. `place(lot, sides, what)` finds a free piece of outer wall. Test: `node tools/play.mjs ladder`.
+- `src/lost.js`: eight lost things, one for each face of the town (`list`: owner, dial `q`, `h` = how many quarters the sun must be turned). A spark shows the place, `up` says how far the thing has come up. `save[name]`: 1 carried, 2 given back (localStorage `homm-lost-1`). talk.js asks `opts`, `say` and `clue`. With all eight back `W.lost.all` lets shadows hide the player with the flashlight on. Test: `node tools/play.mjs lost`.
 `W.scenery` draws and places the Blender scenery: `recs` {k,x,y,z,yaw,s,solid,dark}; `dark` ones exist only in the realm (`realm(on)`, called by realm.js), swamp trees, cattails and the arch round each rift (`rift.yaw`) in both worlds. Within 36 m a solid one is a real prop (`stream.prop`, pieces in world.js `P`: deadtree, swamptree, standstone, bonepile, eggsacs, riftarch, cattails). Kinds with `own:1` in clutter.js `KIND` are drawn here, from the toolbox too. Shapes and pictures: tools/pack_street.*; play test `scenery`.
 Carrier (`apc`) and helicopter (`heli`) come from army.bin: tools/pack_army.mjs with the tank, jeep, truck, carrier and scout folders.
 
@@ -111,6 +120,8 @@ Carrier (`apc`) and helicopter (`heli`) come from army.bin: tools/pack_army.mjs 
 - Tests: `play.mjs hitch` takes `ARG` `comp` (slowest parts), `calls` (names every call over that many ms), `seed`, `dump`; `play.mjs tri_by` lists triangles by owner.
 
 ## Home and what is kept
+- What the player puts down at home is kept too: `stuff()` lists toolbox things in the house and yard (`mine(x,z)`, at most `ROOM`), `unpack()` sets them down again once the house is loaded, `park()` remembers the car left there (localStorage `homm-stuff-1`). Not with friends, and not in the realm.
+- Shops pay at most half of the cheapest price of anything a shop sells (`CAP` in shops.js); the test compares every pair.
 - `src/home.js`: `W.home`. Signs in five yards sell a house (`OFFERS`); the bought one moves `W.town.spawn`, `/tp home` and the thank-you car there. `first(kind)` puts a trophy on the wall, `present(name)` a present; `wall(B)` finds a bare piece of wall by rays once the player is inside. Money, pockets, house and keepsakes are in localStorage (`homm-purse-1`, `homm-home-1`), never written during the story or in the flat world. Test: `node tools/play.mjs home`, `ARG={"all":1}` tries a wall in every kind of house.
 
 ## Day and night
@@ -119,3 +130,9 @@ Carrier (`apc`) and helicopter (`heli`) come from army.bin: tools/pack_army.mjs 
 - Night shaders are prepared at dusk through `nightReady`, and night waits for them. `quality()` asks for them again when Low is switched on or off.
 - On Low at night the nearest lamp throws no shadow and at most `LOW_LAMPS` are lit. If night still runs much slower than dusk, the clock shortens it to a dusk that turns into dawn.
 - `visitors()` lets at most two creatures out of the nearest arch at night and takes them back at dawn. Test: `clock`.
+
+## The morning paper
+- `src/paper.js`: `W.paper` listens to `W.log`, walls lost per lot, burnt cars and people hurt, and prints an edition when the morning comes (or every 20 minutes when time stands still). `NEWS[kind] = {w(n): how much it matters, t(n, detail): [headline, story, what people say]}`. A new kind needs an entry there and a `note(kind, detail)`.
+- The most important event so far is photographed: `due` makes the next frame call `shoot(canvas)`, at most once in 40 s. The picture is turned into dots when it is printed and kept in localStorage `homm-paper-1`.
+- What was wrecked before the last edition is built again with the next one, when the player is more than 150 m away (`mend()`, `W.stream.mend(L)` for one lot).
+- It lies by `W.town.spawn` and can be read at every `newsbox`. While it is open, `ui.sheet` holds it: anything with `close()` can use that. Test: `paper`.

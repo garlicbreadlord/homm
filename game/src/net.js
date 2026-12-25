@@ -115,6 +115,7 @@ export class Net {
       else if (t === 'w' && VIEWS[e[2]]?.includes(e[3])) { this.api.setWorld(e[2], e[3]); if (W.ui.world) W.ui.world[e[2]] = e[3]; } else if (t === 'w' && e[2] === 'fog') this.api.setWorld('fog', num(e[3], 0, 1));
       else if (t === 'r') { W.ui.toast(p.name + ' repaired the town'); this.api.repair(); }
       else if (t === 'o') this.build(e); else if (t === 'u') { const T = this.made.get(e[2]); if (T && !T.gone) this.W.creative.unbuild(T); }
+      else if (t === 'z') { const D = W.dial, n = num(e[2], 0, 3) | 0; if (D && !D.on && n !== D.at) { D.at = (n + 3) % 4; D.turn(null, 1); } }
       else if (t === 'm') this.line(p.name, txt(e[2], 140), p.col);
     } finally { this.mute--; }
   }

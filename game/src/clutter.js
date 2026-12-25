@@ -10,7 +10,7 @@ const V3=THREE.Vector3,E=new THREE.Euler(),M0=new THREE.Matrix4(),M1=new THREE.M
 // m: the model, r: how far it is drawn in full, yaw: how the coded one stands to it, bend: how easily it bends
 export const KIND={bin:{m:'trash_can',r:17,bend:1},hydrant:{m:'hydrant',r:18,bend:0},newsbox:{m:'news_box',r:20,bend:.6},meter:{m:'parking_meter',r:15,bend:.7},bench:{m:'bench',r:20,bend:.3},bike:{m:'bicycle',r:15,yaw:Math.PI/2,bend:1},dumpster:{m:'dumpster',r:26,bend:.35},aframe:{m:'sidewalk_sign',r:16,bend:0},gasmeter:{m:'gas_meter',r:14,bend:.7},windowac:{m:'air_conditioner',r:20,bend:.6},woodcrates:{m:'crates',r:18,bend:.2},can:{m:'litter_can',lit:1,bend:.4},cup:{m:'litter_cup',lit:1,bend:.4},wad:{m:'litter_paper',lit:1,bend:0},
   // own: its own picture and its own draws, see scenery.js
-  deadtree:{m:'dead_tree',own:1},swamptree:{m:'swamp_tree',own:1},standstone:{m:'standing_stone',own:1},bonepile:{m:'bone_pile',own:1},eggsacs:{m:'egg_sacs',own:1},riftarch:{m:'rift_arch',own:1},cattails:{m:'reeds',own:1}};
+  deadtree:{m:'dead_tree',own:1},swamptree:{m:'swamp_tree',own:1},standstone:{m:'standing_stone',own:1},sundial:{m:'sundial',own:1},sundialf:{m:'sundial_fallen',own:1},bonepile:{m:'bone_pile',own:1},eggsacs:{m:'egg_sacs',own:1},riftarch:{m:'rift_arch',own:1},cattails:{m:'reeds',own:1}};
 const NEARS=Object.keys(KIND).filter(k=>!KIND[k].lit&&!KIND[k].own),LIT=24;
 // From the first piece of a prop to the whole model: undo that piece's own place and turn
 export function rel(mk,sc,out){const r=mk.r||[0,0,0];out.makeRotationFromEuler(E.set(r[0],r[1],r[2],'YXZ')).invert().multiply(M1.makeTranslation(-mk.p[0]*sc,-mk.p[1]*sc,-mk.p[2]*sc));const y=KIND[mk.k].yaw;if(y)out.multiply(M1.makeRotationY(y));return out.scale(v1.set(sc,sc,sc));}

@@ -43,7 +43,7 @@ export class Crowd{
   first(){return this.low?this.far:this.worn(this.wear[0]);} // the detailed body, for the warm-up: 3 MB that should not go over with the first person met
   take(L){const i=this.free.pop();if(i===undefined)return-1;this.dress(i,L);return i;}
   drop(i){if(i>=0&&this.cut)this.cut[i]=0;if(i>=0)this.free.push(i);}
-  dress(i,L){const d=this.d,o=(i*TW+ROW)*4,put=(k,c,w)=>{_c.set(c);d[o+k*4]=_c.r;d[o+k*4+1]=_c.g;d[o+k*4+2]=_c.b;d[o+k*4+3]=w;};_c.set(L.eye||'#3a2414');_c.convertLinearToSRGB();const eye=Math.round(_c.r*15)+Math.round(_c.g*15)*16+Math.round(_c.b*15)*256;
+  dress(i,L){const d=this.d,o=(i*TW+ROW)*4,put=(k,c,w)=>{_c.set(c);d[o+k*4]=_c.r;d[o+k*4+1]=_c.g;d[o+k*4+2]=_c.b;d[o+k*4+3]=w;};_c.set(L.eye||'#3a2414');_c.convertLinearToSRGB();const eye=Math.round(_c.r*63)+Math.round(_c.g*63)*64+Math.round(_c.b*63)*4096;
     put(0,L.skin,0);put(1,L.top,(L.pattern||0)+8*eye);put(2,L.bottom,(L.denim?1:0)+(L.pattern===4&&L.bottom===L.top?4:0)); // kinds of cloth
     put(3,L.hair,L.f?1:0);put(4,L.shoe,L.heavy||0);this.wear[i]=wears(L);put(5,L.hat,this.wear[i]&0xffffff);put(7,L.outer||'#3a3328',0);d[o+32]=d[o+33]=d[o+34]=0;d[o+35]=L.old?1:0;const g=L.face||[0,0,0,0];for(let k=0;k<3;k++)d[o+24+k]=g[k];d[o+27]=0;d.fill(0,(i*TW+MK)*4,(i*TW+TW)*4);(FRIENDS?.[(L.who||0)%FRIENDS.length].eyes||[0,0,0,0]).forEach((v,k)=>{d[(i*TW+EY)*4+k]=v;});this.marks[i]=0;}
   // a shot leaves a mark on cloth or skin: p in world space, on the part b posed at P,R; s the size of the person, L the look

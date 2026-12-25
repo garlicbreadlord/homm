@@ -7,7 +7,7 @@ const STEPS = [
   { t: 'Try to break something', h: 'Every wall, window and tree in town can come down. An axe, a car or a grenade will do', done: (W, g) => g.broken > 2, wait: 60 },
   { t: 'Have a look at the black arch', h: 'It is a rift to the Shadow Realm. Walk in when you feel brave, and walk through another one to get back', done: W => W.realm?.on, wait: 45, arch: 1 },
   { t: 'Get a place of your own', h: 'The house with the sign is for sale. People pay for favors: walk up to anybody and press E. Shops buy what you find and hunt', wait: 40, done: W => W.home?.lot, sale: 1 },
-  { t: 'The town is yours', h: 'M is the map, K makes things, I shows your pockets, Esc has all the keys', wait: 14 },
+  { t: 'The town is yours', h: 'J is your notebook, with everything there is to do. M is the map, K makes things, I shows your pockets', wait: 14 },
 ];
 export class Guide {
   constructor(W) { this.W = W; this.t = 0; this.up = null; this.broken = 0; const de = W.des, gone = de.gone.bind(de); de.gone = (e, how) => { gone(e, how); this.broken++; }; }

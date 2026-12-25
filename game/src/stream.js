@@ -131,7 +131,7 @@ export class Stream{
       out.push([bi,this.W.prims.block(q.k,d,0,q.g,B)]);}
     return out;}
   wipe(B,bl){if(B.dead)for(const[bi,b]of bl){const q=B.P.blocks[bi];for(let i=0;i<q.n;i++)if(B.dead[B.P.order[q.o+i]])b.d.set(GONE,i*F);}}
-  *raise(L,t){const W=this.W,m=t.head.meta,B=new Site(L.x,L.y,L.z,L.yaw),h=t.head;Object.assign(B,{b:m,L,n:h.n,ps:t.ps,P:h.P,G:h.G,grp:h.grp,tx:h.tx,r:h.r,i:L.i,dead:L.sv.dead||null,pal:L.l.pal});B.box=[m.w/2+.2,(m.h||6)+1,m.d/2+.2];B.key='L'+L.i;t.refs++;B.t=t;L.B=B;
+  *raise(L,t){const W=this.W,m=t.head.meta,B=new Site(L.x,L.y,L.z,L.yaw),h=t.head;Object.assign(B,{b:m,L,n:h.n,ps:t.ps,P:h.P,G:h.G,grp:h.grp,tx:h.tx,r:h.r,i:L.i,dead:L.sv.dead||null,pal:L.l.pal});B.box=[m.w/2+.2,(m.h||6)+1,m.d/2+.2];B.key='L'+L.i;t.refs++;B.t=t;L.B=B;W.signs?.fit(L,B,W.pieceAt);
     const bl=yield*this.fill(B,[0,1],L.l.pal);for(const[i,b]of bl)B.blocks[i]=b;
     for(let i=0;i<(m.doors||[]).length;i++)if(m.doors[i].ext&&!L.sv.doors[i]){this.hooks.door(B,m.doors[i],i);yield;}
     (m.extLights||[]).forEach((l,i)=>this.hooks.light(B,l,1,i));
@@ -212,7 +212,9 @@ export class Stream{
   fine(p,o,d){const m=rot(p.r),e=[p.p[0]-o[0],p.p[1]-o[1],p.p[2]-o[2]];let a=0,b=1e9,ax=2,sg=1;for(let k=0;k<3;k++){const u=m.slice(k*3,k*3+3),f=u[0]*d[0]+u[1]*d[1]+u[2]*d[2],g=u[0]*e[0]+u[1]*e[1]+u[2]*e[2],h=p.s[k]/2;if(Math.abs(f)<1e-7){if(Math.abs(g)>h)return null;continue;}let t0=(g-h)/f,t1=(g+h)/f;if(t0>t1)[t0,t1]=[t1,t0];if(t0>a){a=t0;ax=k;sg=f>0?-1:1;}if(t1<b)b=t1;if(a>b)return null;}return a>0?{t:a,n:m.slice(ax*3,ax*3+3).map(v=>v*sg)}:null;}
 
   // Everything as it was built
-  repair(){const W=this.W;for(const L of this.lots){const S=L.sv,any=S.dead||L.B?.dead||Object.keys(S.doors).length;S.doors={};S.dead=null;S.v=(S.v||0)+1;S.lt={};L.pend=0;if(L.own&&!L.B)this.unmesh(L);if(L.B&&any){const B=L.B;B.dead=null;B.hurts=0;if(B.ready){this.fell(L);L.mf=1;this.unmesh(L);}else L.gone=1;}else this.unmesh(L);}
+  // one lot as it was built, with everything in it
+  mend(L){const S=L.sv,any=S.dead||L.B?.dead||Object.keys(S.doors).length;S.doors={};S.dead=null;S.v=(S.v||0)+1;S.lt={};L.pend=0;if(L.own&&!L.B)this.unmesh(L);if(L.B&&any){const B=L.B;B.dead=null;B.hurts=0;if(B.ready){this.fell(L);L.mf=1;this.unmesh(L);}else L.gone=1;}else this.unmesh(L);}
+  repair(){const W=this.W;for(const L of this.lots)this.mend(L);
     for(const p of this.props){if(p.B?.dead||p.hurt||p.dead){const had=p.B;if(had){had.dead=null;this.unprop(p);}p.dead=null;if(p.hurt){p.hurt=0;for(const m of p.tile?.m||[]){const g=m?.at?.get(p.i);if(!g)continue;const a=m.geometry.attributes.aC;for(let i=g[0];i<g[0]+g[1];i++)a.array[i*3+2]=1;a.addUpdateRange(g[0]*3,g[1]*3);a.needsUpdate=true;}}for(const l of p.lamps||[]){l.dead=0;l.on=l.on0;}if(had)this.prop(p,propPieces(p.p));}}
     for(const B of[...W.buildings])if(B.spawned){this.clear(B);W.buildings.splice(W.buildings.indexOf(B),1);}}
 }

@@ -52,7 +52,7 @@ class Person{
     for(const e of E){const n=e.n;if(n.off)continue;const dx=(n.x-a.x)/e.d,dz=(n.z-a.z)/e.d;let s=(dx*hx+dz*hz)/hl*1.6+random()*2.0-(n===this.from?4.5:0)-(e.cross?.5:0)+(n.main?.5:0)-(n.path&&n.lot!=null?2.6:0);if(T)s=(hypot(n.x-T.x,n.z-T.z)-hypot(a.x-T.x,a.z-T.z))/e.d*6+random()-(n===this.from?1:0);if(s>bs){bs=s;b=e;}}
     if(!b)return this.go(null);this.from=a;this.to=b.n;this.cross=b.cross;this.hold=b.cross&&!T?1:0;}
   // hurt: it happened to them. Some duck first, some scream
-  scare(p,t=R(7,12),hurt=0){if(this.hp<=0)return;if(this.brave&&!hurt){this.duck=R(.6,1.4);return;}if(this.rag||this.state==='rise'||this.state==='crawl'){this.threat={x:p.x,z:p.z};this.fear=max(this.fear||0,t);return;}const first=!(this.fear>0),d=hypot(p.x-this.x,p.z-this.z);if(first&&!hurt&&d<30&&random()<.38)this.duck=R(.9,3);this.threat={x:p.x,z:p.z};this.fear=max(this.fear||0,t);if(this.still&&(this.state==='stand'||this.state==='greet')){this.state='cower';}else if(this.state!=='run'){this.leave();this.state='run';
+  scare(p,t=R(7,12),hurt=0){if(this.hp<=0)return;if(this.brave&&!hurt){this.duck=R(.6,1.4);return;}if(this.rag||this.state==='rise'||this.state==='crawl'){this.threat={x:p.x,z:p.z};this.fear=max(this.fear||0,t);return;}const first=!(this.fear>0),d=hypot(p.x-this.x,p.z-this.z);if(first&&!hurt&&d<30&&random()<.38)this.duck=R(.9,3);this.threat={x:p.x,z:p.z};this.fear=max(this.fear||0,t);if(this.still&&(this.state==='stand'||this.state==='greet'||this.guest)){this.state='cower';}else if(this.state!=='run'){this.leave();this.state='run';
       // turn round when the danger lies ahead
       if(this.to&&this.from&&(this.to.x-this.x)*(p.x-this.x)+(this.to.z-this.z)*(p.z-this.z)>0){[this.from,this.to]=[this.to,this.from];}}
     if(first&&!hurt&&random()<.75)this.M.voice(this,d<16&&random()<.55?'voice_scream':'voice_fright');}
@@ -102,7 +102,7 @@ export class People{
   touch(e,d){const q=e.person;this.W.sfx.play('rustle',{p:q.pos,v:.8});if(q.rag){q.thaw();q.push(e.part,d,16);return;}q.vx+=d.x*1.1;q.vz+=d.z*1.1;q.pose.fx+=.1;if(!(q.fear>0)){q.greet=1.2;q.nudge=(q.nudge||0)+1;if(q.nudge%3===0){this.say(q,pick(ANGRY));this.voice(q,'voice_ouch',.5);}}}
   room(keep){const f=this.list.filter(p=>p.rag?.b&&p!==keep);if(f.length>=(this.W.q.low?2:7))f.sort((a,b)=>b.rag.t-a.rag.t)[0].freeze();}
   // how many people suit this place and hour
-  want(){const W=this.W;if(!this.on)return 0;let k=this.goal??0;if(this.max!=null)return min(this.max,48);const tm={day:1,morning:.75,dawn:.3,dusk:.45,night:.08}[W.time]??1;return max(0,Math.round(min(W.q.low||W.q.lite?10:25,k)*tm*(W.weather==='clear'?1:.5))-(W.shops?.n||0));}
+  want(){const W=this.W;if(!this.on)return 0;let k=this.goal??0;if(this.max!=null)return min(this.max,48);const tm={day:1,morning:.75,dawn:.3,dusk:.45,night:.08}[W.time]??1;return max(0,Math.round(min(W.q.low||W.q.lite?10:25,k)*tm*(W.weather==='clear'?1:.5))-(W.shops?.n||0)-(W.cookout?.n||0));}
   // ---- every step
   update(dt){const W=this.W,P=W.drive?W.drive.pos:W.player.p,cam=W.cam.position;this.t+=dt;
     if(!W.drive&&W.player.noise>.93&&W.t-this.gun>.25){this.gun=W.t;this.alarm(P,48);}

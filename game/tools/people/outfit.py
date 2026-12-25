@@ -31,12 +31,12 @@ q=lambda a,s:np.round(a*s).astype('<i2').view(np.uint8).reshape(len(a),-1)
 W={k:Image.new('RGB',(4096,4096)) for k in 'cnm'}
 for k in W:W[k].paste((C if k=='c' else Image.open(f'{o}/people_{k}.webp').convert('RGB').resize((4096,2048))),(0,0))
 for num,(X,Y),L in OUTFITS:
-    for near,f in((1,'near'),(0,'far')):
+    for near,f,lv in((1,'near',1),(1,'mid',2),(0,'far',0)): # near ones up to 4.5 m, middle ones to 15 m
         J=json.load(open(f'{here}/{num}/outfit_{num}_{f}.json'))['parts']
         for name,z,bit in L:
-            m=J[name+('' if near else 'Far')]
+            m=J.get(name+{'near':'','mid':'Mid','far':'Far'}[f]) or J[name]
             g=lambda a,c:np.array(m[a],float).reshape(-1,c);P=g('position',3);N=g('normal',3);N=np.clip(np.round(N/np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9)*127),-127,127).astype(np.int8).view(np.uint8);u=g('uv',2);u=np.stack([(X+u[:,0]*2048)/4096,1-(Y+u[:,1]*2048)/4096],1)
-            put(np.concatenate([q(P,16000),q(u,32000),N,N,np.zeros((len(P),6),np.uint8),q(g('heavy',3),50000),g('boneA',1).astype(np.uint8),g('boneB',1).astype(np.uint8),np.round(g('weightB',1)*255).astype(np.uint8),np.full((len(P),1),200,np.uint8)],1),m['index'],k=name,q=near,z=z+.2,b=bit)
+            put(np.concatenate([q(P,16000),q(u,32000),N,N,np.zeros((len(P),6),np.uint8),q(g('heavy',3),50000),g('boneA',1).astype(np.uint8),g('boneB',1).astype(np.uint8),np.round(g('weightB',1)*255).astype(np.uint8),np.full((len(P),1),200,np.uint8)],1),m['index'],k=name,q=near,z=z+.2,b=bit,**({'l':lv} if lv else {}))
     for k in W:W[k].paste(Image.open(f'{here}/{num}/outfit_{num}_{k}.webp').convert('RGB'),(X,Y))
 js=json.dumps(dict(h,parts=parts,fine=SHIRT|TROUSERS|TEE|SHORTS|JACKET|SWEATER),separators=(',',':')).encode();js+=b' '*(-len(js)%4);open(f'{o}/people.bin','wb').write(struct.pack('<I',len(js))+js+blob)
 W['m']=W['m'].resize((2048,2048),Image.BOX)

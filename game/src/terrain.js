@@ -87,7 +87,7 @@ const TMAP=`
     // weather cracks: a net of thin broken lines in worn stretches, some of them sealed with tar
     if(dist<(lean_?14.:55.)){ float wk=smoothstep(.50,.72,vn(p*.055+80.)*.75+n1*.25),fa=1.-smoothstep(lean_?8.:28.,lean_?14.:55.,dist); if(wk>.01){ vec2 cp=p*.42+vec2(vn(p*1.3),vn(p*1.3+40.))*.30+vec2(n3,vn(p*7.+9.))*.05; vec2 ce=crk(cp); float w_=(.0016+.0032*n2)*step(.32,ce.y+n2*.25),q_=px*.42;
       float ln=clamp((w_-ce.x)/max(q_,.0006)+.5,0.,1.)*min(1.,2.4*w_/max(q_,.0006)); float tar=step(.80,ce.y); cc=mix(cc,cc*.30,ln*wk*fa*(1.-tar)); float tl=clamp((.011+.006*n3-ce.x)/max(q_,.0012)+.5,0.,1.)*min(1.,.035/max(q_,.0012)); cc=mix(cc,vec3(.030,.030,.032),tl*tar*wk*fa*.8); } }
-    float dst=vn(p*.38+17.)*.6+vn(p*1.7+3.)*.4; cc*=mix(1.,.70,smoothstep(.55,.75,vn(p*.27+140.)*.7+n2*.3)); cc=mix(cc,vec3(.165,.142,.108)*(.75+.5*n3),smoothstep(.42,.80,dst)*.34*(1.-.5*trk)); float edge=smoothstep(.95,.0,rd)*(.45+.75*n2); cc=mix(cc,vec3(.150,.118,.075)*(.55+.75*n3),clamp(edge,0.,1.)*.72);
+    float dst=vn(p*.38+17.)*.6+vn(p*1.7+3.)*.4; cc*=mix(1.,.70,smoothstep(.55,.75,vn(p*.27+140.)*.7+n2*.3)); cc=mix(cc,vec3(.150,.137,.115)*(.75+.5*n3),smoothstep(.46,.84,dst)*.24*(1.-.5*trk)); float edge=smoothstep(.95,.0,rd)*(.45+.75*n2); cc=mix(cc,vec3(.150,.118,.075)*(.55+.75*n3),clamp(edge,0.,1.)*.72);
     float mos=smoothstep(.34,.02,rd)*smoothstep(.50,.72,vn(p*.7+200.)*.7+n3*.3); cc=mix(cc,vec3(.070,.090,.030)*(.7+.6*n3),mos*.75);
     C=mix(C,cc,wa); N_=mix(N_,nn,wa); gRough=mix(N_.b,.8,.3); }
   // kerb stone: a pale band just outside the road edge, its face darker, with a grey gutter inside
@@ -103,7 +103,7 @@ const TMAP=`
   float cs_=texture2D(tCan,vSt+uCanO).r; if(cs_>.1){ vec2 w=p+vec2(sin(uTime*.7+p.y*.4),cos(uTime*.6+p.x*.5))*.05; gFleck=fleck(w,cs_)*smoothstep(70.,25.,dist); }
   diffuseColor.rgb=C; gNm=N_.xy*2.-1.; gRough=N_.b; gUv=p; gSpec=mix(.10,1.,hard);
   gShade=max(gShade,smoothstep(.1,.85,texture2D(tCan,vSt).r)); // crowns overhead take away part of the sky
-  { float cn_=texture2D(tCan,vSt).r,lm_=smoothstep(.46,.72,vn(p*.31+90.)*.7+n3*.32)*max(kerb*smoothstep(.75,.10,abs(H.r-.10))*step(-.03,H.r),(1.-kerb)*smoothstep(1.5+n2,.0,H.r)*step(-.6,H.r)*(.35+.65*smoothstep(.1,.5,cn_)))*max(wa,sho); lm_=max(lm_,wa*(1.-kerb)*smoothstep(.12,.5,cn_)*smoothstep(.42,.62,vn(p*.22+61.)*.55+vn(p*1.1+9.)*.3+n3*.2)*.9); lm_=max(lm_,wa*(1.-kerb)*(.30+.30*n2)); diffuseColor.rgb=C=mix(C,vec3(.088,.058,.028)*(.45+1.1*vn(p*31.)),lm_*.80); gSpec*=1.-lm_*.8; }
+  { float cn_=texture2D(tCan,vSt).r,lm_=smoothstep(.46,.72,vn(p*.31+90.)*.7+n3*.32)*max(kerb*smoothstep(.75,.10,abs(H.r-.10))*step(-.03,H.r),(1.-kerb)*smoothstep(1.5+n2,.0,H.r)*step(-.6,H.r)*(.35+.65*smoothstep(.1,.5,cn_)))*max(wa,sho); lm_=max(lm_,wa*(1.-kerb)*smoothstep(.12,.5,cn_)*smoothstep(.42,.62,vn(p*.22+61.)*.55+vn(p*1.1+9.)*.3+n3*.2)*.9); lm_=max(lm_,wa*(1.-kerb)*(.30+.30*n2)*(.12+.88*smoothstep(1.9+n2,.25,H.r))); diffuseColor.rgb=C=mix(C,vec3(.088,.058,.028)*(.45+1.1*vn(p*31.)),lm_*.80); gSpec*=1.-lm_*.8; }
   // fallen leaves and grit, thickest in the gutter and along the foot of a kerb
   if(dist<(lean_?16.:26.)){ float near_=max(smoothstep(1.5,.05,abs(H.r-.12))*step(-.5,H.r),smoothstep(.6,.0,abs(H.b))*.7),cn_=texture2D(tCan,vSt).r; near_=max(near_,(1.-kerb)*smoothstep(1.7,.1,abs(H.r-.1))*.9); near_=max(near_,max(.12*hard,.85*smoothstep(.12,.6,cn_)));
     #if NUM_SPOT_LIGHTS>0

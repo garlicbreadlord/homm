@@ -28,10 +28,10 @@ if(this.lock){if(m<this.lock*1.35)return;this.lock=0;} // settled on purpose; on
 export const FX_TOP=4;
 const LATE=18,AIM=12.8,BACK=13.4,LOW=.64,STEP=.04,q2=s=>Math.round(s*25)/25,part=(a,k)=>a.sort((x,y)=>x-y)[Math.min(a.length-1,a.length*k|0)];
 export class Scaler{
-  constructor(set){this.set=set;this.reset();}
+  constructor(set){this.set=set;this.low=LOW;this.fxTop=FX_TOP;this.reset();} // low: the least it may go down to. fxTop 0: only the resolution may change
   reset(){this.s=1;this.fx=0;this.t=0;this.skip=1500;this.calm=0;this.gain=[1.2,1.2,1.2,1.4];this.ban=10000;this.hold=20000;this.until=0;this.up=-1e9;this.lock=0;this.from=null;this.clear();}
   clear(){this.a=[];this.c=[];this.g=[];this.sum=0;}
-  to(s,fx){this.s=q2(Math.min(1,Math.max(LOW,s)));this.fx=fx;this.calm=0;this.skip=500;this.clear();this.set({s:this.s,fx});}
+  to(s,fx){this.s=q2(Math.min(1,Math.max(this.low,s)));this.fx=fx;this.calm=0;this.skip=500;this.clear();this.set({s:this.s,fx});}
   frame(ms,cpu=0,gpu=0){
     this.t+=ms;if(ms>250){this.clear();return;}if(this.skip>0){this.skip-=ms;return;}
     this.a.push(ms);this.c.push(cpu);if(gpu>0)this.g.push(gpu);this.sum+=ms;if(this.sum<1000||this.a.length<12)return;
@@ -42,8 +42,8 @@ export class Scaler{
       else if(slow&&load>f.load*.95&&f.n>=2){this.lock=load;this.until=this.t+(this.hold=Math.min(600000,this.hold*3));return this.to(f.s,this.fx);}} // fewer pixels do not help: the good picture is as fast
     if(slow){
       if(this.t-this.up<(G?6000:40000)){this.until=this.t+this.ban;this.ban=Math.min(600000,this.ban*3);} // the last step up was one too many
-      this.up=-1e9;if(this.s>LOW+.01){const s=G?this.s*Math.sqrt(AIM/G):this.s-.08;this.from={s:f&&f.fx===undefined?f.s:this.s,load:f&&f.fx===undefined?f.load:load,n:f&&f.fx===undefined?f.n+1:1};return this.to(Math.max(this.s-.2,Math.min(this.s-STEP,s)),this.fx);}
-      if(this.fx<FX_TOP){this.from={fx:this.fx,load};return this.to(this.s,this.fx+1);}return;}
+      this.up=-1e9;if(this.s>this.low+.01){const s=G?this.s*Math.sqrt(AIM/G):this.s-.08;this.from={s:f&&f.fx===undefined?f.s:this.s,load:f&&f.fx===undefined?f.load:load,n:f&&f.fx===undefined?f.n+1:1};return this.to(Math.max(this.s-.2,Math.min(this.s-STEP,s)),this.fx);}
+      if(this.fx<this.fxTop){this.from={fx:this.fx,load};return this.to(this.s,this.fx+1);}return;}
     if(F>LATE){this.calm=0;return;}
     if(this.s>=1&&!this.fx)return;this.calm+=span;if(this.t<this.until)return;
     if(this.s<1){const n=Math.min(1,q2(this.s+STEP));if(G?G*(n/this.s)**2<BACK&&this.calm>=3000:this.calm>=10000){this.up=this.t;this.to(n,this.fx);}}
