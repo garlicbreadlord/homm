@@ -30,7 +30,7 @@ const ICON = {
 const TABS = [['weapons', 'Tools'], ['vehicles', 'Vehicles'], ['props', 'Furniture'], ['street', 'Street'], ['plants', 'Plants'], ['build', 'Building'], ['houses', 'Houses'], ['people', 'People'], ['creatures', 'Creatures'], ['world', 'Weather'], ['graphics', 'Graphics'], ['settings', 'Settings']];
 // every key, by what one is doing
 const KEYS = [
-  ['On foot', [['W A S D', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump, swim up'], ['Z or Ctrl', 'Crouch'], ['E', 'Use, open, say hello, get in'], ['Left click', 'Use what you hold, punch'], ['Right click', 'Aim'], ['Hold C', 'Zoom, the wheel changes it'], ['R', 'Reload'], ['F', 'Flashlight'], ['V', 'See yourself']]],
+  ['On foot', [['W A S D', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump, climb, swim up'], ['Z or Ctrl', 'Crouch'], ['E', 'Use, open, say hello, get in'], ['Left click', 'Use what you hold, punch'], ['Right click', 'Aim'], ['Hold C', 'Zoom, the wheel changes it'], ['R', 'Reload'], ['F', 'Flashlight'], ['V', 'See yourself']]],
   ['Driving', [['W A S D', 'Drive'], ['Space', 'Handbrake'], ['H', 'Horn'], ['F', 'Headlights'], ['V', 'Next view'], ['E', 'Get out'], ['Tank', 'Left click cannon, right click gun'], ['Helicopter', 'Space up, Z down']]],
   ['Your things', [['J', 'Notebook'], ['M', 'Town map'], ['I', 'Pockets'], ['K', 'Crafting'], ['Q or Tab', 'Toolbox'], ['1 to 9', 'Pick a slot']]],
   ['Making things', [['G', 'Creative mode'], ['Space twice', 'Fly, in creative mode'], ['X, U', 'Delete, undo'], ['T', 'Change what you look at'], ['B', 'Spectator mode'], ['/', 'Command line'], ['F3', 'Frame counter'], ['Enter', 'Chat with friends']]]];

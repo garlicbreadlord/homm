@@ -174,3 +174,6 @@ Carrier (`apc`) and helicopter (`heli`) come from army.bin: tools/pack_army.mjs 
 - They pick up real things (`spot`, `grab`, `fetch`) and leave the worse gun, run for crates (`rush`), use bandages (`bind`) and fists (`fists`), cut through gardens (`cut`) and throw a grenade at whoever stays in a house (`flush`).
 - `GOALS`: one at a time, kept in `homm-royale-2`; each brings a parachute colour (`CHUTE`). A win is in the next Courier (`champ`).
 - Tests: `royale` (one match), `royale_life` (behaviour), `royale_bot` (a robot plays a match and says how it went).
+
+## Climbing (src/climb.js)
+- Space with W held in front of anything between .55 and 2.15 m high: up on it when there is room to stand, else over it. Panes in the way break. `look()` finds the edge with rays only when Space is down, so it costs nothing otherwise. Test `climb` (ARG `every`: how many houses are left out).

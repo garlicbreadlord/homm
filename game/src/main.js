@@ -38,7 +38,7 @@ import {loadHands} from './handmodel.js';
 import {loadSniper} from './sniper.js';
 import {Scope} from './scope.js';
 import {GUNS2,Shots} from './shots.js';
-import {Royale} from './royale.js';
+import {Royale} from './royale.js';import {Climb} from './climb.js';
 import {Views} from './views.js';
 import {Third} from './third.js';
 import {riders} from './rider.js';
@@ -251,7 +251,7 @@ let BODY=null;function overlaps(P,ms){if(P.inside?W.sf%6:ms<1.2)return;BODY||=ne
 // How fast to rise or sink: swimming goes where one looks, Space lifts, Z sinks; left alone the body comes up and lies at the surface
 function swimV(P,I,deep,run){const sp=run?2.5:1.6,look=Math.sin(P.pitch)*I.my*sp;if(I.crouch||look<-.5)P.dive=1;else if(deep<1.7)P.dive=0;const top=(deep-1.44)*3.2+Math.sin(W.t*1.7)*.06;if(!P.dive&&deep<1.75&&!(look<-.5))return clamp(top,-1.4,1.8);
   return Math.min((look+(I.jump?1.7:0)-(I.crouch?1.6:0)||.32),Math.max(-9,top+.2));}
-function stepPlayer(dt){if(W.creative?.step(dt))return;if(W.royale?.step(dt))return;
+function stepPlayer(dt){if(W.creative?.step(dt))return;if(W.royale?.step(dt))return;if(W.climb?.step(dt))return;
   const P=W.player,I=W.in;P.pp.copy(P.p);const cr=(I.crouch&&!P.swim)||P.stuck;P.eye=damp(P.eye,W.shade?.slip?.55:cr?1.02:1.66,10,dt);if(P.vault>0)P.vault-=dt;const deep=P.wet=wet(P.p.x,P.p.y,P.p.z),swim=P.swim=!(P.vault>0)&&(deep>1.22||P.swim&&deep>1.05),run=I.sprint&&(!cr||swim)&&I.my>.2,wade=clamp(deep/1.2),sp=swim?run?2.3:1.5:(W.shade?.slip?7.6:cr?1.35:run?5.2:2.7)*(1-.62*wade)*(W.creatures?.hex??1)*(P.swift>W.t?1.4:1);let mx=I.mx,mz=-I.my;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l;}
   if(swim&&P.dive)mz*=Math.cos(P.pitch);const c=Math.cos(P.yaw),s=Math.sin(P.yaw),wx=(mx*c+mz*s)*sp,wz=(-mx*s+mz*c)*sp,k=P.gr?12:swim?3:2;P.v.x=damp(P.v.x,wx,k,dt);P.v.z=damp(P.v.z,wz,k,dt);
   if(I.jump&&P.gr&&!P.jl){P.v.y=4.4;P.gr=false;P.jl=1;sfx.play('jump');}if(!I.jump)P.jl=0;if(swim){if(!P.sw0&&P.v.y<-2.5)W.splash(arr(P.p.x,P.p.y+deep,P.p.z),clamp(-P.v.y*.13));P.v.y=damp(P.v.y,swimV(P,I,deep,run),deep<1.6&&!P.dive?6:3.2,dt);P.gr=false;P.air=0;W.soft=0;
@@ -513,7 +513,7 @@ async function boot(){
   for(const l of W.town.lamps){const on=l.on===0?0:1,L=new Light({x:l.p[0],y:l.p[1],z:l.p[2],c:l.c,i:l.i,r:l.r,kind:2,co:Math.cos(1.22),ci:Math.cos(.8),lamp:1,on:on&&dark()?1:0,on0:on,flick:l.on===2,d:{}});W.lamps.push(L);W.lights.push(L);const r=S2.props[l.B];if(r)(r.lamps||(r.lamps=[])).push(L);}
   let AM=null;try{AM=await loadModels('army.png');}catch(e){console.warn('army',e);}prepare(AM);W.army=new Army(W,{strike,RAPIER});
   W.fleet=new Cars(W,scene,W.town.vehicles.map(v=>({...v,y:v.y??T.h(v.x,v.z)+.12})),adopt,bodyOf,dropCar);if(W.models)(W.stand=new Stand(W,scene,W.models)).cars(W.fleet);{let k=0;for(const _ of W.fleet.warm())if(++k%2===0){ui.setProgress(Math.min(.82,.7+k*.004));await nap();}W.fleet.dent=wreckCar;W.fleet.bend();}
-  W.band=new FirstAid(W);W.store=new Storage(W,{say:t=>ui.toast(t),addAmmo(id,n){const g=GUNS[id],a=W.am[id]||(W.am[id]={c:g.mag,s:g.spare});a.s+=n;if(W.item?.id===id)ui.setAmmo(a.c,a.s);}});W.chop=new Chop(W);W.homeguy=new HomeGuy(W);W.talk=new Talk(W);W.bars=new Bars(W);W.craft=new Craft(W,{say:t=>ui.toast(t),ammo(id,n){const g=GUNS[id],a=W.am[id]||(W.am[id]={c:g.mag,s:0});a.s+=n;if(W.item?.id===id)ui.setAmmo(a.c,a.s);},
+  W.band=new FirstAid(W);W.climb=new Climb(W,{hit:(h,d)=>W.des.hit(h.e,60,h.p,d,2.2),floor:floorOf});W.store=new Storage(W,{say:t=>ui.toast(t),addAmmo(id,n){const g=GUNS[id],a=W.am[id]||(W.am[id]={c:g.mag,s:g.spare});a.s+=n;if(W.item?.id===id)ui.setAmmo(a.c,a.s);}});W.chop=new Chop(W);W.homeguy=new HomeGuy(W);W.talk=new Talk(W);W.bars=new Bars(W);W.craft=new Craft(W,{say:t=>ui.toast(t),ammo(id,n){const g=GUNS[id],a=W.am[id]||(W.am[id]={c:g.mag,s:0});a.s+=n;if(W.item?.id===id)ui.setAmmo(a.c,a.s);},
     gun(id){const it=ui.items?.find(i=>i.id===id);if(!it)return;let i=ui.slots.findIndex(s=>s?.id===id);if(i<0)i=ui.slots.findIndex(s=>!s);if(i<0)i=ui.sel;ui.slots[i]=it;ui.drawSlots();ui.selectSlot(i,true);}});W.map=new TownMap(W,{teleport,TOWN:town.MAP,forestAt:town.forestAt});await W.map.build(nap);
   await nap();W.home=new Home(W);W.signs.build();wires(scene,W.town.wires);await nap();if(W.town.water){if(touch)water(scene,W.town.water,W.ter);else{W.sea=new Water(W,scene,W.town.water,W.ter,post);W.sea.over(W.fx.m);}}await nap();if(W.town.kerbs)W.kerbs=kerbs(scene,W.town.kerbs,W.ter);await nap();W.ter.slabs(scene);await nap();if(W.town.exits){beyond(scene,W.town,W.ter);W.phys.walls(town.SIZE/2+34);}ui.setProgress(.84,'Planting trees');await nap();await plant(fk);await loadFigure();W.blood=new Blood(W,scene);W.people=new People(W,scene);W.creatures=new Creatures(W,{wear,hitDoor,light:o=>new Light(o)});await nap();
   W.shade=new Shade(W);W.realm=new Realm(W,scene,{night:nightReady,mood:()=>mood(0,true),relight,glow,light:o=>{const l=new Light({...o,rift:1});W.lights.push(l);return l;}});if(W.stand){W.scenery=new Scenery(W,scene,W.stand);W.dial=new Dial(W);W.lost=new Lost(W);}W.desert=new Desert(W,scene);
