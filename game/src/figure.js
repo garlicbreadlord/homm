@@ -69,7 +69,7 @@ export const PORES=`vec2 pores(vec3 p,float dist,inout float bump){float n=smoot
 `;
 export const FP=PT+`uniform sampler2D pC;uniform sampler2D pN;uniform sampler2D pM;uniform sampler2D pH;flat varying float vI;varying vec3 vR;flat varying float vZ;varying vec2 vT;
 ${GLOB}vec4 pt(int x){return texelFetch(tP,ivec2(x,int(vI+.5)),0);}
-${PORES}vec3 upk(float f){vec3 c=vec3(mod(f,16.),mod(floor(f/16.),16.),floor(f/256.))/15.;return c*c;}
+${PORES}vec3 upk(float f){vec3 c=vec3(mod(f,64.),mod(floor(f/64.),64.),floor(f/4096.))/63.;return c*c;}
 `;
 // How light meets skin, hair and eyes. Light goes a little way into skin and comes out redder, so its shade is soft and warm;
 // over that lies a thin oily shine. Hair shines in two bands across the strands: one white, one in its own colour.

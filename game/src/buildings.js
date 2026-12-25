@@ -400,7 +400,7 @@ Object.assign(B.prototype,{
       for(const[p,q]of sub([[x0,x1]],segs)){const n=Math.max(1,Math.round((q-p)/2.05));for(let i=0;i<n;i++)put('box',p+(q-p)*(i+.5)/n,ua,ub,(q-p)/n,[al,yaw,0])}
       if(lb-la>.01)put('wedge',(la+lb)/2,ua,ub,lb-la,[al+PI,yaw,PI]);else if(la-lb>.01)put('wedge',(la+lb)/2,ua,ub,la-lb,[al,yaw,PI]);
       if(ra-rb>.01)put('wedge',(ra+rb)/2,ua,ub,ra-rb,[al,yaw,0]);else if(rb-ra>.01)put('wedge',(ra+rb)/2,ua,ub,rb-ra,[al+PI,yaw,0])};
-    if(e>.01)strip(-e,0,o.cuts);const n=Math.max(1,Math.round(u1/ct/1.75));for(let i=0;i<n;i++)strip(u1*i/n,u1*(i+1)/n);
+    if(e>.01)strip(-e,0,o.cuts);const u0=o.inner?.length&&u1>1?.18:0,n=Math.max(1,Math.round((u1-u0)/ct/1.75));if(u0)strip(0,u0,o.inner);for(let i=0;i<n;i++)strip(u0+(u1-u0)*i/n,u0+(u1-u0)*(i+1)/n);
     if(e>.01&&!o.bare){ // fascia, soffit, frieze, gutter, downspouts
       const yE=y-e*tan+lift,tc='@trim',P=(a,u)=>[ox+a*c-u*s,oz-a*s-u*c],ry=yaw?{r:[0,yaw,0]}:{},bd=(m,cc,w,h,d,a,yy,u,ex)=>{const[X,Z2]=P(a,u);return this.add('box',m,cc,w,h,d,X,yy,Z2,{...ry,sup:'trim',hp:20,nocol:1,...ex})};
       for(const[p,q]of sub([[A(-e),Z(-e)]],o.cuts)){const m=(p+q)/2,w=q-p,fh=o.fh||.2;
@@ -434,11 +434,11 @@ Object.assign(B.prototype,{
     // gable and gambrel
     const ax=o.ax||'x',ends=ax==='x'?['x0','x1']:['z0','z1'],sides=ax==='x'?['z1','z0']:['x1','x0'],half=(ax==='x'?D:W)/2,ro=o.ro??.35,len=ax==='x'?W:D,gb=o.type==='gambrel',a1=half*.38,t1=o.t1||1.7,h1=a1*t1,t2=o.t2||.45;
     const E=k=>into[k]!=null?into[k]:ro;
-    for(const k of sides){const[yw,ox,oz]=sd[k],lo=k==='z1'?-E('x0'):k==='z0'?-E('x1'):k==='x1'?-E('z1'):-E('z0'),hi=k==='z1'?E('x1'):k==='z0'?E('x0'):k==='x1'?E('z0'):E('z1'),L0=-len/2+lo,L1=len/2+hi,cc=cu(k);
-      // no overhang or gutter on the part that runs inside the main roof
-      const f=k==='z1'?['x0','x1']:k==='z0'?['x1','x0']:k==='x1'?['z1','z0']:['z0','z1'];if(into[f[0]]!=null)cc.push([L0-.1,-len/2-(o.lap||0)]);if(into[f[1]]!=null)cc.push([len/2+(o.lap||0),L1+.1]);
+    for(const k of sides){const[yw,ox,oz]=sd[k],lo=k==='z1'?-E('x0'):k==='z0'?-E('x1'):k==='x1'?-E('z1'):-E('z0'),hi=k==='z1'?E('x1'):k==='z0'?E('x0'):k==='x1'?E('z0'):E('z1'),L0=-len/2+lo,L1=len/2+hi,cc=cu(k),inn=[];
+      // no overhang or gutter on the part that runs inside the main roof, and none of its lowest edge: that would come through the ceiling
+      const f=k==='z1'?['x0','x1']:k==='z0'?['x1','x0']:k==='x1'?['z1','z0']:['z0','z1'];if(into[f[0]]!=null)inn.push([L0-.1,-len/2-(o.lap||0)]);if(into[f[1]]!=null)inn.push([len/2+(o.lap||0),L1+.1]);cc.push(...inn);
       if(gb){this.plane(yw,ox,oz,y,t1,[L0,0],[L1,0],a1,Math.min(e,.28),rm,rc,{...G,cuts:cc,wl:[-len/2,len/2]});this.plane(yw,ox-a1*Math.sin(yw),oz-a1*Math.cos(yw),y+h1,t2,[L0,0],[L1,0],half-a1,.06,rm,rc,{bare:1,in:o.in})}
-      else this.plane(yw,ox,oz,y,p,[L0,0],[L1,0],half,e,rm,rc,{...G,cuts:cc,wl:[-len/2,len/2]})}
+      else this.plane(yw,ox,oz,y,p,[L0,0],[L1,0],half,e,rm,rc,{...G,cuts:cc,inner:inn,wl:[-len/2,len/2]})}
     const H=gb?h1+(half-a1)*t2:half*p,lf=gb?TH*Math.sqrt(1+t2*t2):lift;top=H;const yr=y+H+lf-.004;
     {const a=ax==='x'?[x0-E('x0'),yr,cz]:[cx,yr,z0-E('z0')],b=ax==='x'?[x1+E('x1'),yr,cz]:[cx,yr,z1+E('z1')];if(!o.noCap)cap(a,b,.3)}
     for(const k of ends){if(into[k]!=null)continue;const[gy,gx,gz]=sd[k];if(!o.noWall)this.gableWall(gy,gx,gz,y,gb?[[-half,0],[-half+a1,h1],[0,H],[half-a1,h1],[half,0]]:[[-half,0],[0,H],[half,0]],gm[0],gm[1],{sup:o.gsup,in:o.in});
@@ -458,7 +458,7 @@ Object.assign(B.prototype,{
   // gabled or shed dormer standing on a roof plane that faces yaw; a = place along it
   dormer(yaw,ox,oz,y,tan,a,o={}){const w=o.w||1.5,sb=o.sb??.5,lift=TH*Math.sqrt(1+tan*tan),hs=sb*tan+lift,hw=o.h||1.3,hd=hs+hw,c=Math.cos(yaw),s=Math.sin(yaw),m=o.m||[this.st.m,this.st.c],
       P=(q,u)=>[ox+(a+q)*c-u*s,oz-(a+q)*s-u*c],ad=(k,mm,cc,sx,sy,sz,q,yy,u,ex={})=>{const[X,Z]=P(q,u);return this.add(k,mm,cc,sx,sy,sz,X,y+yy,Z,{r:[0,yaw,0],b:0,sup:'roof',hp:45,...ex})},tr={sup:'trim',hp:12,nocol:1,b:.004};
-    const back=hd/tan,ww=o.ww||Math.min(.9,w-.5),wh=hw-.32;ad('box',m[0],m[1],w,hs+.3,T,0,hs/2-.1,sb+T/2);ad('box',m[0],m[1],w,.14,T,0,hd-.07,sb+T/2);ad('box',m[0],m[1],w,.04,T,0,hs+.07+.0,sb+T/2);for(const k of[-1,1])ad('box',m[0],m[1],(w-ww)/2,hw-.14,T,k*(w+ww)/4,hs+(hw-.14)/2,sb+T/2);
+    const back=hd/tan,ww=o.ww||Math.min(.9,w-.5),wh=hw-.32;ad('box',m[0],m[1],w,hs+.18,T,0,hs/2-.04,sb+T/2)/* not down into the ceiling below */;ad('box',m[0],m[1],w,.14,T,0,hd-.07,sb+T/2);ad('box',m[0],m[1],w,.04,T,0,hs+.07+.0,sb+T/2);for(const k of[-1,1])ad('box',m[0],m[1],(w-ww)/2,hw-.14,T,k*(w+ww)/4,hs+(hw-.14)/2,sb+T/2);
     for(const k of[-1,1]){const L2=back-sb-T;ad('box',m[0],m[1],.12,hw+.3,L2,k*(w/2-.06),hd-(hw+.3)/2,sb+T+L2/2)}
     const wy=hs+.09+(wh)/2;ad('box','plastic','#26343c',ww,wh+.04,.03,0,wy,sb+.09,{snd:'glass',hp:5,sup:'trim',nocol:1});const n=o.n||1;for(let i=1;i<n;i++)ad('box','painted_wood','@trim',.08,wh,.09,-ww/2+ww*i/n,wy,sb+.03,tr);if(!o.plain)for(let i=0;i<n;i++)ad('box','painted_wood','@trim',.022,wh,.03,-ww/2+ww*(i+.5)/n,wy,sb+.065,tr);
     ad('box','painted_wood','@trim',ww,.045,.04,0,wy,sb+.06,tr);for(const k of[-1,1])ad('box','painted_wood','@trim',.1,wh+.08,.06,k*(ww/2+.04),wy,sb-.005,tr);ad('box','painted_wood','@trim',ww+.2,.1,.065,0,wy+wh/2+.07,sb-.006,tr);ad('box','painted_wood','@trim',ww+.24,.05,.1,0,wy-wh/2-.02,sb-.02,tr);

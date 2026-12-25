@@ -184,10 +184,13 @@ void deco(int lb,vec3 an){
   else if(k==8){ if(an.z>.6){ float mt=n<8.?min(.05,.16*min(m.x,m.y)):0.; vec2 e2=min(q,1.-q)*m; float w=max(d3.x,d3.y),inn=smoothstep(mt-w,mt+w,min(e2.x,e2.y)); vec2 p=q,ap=vec2(m.x/m.y,1.); vec3 b=hueOf(h1(s+n)); int v=int(n)&7; vec3 o;
       if(v<3){ float hz=.42+.12*h1(s),hl=hz+.16*(vn(vec2(p.x*3.+s,2.))-.35),h2=hz*.72+.10*(vn(vec2(p.x*6.+s,7.))-.4); o=mix(vec3(.62,.66,.62),mix(vec3(.20,.34,.50),vec3(.78,.50,.26),step(.6,h1(s+4.))),smoothstep(hz,1.,p.y)); o=mix(o,vec3(.18,.24,.24),smoothstep(hl+.01,hl-.01,p.y)); o=mix(o,c*.5+vec3(.05,.08,.02),smoothstep(h2+.01,h2-.01,p.y)); if(v==1)o=mix(o,vec3(.36,.46,.52)*(.8+.4*vn(p*vec2(6.,50.))),step(p.y,hz*.55)); o*=.85+.3*vn(p*vec2(30.,22.)); }
       else if(v==3){ vec2 z=(p-vec2(.5,.56))*ap; o=c*(.35+.35*p.y); float bd=length((p-vec2(.5,.08))*ap/vec2(.34,.32)); o=mix(o,b*.5,1.-smoothstep(.97,1.03,bd)); o=mix(o,vec3(.10,.06,.04),1.-smoothstep(.97,1.05,length((z-vec2(0.,.03))/vec2(.165,.215)))); o=mix(o,vec3(.62,.38,.27),1.-smoothstep(.97,1.05,length((z+vec2(0.,.02))/vec2(.12,.165)))); }
-      else if(v==4){ vec2 g=floor(p*vec2(3.,4.)+vec2(h1(s)*.7,0.)); o=mix(vec3(.78,.74,.64),hueOf(h1(g.x*3.7+g.y*9.1+s)),step(.45,h1(g.x*7.+g.y*3.+s))); }
+      else if(v==4){ vec2 z=p*vec2(floor(3.*max(ap.x,.67)+.5),3.),g=floor(z),f=fract(z); float t=h1(g.x*7.+g.y*3.+s); if(t>.5)f.x=1.-f.x; if(fract(t*7.)>.5)f.y=1.-f.y; float d=length(f),w1=fw.y*3.; // quarter circles in a few colours
+        vec3 b2=hueOf(h1(s+n+2.)),pa=vec3(.80,.75,.64); if(dot(abs(b-pa),vec3(1.))<.6)b=vec3(.55,.24,.14); o=mix(pa,fract(t*13.)>.6?b2:b,1.-smoothstep(.94-w1,.94+w1,d)); o=mix(o,pa,1.-smoothstep(.62-w1,.62+w1,d)); o=mix(o,fract(t*29.)>.5?vec3(.10,.10,.11):b2,1.-smoothstep(.31-w1,.31+w1,d)); }
       else if(v==5){ o=c*.6+.25; for(int i=0;i<5;i++){ float fi=float(i); vec2 z=(p-vec2(.5+.17*sin(fi*2.4+s),.60+.13*cos(fi*2.4+s)))*ap; float r=length(z),an_=atan(z.y,z.x); o=mix(o,vec3(.12,.22,.07),bnd(p.x,.485+.03*sin(fi+p.y*6.),.50+.03*sin(fi+p.y*6.),.006)*step(p.y,.6)); o=mix(o,hueOf(h1(fi+s)),1.-smoothstep(.09,.10,r*(1.+.25*sin(an_*6.)))); } o=mix(o,b*.6,1.-smoothstep(.97,1.03,length((p-vec2(.5,.2))*ap/vec2(.13,.17)))); }
       else if(v==6){ o=mix(vec3(.52,.62,.66),vec3(.76,.72,.62),p.y); o=mix(o,vec3(.10,.22,.28)*(.8+.5*vn(p*vec2(9.,60.))),step(p.y,.4)); vec2 z=(p-vec2(.52,.4))*ap; o=mix(o,vec3(.86,.84,.78),step(0.,z.y)*step(abs(z.x-.02)+z.y*.36,.13)); o=mix(o,vec3(.20,.08,.05),bnd(z.y,-.05,.005,.004)*step(abs(z.x),.16+z.y)); }
-      else { o=mix(vec3(.80,.76,.66),b,.0); vec2 z=p*vec2(6.,7.); o=mix(o,b,words(z,fw*vec2(6.,7.),s)*bnd(p.x,.12,.88,.01)*bnd(p.y,.16,.86,.01)); }
+      else { o=vec3(.80,.77,.67)*(.95+.08*vn(p*vec2(9.,7.))); vec2 z=(p-vec2(.5,.0))*ap; z.x-=.03*sin(p.y*4.+s); vec3 g=mix(vec3(.10,.17,.07),b*.45,.35); // a pressed plant
+        o=mix(o,g*.7,bnd(z.x,-.004,.004,fw.x*ap.x+.002)*bnd(p.y,.10,.80,.01)); for(int i=0;i<7;i++){ float fi=float(i),l=.20*(1.-.09*fi)*min(1.,ap.x*1.25); vec2 a=vec2(abs(z.x),p.y-.20-.088*fi)*mat2(.80,-.60,.60,.80); a.x/=l; float e=a.x*(1.-a.x)*4.,h_=.030*sqrt(max(e,0.))*step(0.,a.x)*step(a.x,1.);
+          o=mix(o,g*(.75+.5*h1(fi+s)+.35*smoothstep(.0,.03,abs(a.y))),1.-smoothstep(h_-.004,h_+.002,abs(a.y)+step(h_,.0005))); } }
       gCol=mix(vec3(.80,.78,.72),o,inn); gRough=.32; gNm*=.3; } }
   else if(k==9){ if(an.z>.6){ float R=max(5.,floor(m.y/.075)); vec3 w=dot(c,vec3(.3,.6,.1))>.28?c*.12:vec3(.84,.81,.72),b=hueOf(h1(s+1.)); float cl=n>1.?n:1.,x=q.x*cl,f=fract(x); vec3 o=c; // printed board or poster, n columns
       o=mix(o,b,bnd(q.y,.80,.96,fw.y)*bnd(q.x,.03,.97,fw.x)); o=mix(o,vec3(.86,.83,.75),bnd(q.y,.83,.93,fw.y)*words(vec2(q.x*5.,.5),fw*5.,s)*bnd(q.x,.12,.88,fw.x)); vec2 z=vec2(f*m.x/cl/.045,q.y*R); vec2 fz=vec2(fw.x*m.x/.045,fw.y*R);
@@ -507,7 +510,12 @@ float sunSh(vec3 p,vec3 n){ if(uShd<.5)return gIn>.25?0.:
     if(eb<1.){ vec3 c=(uCsm[2]*vec4(p+n*uCsmR.z*(1.+1.2*sl),1.)).xyz; float ec=edge(c); if(ec>0.){c.z-=bz*2.;r=mix(1.,S4(directionalShadowMap[2],c,1./directionalLightShadows[2].shadowMapSize.x),ec);} }
     #endif
     if(eb>0.){ b.z-=bz; r=mix(r,s9(directionalShadowMap[1],b,directionalLightShadows[1].shadowMapSize.x),eb); } }
+  #ifdef CLOSE
+  // the detailed heads: the nose's shadow is a texel or two of the map, so its edge is spread wide enough not to show steps
+  if(ea>0.){ a.z-=bz; float q=0.; int M=uFast>.5?8:16; for(int i=0;i<M;i++){ float k=sqrt((float(i)+.5)/float(M))*2.6,g=float(i)*2.39996; q+=texture(directionalShadowMap[0],vec3(a.xy+vec2(cos(g),sin(g))*k/directionalLightShadows[0].shadowMapSize.x,a.z)); } r=mix(r,q/float(M),ea); }
+  #else
   if(ea>0.){ a.z-=bz*.5; r=mix(r,s9(directionalShadowMap[0],a,directionalLightShadows[0].shadowMapSize.x),ea); }
+  #endif
   #endif
   return r; }
 #else
