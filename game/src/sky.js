@@ -82,7 +82,7 @@ void main(){
 const NIGHT=new THREE.Vector3(.042,.056,.082);
 export class Daylight{
   constructor(R,scene,{low=false,post=null}={}){
-    this.R=R;this.scene=scene;this.low=low;this.post=post;this.now=null;this.frame=0;this.wx={snow:0,rain:0,fog:0};
+    this.R=R;this.scene=scene;this.low=low;this.post=post;this.now=null;this.frame=0;this.wx={snow:0,cover:0,rain:0,fog:0};
     // half extent, refresh interval in frames
     this.cas=(low?[[15,1],[75,4]]:[[13,1],[48,3],[210,9]]).map(([r,every],i)=>{const l=new THREE.DirectionalLight(0xffffff,1),c=l.shadow.camera;l.castShadow=true;l.shadow.mapSize.setScalar(low?1024:2048);c.left=c.bottom=-r;c.right=c.top=r;c.near=1;c.far=460;l.shadow.autoUpdate=false;l.shadow.needsUpdate=true;l.shadow.bias=0;scene.add(l,l.target);c.layers.set(i+1);U.uCsm.value[i]=l.shadow.matrix;const k={l,r,every,tx:r*2/(low?1024:2048),c:V(1e9),o:V(),rt:V(1),up:V(0,0,1),age:99,x:1e9,y:1e9,hit:(x,y,z,q)=>{x-=k.o.x;y-=k.o.y;z-=k.o.z;const a=x*k.rt.x+y*k.rt.y+z*k.rt.z,b=x*k.up.x+y*k.up.y+z*k.up.z;return Math.abs(a)<r+q&&Math.abs(b)<r+q;}};return k;});this.moving=0;
     U.uCsmR.value.set(...[0,1,2].map(i=>this.cas[Math.min(i,this.cas.length-1)].tx));
@@ -128,7 +128,7 @@ export class Daylight{
     const cv=n.cover*(1-ov);const cm=sc.map((v,q)=>(v*.09*Math.max(.12,sun.y)+up[q]/Math.PI*.55)*fade);for(let q=0;q<3;q++){up[q]=lerp(up[q],cm[q]*Math.PI,cv*.38);side[q]=lerp(side[q],cm[q]*Math.PI*.5,cv*.2);}
     // the eye, like a camera set for daylight, takes most of the blue out of the shade
     for(const e of[up,side]){const L=e[0]*.21+e[1]*.72+e[2]*.07,k=.42*cl((n.el-2)/16);for(let q=0;q<3;q++)e[q]=lerp(e[q],L*[1.04,1,.98][q],k);}
-    const alb=[.17,.165,.115].map((v,q)=>lerp(v,[.66,.70,.76][q],w.snow));for(let q=0;q<3;q++)gE[q]=alb[q]*(up[q]+C[q]*Math.max(0,key.y)*.72)/Math.PI;
+    const alb=[.17,.165,.115].map((v,q)=>lerp(v,[.66,.70,.76][q],w.cover||0));for(let q=0;q<3;q++)gE[q]=alb[q]*(up[q]+C[q]*Math.max(0,key.y)*.72)/Math.PI;
     for(const[k,a,b,c]of row){const y=((k/NU|0)+.5)/NV*2-1,m=cv*.42*cl(y*2);const p=[a,b,c];for(let q=0;q<3;q++)this.px[k*4+q]=HF(lerp(p[q],cm[q]*1.25,m*.6*0+m*.12));this.px[k*4+3]=HF(this.cov&&night<.5?this.cov[k-NU*NV/2]*(1-ov)*.8:0);}
     for(let j=0;j<NV/2;j++)for(let i=0;i<NU;i++){const k=(j*NU+i)*4;for(let q=0;q<3;q++)this.px[k+q]=HF(gE[q]);this.px[k+3]=HF(0);}
     this.tex.needsUpdate=true;

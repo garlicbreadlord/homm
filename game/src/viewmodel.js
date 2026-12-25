@@ -156,6 +156,11 @@ export class ViewModel {
     const e = x => x * x * (3 - 2 * x), reach = f < .38 ? e(f / .38) : f < .5 ? 1 : 1 - e((f - .5) / .5), out = f < .42 ? 0 : f < .78 ? e((f - .42) / .36) : 1 - e((f - .78) / .22), a = .35 + .65 * v;
     for (const h of [R, L]) { const s = h.s; h.pose('relaxed'); h.wp.lerp(t1.set(s * (.13 + .36 * out * a), -.30 + .10 * reach * a - .05 * out, -.34 - .32 * reach * a), k); h.wq.slerp(tq.setFromEuler(new THREE.Euler(.25 - .5 * out * a, -s * (.10 + .75 * out * a), -s * (.35 + .75 * out * a))), k); h.solve(); }
   }
+  // Climbing (climb.js): both hands go up to the edge, lean on it and push down past the hips. What was held is put away meanwhile
+  climb(dt) {
+    const c = this.W.climb, on = !!c?.on, k = this.ck = damp(this.ck || 0, on ? 1 : 0, on ? 16 : 9, dt); if (k < .02) return; if (on) this.cp = c.k; const u = this.cp || 0, push = clamp((u - .18) / .5); if (this.cur) this.cur.g.visible = k < .4;
+    for (const h of [this.R, this.L]) { const s = h.s, late = h === this.L ? .06 : 0, p = clamp(push - late), e = p * p * (3 - 2 * p); h.pose('relaxed'); h.wp.lerp(t1.set(s * (.17 + .05 * e), -.05 - .39 * e, -.45 + .12 * e), k); h.wq.slerp(tq.setFromEuler(new THREE.Euler(.75 - .95 * e, -s * .22, -s * .12)), k); h.solve(); }
+  }
   // Winding a bandage round the left forearm, three times. What was held is put away meanwhile; the bandage stays on for a while
   wrap(dt) {
     const b = this.W.band, t = b?.on ? b.t : -1, k = this.wk = damp(this.wk || 0, t >= 0 ? 1 : 0, 10, dt), { L, R, gauze: B } = this, worn = t < 0 && b?.worn > this.W.t; if (!B) return;
@@ -177,7 +182,7 @@ export class ViewModel {
       const bs = Math.sin(P.bob), bc = Math.abs(Math.cos(P.bob)), sw = V(this.sx + bs * .009 * move * (1 + run), -.012 * bc * move * (1 + run) + Math.sin(T * 1.7) * .0028 - this.sy * .6 + this.air - this.draw * .34 - i.zoom * .12, 0).multiplyScalar(1 - aim * .75);
       const pt = -P.pitch, cp = Math.cos(pt), sp = Math.sin(pt), body = (x, y, z) => V(x, y * cp - z * sp, y * sp + z * cp); // the body does not nod with the head
       for (const a of [R, L]) { const w = this.cur ? .45 : 1, s = a.s, dn = clamp((-P.pitch - .7) / .6) * (this.cur ? 0 : 1); const q = -P.pitch * w, y = -.25, z = .05 + .09 * dn; a.sh.set(s * (.19 - .025 * dn), y * Math.cos(q) - z * Math.sin(q), y * Math.sin(q) + z * Math.cos(q)); a.pole.set(s * .55, -.85, .15); if (this.cur && !SWINGS[id] && s > 0) { const lg = id === 'rifle' || id === 'shotgun' || id === 'smg' || !!SPEC[id]?.long && id !== 'magnum'; a.pole.set(lg ? .9 : .5, lerp(-.8, -1.6, aim), .1); a.sh.z += .2; if (lg) a.sh.x += .1; } }
-      if (SWINGS[id]) this.tool(SWINGS[id], sw, run, body); else if (this.cur) this.gun(sw, run, aim, i, body); else this.fists(sw, run, body, i); R.solve(); L.solve(); this.wrap(dt); }
+      if (SWINGS[id]) this.tool(SWINGS[id], sw, run, body); else if (this.cur) this.gun(sw, run, aim, i, body); else this.fists(sw, run, body, i); R.solve(); L.solve(); this.wrap(dt); this.climb(dt); }
     this.legsUpdate(i); this.c.x += this.kp * .06; return this.c; }
   relaxed(a, sw, run, body, k = 1) { // a hand that holds nothing
     const P = this.W.player, s = a.s, dn = clamp(-P.pitch / .9), ph = Math.sin(P.bob) * s, m = clamp(P.sp / 3), T = this.t; a.pose(run > .5 ? 'fist' : 'relaxed');

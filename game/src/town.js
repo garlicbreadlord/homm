@@ -103,7 +103,7 @@ let lgOn=0; // homes are laid out first, as if there were none, so that adding a
 export const lagoonAt=(x,z)=>{if(lgOn)for(const l of lagoons){if(abs(x-l.x)+abs(z-l.z)>120)continue;const d=lagoonD(l,x,z);if(d<40)return{l,d}}return null};
 // distance to open water, metres; negative in the water
 // height of the water surface here, or null on dry land
-export const waterTop=(x,z)=>{if(lakeD(x,z)<0)return LY;const g=lagoonAt(x,z);if(g&&g.d<.5)return g.l.y;const c=creekAt(x,z);return c&&c.d<.5?creekLevel(c):null};
+export const waterTop=(x,z)=>{if(lakeD(x,z)<0)return MP?.ice?null:LY;const g=lagoonAt(x,z);if(g&&g.d<.5)return g.l.y;const c=creekAt(x,z);return c&&c.d<.5?creekLevel(c):null};
 export const waterD=(x,z)=>{const c=creekAt(x,z);return min(lakeD(x,z),lagoonAt(x,z)?.d??99,c?c.d:99)};
 
 // ------------------------------------------------------------------ land
@@ -146,9 +146,9 @@ export const areaAt=(x,z,m=0)=>{let b=null;for(const a of ag.get(cellOf(x,z))||N
 
 // ------------------------------------------------------------------ lots
 const lots=[],lg=new Map(),byKey=Object.keys(PLANS),tagged={};for(const k of byKey)for(const t of PLANS[k].area)(tagged[t]||(tagged[t]=[])).push(k);
-const anyHome=byKey.filter(k=>PLANS[k].spec.type==='house');
+const anyHome=byKey.filter(k=>PLANS[k].spec.type==='house'&&!PLANS[k].area.some(t=>t==='cabin'||t==='lodge'));
 const FALL={townhall:['police','church'],school:['police','townhall','library'],library:['books','police'],firehouse:['workshop','police'],bank:['pharmacy','books'],bakery:['laundry','books'],cafe:['diner','bar'],motel:['police'],clinic:['pharmacy'],barber:['laundry'],toys:['books'],theater:['bar'],post:['police'],greenhouse:['workshop'],suburb:['colonial'],bandstand:[]};
-const plansFor=t=>{if(tagged[t])return tagged[t];for(const f of FALL[t]||[])if(tagged[f])return tagged[f];return/^[a-z]+$/.test(t)&&FALL[t]?tagged.shop||anyHome:anyHome};
+const plansFor=t=>{if(tagged[t])return tagged[t];if(MP?.exact&&PLANS[t])return[t];for(const f of FALL[t]||[])if(tagged[f])return tagged[f];return/^[a-z]+$/.test(t)&&FALL[t]?tagged.shop||anyHome:anyHome};
 const hit=(A,B)=>{for(const P of[A,B])for(let i=0;i<2;i++){const a=P[i],b=P[i+1],nx=b[1]-a[1],nz=a[0]-b[0];let p0=1e9,p1=-1e9,q0=1e9,q1=-1e9;for(const p of A){const d=p[0]*nx+p[1]*nz;p0=min(p0,d);p1=max(p1,d)}for(const q of B){const d=q[0]*nx+q[1]*nz;q0=min(q0,d);q1=max(q1,d)}if(p1<=q0||q1<=p0)return false}return true};
 const boxOf=c=>{let a=1e9,b=-1e9,d=1e9,e=-1e9;for(const p of c){a=min(a,p[0]);b=max(b,p[0]);d=min(d,p[1]);e=max(e,p[1])}return[a,b,d,e]};
 const used={};
@@ -225,7 +225,9 @@ for(const l of lots){const p=along(byId[l.road],l.s);l.y=+(land(l.x,l.z)*.5+land
 // touching buildings share one floor level
 {const seen=new Set();for(const l of lots){if(seen.has(l))continue;const g=[l];seen.add(l);for(let i=0;i<g.length;i++){const A=cornersE(g[i],g[i].e,1.2),B=boxOf(A);for(let u=floor(B[0]/CELL);u<=floor(B[1]/CELL);u++)for(let v=floor(B[2]/CELL);v<=floor(B[3]/CELL);v++)for(const k of lg.get(key(u,v))||NONE)if(!seen.has(k)&&hit(A,cornersE(k,k.e,1.2))){seen.add(k);g.push(k)}}if(g.length>1){
     const y=g.reduce((a,k)=>a+k.y,0)/g.length;for(const k of g)k.y=g.length<5?+y.toFixed(3):+(k.y).toFixed(3)}}}
-export const lotAt=(x,z,m=0)=>{for(const l of lg.get(cellOf(x,z))||NONE)if(rectD(l,l.e,x,z)<=m)return l;return null};
+// the building within m metres of a point; m below 0 asks for a point that far inside one
+const rectIn=(l,e,x,z)=>{const[a,b]=toL(l,x,z);return min(a-e.x0,e.x1-a,b-e.z0,e.z1-b)};
+export const lotAt=(x,z,m=0)=>{for(const l of lg.get(cellOf(x,z))||NONE)if(m<0?rectIn(l,l.e,x,z)>=-m:rectD(l,l.e,x,z)<=m)return l;return null};
 export const parcelAt=(x,z)=>{for(const l of lg.get(cellOf(x,z))||NONE)if(rectD(l,l.pz,x,z)<=0)return l;return null};
 
 lgOn=1;
@@ -266,12 +268,14 @@ export const DESERT=MP?{x:0,z:0,r:0}:{x:-285,z:-465,r:64,name:'Dry Wash',sign:{x
 export const desertD=(x,z)=>{if(MP)return 99;const dx=x-DESERT.x,dz=z-DESERT.z,q=hypot(dx,dz);if(q>140)return 99;const a=atan2(dz,dx);return q-DESERT.r*(1+.07*sin(a*3+1)+.05*sin(a*5+2.2)+.03*sin(a*9))};
 // dunes: long backs to the west, steeper fronts to the east
 const dune=(x,z)=>{const u=x*.94+z*.34,v=z*.94-x*.34,f=(p,q)=>{const t=p-floor(p);return t<.68?sm(0,.68,t):1-sm(.68,1,t)};return 1.9*f(u/24+.16*sin(v/13)+.05*sin(v/5.3))*(.55+.45*sin(v/17+1))+.35*f(u/9.5+.2*sin(v/6)+.4)};
-export function heightAt(x,z){const b0=land(x,z);let h=b0+rough(x,z),n=1;const L=lg.get(cellOf(x,z)),br=bridgeAt(x,z,-.3),o=br?null:roadAt(x,z);if(br&&abs((x-br.x)*sin(br.yaw)+(z-br.z)*cos(br.yaw))>br.l/2-1.7)return deckAt(x,z)-.07;
+// a lake that is frozen over is level ground (maps/snow.js): its ice is drawn by ice.js
+const ICE=MP?.ice;
+export function heightAt(x,z){if(ICE&&lakeD(x,z)<-2.5)return LY;const b0=land(x,z);let h=b0+rough(x,z),n=1;const L=lg.get(cellOf(x,z)),br=bridgeAt(x,z,-.3),o=br?null:roadAt(x,z);if(br&&abs((x-br.x)*sin(br.yaw)+(z-br.z)*cos(br.yaw))>br.l/2-1.7)return deckAt(x,z)-.07;
   let nl=null,nq=1.1;if(L){for(const l of L){const q=rectD(l,l.e,x,z);if(q<nq){nq=q;nl=l}}if(nl)return nl.y;for(const l of L){const q=rectD(l,l.e,x,z);if(q<6.5){const w=1-sm(1.1,6.5,q),k=w/(1-w+1e-6);n+=k;h+=k*l.y}}}
   let onRoad=0;if(o){const w=1-sm(.8,10,o.e);if(w>0){onRoad=w;const k=w>=.9999?1e6:w/(1-w)*1.6;n+=k;const t=o.d>.01?max(0,o.d-o.e)/o.d:0;h+=k*(o.e<=0&&o.d<o.r.w?b0:land(o.x+(x-o.x)*t,o.z+(z-o.z)*t))}}
   const a=areaAt(x,z,6);if(a&&a.k!=='field'){const w=1-sm(0,6,rectD(a,a.e,x,z)),k=w>=.9999?40:w/(1-w)*1.5;n+=k;h+=k*b0}
   h/=n;if(onRoad>.98)return h;
-  const ld=lakeD(x,z);if(ld<34){const w=1-sm(3,34,ld);h+=(max(LY+.35,min(h,LY+1.2+ld*.06))-h)*w;if(ld<3)h+=(LY+.45-1.0*sm(3,-1.5,ld)*1-2.6*sm(-1,-26,ld)-h)*sm(3,0,ld)}
+  const ld=lakeD(x,z);if(ld<34){const w=1-sm(3,34,ld);h+=(max(LY+.35,min(h,LY+1.2+ld*.06))-h)*w;if(ICE){if(ld<3)h=LY+max(0,h-LY)*sm(-2.5,3,ld)}else if(ld<3)h+=(LY+.45-1.0*sm(3,-1.5,ld)*1-2.6*sm(-1,-26,ld)-h)*sm(3,0,ld)}
   const g=ld>40?lagoonAt(x,z):null;if(g&&g.d<18)h=basin(g.l,g.d,x,z,h);
   const c=creekAt(x,z);if(c&&c.d<13&&ld>0){const y=creekLevel(c),bed=y-.75+.1*noise(x*.7,z*.7),bank=max(h,y+.25);const t=c.d<0?bed+(1+c.d/3>0?.35*max(0,1+c.d/2):0):bed+.35+(bank-bed-.35)*sm(0,min(13,3+max(0,bank-y)*2.2),c.d);h=onRoad>0?t+(h-t)*onRoad:t}
   const ds=desertD(x,z);if(ds<0)h+=dune(x,z)*sm(0,-17,ds);
@@ -358,7 +362,7 @@ if(!MP){const A=(a,list)=>{for(const[k,x,z,yaw,o,rad]of list){const[u,v]=toW(a,x
  for(const[a,sty]of[[ce,'iron']]){const e=a.e;fence([[e.x0,e.z0],[e.x1,e.z0]],a,sty);fence([[e.x1,e.z1],[e.x0,e.z1]],a,sty);fence([[e.x0,e.z1],[e.x0,e.z0]],a,sty);fence([[e.x1,e.z0],[e.x1,-3]],a,sty);fence([[e.x1,3],[e.x1,e.z1]],a,sty)}
  for(const a of areas)if(a.k==='field'&&a.crop==='pasture'){const e=a.e;fence([[e.x0,e.z0],[e.x1,e.z0]],a,'rail');fence([[e.x1,e.z0],[e.x1,e.z1]],a,'rail');fence([[e.x1,e.z1],[e.x0,e.z1]],a,'rail');fence([[e.x0,e.z1],[e.x0,e.z0]],a,'rail');for(let i=0;i<7;i++){const[u,v]=toW(a,(r0()-.5)*a.w*.8,(r0()-.5)*a.d*.8);prop('hayroll',u,v,r0()*6,{},1.2)}}}
 // Fence panels between two points in a local frame. Skips roads, drives, water and buildings.
-function fence(run,frame,sty,out=props,o={}){const[a,b]=run.map(p=>toW(frame,...p)),L=hypot(b[0]-a[0],b[1]-a[1]),W0=sty==='rail'?3:2.4;if(L<.5)return;const c={picket:'#ece8dc',rail:'#8a7458',board:o.c||'#a08a6c',iron:'#1c2022',link:'#9a9ea0'}[sty],dx=(b[0]-a[0])/L,dz=(b[1]-a[1])/L,yaw=f3(atan2(-dz,dx)),at=s=>[a[0]+dx*s,a[1]+dz*s];
+function fence(run,frame,sty,out=props,o={}){const[a,b]=run.map(p=>toW(frame,...p)),L=hypot(b[0]-a[0],b[1]-a[1]),W0=sty==='rail'?3:2.4;if(L<.5)return;const c={picket:'#ece8dc',rail:'#8a7458',board:o.c||'#a08a6c',iron:'#1c2022',link:'#9a9ea0',brickwall:o.c||'#9a5a44',sheet:o.c&&o.c!=='#a4563f'?'#8f9698':'#7c8a8c'}[sty],dx=(b[0]-a[0])/L,dz=(b[1]-a[1])/L,yaw=f3(atan2(-dz,dx)),at=s=>[a[0]+dx*s,a[1]+dz*s];
   const k=floor(L/W0+.02),rem=L-k*W0,W=[];for(let i=0;i<k;i++)W.push(W0);if(rem>.25)W.push(f3(Math.ceil(rem*2.5-.12)/2.5));let s=0,open=0;
   const post=t=>{const[x,z]=at(t);out.push({k:'fencepost',sty,p:[f3(x),f3(heightAt(x,z)),f3(z)],yaw,c})};
   for(let w of W){if(s+w>L&&w<W0)s=max(0,L-w);const e=min(L,s+w),p=at(s),n=at(e),q=at((s+e)/2),y0=heightAt(...p),y1=heightAt(...n);
@@ -428,6 +432,7 @@ for(let s=mx(-190);s<mx(190);s+=17)for(const side of[-1,1]){const q=sideAt(byId.
 {const r9=mul(977);for(let s=mx(-186);s<mx(186);s+=2.5)for(const side of[-1,1]){const q=sideAt(byId.main,s,side,.85);if(streetTrees.some(t=>t.street&&hypot(t.x-q.x,t.z-q.z)<11.5)||other(byId.main,q,4)||!okAt(q.x,q.z,.95))continue;hold(q.x,q.z,.7);streetTrees.push({k:r9()<.75?4:5,x:f3(q.x),z:f3(q.z),s:f3(.50+r9()*.14),yaw:f3(r9()*6.28),street:1,pit:1});decals.push({k:5,x:f3(q.x),z:f3(q.z),yaw:f3(q.yaw),w:1.15,l:1.15})}}
 const PARKS=MP?MP.parks(areas):[[green,16,3],[areas.find(a=>a.k==='park'),26,3],[areas.find(a=>a.k==='cemetery'),12,3],[areas.find(a=>a.k==='schoolyard'),6,4]];
 // No street tree right before the door of a public building: the town hall and the church are there to be seen from the road
+for(const t of MP?.trees?.()||[])streetTrees.push({k:t.k,x:f3(t.x),z:f3(t.z),s:f3(.55+r0()*.2),yaw:f3(r0()*6.28)});
 for(const l of lots)if(/^(townhall|church|library|school|bank|police|postoffice|firestation|cinema|clinic)$/.test(l.plan))for(let i=streetTrees.length;i--;){const t=streetTrees[i],dx=t.x-l.x,dz=t.z-l.z,c=cos(l.yaw),n=sin(l.yaw),x=dx*c-dz*n,z=dx*n+dz*c;if(z>0&&z<l.e.z1+l.setback+9&&abs(x-(l.front||0))<5.5)streetTrees.splice(i,1)}
 for(const[a,n,k]of PARKS)for(let i=0,t=0;i<n&&t<n*12;t++){const x=(r0()-.5)*(a.w-5),z=(r0()-.5)*(a.d-5),[u,v]=toW(a,x,z);if(a===green&&hypot(x,z)<13||!okAt(u,v,3)||driveAt(u,v,1.6))continue;if(areaAt(u,v)?.k!==a.k)continue;hold(u,v,3.2);i++;streetTrees.push({k:k+floor(r0()*3),x:f3(u),z:f3(v),s:f3(.8+r0()*.35),yaw:f3(r0()*6.28)})}
 
@@ -472,7 +477,7 @@ export const chunkProps=memo((i,j)=>[...(PQ.get(i*100+j)||NONE),...yardsBy(i,j,'
 // trees in one square: {k,x,y,z,s,yaw}
 export const chunkTrees=memo((i,j)=>{const out=[...(TQ.get(i*100+j)||NONE)],G=4.9,r=mul(i*7331+j*97+5);for(const t of out)t.y??=f3(heightAt(t.x,t.z));out.push(...yardsBy(i,j,'trees',t=>[t.x,t.z]));const m=floor(CH/G),h=CH/m;
   for(let a=0;a<m;a++)for(let b=0;b<m;b++){const x=-HALF+i*CH+(a+.5+(r()-.5)*.82)*h,z=-HALF+j*CH+(b+.5+(r()-.5)*.82)*h,p=r(),c=r(),s=r(),y=r();if(max(abs(x),abs(z))>HALF-2||desertD(x,z)<2)continue;const f=forestAt(x,z);if(p>f*.86){if(f<.02&&p>.9935&&!MP?.open(x,z)&&!lotAt(x,z,5)&&okAt(x,z,2.6)&&!areaAt(x,z,1)&&!parcelAt(x,z)&&!(roadsAt(x,z)[0]?.e<4))out.push({k:3+floor(c*3),x:f3(x),z:f3(z),s:f3(.8+s*.4),yaw:f3(y*6.28),y:f3(heightAt(x,z))});continue}
-    if(busy(x,z,1.2)||lotAt(x,z,2))continue;const sp=vn(x/60+80,z/60+12);out.push({k:c<.05?6:sp>.5&&c<.8?3+floor(c*3.7)%3:floor(c*2.99),x:f3(x),z:f3(z),s:f3(.72+s*.5),yaw:f3(y*6.28),y:f3(heightAt(x,z))})}return out});
+    if(busy(x,z,1.2)||lotAt(x,z,2))continue;const sp=vn(x/60+80,z/60+12);out.push({k:MP?.tree?MP.tree(sp,c):c<.05?6:sp>.5&&c<.8?3+floor(c*3.7)%3:floor(c*2.99),x:f3(x),z:f3(z),s:f3(.72+s*.5),yaw:f3(y*6.28),y:f3(heightAt(x,z))})}return out});
 // low growth in one square: {k:'fern'|'bush'|'rock'|'log'|'stump'|'mushroom'|'deadBranch'|'flower'|'shrub'|'hedge'|'reed'|'corn', v, x,y,z,s,yaw}
 export const chunkUnder=memo((i,j)=>{const out=[...(RQ.get(i*100+j)||NONE),...yardsBy(i,j,'under',t=>[t.x,t.z])],r=mul(i*911+j*3571+9),G=2.1,m=floor(CH/G),h=CH/m;
   for(let a=0;a<m;a++)for(let b=0;b<m;b++){const x=-HALF+i*CH+(a+r())*h,z=-HALF+j*CH+(b+r())*h,p=r(),c=r(),s=r(),y=r();if(desertD(x,z)<1)continue;let f=forestAt(x,z);const wd=waterD(x,z),wild=!f&&!parcelAt(x,z)&&!areaAt(x,z,1)&&!MP?.open(x,z);if(wild&&wd>.5&&wd<5)f=.5;if(f<.03){if(!wild||p>.035)continue}else if(p>f*.52+.02)continue;if(wd<.5||wd<8&&(q=>q&&q.d<q.l.beach+(q.l.kind?0:3))(lagoonAt(x,z))||(roadsAt(x,z)[0]?.e??9)<1.6||busy(x,z,.5)||driveAt(x,z,.6)||lotAt(x,z,1))continue;
@@ -508,6 +513,7 @@ export function marks(){if(_marks)return _marks;const M=[];const Y=(x,z)=>f3(dec
     if(r.kind==='main')for(const c of crossings)if(c.r===r)for(const k of[-1,1])bar(r,c.s-k*2.5,k>0?.25:-r.w/2+.4,k>0?r.w/2-.4:-.25)}
   for(const{r,s}of crossings)for(let o=-r.w/2+.5;o<r.w/2-.2;o+=.95){const a=along(r,s-1.25),b=along(r,s+1.25),A=[a.x-a.dz*o,a.z+a.dx*o],B=[b.x-b.dz*o,b.z+b.dx*o];M.push({c:'white',w:.42,pts:[[f3(A[0]),Y(...A),f3(A[1])],[f3(B[0]),Y(...B),f3(B[1])]]})}
   for(const a of parking)for(const b of a.bays)for(const k of a.bays.some(q=>q[1]===b[1]&&abs(q[0]-b[0]-2.75)<.01)?[-1]:[-1,1]){const x=b[0]+k*1.375,z=b[1],A=toW(a,x,z-2.4),B=toW(a,x,z+2.4);M.push({c:'white',w:.1,pts:[[f3(A[0]),Y(...A),f3(A[1])],[f3(B[0]),Y(...B),f3(B[1])]]})}
+  for(const l of MP?.paint?.()||[])M.push({c:'white',w:.1,pts:l.map(([x,z])=>[f3(x),Y(x,z),f3(z)])});
   const line=(a,w,P)=>M.push({c:'white',w,pts:P.map(([x,z])=>{const q=toW(a,x,z);return[f3(q[0]),Y(...q),f3(q[1])]})}),arc=(x,z,R,a,b)=>Array.from({length:17},(_,i)=>{const t=a+(b-a)*i/16;return[x+sin(t)*R,z+cos(t)*R]});
   // the basketball court, and the bases of the ball field
   if(!MP){const a=areas.find(a=>a.k==='schoolyard'),cx=-44,cz=-11,X=6.4,Z=10.4;line(a,.06,[[cx-X,cz-Z],[cx+X,cz-Z],[cx+X,cz+Z],[cx-X,cz+Z],[cx-X,cz-Z]]);line(a,.06,[[cx-X,cz],[cx+X,cz]]);line(a,.06,arc(cx,cz,1.8,0,PI*2));
@@ -528,7 +534,7 @@ const sp=(()=>{const r=byId[MP?MP.start:'maple'];let b=null,bs=-1;for(let s=r.le
 export const TOWN={size:SIZE,name:MP?MP.name:'Hollow Pine',id:MP?MP.id:'town',match:MP?MP.match:{x:0,z:0,r:410,high:270},paved:MP?.paved?.(),roads,lots,lamps,streetProps:props,cars,wires,drives,decals,crossings,areas,parking,bridges,farms,
   get props(){return this._p||(this._p=[...props,...lots.flatMap(l=>yardOf(l).props)])},
   lagoons,
-  water:{y:LY,lagoons:lagoons.map(l=>({...l,d:(x,z)=>lagoonD(l,x,z)})),lake:{...lake,y:LY,d:lakeD},creeks:creekPts.map((p,c)=>({pts:p.map((q,i)=>[f3(q[0]),f3(creekY[c][i]),f3(q[1])]),w:p.map(q=>f3(creekW(...q)*2))}))},
+  water:{y:LY,lagoons:lagoons.map(l=>({...l,d:(x,z)=>lagoonD(l,x,z)})),lake:{...lake,y:LY,d:lakeD,...(MP?.ice?{ice:1}:{})},creeks:creekPts.map((p,c)=>({pts:p.map((q,i)=>[f3(q[0]),f3(creekY[c][i]),f3(q[1])]),w:p.map(q=>f3(creekW(...q)*2))}))},
   pond:{...lake,y:LY,inside:(x,z)=>lakeD(x,z)<0},
   spawn:MP?.spawn?{p:[MP.spawn.x,f3(heightAt(MP.spawn.x,MP.spawn.z)),MP.spawn.z],yaw:MP.spawn.yaw}:{p:[f3(sp[0].x),f3(heightAt(sp[0].x,sp[0].z)),f3(sp[0].z)],yaw:f3(atan2(-sp[1].dx,-sp[1].dz))}};
 // Building for a lot, in its own space. Place it at lot x,y,z with lot.yaw
