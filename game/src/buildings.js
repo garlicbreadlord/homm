@@ -107,9 +107,9 @@ class B{
     if(!v.noFound){const c='#a8a49a',o={sup:'found',hp:1e9,b:0,snd:'concrete'};const lo=-.6;for(const[a,q,e,g]of[[wx,wX,z1-T,z1],[wx,wX,z0,z0+T],[wx,x0+T,z0+T,z1-T],[x1-T,wX,z0+T,z1-T]].filter((_,i)=>!(v.skip&&v.skip[['z1','z0','x0','x1'][i]])))this.bb(st.m==='brick'||st.m==='stone'?'stone':'concrete',c,a,q,lo,b,e,g,o)}
     v.floors.forEach((fp,i)=>{
       const fl=fl0+i,y0=b+i*F,yc=y0+F,below=i?v.floors[i-1]:null,hole=below&&below.stair?this.holeOf(below.stair,F):null;fp.hole=hole;
-      const rooms=fp.rooms.map(q=>{const[x,X,z,Z]=q.r,cl=ROOMC[q.k]||ROOMC.living,wm=q.k==='bath'?['tile_white','#e4e8e4']:v.barn?['barnwood','#a89078']:((q.k==='living'||q.k==='bed'||q.k==='dining')&&r()<.35)?['wallpaper',pick(r,cl)]:['plaster',pick(r,cl)];
+      const rooms=fp.rooms.map(q=>{const[x,X,z,Z]=q.r,cl=ROOMC[q.k]||ROOMC.living,wm=q.k==='bath'?['tile_white','#e4e8e4']:v.barn?['barnwood','#a89078']:((q.k==='living'||q.k==='bed'||q.k==='dining')&&r()<.35)?['wallpaper',print3(pick(r,cl),this.R.length+(this.w*10|0)+(x*7|0))]:['plaster',pick(r,cl)];
         const kf=v.kf||(v.kf=pick(r,[['tile_checker','#ffffff'],['floor_wood','#c0a078'],['tile_white','#c8b8a0'],['tile_white','#b8c0bc']])),fm=q.k==='kitchen'?kf:FLOORM[q.k],fc=fm?[fm[0],fm[1]||pick(r,['#d0c6b4','#b8c0b4','#c4b4a4','#a8b0b8'])]:['floor_wood',this.fw||(this.fw=pick(r,['#c09a6c','#a87c50','#cdae84','#8a6444']))];
-        const o={n:q.n,k:q.k,fl,x0:Math.max(x,ix0),x1:Math.min(X,ix1),z0:Math.max(z,iz0),z1:Math.min(Z,iz1),y0,y1:yc-(i<v.floors.length-1||!v.noCeil?SL:0),wm:q.wm||wm,fm:q.fm||fc,occ:[],ops:[],e:{},i:this.R.length};
+        const o={n:q.n,k:q.k,fl,x0:Math.max(x,ix0),x1:Math.min(X,ix1),z0:Math.max(z,iz0),z1:Math.min(Z,iz1),y0,y1:yc-(i<v.floors.length-1||!v.noCeil?SL:0),wm:q.wm||(this.st.m==='log'&&q.k!=='bath'?['log','#b98a5c']:wm),fm:q.fm||fc,occ:[],ops:[],e:{},i:this.R.length};
         o.e={x0:x<=x0+T,x1:X>=x1-T,z0:z<=z0+T,z1:Z>=z1-T};this.R.push(o);return o});
       // floor
       for(const q of rooms)this.slab(q.x0,q.x1,q.z0,q.z1,hole,(a,c,d,e)=>this.flat(q.fm[0],q.fm[1],i?'ceiling':'concrete',i?'#e8e4da':'#888',a,c,d,e,y0,SL,i?{}:{sup:v.slabOnGround?'found':'floor'}));
@@ -701,6 +701,8 @@ Object.assign(B.prototype,{
 });
 // ---- stores: a sales floor, a back room and a washroom behind a glazed front
 // How the lower walls of the shops are done: height, material, colour, rail, distance of the strips
+// which of three prints a wallpaper has is told by the last two bits of its blue
+const print3=(c,n)=>c.slice(0,5)+((parseInt(c.slice(5,7),16)&252)|Math.abs(n)%3).toString(16).padStart(2,'0');
 const LOWER=[[/Grocery/,.95,'plaster','#6f8f78','#e4dcc4'],[/Laundr/,1,'plaster','#7fa9b4','#e8e6dc'],[/Barber/,1,'plaster','#8c3430','#e8e2d2'],[/Thrift/,1,'plaster','#8a7a94','#e4dccc'],[/Hardware/,1,'wood_grain','#a07c52','#6e5030',.9],[/Pharm/,1,'plaster','#86ab98','#ecebe0'],
   [/Caf/,1,'wood_grain','#6a462c','#4c301c',.7],[/Bakery/,1,'plaster','#c79a78','#f0e6d0'],[/Bar$/,1,'wood_grain','#4a2e1e','#33200f',.7],[/Book/,1,'painted_wood','#2f4c42','#26403a',.8],[/Gas station/,1,'plaster','#a8442f','#ece4d0'],[/Post/,1,'plaster','#7d8d6e','#e4dfcc']];
 function shell(spec,kind,name,o){const st={b:.16,t:'#e8e2d4',d:'#2a3432',rk:'roof_asphalt',rc:'#5c5c5e',win:'case',...o},b=mk(spec,kind,name,st),W=o.w,D=o.d,F0=o.F||3.7,w=W/2,d=D/2,bd=o.back||3.2,zk=-d+bd,dx=o.dx||0;b.w=W;b.d=D;b.openLate=o.late?1:0;if(o.own){st.c=o.c;st.t=o.t}
