@@ -131,7 +131,7 @@ export class Stream{
       out.push([bi,this.W.prims.block(q.k,d,0,q.g,B)]);}
     return out;}
   wipe(B,bl){if(B.dead)for(const[bi,b]of bl){const q=B.P.blocks[bi];for(let i=0;i<q.n;i++)if(B.dead[B.P.order[q.o+i]])b.d.set(GONE,i*F);}}
-  *raise(L,t){const W=this.W,m=t.head.meta,B=new Site(L.x,L.y,L.z,L.yaw),h=t.head;Object.assign(B,{b:m,L,n:h.n,ps:t.ps,P:h.P,G:h.G,grp:h.grp,tx:h.tx,r:h.r,i:L.i,dead:L.sv.dead||null,pal:L.l.pal});B.box=[m.w/2+.2,(m.h||6)+1,m.d/2+.2];B.key='L'+L.i;t.refs++;B.t=t;L.B=B;
+  *raise(L,t){const W=this.W,m=t.head.meta,B=new Site(L.x,L.y,L.z,L.yaw),h=t.head;Object.assign(B,{b:m,L,n:h.n,ps:t.ps,P:h.P,G:h.G,grp:h.grp,tx:h.tx,r:h.r,i:L.i,dead:L.sv.dead||null,pal:L.l.pal});B.box=[m.w/2+.2,(m.h||6)+1,m.d/2+.2];B.key='L'+L.i;t.refs++;B.t=t;L.B=B;W.signs?.fit(L,B,W.pieceAt);
     const bl=yield*this.fill(B,[0,1],L.l.pal);for(const[i,b]of bl)B.blocks[i]=b;
     for(let i=0;i<(m.doors||[]).length;i++)if(m.doors[i].ext&&!L.sv.doors[i]){this.hooks.door(B,m.doors[i],i);yield;}
     (m.extLights||[]).forEach((l,i)=>this.hooks.light(B,l,1,i));

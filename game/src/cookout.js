@@ -108,7 +108,7 @@ export class Cookout {
       else if (q.state === 'walk' || q.state === 'sit') { q.state = 'stand'; q.still = true; } else if (q.state === 'stand') { const f = e.step === 'line' ? atan2(-(P.x - q.x), -(P.z - q.z)) : o.face; if (abs(wrap(f - q.yaw)) > .25) { q.state = 'greet'; q.face = f; q.greet = .4; } }
     }
     if (e.step === 'come' && !e.wait.length && e.list.every(o => o.here)) { e.step = 'here'; W.log.push(['cookout all here']); } if (e.step === 'line' && e.lt > 90 && !e.shot) { e.step = 'here'; e.t = max(e.t, STAY - AFTER); }
-    if ((e.next -= dt) < 0) { e.next = 13 + random() * 6; this.word(); } if ((e.puff = (e.puff || 0) - dt) < 0) { e.puff = W.q.dim ? .5 : .28; this.smoke(); }
+    if ((e.next -= dt) < 0) { e.next = 13 + random() * 6; this.word(); } if ((e.puff = (e.puff || 0) - dt) < 0) { e.puff = W.q.dim ? .5 : .28; if (e.step !== 'line') this.smoke(); } // not in front of their faces for the picture
     if (slow) { if (r.B?.dead?.[0] || !r.B) this.end('That was the grill. Dinner is over'); else if (hypot(P.x - r.x, P.z - r.z) > 75) this.end('You left your own party'); else if (e.t > STAY && !W.talk?.q) this.end('Everybody went home. Somebody left a salad'); }
   }
   uses(c) {

@@ -30,6 +30,18 @@ const pick=(r,a)=>a[Math.floor(r()*a.length)%a.length];
 // Looks have dice of their own, so that adding detail never moves the furniture. lb: print and folds drawn by the shader (deco in shaders.js).
 let ds=1;export const seedLooks=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);ds=h>>>0||1};
 export const q_=()=>((ds=Math.imul(ds^ds>>>15,1|ds)+0x6D2B79F5|0),((ds^ds>>>14)>>>0)/4294967296);
+// What is written on the boards of the shops: the heading, then a line for each thing with its price. Drawn by Signs (extras.js)
+export const MENUS={
+ diner:"RUBY'S KITCHEN\nLunch plate|5.95\nBurger and fries|6.50\nVenison stew|7.25\nPatty melt|5.75\nEggs any way|3.95\nPancakes, a tall stack|4.50\nSoup of the day|not today\nFresh pie|2.75\nMilkshake|2.95\nCoffee, bottomless|1.25",
+ cafe:"COFFEE\nBlack|1.50\nWith milk|1.95\nIn a very small cup|2.25\nCocoa|2.50\nTea|1.50\nIced|2.75\nLemonade|1.75\nDay-old muffin|.75",
+ bakery:"FROM THE OVEN\nWhite loaf|2.20\nRye|2.60\nSix rolls|1.80\nCinnamon bun|1.50\nCherry pie|8.00\nHoney cake|6.50\nBroken cookies|.50",
+ sweet:"TODAY\nApple turnover|1.95\nLemon slice|1.75\nCarrot cake|2.50\nHam sandwich|3.75\nAsk Wren|sold out",
+ laundry:"COIN LAUNDRY\nWash, cold|.75\nWash, hot|1.00\nDry, 10 minutes|.25\nSoap|.50\nLost socks|free",
+ barber:"TODAY\nHaircut|8.00\nA little off the sides|8.00\nShave|5.00\nBeard, tidied|4.00\nChildren who sit still|5.00"};
+// Notices, the ink of the heading and the words (Signs in extras.js)
+export const NOTES=[['#8a2a24','TOWN MEETING\n!Thursday at seven\nAbout the shadows.\nThere will be cake.'],['#23406a','LOST\n!One ladder, wooden\nLast seen leaning.\nAsk at the hardware store'],['#2f5a3a','BAKE SALE\n!Saturday, by the church\nPies, buns, regrets\nBring your own plate'],
+ ['#23262a','PIANO LESSONS\n!For the patient\nFirst hour free.\nSo is the last one'],['#8a2a24','BOAT FOR SALE\n!Floats, mostly\n40 dollars or a fair swap\nSee it at the lake'],['#5a3a6a','HAVE YOU SEEN IT?\n!Tall. Black. Polite.\nIt only looks at you.\nPlease stop feeding it'],
+ ['#23406a','NIGHT CLASSES\n!Knots, maps, first aid\nTuesdays at the school\nLeave before dark'],['#2f5a3a','FREE KITTENS\n!Five left\nFour are very nice'],['#8a4a1c','FIREWOOD\n!Cut and dry\nMind which way\nthe tree falls']].map(([tc,txt])=>({tc,txt}));
 export const LB={packet:1,tin:2,jar:18,row:n=>3+16*n,curtain:4,blind:5,door:6,subway:7,tile:23,pic:n=>8+16*n,poster:9,board:n=>9+16*n,spines:10,rug:n=>13+16*n,tags:14,mirror:15};
 const N1={nocol:1};
 const PI=Math.PI,H2=PI/2;
@@ -181,8 +193,8 @@ export const F={
 // ---- wall pieces and small things for the dressing pass (buildings.js, dress)
 Object.assign(F,{
  picture(r,P,w=.7,h=.5,v){const f=kit(w,.04,h);f.b('wood_grain',pick(q_,[P.dark,P.wood,'#1e1c1a','#c8b070','#e4e0d6']),w,h,.026,0,1.62-h/2,-.003,{nocol:1,b:.006});f.b('paper',pick(q_,['#8a9a8c','#b09a70','#6a7c94','#a87058','#c8c0a8','#5e7258']),w-.05,h-.05,.008,0,1.645-h/2,.011,{nocol:1,b:.001,pic:1,lb:LB.pic(v??(q_()*8|0))});f.wall=1;return f},
- poster(r,P,w=.5,h=.7,n=0,c){const f=kit(w,.02,h);f.b('paper',c||pick(q_,['#e8dcc0','#d8e0dc','#e0c070','#c8d4e0','#e8e4da']),w,h,.004,0,1.75-h/2,-.004,{nocol:1,b:.001,lb:n?LB.board(n):LB.poster});f.wall=1;return f},
- menuboard(r,P,w=1.8,h=.75){const f=kit(w,.05,h);f.b('wood_grain','#4a3020',w,h,.03,0,1.95-h/2,0,{nocol:1,b:.006});f.b('plastic','#1e2624',w-.07,h-.07,.01,0,1.985-h/2,.014,{nocol:1,b:.001,lb:LB.board(Math.max(2,Math.round(w/.6)))});f.wall=1;return f},
+ poster(r,P,w=.5,h=.7,n=0,c){const f=kit(w,.02,h);f.b('paper',c||pick(q_,['#e8dcc0','#d8e0dc','#e0c070','#c8d4e0','#e8e4da']),w,h,.004,0,1.75-h/2,-.004,{nocol:1,b:.001,...(n===1?pick(q_,NOTES):{lb:n?LB.board(n):LB.poster})});f.wall=1;return f},
+ menuboard(r,P,w=1.8,h=.75,what){const T=MENUS[what];const f=kit(w,.05,h);f.b('wood_grain','#4a3020',w,h,.03,0,1.95-h/2,0,{nocol:1,b:.006});f.b('plastic','#1e2624',w-.07,h-.07,.01,0,1.985-h/2,.014,{nocol:1,b:.001,...(T?{txt:T,tc:'#efe6cc'}:{lb:LB.board(Math.max(2,Math.round(w/.6)))})});f.wall=1;return f},
  hooks(r,P,n=4){const w=.2+n*.16,f=kit(w,.14,.5);f.b('wood_grain',P.wood,w,.09,.02,0,1.66,-.05,{nocol:1});for(let i=0;i<n;i++){const x=(i-(n-1)/2)*.16;f.b('metal_brushed','#6a6a68',.014,.03,.05,x,1.66,-.02,N1);if(i%2===0||q_()<.3)f.b('fabric',pick(q_,['#3c4c62','#5e5a48','#7a3f34','#2c2c30','#8a7a5a']),.15,.62+q_()*.2,.07,x,.86+q_()*.05,-.005,{nocol:1,b:.03,hp:6,lb:LB.curtain})}f.wall=1;return f},
  rail(r,P,w=.6){const f=kit(w,.07,.3);f.y('metal_brushed','#a8a8a6',.012,w,0,1.42-w/2,0,{r:[0,0,H2],nocol:1});for(let i=0,n=Math.floor(w/.11);i<n;i++){const x=(i-(n-1)/2)*.11;f.b(i%3?'metal_brushed':'wood_grain',i%3?'#b8b8b6':'#a07848',.016,.18,.01,x,1.22,.005,N1);f.b(i%3?'metal_brushed':'wood_grain',i%3?'#8a8c8c':'#a07848',.055,.07,.012,x,1.16,.005,{nocol:1,b:.005})}f.wall=1;return f},
  hood(r,P,w=.62){const f=kit(w,.42,.5);f.b('metal_painted','#dcd8cc',w,.12,.42,0,1.55,0,{nocol:1,b:.01});f.b('metal_painted','#dcd8cc',w*.55,.52,.26,0,1.67,-.07,{nocol:1,b:.01});f.b('metal_brushed','#7a7c7c',w-.08,.008,.34,0,1.545,0,N1);f.b('plastic','#2a2a28',.16,.02,.006,.15,1.6,.212,N1);f.wall=1;return f},
