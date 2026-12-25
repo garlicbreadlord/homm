@@ -3,7 +3,7 @@
 // parts, so elbows and knees bend smoothly. All people share one mesh: a small data texture holds each person's parts and colours.
 import * as THREE from 'three';
 import {patch} from './shaders.js';
-import {FRIENDS,PART,NB,JOINT,PARENT,BIT,GEAR,gear,MARKS,MK,EY,wears,HIPS,CHEST,HEAD,UAL,UAR,FAL,FAR,HAL,HAR,THL,THR,SHL,SHR,FTL,FTR,ROW,TW,VDEF,VP,POSE,VERT,FP,NRM,LIT,FIN,buildFigure,textures} from './figure.js';
+import {FRIENDS,PART,NB,JOINT,PARENT,BIT,GEAR,gear,CURL,MARKS,MK,EY,wears,HIPS,CHEST,HEAD,UAL,UAR,FAL,FAR,HAL,HAR,THL,THR,SHL,SHR,FTL,FTR,ROW,TW,VDEF,VP,POSE,VERT,FP,NRM,LIT,FIN,buildFigure,textures} from './figure.js';
 export * from './figure.js';
 const {sin,cos,abs,min,max,PI,exp,hypot,sqrt,sign,floor}=Math,cl=(v,a=0,b=1)=>min(b,max(a,v)),mixf=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t);},damp=(a,b,k,dt)=>a+(b-a)*(1-exp(-k*dt));
 const L1=.425,L2=.4;
@@ -47,6 +47,8 @@ export class Crowd{
   dress(i,L){const d=this.d,o=(i*TW+ROW)*4,put=(k,c,w)=>{_c.set(c);d[o+k*4]=_c.r;d[o+k*4+1]=_c.g;d[o+k*4+2]=_c.b;d[o+k*4+3]=w;};_c.set(L.eye||'#3a2414');_c.convertLinearToSRGB();const eye=Math.round(_c.r*63)+Math.round(_c.g*63)*64+Math.round(_c.b*63)*4096;
     put(0,L.skin,0);put(1,L.top,(L.pattern||0)+8*eye);put(2,L.bottom,(L.denim?1:0)+(L.pattern===4&&L.bottom===L.top?4:0)); // kinds of cloth
     put(3,L.hair,L.f?1:0);put(4,L.shoe,L.heavy||0);this.wear[i]=wears(L);put(5,gear(L)?L.gear||'#5a5a3c':L.hat,this.wear[i]&0xffffff);put(7,L.outer||'#3a3328',0);d[o+32]=d[o+33]=d[o+34]=0;d[o+35]=L.old?1:0;const g=L.face||[0,0,0,0];for(let k=0;k<3;k++)d[o+24+k]=g[k];d[o+27]=0;d.fill(0,(i*TW+MK)*4,(i*TW+TW)*4);(FRIENDS?.[(L.who||0)%FRIENDS.length].eyes||[0,0,0,0]).forEach((v,k)=>{d[(i*TW+EY)*4+k]=v;});this.marks[i]=0;}
+  // hands that hold something are closed
+  grip(i,on){if(i>=0&&FRIENDS)this.d[(i*TW+ROW+5)*4+3]=(this.wear[i]&0xffffff)|(on?CURL:0);}
   // somebody puts on or takes off a vest, a backpack or a helmet: change L.vest, L.pack, L.helmet, L.gear, then call this. Marks on them stay
   refit(i,L){if(i<0)return;const d=this.d,o=(i*TW+ROW+5)*4;this.wear[i]=wears(L);_c.set(gear(L)?L.gear||'#5a5a3c':L.hat);d[o]=_c.r;d[o+1]=_c.g;d[o+2]=_c.b;d[o+3]=this.wear[i]&0xffffff;}
   // a shot leaves a mark on cloth or skin: p in world space, on the part b posed at P,R; s the size of the person, L the look

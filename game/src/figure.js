@@ -18,6 +18,7 @@ export const GEAR={vest:256,pack:1024,helmet:2048};const FWD=1<<14|1<<15; // the
 export const gear=L=>FRIENDS?(L.vest?GEAR.vest:0)|(L.pack?GEAR.pack:0)|(L.helmet?GEAR.helmet:0):0;
 // the hair above a helmet's rim is under the helmet: the same rim as in kit.py. p: a point of the head, s: how the head is carried
 export const HAT='bool hat(vec3 p,float s){float z=(p.z+.004+s*.036)/.12;z=clamp(z,-1.,1.);return p.y>1.6365+(z<0.?.048:-.036)*z*z;}\n';
+export const CURL=BIT.cap; // hands closed round something: a bit of the older heads too, set only in the picture of the person (Crowd.grip)
 export const carried=w=>FACE[(w||0)%FACE.length]&FWD?1:0;
 export let FRIENDS=null,FINE=0;const FACE=[32,64,128,4096,8192,1<<14,1<<15,1<<16],OWN=BIT.beard|BIT.glasses|BIT.sunhat|BIT.cap|BIT.short|BIT.messy|BIT.long|BIT.bob|BIT.pony;
 export const wears=L=>{let b=L.bits;if(FRIENDS){b=b&~(HEADS|OWN|BIT.skirt|BIT.blouse);if(b&WORK)b=b&~(BIT.jacket|BIT.sweater|BIT.shorts|(b&BIT.police?BIT.tee:0));if(!(b&TOPS))b|=BIT.shirt;if(!(b&BIT.shorts))b|=BIT.trousers;if(FINE){if(!(b&TOPS&FINE))b=b&~TOPS|BIT.shirt;if(b&BIT.shorts&~FINE)b=b&~BIT.shorts|BIT.trousers;} /* only clothes of the newer, finer kind (tools/people/outfit.py), as far as there are any */return(b|gear(L)|FACE[(L.who||0)%FACE.length])>>>0;}if(!(b&HEADS))b|=L.f?BIT.head4:BIT.head0;if(!(b&TOPS))b|=BIT.shirt;if(!(b&(BIT.shorts|BIT.skirt)))b|=BIT.trousers;return b>>>0;};
@@ -61,7 +62,11 @@ vec3 q_=position,no_=normal;float y_=position.y;if(aS.w>13.5&&aS.x>${HEAD-.5}&&a
 if(aS.w>.9&&aS.w<1.1||aS.w>9.5&&aS.w<10.5){ // a head near by: lids and jaw move, and every face is a little different
  q_+=aF*pt(${ROW}).w+aH*pt(${ROW+7}).w;float lo=smoothstep(1.625,1.560,y_)*smoothstep(1.485,1.535,y_);q_.x*=1.+f_.x*lo;q_.y+=f_.z*(y_-1.625)*lo;
  q_.z-=f_.y*exp(-pow(q_.x/.016,2.)-pow((y_-1.602)/.020,2.))*step(q_.z,-.11);
-}else{q_+=aF*wm_+aH*hv_;no_=normalize(mix(normal,aM,wm_));if(aS.w>12.5&&aS.w<13.5){vec4 h_=pt(${HR});vec3 e_=q_-vec3(0.,1.64,-.01);float l_=clamp((length(e_)-.105)*9.,0.,1.)*smoothstep(1.86,1.66,y_);q_+=l_*(h_.xyz+h_.w*vec3(e_.z,0.,-e_.x));}
+}else{q_+=aF*wm_+aH*hv_;no_=normalize(mix(normal,aM,wm_));
+ if((has&${CURL})!=0&&aS.w>1.5&&aS.w<2.5&&y_<.790&&(aS.x>${HAL-.5}&&aS.x<${HAR+.5}||aS.y>${HAL-.5}&&aS.y<${HAR+.5})){ // the hand closes round what it holds: the fingers bend at the knuckles and once more; the thumb, in front, less
+  float sg=q_.x>0.?-1.:1.,th=smoothstep(-.030,-.040,q_.z);vec2 f_=vec2(.786-y_,(q_.x+sg*.170)*sg),m_=vec2(-no_.y,no_.x*sg);for(int i=1;i>=0;i--){float k_=i==1?.036:0.,a_=smoothstep(k_-.004,k_+.010,f_.x)*(i==1?.95:.85)*(1.-.6*th),c_=cos(a_),s_=sin(a_);f_.x-=k_;f_=vec2(f_.x*c_-f_.y*s_,f_.x*s_+f_.y*c_);f_.x+=k_;m_=vec2(m_.x*c_-m_.y*s_,m_.x*s_+m_.y*c_);}
+  q_.y=.786-f_.x;q_.x=f_.y*sg-sg*.170;no_.y=-m_.x;no_.x=m_.y*sg;}
+if(aS.w>12.5&&aS.w<13.5){vec4 h_=pt(${HR});vec3 e_=q_-vec3(0.,1.64,-.01);float l_=clamp((length(e_)-.105)*9.,0.,1.)*smoothstep(1.86,1.66,y_);q_+=l_*(h_.xyz+h_.w*vec3(e_.z,0.,-e_.x));}
  if(aS.w>2.5&&aS.w<3.5&&(has&16)==0&&aS.w<3.1)q_.xz*=1.-.05*smoothstep(.76,.83,y_); // the waistband stays under the shirt
  if(aS.w<.5&&(has&16)!=0)q_.xz*=1.-.05*smoothstep(1.03,.99,y_);
  if(aS.w<.1&&(has&2)!=0)q_.xz*=1.-.05*smoothstep(1.34,1.28,y_);}

@@ -6,8 +6,10 @@
 // pavements, finds guns and meets others, and their fights are settled by dice. Coming near turns one into the other and back.
 import * as THREE from 'three';
 import { lotAt, waterD } from './town.js';
+import { GunRack } from './gunrack.js';
 import { loadPickups, pickup, loadCrate, crate } from './pickups.js';
 import { CHEST, HEAD, HAR } from './body.js';
+import { lay } from './holdgun.js';
 
 const { hypot, sin, cos, min, max, abs, PI, random, atan2, floor, sqrt, exp } = Math, V3 = THREE.Vector3, cl = (v, a = 0, b = 1) => min(b, max(a, v)), R = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.length)];
 const COUNT = 99, HIGH = 270, NEAR = 95, KEEP = 118, SEE = 72, AGGRO = 3;
@@ -23,7 +25,7 @@ const E = new THREE.Euler(), A = new V3(), B = new V3(), D = new V3(), M4 = new 
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]), nth = n => '#' + n, clock = s => `${floor(s / 60)}:${String(floor(s % 60)).padStart(2, '0')}`;
 
 export class Royale {
-  constructor(W, scene, api) { Object.assign(this, { W, scene, api, on: false, all: [], loot: [], pool: {}, best: null }); try { this.best = JSON.parse(localStorage.getItem('homm-royale-1') || 'null'); } catch { /* storage may be blocked */ } }
+  constructor(W, scene, api) { Object.assign(this, { W, scene, api, on: false, all: [], loot: [], rack: new GunRack(scene, api), best: null }); try { this.best = JSON.parse(localStorage.getItem('homm-royale-1') || 'null'); } catch { /* storage may be blocked */ } }
   get alive() { let n = this.down ? 0 : 1; for (const f of this.all) if (!f.dead) n++; return n; }
   get where() { const W = this.W; return W.drive ? W.drive.pos : W.player.p; }
 
@@ -43,7 +45,7 @@ export class Royale {
     W.log.push(['royale', 'start']); return true;
   }
   leave() {
-    if (!this.on) return; const W = this.W, u = W.ui; this.on = false; for (const f of this.all) this.bare(f); this.all.length = 0; for (const l of this.loot) this.lift(l); this.loot.length = 0; for (const c of this.crates) this.scene.remove(c.g); this.crates.length = 0; this.wind?.stop(.3); this.wind = null;
+    if (!this.on) return; const W = this.W, u = W.ui; this.on = false; for (const f of this.all) this.bare(f); this.all.length = 0; for (const l of this.loot) this.lift(l); this.loot.length = 0; for (const c of this.crates) this.scene.remove(c.g); this.crates.length = 0; this.rack.clear(); this.wind?.stop(.3); this.wind = null;
     for (const m of [this.wall, this.chutes, this.riders, this.mine]) if (m) this.scene.remove(m); W.people.clear(); W.people.on = this.was.people !== false; W.people.first = null; W.creatures.max = null; for (const r of W.realm?.rifts || []) r.shut = 0;
     W.am = this.was.am; W.store.pocket = this.was.pocket; W.bat = this.was.bat; u.slots = this.was.slots; u.limited = false; u.over = null; u.selectSlot(0, true); W.player.hp = 1; this.panel(false);
   }
@@ -93,14 +95,12 @@ export class Royale {
   // the thing itself, made when the player comes near: it lies on a ring in the color of how rare it is
   show(l) {
     const g = l.g = new THREE.Group(), T = this.gold ||= {}; let y = .06;
-    if (this.api.GUNS[l.id]) { const m = this.arm(l.id); l.m = m; const w = new THREE.Group(); w.add(m.group); m.group.position.set(0, 0, .15); m.group.rotation.set(0, 0, 0); m.group.visible = true; w.rotation.set(0, 0, l.id === 'grenade' ? 0 : PI / 2); y = .05; w.position.y = y; g.add(w); }
+    if (this.api.GUNS[l.id]) { const m = l.m = this.rack.take(l.id); const w = new THREE.Group(); w.add(m.group); m.group.position.set(0, 0, .15); w.rotation.set(0, 0, l.id === 'grenade' ? 0 : PI / 2); y = .05; w.position.y = y; g.add(w); }
     else if (this.models) g.add(pickup(l.id === 'bandage' ? 'medkit' : l.id, GEAR[floor(l.yaw * 7) % GEAR.length]));
     const R_ = T['r' + l.t] ||= { g: this.disc ||= new THREE.RingGeometry(.40, .46, 40).rotateX(-PI / 2), m: new THREE.MeshBasicMaterial({ color: COLOR[l.t], transparent: true, opacity: .75, depthWrite: false, toneMapped: false }) }, r = new THREE.Mesh(R_.g, R_.m); r.position.y = .03; r.renderOrder = 2; g.add(r);
     g.position.set(l.x, l.y, l.z); g.rotation.y = l.yaw; this.scene.add(g);
   }
-  lift(l) { if (!l.g) return; if (l.m) { this.store(l.id, l.m); l.m = null; } this.scene.remove(l.g); l.g = null; }
-  arm(id) { const m = this.pool[id]?.pop() || this.api.makeWeapon(id); if (!m.mine) { m.mine = 1; this.api.adopt(m.group); } return m; }
-  store(id, m) { m.group.removeFromParent(); (this.pool[id] ||= []).push(m); }
+  lift(l) { if (!l.g) return; l.m = null; this.scene.remove(l.g); l.g = null; }
   uses(c) { if (!this.on || this.down || this.phase === 'air') return; for (const q of this.crates) if (q.y === q.g0 && !q.up) c(A.set(q.x, q.y + .7, q.z).clone(), 'Open supply crate', () => this.unpack(q), .6); for (const l of this.loot) if (l.g) c(A.set(l.x, l.y + .1, l.z).clone(), 'Take ' + this.called(l), () => this.take(l)); }
   called(l) { return { ammo: 'ammunition', bandage: 'medkit', vest: 'armor vest' }[l.id] || (this.api.GUNS[l.id]?.n || l.id).toLowerCase(); }
   take(l) {
@@ -143,9 +143,9 @@ export class Royale {
   }
   // somebody else is down. by: a fighter, 'me', or a word for what did it
   out(f, by) {
-    if (f.dead) return; f.dead = 1; f.foe = null; const mine = by === 'me', W = this.W; if (mine) { this.kills++; W.ui.toast('You beat ' + f.name, 1800); } else if (by?.name) { by.kills++; by.hp = min(100, by.hp + 25); if (f.rank > by.rank) { by.gun = f.gun; by.rank = f.rank; by.held && this.drop(by); } }
+    if (f.dead) return; f.dead = 1; f.foe = null; const mine = by === 'me', W = this.W; if (mine) { this.kills++; W.ui.toast('You beat ' + f.name, 1800); } else if (by?.name) { by.kills++; by.hp = min(100, by.hp + 25); if (f.rank > by.rank) { by.gun = f.gun; by.rank = f.rank; by.held = null; } }
     this.tell(mine ? 'You' : by?.name || null, f.name, mine ? W.item?.name : by?.name ? by.gun : by || 'The dust'); const x = f.q ? f.q.x : f.x, z = f.q ? f.q.z : f.z, y = f.q ? f.q.pos.y : null; if (f.gun) this.lay({ id: f.gun, t: this.tier(f.gun) }, x + .5, y, z + .3); if (random() < .7) this.lay({ id: 'ammo', t: 0 }, x - .5, y, z + .4); if (random() < .4) this.lay({ id: random() < .5 ? 'vest' : 'bandage', t: 1 }, x, y, z - .6);
-    if (f.held) this.drop(f); if (f.q) f.q.arms = null; const n = this.alive; W.log.push(['royale', 'out', f.i, mine ? 'me' : by?.i ?? 'dust', n]); if (n === 1 && !this.down) this.end(1);
+    f.held = null; if (f.q) f.q.arms = null; const n = this.alive; W.log.push(['royale', 'out', f.i, mine ? 'me' : by?.i ?? 'dust', n]); if (n === 1 && !this.down) this.end(1);
   }
   tell(a, b, how) { const g = this.api.GUNS[how]?.n || how || ''; this.feed.unshift({ t: this.t, h: `${a ? `<b${a === 'You' ? ' class="me"' : ''}>${esc(a)}</b>` : ''}<i>${esc(g)}</i><b${b === 'You' ? ' class="me"' : ''}>${esc(b)}</b>` }); this.feed.length = min(5, this.feed.length); this.fd = 1; }
 
@@ -173,11 +173,10 @@ export class Royale {
   gear(f) { return { vest: f.vest > 0 ? 1 : 0, pack: f.i % 5 < 3 ? 1 : 0, helmet: f.rank > 3 || f.i % 7 === 0 ? 1 : 0, gear: GEAR[f.i % GEAR.length] }; }
   wear(f) { const L = f.q?.L, g = this.gear(f); if (!L || L.vest === g.vest && L.helmet === g.helmet) return; Object.assign(L, g); this.W.people.crowd.refit?.(f.q.slot, L); }
   wake(f) { f.foe = 'me'; f.seenT = this.W.t; f.on = (f.on || 0) + .3; }
-  bare(f) { const q = f.q; if (f.held) this.drop(f); if (!q) return; if (!q.gone) { f.x = q.x; f.z = q.z; f.hp = max(1, q.hp); if (this.W.people.list.includes(q)) this.W.people.remove(q); } f.q = null; f.node = null; f.path = null; }
-  drop(f) { this.store(f.held.id, f.held.m); f.held = null; }
+  bare(f) { const q = f.q; f.held = null; if (!q) return; if (!q.gone) { f.x = q.x; f.z = q.z; f.hp = max(1, q.hp); if (this.W.people.list.includes(q)) this.W.people.remove(q); } f.q = null; f.node = null; f.path = null; }
   hold(f) { // the gun lies in the right hand
-    const q = f.q; if (f.held && f.held.id !== f.gun) this.drop(f); if (!f.gun || q.rag) { if (f.held) f.held.m.group.visible = false; return; } if (!f.held) { f.held = { id: f.gun, m: this.arm(f.gun) }; f.held.m.group.rotation.set(0, 0, 0); this.scene.add(f.held.m.group); }
-    const g = f.held.m.group, P = q.pose.P[HAR]; g.visible = q.vis !== false; g.position.copy(P); E.set((q.arms?.pitch || 0) * .8, q.yaw, 0, 'YXZ'); g.quaternion.setFromEuler(E);
+    const q = f.q; if (f.held && f.held.id !== f.gun) f.held = null; if (!f.gun || q.rag) { if (f.held) f.held.m.group.visible = false; return; } if (!f.held) { f.held = { id: f.gun, m: this.rack.take(f.gun) }; }
+    const g = f.held.m.group, P = q.pose.P[HAR]; g.visible = q.vis !== false; if (lay(q, g)) return; g.position.copy(P); E.set((q.arms?.pitch || 0) * .8, q.yaw, 0, 'YXZ'); g.quaternion.setFromEuler(E);
   }
   muzzle(f) { const m = f.held?.m, q = f.q; return m?.muzzle ? A.set(...m.muzzle).applyQuaternion(m.group.quaternion).add(m.group.position).clone() : new V3(q.x, q.y + 1.4, q.z); }
 
@@ -190,18 +189,18 @@ export class Royale {
   }
   clear(f) { const W = this.W, q = f.q, P = W.drive ? W.drive.pos : W.player.p, y = P.y + (W.drive ? 1 : W.player.eye - .15); A.set(q.x, q.y + 1.55, q.z); D.set(P.x - A.x, y - A.y, P.z - A.z); const d = D.length(); if (d < .8) return true; if (W.people.wall(A.x, A.z, P.x, P.z) && !W.inB) return false; D.multiplyScalar(1 / d); const h = W.phys.ray(A.clone(), D.clone(), d - .4, q); return !h || h.e?.t === 'car' && h.e.v === W.drive || h.e?.p?.g; }
   body(f, dt) {
-    const W = this.W, q = f.q, P = this.where, l = q.led, G = ARMS[f.gun]; if (q.gone || !W.people.list.includes(q)) { f.q = null; if (f.held) this.drop(f); if (!f.dead) this.out(f, W.t - (f.byT || -9) < 12 ? f.by : null); return; } f.x = q.x; f.z = q.z; f.hp = q.hp;
+    const W = this.W, q = f.q, P = this.where, l = q.led, G = ARMS[f.gun]; if (q.gone || !W.people.list.includes(q)) { f.q = null; f.held = null; if (!f.dead) this.out(f, W.t - (f.byT || -9) < 12 ? f.by : null); return; } f.x = q.x; f.z = q.z; f.hp = q.hp;
     if (q.hp <= 0) { if (!f.dead) this.out(f, W.t - (f.byT ?? -99) < 30 ? f.by : W.t - (W.next || 0) < 5 ? 'me' : 'An accident'); return; }
     if (q.rag || q.state === 'rise' || q.state === 'crawl') { q.arms = null; this.hold(f); return; } q.state = 'led'; q.fear = 0; q.greet = 0; q.still = true;
     if ((f.think -= dt) < 0) { f.think = R(.18, .32); this.mind(f); } const me = f.foe === 'me', o = me ? P : f.foe, cd = f.cd -= dt; q.duck = 0;
     if (o && G) {
-      const dx = o.x - q.x, dz = o.z - q.z, d = hypot(dx, dz) || 1, yaw = atan2(-dx, -dz), ty = me ? P.y + (W.drive ? .9 : W.player.eye - .35) : (o.q ? o.q.y : q.y) + 1.2; f.on = (f.on || 0) + dt; q.arms = { arm: 1, two: G[4], pitch: atan2(ty - q.y - 1.35, d), sw: 0 }; l.yaw = yaw; if (d > 8 && f.crouch) q.duck = .2;
+      const dx = o.x - q.x, dz = o.z - q.z, d = hypot(dx, dz) || 1, yaw = atan2(-dx, -dz), ty = me ? P.y + (W.drive ? .9 : W.player.eye - .35) : (o.q ? o.q.y : q.y) + 1.2; f.on = (f.on || 0) + dt; q.arms = { arm: 1, gun: f.gun, aim: 1, two: G[4], pitch: atan2(ty - q.y - 1.35, d), sw: 0 }; l.yaw = yaw; if (d > 8 && f.crouch) q.duck = .2;
       // steps aside while shooting, goes nearer when the gun does not reach, behind something when hurt or loading
       if ((f.move = (f.move || 0) - dt) < 0) { f.move = R(.7, 1.8); f.crouch = d > 22 && random() < .3; let best = null, bs = -1e9; const want = G[1] * .55, hide = q.hp < 45 || f.load > 0; for (let i = 0; i < 9; i++) { const a = random() * 6.3, k = i ? R(2, 7) : 0, x = q.x + cos(a) * k, z = q.z + sin(a) * k; if (lotAt(x, z, .5) || waterD(x, z) < 1 || W.people.hitOb(x, z, .4)) continue; const n = hypot(o.x - x, o.z - z), s = -abs(n - want) * .12 + random() * 1.2 + (hide && W.people.wall(x, z, o.x, o.z) ? 4 : 0) - (hypot(x - this.zone.x, z - this.zone.z) > this.zone.r - 2 ? 6 : 0) - (k ? 0 : .6); if (s > bs) { bs = s; best = [x, z]; } } if (best) { l.x = best[0]; l.z = best[1]; } }
       const m = hypot(l.x - q.x, l.z - q.z); l.v = m < .4 || f.crouch ? 0 : d > G[1] ? 4.2 : 2.6; if (d > G[1] && !(W.people.wall(q.x, q.z, o.x, o.z))) { l.x = o.x; l.z = o.z; }
-      if (f.load > 0) { f.load -= dt; q.arms.pitch = -.7; } else if (cd <= 0 && d < G[1] * 1.15 && f.on > .7 + (1 - f.skill) * .9) { if (!me || W.t - f.seenT < .7) this.shoot(f, o, me, d, ty); else f.cd = .25; } this.hold(f); return;
+      if (f.load > 0) { f.load -= dt; q.arms.pitch = -.7; q.arms.aim = 0; } else if (cd <= 0 && d < G[1] * 1.15 && f.on > .7 + (1 - f.skill) * .9) { if (!me || W.t - f.seenT < .7) this.shoot(f, o, me, d, ty); else f.cd = .25; } this.hold(f); return;
     }
-    q.arms = f.gun ? { arm: 1, two: G?.[4], pitch: -.45, sw: 0 } : null; this.travel(f, l, dt); this.hold(f);
+    q.arms = f.gun ? { arm: 1, gun: f.gun, aim: 0, two: G?.[4], pitch: -.45, sw: 0 } : null; this.travel(f, l, dt); this.hold(f);
   }
   travel(f, l, dt) {
     const q = f.q; if (f.rest > 0) { f.rest -= dt; l.v = 0; if (f.rest <= 0) f.path = null; return; } if (!f.path?.length) { this.aim(f); if (f.path?.length && !f.node) while (f.path.length > 1 && hypot(f.path[1].x - q.x, f.path[1].z - q.z) < hypot(f.path[0].x - q.x, f.path[0].z - q.z)) f.path.shift(); return; }
@@ -258,8 +257,9 @@ export class Royale {
     if (!this.on) return; const W = this.W, P = this.where; this.t += dt; if (this.over) W.player.v.set(0, W.player.v.y, 0);
     let up = 0; for (const f of this.all) { if (!f.air) continue; up++; const d = max(.01, hypot(f.tx - f.x, f.tz - f.z)), g = f.node.x === f.tx ? this.gy(f) : 0, h = f.y - g; if (!f.open && h < 90) f.open = 1; f.v = (f.v || 4) + ((f.open ? 6 : 38) - (f.v || 4)) * min(1, dt * (f.open ? 2 : .5)); const k = min(1, (f.open ? 9 : 17) * dt / d); f.x += (f.tx - f.x) * k; f.z += (f.tz - f.z) * k; f.y -= f.v * dt; if (f.y <= g) { f.air = 0; f.y = g; f.x = f.tx; f.z = f.tz; } }
     if (up || this.up) { for (const f of this.all) { if (f.air) { Q.setFromAxisAngle(A.set(0, 1, 0), f.i); M4.compose(B.set(f.x, f.y, f.z), Q, ONE); this.riders.setMatrixAt(f.i, M4); this.chutes.setMatrixAt(f.i, f.open ? M4 : NIL); } else { this.riders.setMatrixAt(f.i, NIL); this.chutes.setMatrixAt(f.i, NIL); } } this.riders.instanceMatrix.needsUpdate = this.chutes.instanceMatrix.needsUpdate = true; } this.up = up; this.riders.visible = this.chutes.visible = !!up;
-    this.close(dt); this.fallen(dt); this.dress_wall(); for (const f of this.all) if (f.q) this.body(f, dt); if ((this.slow -= dt) < 0) { this.slow = .5; this.far(.5); this.near(P); } if ((this.tick -= dt) < 0) { this.tick = .1; this.draw(); }
+    this.close(dt); this.fallen(dt); this.dress_wall(); for (const f of this.all) if (f.q) this.body(f, dt); this.guns(); if ((this.slow -= dt) < 0) { this.slow = .5; this.far(.5); this.near(P); } if ((this.tick -= dt) < 0) { this.tick = .1; this.draw(); }
   }
+  guns() { const R = this.rack; R.begin(); for (const f of this.all) if (f.held?.m.group.visible) R.put(f.held.m); for (const l of this.loot) if (l.g && l.m) R.put(l.m); R.end(); }
   gy(f) { return f.g ??= this.W.people.floor(f.tx, f.tz); }
   near(P) { const W = this.W; for (const l of this.loot) { const d = hypot(l.x - P.x, l.z - P.z), r = l.in ? 16 : 55; if (d < r && !l.g) this.show(l); else if (d > r + 6 && l.g) this.lift(l); } if (this.phase !== 'air') for (const L of W.stream.lots) if (L.B?.inner === 2 && L.B.b?.rooms && hypot(L.x - P.x, L.z - P.z) - L.r < 6) this.house(L); }
 
