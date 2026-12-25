@@ -30,7 +30,7 @@ const pace = { limit: false, synced: true, hz: 60, waiting: () => 0 };
   window.requestAnimationFrame = f => { q.set(++id, f); if (!on) next(); return id; }; window.cancelAnimationFrame = i => { q.delete(i); }; }
 
 function add() {
-  const mm = at('.mm'), pause = at('[data-r=quit]'), set = at('section[data-p=settings]'), fr = at('section[data-mp=friends]'), frb = at('[data-pg=friends]'), G = graphics();
+  const mm = at('.mm'), pause = at('[data-r=quit]'), set = at('section[data-p=graphics]'), fr = at('section[data-mp=friends]'), frb = at('[data-pg=friends]'), G = graphics();
   mm.append(el('button', { textContent: 'Quit game', id: 'app-quit', onclick: () => D.quit() }));
   pause.after(el('button', { className: 'btn', textContent: 'Quit game', id: 'app-quit2', onclick: () => D.quit() }));
   const box = el('input', { type: 'checkbox', id: 'app-full', onchange: () => D.setFull(box.checked) }); box.setAttribute('role', 'switch');

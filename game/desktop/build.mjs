@@ -14,7 +14,7 @@ run('node', [path.join(root, 'tools', 'build.mjs')]);
 
 // ---- the hooks page.js and main.cjs rely on; a change in the game that moves one must not pass unnoticed
 { const ui = fs.readFileSync(path.join(root, 'src', 'ui.js'), 'utf8'), js = fs.readFileSync(path.join(dist, 'app.js'), 'utf8');
-  const gone = ['class="mm"', 'data-r="quit"', 'data-p="settings"', 'data-mp="friends"', 'data-pg="friends"', 'data-r="friends"'].filter(h => !ui.includes(h)); if (!js.includes('W_')) gone.push('W_'); if (gone.length) stop(`The game no longer has ${gone.join(', ')}. Bring desktop/page.js up to date.`); }
+  const gone = ['class="mm"', 'data-r="quit"', 'data-p="graphics"', 'data-mp="friends"', 'data-pg="friends"', 'data-r="friends"'].filter(h => !ui.includes(h)); if (!js.includes('W_')) gone.push('W_'); if (gone.length) stop(`The game no longer has ${gone.join(', ')}. Bring desktop/page.js up to date.`); }
 
 const stage = path.join(out, 'stage'), g = path.join(stage, 'game'); fs.rmSync(stage, { recursive: true, force: true }); fs.mkdirSync(g, { recursive: true });
 fs.cpSync(dist, g, { recursive: true, filter: f => path.basename(f) !== '.cache' });

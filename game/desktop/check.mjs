@@ -14,8 +14,8 @@ const gone = app => new Promise(r => { const t = setTimeout(() => r(false), 1500
   ok('starts full screen', await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen())); await shot(p, 'menu');
   await p.evaluate(() => document.querySelector('[data-pg=friends]').click()); ok('friends page says so', /does not work in the Windows app yet/.test(await p.textContent('section[data-mp=friends]')) && !(await p.$('section[data-mp=friends] button'))); await shot(p, 'friends');
   await p.evaluate(() => { document.querySelector('[data-pg=credits]').click(); }); await p.waitForTimeout(600); ok('credits load', (await p.textContent('[data-r=creds]')).length > 300);
-  await p.evaluate(() => { document.querySelector('[data-pg=credits]').click(); document.querySelector('[data-r=topts]').click(); }); await shot(p, 'settings'); console.log('graphics:', await p.textContent('[data-r=card]'));
-  ok('the card is named once in Settings', await p.evaluate(() => document.querySelector('section[data-p=settings]').textContent.split(/Graphics card|No graphics card/).length === 2));
+  await p.evaluate(() => { document.querySelector('[data-pg=credits]').click(); document.querySelector('[data-r=topts]').click(); document.querySelector('[data-tab=graphics]').click(); }); await shot(p, 'settings'); console.log('graphics:', await p.textContent('[data-r=card]'));
+  ok('the card is named once under Graphics', await p.evaluate(() => document.querySelector('section[data-p=graphics]').textContent.split(/Graphics card|No graphics card/).length === 2));
   ok('slow graphics are noticed', !!(await p.$('#app-soft')));
   await p.evaluate(() => { const r = document.querySelector('[data-range="settings.fov"]'); r.value = 91; for (const e of ['input', 'change']) r.dispatchEvent(new Event(e, { bubbles: true })); document.querySelector('[data-r=mclose]').click(); });
   ok('internet is blocked', await p.evaluate(() => fetch('https://example.com/').then(() => false, () => true))); ok('files outside the game are not served', await p.evaluate(() => fetch('game://town/..%2f..%2fmain.cjs').then(r => !r.ok, () => true)));
