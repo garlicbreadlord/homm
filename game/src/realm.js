@@ -1,7 +1,8 @@
-// The Shadow Realm: the same town, dead. Rifts lead there and back.
+// The Shadow Realm: the town as its own shadow sees it, bleached under a black sun, every shadow a window full of stars. Rifts lead
+// there and back. What the shadows do is in shade.js.
 //   W.realm = new Realm(W, scene, hooks); .on, .k (0..1, how far the growth has come), enter(), leave(), toggle(), rifts, nearest(x,z)
-// Light, fog and sky of the realm are the time of day called 'realm' (sky.js); what grows on every surface is in shaders.js
-// behind NUM_SPOT_LIGHTS, so daylight programs do not even contain it. uRealm: x growth, y ground height at the player, z ground fog.
+// Light, fog and sky of the realm are the time of day called 'realm' (sky.js); what the surfaces look like is in shaders.js (realm, deep)
+// behind NUM_SPOT_LIGHTS, so daylight programs do not even contain it. 
 import * as THREE from 'three';
 import {Haunt} from './haunt.js';
 import {U} from './shaders.js';
@@ -67,22 +68,17 @@ export class Realm{
   swap(to){const W=this.W;this.on=to;
     if(to){this.back={time:W.time,weather:W.weather,fog:W.fog,snow:W.snow};W.want=null;W.time='realm';W.weather='clear';W.fog=0;this.k=0;}
     else{const b=this.back||{time:'day',weather:'clear',fog:0};W.time=b.time;W.weather=b.weather;W.fog=b.fog;this.k=0;for(const L of W.lights)this.untone(L);}
-    W.scenery?.realm(to);this.uSide.value=to?1:0;U.uRealm.value.x=this.k;W.fx.wu.uAsh.value=to?1:0;W.scat?.wither?.(to);
-    if(W.people){if(to){this.pOn=W.people.on;W.people.clear();}W.people.on=to?false:this.pOn!==false;if(!to)W.people.first=null;}
-    this.h.mood();this.h.relight();if(to){for(const L of W.lights)this.tone(L);W.scape?.stop();W.sfxRaw?.ambience?.({day:0,night:0,dusk:0,wind:.12,trees:0,meadow:0,town:0,shop:0,indoors:W.indoor||0});}
-    const v=W.post.volU;v.uHaze.value=to?.055:.02;v.uHazeIn.value=to?.012:.004;this.amb?.stop?.(.6);this.amb=null;W.creatures?.realm?.(to);if(!to)this.haunt.clear();W.log.push(['realm',to]);this.cool=2.5;W.ui?.root?.classList?.toggle('in-realm',to);}
+    W.scenery?.realm(to);this.uSide.value=to?1:0;U.uRealm.value.x=this.k;
+    if(W.people){W.people.clear();W.people.first=null;} // the town's people are there too, but only their shadows (people.js)
+    this.h.mood();this.h.relight();if(to){for(const L of W.lights)this.tone(L);W.scape?.stop();if(W.shade)W.shade.heard=null;}
+    const v=W.post.volU;v.uHaze.value=to?.002:.02;v.uHazeIn.value=to?.002:.004;this.amb?.stop?.(.6);this.amb=null;W.creatures?.realm?.(to);if(!to)this.haunt.clear();W.log.push(['realm',to]);this.cool=2.5;W.ui?.root?.classList?.toggle('in-realm',to);}
   // A setting of the world menu changed while here: keep it for the way back
   keep(k,v){if(!this.on||!/^(time|weather|fog)$/.test(k))return false;this.back[k]=v;return true;}
-  // Lamps are sick or dead, rooms are dark but for a red light here and there
-  tone(L){if(L._c||L.rift||L.life||L.kind===3||!L.lamp&&!L.B||L.B?.spawned)return;L._c=L.col.clone();L._f=L.flick;L._o=L.on;const r=hash(L.x*.37,L.z*.53);
-    if(L.lamp){L.col.setRGB(.95,.86,.40);L.flick=r<.55?2:1;if(r<.22)L.on=0;}
-    else{const b=hash((L.B.x??0)*.11,(L.B.z??0)*.17),red=b<.07&&!L.ext;L.col.setRGB(...(red?[1,.05,.02]:[.70,.78,.42]));L.flick=1;L.on=red?1:0;}
-    this.h.glow(L);}
+  // No lamp burns there: the black sun and what the player brings are the only light
+  tone(L){if(L._c||L.rift||L.life||L.kind===3||!L.lamp&&!L.B||L.B?.spawned)return;L._c=L.col.clone();L._f=L.flick;L._o=L.on;L.on=0;this.h.glow(L);}
   untone(L){if(!L._c)return;L.col.copy(L._c);L.flick=L._f;L.on=L._o;L._c=null;this.h.glow(L);}
   update(dt){this.haunt.update(dt);const W=this.W,d=W.drive,P=d?d.pos:W.player.p,cam=W.cam.position,F=W.post.fu;this.t+=dt;this.cool-=dt;
-    if(this.on){this.k=Math.min(1,this.k+dt/3.5);const u=U.uRealm.value;u.w=this.t;u.x=.35+.65*this.k*(2-this.k);U.uBolt.value=this.bolt();u.y+=((W.ter.h(P.x,P.z))-u.y)*Math.min(1,dt*1.5);if(!this.amb&&W.sfxRaw?.meta?.has?.('realm_amb'))this.amb=W.sfxRaw.loop('realm_amb',{v:.8});}
-    // far lightning: the sky shader draws it from the same clock (sky.js)
-    if(this.on){const n=Math.floor(U.uTime.value/6.5);if(n!==this.fn){this.fn=n;if(hash(n*1.7,3.1)>.5)this.boom=1.2+2.5*hash(n,5);}if(this.boom>0&&(this.boom-=dt)<=0&&W.sfxRaw?.meta?.has?.('thunder'))W.sfxRaw.play('thunder',{v:.22,rate:.7});}
+    if(this.on){this.k=Math.min(1,this.k+dt/3.5);const u=U.uRealm.value;u.w=this.t;u.x=.35+.65*this.k*(2-this.k);if(!this.amb&&W.sfxRaw?.meta?.has?.('realm_amb'))this.amb=W.sfxRaw.loop('realm_amb',{v:.8});}
     // the rift in front of us: light, sound, bent picture
     const n=this.nearest(P.x,P.z);this.uB.value=this.on?1.3:4.2;let bent=0;
     for(const r of this.rifts){const q=Math.hypot(r.x-cam.x,r.z-cam.z);r.m.visible=!r.shut&&q<(this.on?110:230);r.l.on=!r.shut&&q<60?1:0;r.l.i=(this.on?11:240)*(.9+.1*Math.sin(this.t*7+r.x));if(this.on)r.l.col.setRGB(1,.80,.55);else r.l.col.setRGB(.86,.42,.95);
@@ -93,7 +89,6 @@ export class Realm{
     // stay clear of the tear for a moment after coming through, or it would take us straight back
     if(this.cool>0&&n&&n.d<1.8&&!this.tr)this.cool=Math.max(this.cool,.4);
     const T=this.tr;if(T){T.t+=T.ready||T.t<.42?dt:0;if(!T.done&&T.t>=.5&&T.ready){T.done=1;this.swap(T.to);}if(T.t>=1.15)this.tr=null;const a=T.t<.5?T.t/.5:cl(1-(T.t-.5)/.65);F.uTr.value=this.tr?a:0;}else F.uTr.value=0;}
-  bolt(){const t=U.uTime.value/6.5,n=Math.floor(t),f=(t-n)*6.5;return hash(n*1.7,3.1)>.5?Math.exp(-f*4.2)*(.55+.45*Math.sin(f*41)):0;}
   // Knocked out over there: wake up in daylight
   die(){if(!this.on)return false;this.tr=null;this.swap(false);this.W.post.fu.uTr.value=0;return true;}
 }
