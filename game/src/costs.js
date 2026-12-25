@@ -18,7 +18,7 @@ export class Costs{
     for(const[k,L]of this.kinds())T.push({k,on:()=>{for(const o of L){o.userData.was=o.layers.mask;o.layers.mask=0;}},off:()=>{for(const o of L){o.layers.mask=o.userData.was;delete o.userData.was;}}});
     T.push({k:'Redrawing shadows',on:()=>{W.dl.still=1;},off:()=>{W.dl.still=0;}});
     T.push({k:'Fine surface detail',on:()=>{this.fast=U.uFast.value;U.uFast.value=1;},off:()=>{U.uFast.value=this.fast;}});
-    T.push({k:'Smooth edges',on:()=>{this.smp=P.samples;P.samples=0;P.size(...this.look);},off:()=>{P.samples=this.smp;P.size(...this.look);}});
+    T.push({k:'Smooth edges',on:()=>{this.smp=[P.samples,P.quick,U.uCut.value];P.samples=0;P.quick=false;U.uCut.value=.5;P.size(...this.look);},off:()=>{[P.samples,P.quick,U.uCut.value]=this.smp;P.size(...this.look);}});
     T.push({k:'Light haze, glow and corner shade',on:()=>{this.fx=[P.ao,P.bare];P.ao=false;P.bare=true;},off:()=>{[P.ao,P.bare]=this.fx;}});
     T.push({k:'Half of the picture\'s width and height',on:()=>P.size(this.look[0]/2,this.look[1]/2),off:()=>P.size(...this.look)});
     T.push({k:'',on:same,off:same});this.T=T;this.i=0;this.n=0;this.on=1;for(const t of T){t.g=[];t.ms=[];}T[0].on();

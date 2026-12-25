@@ -65,11 +65,12 @@ const UP=`precision highp float; varying vec2 vUv; uniform sampler2D t; uniform 
 void main(){ vec3 s=texture2D(t,vUv).rgb*4.; s+=(texture2D(t,vUv+vec2(px.x,0)).rgb+texture2D(t,vUv-vec2(px.x,0)).rgb+texture2D(t,vUv+vec2(0,px.y)).rgb+texture2D(t,vUv-vec2(0,px.y)).rgb)*2.;
  s+=texture2D(t,vUv+px).rgb+texture2D(t,vUv-px).rgb+texture2D(t,vUv+vec2(px.x,-px.y)).rgb+texture2D(t,vUv+vec2(-px.x,px.y)).rgb; gl_FragColor=vec4(s/16.*k+texture2D(t2,vUv).rgb,1.); }`;
 const FIN=`${COMMON}
-uniform sampler2D tS; uniform sampler2D tV; uniform sampler2D tB; uniform vec2 uHalf; uniform float uTime; uniform float uExp; uniform vec3 uFogC; uniform vec3 uTint; uniform float uSat; uniform float uGrain; uniform float uVig; uniform float uHurt; uniform float uFade; uniform float uMoon; uniform float uFlash; uniform float uLift; uniform float uDay; uniform sampler2D tE; uniform vec2 uPx; uniform sampler2D tR; uniform mat4 uP; uniform float uMir; uniform vec4 uRif; uniform float uTr;
+uniform sampler2D tS; uniform sampler2D tV; uniform sampler2D tB; uniform vec2 uHalf; uniform float uTime; uniform float uExp; uniform vec3 uFogC; uniform vec3 uTint; uniform float uSat; uniform float uGrain; uniform float uVig; uniform float uHurt; uniform float uFade; uniform float uMoon; uniform float uFlash; uniform float uLift; uniform float uDay; uniform sampler2D tE; uniform vec2 uPx; uniform sampler2D tR; uniform mat4 uP; uniform float uMir; uniform vec4 uRif; uniform float uTr; uniform float uQk;
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 aces(vec3 v){ v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*v; vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.4329510)+.238081; return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.); }
 // Neutral film curve: straight middle, soft shoulder, toe that keeps detail in the shadows.
 vec3 film(vec3 x){ const float P=1.,a=1.02,m=.20,l=.38,c=1.32,b=0.; float l0=(P-m)*l/a,S0=m+l0,S1=m+a*l0,C2=a*P/(P-S1),CP=-C2/P; vec3 w0=1.-smoothstep(vec3(0.),vec3(m),x),w2=step(vec3(m+l0),x),w1=1.-w0-w2; return m*pow(max(x,0.)/m,vec3(c))*w0+(m+a*(x-m))*w1+(P-(P-S1)*exp(CP*(x-S0)))*w2; }
+vec3 sq(vec3 c,float e){c=max(c,0.)*e;return c/(1.+max(c.r,max(c.g,c.b)));}
 void main(){
   vec2 V=vUv,c=V-.5; float r2=dot(c,c);
   if(uRif.w>0.){ vec2 d=(V-uRif.xy)*vec2(uPx.y/uPx.x,1.); d.x*=1.9; float r=length(d)/uRif.z; if(r<1.){ float k=smoothstep(1.,.62,r)*smoothstep(.34,.55,r); V+=(V-uRif.xy)*-k*(uRif.w*6.)*(.85+.15*sin(r*22.-uTime*5.)); } } // the air is bent round a rift
@@ -80,7 +81,15 @@ void main(){
   vec2 ca=c*r2*.004*(1.-uDay); vec3 s=vec3(texture2D(tS,V+ca).r,texture2D(tS,V).g,texture2D(tS,V-ca).b);
   #endif
   float dz=texture2D(tDepth,V).r;
-  { // sharpen, held between the neighbours so edges don't ring
+  if(uQk>.5){ // quick smoothing: finds the direction of an edge from four corners and blends along it
+    vec3 r_=vec3(.2126,.7152,.0722); float xe=mix(1.,texture2D(tE,vec2(.5)).r,uDay)*uExp; vec2 o=uPx*.5;
+    #define TQ(q) sq(texture2D(tS,q).rgb,xe)
+    vec3 m=sq(s,xe),a=TQ(V-o),b=TQ(V+vec2(o.x,-o.y)),c_=TQ(V+vec2(-o.x,o.y)),d=TQ(V+o); float lm=dot(m,r_),la=dot(a,r_),lb=dot(b,r_),lc=dot(c_,r_),ld=dot(d,r_),mn=min(lm,min(min(la,lb),min(lc,ld))),mx=max(lm,max(max(la,lb),max(lc,ld)));
+    if(mx-mn>max(.035,mx*.11)){ vec2 g=vec2((lc+ld)-(la+lb),(la+lc)-(lb+ld)); g=clamp(g/(min(abs(g.x),abs(g.y))+max((la+lb+lc+ld)*.03125,.0078)),-6.,6.)*uPx;
+      vec3 A=.5*(TQ(V-g*.16667)+TQ(V+g*.16667)),B=A*.5+.25*(TQ(V-g*.5)+TQ(V+g*.5)); float l=dot(B,r_); m=l<mn||l>mx?A:B; }
+    else m=clamp(m+(m-(a+b+c_+d)*.25)*.5,min(m,min(min(a,b),min(c_,d))),max(m,max(max(a,b),max(c_,d))));
+    s=m/max(1.-max(m.r,max(m.g,m.b)),.004)/xe; }
+  else { // sharpen, held between the neighbours so edges don't ring
     vec3 n1=texture2D(tS,V+vec2(uPx.x,0)).rgb,n2=texture2D(tS,V-vec2(uPx.x,0)).rgb,n3=texture2D(tS,V+vec2(0,uPx.y)).rgb,n4=texture2D(tS,V-vec2(0,uPx.y)).rgb; vec3 mn=min(min(n1,n2),min(n3,n4)),mx=max(max(n1,n2),max(n3,n4)); s=clamp(s+(s-(n1+n2+n3+n4)*.25)*.22,min(mn,s),max(mx,s)); }
   #ifndef LITE
   if(uMir>.02&&dz<1.){ float wa=(texture2D(tS,V).a-1.)*uMir; if(wa>.02){ // wet ground mirrors the street: a short search through the depth picture
@@ -127,7 +136,7 @@ export class Post{
     this.down=M(DOWN,{t:{value:null},px:{value:new THREE.Vector2()},first:{value:0},uCap:{value:40}});
     this.ex={at:1,ad:1,key:.2,lo:1,hi:1,dt:0,snap:1}; this.expo=M(EXPO,{t:{value:null},tP:{value:null},uE:{value:new THREE.Vector4()},uF:{value:new THREE.Vector2(1,1)},uK:{value:1}}); const eo={type:THREE.HalfFloatType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false}; this.rE=[0,1].map(()=>new THREE.WebGLRenderTarget(1,1,eo)); this.ei=0; this.day=false;
     this.up=M(UP,{t:{value:null},t2:{value:null},px:{value:new THREE.Vector2()},k:{value:1}});
-    this.fu={...cam,tS:{value:null},tV:{value:null},tB:{value:null},uHalf:{value:new THREE.Vector2()},uTime:U.uTime,uExp:{value:1},uFogC:U.uFogC,uTint:{value:new THREE.Vector3(.98,1,1.05)},uSat:{value:.94},uGrain:{value:.028},uVig:{value:.55},uHurt:{value:0},uFade:{value:1},uMoon:{value:1},uFlash:{value:0},uLift:{value:0},uDay:{value:0},tE:{value:null},uPx:{value:new THREE.Vector2()},tR:{value:null},uMir:{value:0},uRif:{value:new THREE.Vector4()},uTr:{value:0}};
+    this.fu={...cam,tS:{value:null},tV:{value:null},tB:{value:null},uHalf:{value:new THREE.Vector2()},uTime:U.uTime,uExp:{value:1},uFogC:U.uFogC,uTint:{value:new THREE.Vector3(.98,1,1.05)},uSat:{value:.94},uGrain:{value:.028},uVig:{value:.55},uHurt:{value:0},uFade:{value:1},uMoon:{value:1},uFlash:{value:0},uLift:{value:0},uDay:{value:0},tE:{value:null},uPx:{value:new THREE.Vector2()},tR:{value:null},uMir:{value:0},uRif:{value:new THREE.Vector4()},uTr:{value:0},uQk:{value:0}};
     this.fin=M(FIN,this.fu); this.finL=M(FIN,this.fu,{LITE:1}); this.ao=true; this.samples=4; this.levels=5;
   }
   size(w,h){ w=Math.max(16,w|0);h=Math.max(16,h|0); if(this.w===w&&this.h===h&&this.s===this.samples)return; this.w=w;this.h=h;this.s=this.samples; this.dispose();
@@ -160,6 +169,6 @@ export class Post{
     let src=S,sw=this.w,sh=this.h; if(meter)this.rB.forEach((t,i)=>{if(lite&&!(i&1)||lite&&i>3)return;const u=this.down.uniforms;u.t.value=src.texture;u.px.value.set(.75/sw,.75/sh);u.first.value=i?0:1;u.uCap.value=this.day?14:40;this.pass(this.down,t);src=t;sw=t.width;sh=t.height;});
     if(meter){ const e=this.ex,u=this.expo.uniforms,a=this.rE[this.ei],b=this.rE[this.ei^=1]; u.t.value=this.rB[Math.min(3,this.rB.length-1)].texture; u.tP.value=a.texture; u.uE.value.set(e.key,e.lo,e.hi,e.cap||3.2); u.uF.value.set(e.at,e.ad); u.uK.value=e.snap?1:1-Math.exp(-e.wait*1.6); e.snap=e.wait=0; this.pass(this.expo,b); this.fu.tE.value=b.texture; }
     let up=this.rB[this.rB.length-1]; if(!lite)for(let i=this.rB.length-2;i>=0;i--){const u=this.up.uniforms;u.t.value=up.texture;u.t2.value=this.rB[i].texture;u.px.value.set(1/up.width,1/up.height);this.pass(this.up,this.rU[i]);up=this.rU[i];}
-    const f=this.fu;f.tS.value=S.texture;f.tV.value=this.rV.texture;f.tB.value=up.texture;f.tR.value=this.rB[0].texture;f.uMir.value=(this.day||U.uRealm.value.x>0)&&U.uWet.value>.3&&this.type===THREE.HalfFloatType?Math.min(1,(U.uWet.value-.3)*2):0;f.uPx.value.set(1/this.w,1/this.h);f.uHalf.value.set(this.w>>1,this.h>>1);this.pass(lite?this.finL:this.fin,null);
+    const f=this.fu;f.uQk.value=this.quick?1:0;f.tS.value=S.texture;f.tV.value=this.rV.texture;f.tB.value=up.texture;f.tR.value=this.rB[0].texture;f.uMir.value=(this.day||U.uRealm.value.x>0)&&U.uWet.value>.3&&this.type===THREE.HalfFloatType?Math.min(1,(U.uWet.value-.3)*2):0;f.uPx.value.set(1/this.w,1/this.h);f.uHalf.value.set(this.w>>1,this.h>>1);this.pass(lite?this.finL:this.fin,null);
   }
 }

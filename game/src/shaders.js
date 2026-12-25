@@ -19,6 +19,7 @@ export const U={
   tC:{value:null},tN:{value:null},tVn:{value:tVn},
   uNL:{value:NL}, // how many lamps may be lit
   uShd:{value:1}, // 0: no sun shadows
+  uCut:{value:.03}, // a leaf's edge: soft where edges are smoothed as they are drawn, else cut in its middle, or every leaf comes out too fat
   uFast:{value:0}, // 1: leave out what is only seen up close (quality low and ultra low)
   uL0:{value:v4(NL)}, // world position, range
   uL1:{value:v4(NL)}, // colour x intensity, kind: 0 point, 1 room, 2 spot, 3 drawn by three itself (halo only), -1 off
@@ -132,7 +133,7 @@ varying vec2 vSt; uniform sampler2D tSpA; uniform sampler2D tSpB;
 float gIn=0.; float gRough=.8; float gMetal=0.; vec2 gNm=vec2(0.); vec2 gUv=vec2(0.); float gEm=0.; float gAO=1.; float gShade=0.; float gSpec=1.; float gFleck=0.; float gLip=0.; float gWetA=0.; float gThin=0.; float gFlat=0.; vec3 gGlow=vec3(0.);
 float mTile(float l){return TILES;}
 mat3 tbnOf(vec3 p,vec3 N,vec2 uv){vec3 q0=dFdx(p),q1=dFdy(p);vec2 s0=dFdx(uv),s1=dFdy(uv);vec3 a=cross(q1,N),b=cross(N,q0);vec3 T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y;float d=max(dot(T,T),dot(B,B));float s=d<1e-18?0.:inversesqrt(d);return mat3(T*s,B*s,N);}
-uniform sampler2D tVn; uniform float uFast; uniform float uShd; uniform int uNL;
+uniform sampler2D tVn; uniform float uFast; uniform float uCut; uniform float uShd; uniform int uNL;
 float vn(vec2 p){vec2 i=floor(p),f=p-i;return textureLod(tVn,(i+f*f*(3.-2.*f)+.5)*0.00390625,0.).r;}
 #if NUM_SPOT_LIGHTS>0
 float vx(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1,0),vec2(127.1,311.7)),dot(i+vec2(0,1),vec2(127.1,311.7)),dot(i+vec2(1,1),vec2(127.1,311.7))))*43758.5453);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);} // the same worked out in full, for shapes that are measured from pixel to pixel
@@ -267,7 +268,7 @@ const FMAP=`
 #endif
 #ifdef M_LEAF
 { vec4 c=texture2D(tLeaf,vQ); 
-  float aa=(c.a-.42)/max(fwidth(c.a),.0001)+.5; if(aa<.03)discard; diffuseColor=vec4(c.rgb*uTint*(1.05+.7*vRnd),clamp(aa,0.,1.)); gAO=vCol.r; gRough=.62; gUv=vQ; }
+  float aa=(c.a-.42)/max(fwidth(c.a),.0001)+.5; if(aa<uCut)discard; diffuseColor=vec4(c.rgb*uTint*(1.05+.7*vRnd),clamp(aa,0.,1.)); gAO=vCol.r; gRough=.62; gUv=vQ; }
 #endif
 #ifdef M_GRASS
   diffuseColor.rgb=vCol; gRough=.55; gAO=mix(.35,1.,vH); gUv=vWP.xz;

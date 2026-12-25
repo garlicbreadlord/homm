@@ -121,8 +121,8 @@ if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>(nw?.93:.79)||zn<.5&&((has&16)!=0&&(p.y<.78|
   float lum=dot(pSkin.rgb,vec3(.33)),pale=smoothstep(.10,.50,lum),wm=pHair.w,age=pEye.w,sd=fract(pTop.r*7.3+pBot.g*13.7+pSkin.g*5.1);
   float br=0.,lp=0.,hr=0.;if(zn<1.5){br=k.r;lp=k.g;hr=k.b;}
   float l0=dot(c,vec3(.3,.6,.1));c=mix(vec3(l0),c,mix(.55,1.05,pale));c=mix(c,vec3(l0),lp*.8);
-  c*=pSkin.rgb*mix(vec3(.86,1.,1.10),vec3(1.),smoothstep(.05,.32,lum));float mot=vn(p.xy*70.+p.zz*50.)*.6+vn(p.xy*190.+p.zz*90.)*.4;c*=mix(vec3(1.),mix(vec3(.98,.93,.93),vec3(1.03,.88,.85),pale),mot*.55);if(nw)c*=vec3(1.,.90,.85);r1=nw?rk*.55+.10*mot+.12:.50+.10*mot;ns=.95;gSk=1.;
-  vec2 po=pores(p,dist,bump);r1+=po.x*.16-po.y*.05;c*=1.-po.x*.07;
+  c*=pSkin.rgb;float mot=vn(p.xy*70.+p.zz*50.)*.6+vn(p.xy*190.+p.zz*90.)*.4;c*=mix(vec3(1.),mix(vec3(.98,.93,.93),vec3(1.03,.88,.85),pale),mot*.55);if(nw)c*=vec3(1.,.90,.85);r1=nw?rk*.55+.10*mot+.12:.50+.10*mot;ns=.95;gSk=1.;
+  vec2 po=pores(p,dist,bump);if(zn>1.5)bump*=.3;r1+=po.x*.16-po.y*.05;c*=1.-po.x*.07;
   if(zn<1.5){
    float oil=smoothstep(.034,.010,side)*step(p.z,-.04)*smoothstep(1.585,1.61,p.y);r1=mix(r1,.36,oil*.6);c*=mix(vec3(1.),vec3(1.05,.95,.94),pale*exp(-pow((p.y-1.612)/.018,2.))*smoothstep(.075,.03,side));
    c*=1.-.22*pale*step(.70,sd)*smoothstep(.62,.74,vn(p.xy*410.+3.))*smoothstep(1.63,1.61,p.y)*smoothstep(1.57,1.59,p.y); // freckles
@@ -138,7 +138,7 @@ if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>(nw?.93:.79)||zn<.5&&((has&16)!=0&&(p.y<.78|
   float th=smoothstep(yb-.0006,yb,m.y)*smoothstep(.0175,.0155,abs(m.x));c=mix(c,vec3(.50,.45,.37)*(1.-.45*smoothstep(.42,.5,abs(fract(tx)-.5)))*(1.-.55*smoothstep(.006,.017,abs(m.x))),th);}}
  else if(zn<6.5){if(st.a<.42||(has&${BIT.sunhat|BIT.cap})!=0&&p.y>1.70)discard;float g=pow(st.r,1.5);c=pHair.rgb*(.22+1.7*g)*clamp((vZ-5.8)*2.5,0.,1.);r1=.95;gHr=1.;nm=vec2((st.r-.4)*.5,0.);if(!gl_FrontFacing)normal=-normal;}
  else if(zn>12.5){diffuseColor.a=clamp((st.a-.38)/max(fwidth(st.a),.02)+.5,0.,1.);if(diffuseColor.a<.1)discard;c=pHair.rgb*pow(st.r,2.)*1.25*clamp((vZ-12.8)*2.5,.15,1.);r1=.95;gHr=1.;nm=vec2((st.r-.4)*.4,0.);if(!gl_FrontFacing)normal=-normal;}
- else if(zn>11.5){r1=clamp(nt.z,.35,.95);gSk=smoothstep(.72,.58,nt.z);float nk=smoothstep(1.545,1.503,p.y)*smoothstep(-.085,-.06,p.z);if(nk>0.&&dist<9.){float lu=dot(pSkin.rgb,vec3(.33));c=mix(c,pSkin.rgb*vec3(1.07,.92,.87)*mix(vec3(.86,1.,1.10),vec3(1.),smoothstep(.05,.32,lu))*mix(vec3(.99,.98,.98),vec3(1.,.965,.955),smoothstep(.10,.5,lu)),nk);r1=mix(r1,.55,nk);gSk=mix(gSk,1.,nk);} // a head whose picture holds its own colours
+ else if(zn>11.5){r1=clamp(nt.z,.35,.95);gSk=smoothstep(.72,.58,nt.z);float nk=smoothstep(1.545,1.503,p.y)*smoothstep(-.085,-.06,p.z);if(nk>0.&&dist<9.){float lu=dot(pSkin.rgb,vec3(.33));c=mix(c,pSkin.rgb*vec3(1.07,.92,.87)*mix(vec3(.99,.98,.98),vec3(1.,.965,.955),smoothstep(.10,.5,lu)),nk);r1=mix(r1,.55,nk);gSk=mix(gSk,1.,nk);} // a head whose picture holds its own colours
   vec2 po=pores(p,dist,bump);bump*=gSk;float oil=smoothstep(.034,.010,side)*step(p.z,-.06)*smoothstep(1.57,1.60,p.y),lp=smoothstep(.36,.52,(c.r-c.g)/max(c.r,.01))*smoothstep(.034,.026,side)*smoothstep(1.525,1.535,p.y)*smoothstep(1.572,1.562,p.y)*step(p.z,-.07);
   r1=mix(r1,mix(r1-.03,.36,oil*.5)+po.x*.16-po.y*.05,gSk);c*=1.-po.x*.07*gSk;r1=mix(r1,.33,lp*.7);bump+=lp*smoothstep(1.8,.8,dist)*(vn(vec2(p.x*1500.,p.y*160.))-.5)*.00005;
   vec4 E=pt(${EY});float ey=smoothstep(8.,4.5,dist);if(E.x!=0.&&ey>0.&&p.y>1.60&&p.z<-.045){ // the eyes, drawn anew over the painted ones
@@ -163,7 +163,7 @@ if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>(nw?.93:.79)||zn<.5&&((has&16)!=0&&(p.y<.78|
    vec3 bl=mix(vec3(.030,.0055,.004),vec3(.105,.0045,.004),b.y)*(1.15-.5*core);c=mix(c,bl+c*.05*(1.-core),a*.95);r1=mix(r1,mix(.8,.24,b.y*(.45+.55*core)),a);ns*=1.-.5*a*b.y;}
   if(m.w>0.){float d=length(e)/m.w;if(d<4.){d*=.8+.4*vn((p.xy+p.zz)*900.);c=mix(c,c*.45,smoothstep(3.,1.,d)*.7);c=mix(c,vec3(.012,.004,.004),smoothstep(1.1,.8,d));}}}
  diffuseColor.rgb=c;gRough=r1;
- if(zn>1.5&&zn<2.5)nm*=.5; // the neck
+ if(zn>1.5&&zn<2.5)nm*=.2; // the neck
  nm*=ns*smoothstep(40.,12.,dist);normal=normalize(tbnOf(-vViewPosition,normal,vT)*vec3(nm,sqrt(max(.05,1.-dot(nm,nm)))));
  gNs=normalize(mix(normal,nonPerturbedNormal,.6));if(gHr>.5){vec3 up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);gHt=normalize(up-normal*dot(up,normal)+normal*(st.r-.45)*.22);}
  if(bump!=0.||eb!=vec2(0.)){vec3 dpx=dFdx(-vViewPosition),dpy=dFdy(-vViewPosition);float bxx=dFdx(bump)+eb.x,byy=dFdy(bump)+eb.y;vec3 R1=cross(dpy,normal),R2=cross(normal,dpx);float det=dot(dpx,R1);normal=normalize(abs(det)*normal-sign(det)*(bxx*R1+byy*R2));}

@@ -29,7 +29,7 @@ void lodFade(){ float n=ignz(); if(uLod.y>0.&&n>smoothstep(uLod.x,mix(uLod.x,uLo
 vec3 treeTint(float r,float tone){ vec3 t=mix(vec3(.80,.92,.80),vec3(1.08,1.02,.84),r); t=mix(t,vec3(1.5,1.12,.55),smoothstep(.965,1.,fract(r*7.13))*.7); return t*mix(.80,1.22,tone); }
 `;
 const LEAF=`{ vec4 c=texture2D(tLeaf,vQ); vec3 cx=dFdx(vWP),cy=dFdy(vWP),cn=normalize(cross(cx,cy)); // a spray seen from its edge would show as a streak: it thins out instead
-  c.a*=smoothstep(.10,.34,abs(dot(cn,normalize(cameraPosition-vWP)))); float aa=(c.a-.42)/max(fwidth(c.a),.0001)+.5; if(aa<.03)discard;
+  c.a*=smoothstep(.10,.34,abs(dot(cn,normalize(cameraPosition-vWP)))); float aa=(c.a-.42)/max(fwidth(c.a),.0001)+.5; if(aa<uCut)discard;
   diffuseColor=vec4(c.rgb*uTint*treeTint(vRnd,vCol.b)*1.5,clamp(aa,0.,1.)); gAO=vCol.r; gRough=1.; gUv=vQ; }`;
 const IMPV=`
 { vec3 ip=instanceMatrix[3].xyz; mat3 im=mat3(instanceMatrix); float s2=dot(im[0],im[0]); vec3 tc=cameraPosition-ip; float hd=max(length(tc.xz),.01); vec3 to=vec3(tc.x/hd,0.,tc.z/hd),rt=vec3(to.z,0.,-to.x);
@@ -42,7 +42,7 @@ const IMPV=`
 `;
 const IMPF=`{ lodFade(); float tl=fract(ignz()*7.31+.37)<smoothstep(.15,.85,vTile.z)?vTile.y:vTile.x; vec2 q=clamp(vIu,.004,.996),t=(vec2(tl,vTile.w)+q)/vec2(8.,KN);
   vec2 gx=dFdx(vIu)/vec2(8.,KN),gy=dFdy(vIu)/vec2(8.,KN); vec2 ts=vec2(textureSize(tImA,0)); float lo=max(0.,.5*log2(max(dot(gx*ts,gx*ts),dot(gy*ts,gy*ts))));
-  vec4 c=textureGrad(tImA,t,gx,gy),n=textureGrad(tImN,t,gx,gy); float al=c.a*(1.+min(lo,4.)*.07),aa=(al-.42)/max(fwidth(al)*.8,.0001)+.5; if(aa<.03)discard;
+  vec4 c=textureGrad(tImA,t,gx,gy),n=textureGrad(tImN,t,gx,gy); float al=c.a*(1.+min(lo,4.)*.07),aa=(al-.42)/max(fwidth(al)*.8,.0001)+.5; if(aa<uCut)discard;
   float bark=step(.97,n.z*0.); diffuseColor=vec4(c.rgb*c.rgb*treeTint(vRnd,.5),clamp(aa,0.,1.)); gAO=n.a; gRough=.7; vec3 l=n.xyz*2.-1.; gIm=normalize(vec3(vYaw.x*l.x-vYaw.y*l.z,l.y,vYaw.y*l.x+vYaw.x*l.z)); gUv=vIu; }
 #define sunSh(a,b) 1.
 `;
