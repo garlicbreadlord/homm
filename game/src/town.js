@@ -236,6 +236,7 @@ for(const l of lots){const at=x=>z=>toW(l,x,z),q=(x,z)=>toW(l,x,z),go=(x,z0,d)=>
   else if(home){const right=l.pz.x1-l.e.x1,x=l.e.x1-1.5>l.front+2.4?l.e.x1-1.4+min(1.2,right-1.6):l.e.x0+1.4-min(1.2,right-1.6);l.drv=x;go(x,l.e.z1+.5,{w:2.9,m:/farm|lake/.test(l.tag)?'gravel':'asphalt'})}
   if(l.kind==='workshop'||l.tag==='firehouse')go(0,l.e.z1-.8,{w:8,m:'asphalt'});
   else if(l.kind==='gas'){for(const x of[-6.4,6.4])go(x,5,{w:4.6,m:'asphalt'});addDrive({lot:l.id,w:9.4,m:'asphalt',pts:[q(-8.8,9.7),q(8.8,9.7)]})}
+  else if(l.plan==='motel'){for(const x of[-9.6,10])go(x,14,{w:5,m:'asphalt'});addDrive({lot:l.id,w:8.6,m:'asphalt',pts:[q(-12.4,10.4),q(13.4,10.4)]})} // guests park at their door
   else if(l.kind==='barn')go(0,l.e.z1,{w:4,m:'dirt'});
   else if(l.setback<20)go(l.front,l.e.z1-.3,{w:home||l.kind==='row'?1.25:2.6,m:l.tag==='lake'?'gravel':'sidewalk',path:1})}
 for(const a of parking){if(a.rear){const f=a.z>0?-1:1,z=f*(a.d/2+3);addDrive({w:7,m:'asphalt',pts:[toW(a,-a.w/2,z),toW(a,a.w/2,z)]});for(const k of[-1,1]){let x=k*(a.w/2-2),n=0;const[u,v]=toW(a,x,-3);while(n++<60&&(roadsAt(...toW(a,x+k*n,-3))[0]?.e??9)>.1);if(n<60){let ok=1;for(let i=0;i<=n;i++){const q=toW(a,x+k*i,-3);if(lotAt(q[0],q[1],1.6)){ok=0;break}}if(ok)outTo(z=>toW(a,x+k*z,-3),0,n+4,{w:5,m:'asphalt'})}}continue}for(const x of[-a.w/2+4,a.w/2-4])outTo(z=>toW(a,x,z),a.d/2-1,9,{w:5.4,m:'asphalt'});addDrive({w:2.6,m:'sidewalk',path:1,pts:[toW(a,-a.w/2,-a.d/2-1.2),toW(a,a.w/2,-a.d/2-1.2)]})}
@@ -404,6 +405,7 @@ for(const l of lots){const r=mul(l.seed+5),home=l.kind==='house',x=l.gar?l.gar.x
 
 for(const l of lots)if(l.kind==='workshop'){const[u,v]=toW(l,1.95,1.05);cars.push({id:cars.length,kind:'sedan',color:'#3f6f78',p:[f3(u),f3(heightAt(u,v)),f3(v)],yaw:f3(l.yaw),lot:l.id})} // the one being worked on, in the bay
 for(const l of lots)if(l.plan==='firestation'){const[u,v]=toW(l,-.75,2.6);cars.push({id:cars.length,kind:'van',color:'#9c1512',own:1,p:[f3(u),f3(heightAt(u,v)),f3(v)],yaw:f3(l.yaw+Math.PI),lot:l.id})} // the rescue van, nose to the open door
+for(const l of lots)if(l.plan==='motel')for(const[x,k,c]of[[-2.6,'wagon','#24382c'],[6.6,'sedan','#c9c4b5'],[11.2,'pickup','#7a1f1f']]){const[u,v]=toW(l,x,8.9);cars.push({id:cars.length,kind:k,color:c,p:[f3(u),f3(heightAt(u,v)),f3(v)],yaw:f3(l.yaw+(k==='sedan'?PI:0)),lot:l.id})}
 // ------------------------------------------------------------------ trees
 // k: index into this list, the same order as floraKit().trees
 export const TREES=['pine_tall','pine_bent','pine_full','oak_wide','maple','birch','snag'];
@@ -413,6 +415,8 @@ for(let s=mx(-190);s<mx(190);s+=17)for(const side of[-1,1]){const q=sideAt(byId.
 // broad crowns between the shops, wherever a kerb has room for one (own dice, so nothing else in town moves)
 {const r9=mul(977);for(let s=mx(-186);s<mx(186);s+=2.5)for(const side of[-1,1]){const q=sideAt(byId.main,s,side,.85);if(streetTrees.some(t=>t.street&&hypot(t.x-q.x,t.z-q.z)<11.5)||other(byId.main,q,4)||!okAt(q.x,q.z,.95))continue;hold(q.x,q.z,.7);streetTrees.push({k:r9()<.75?4:5,x:f3(q.x),z:f3(q.z),s:f3(.50+r9()*.14),yaw:f3(r9()*6.28),street:1,pit:1});decals.push({k:5,x:f3(q.x),z:f3(q.z),yaw:f3(q.yaw),w:1.15,l:1.15})}}
 const PARKS=[[green,16,3],[areas.find(a=>a.k==='park'),26,3],[areas.find(a=>a.k==='cemetery'),12,3],[areas.find(a=>a.k==='schoolyard'),6,4]];
+// No street tree right before the door of a public building: the town hall and the church are there to be seen from the road
+for(const l of lots)if(/^(townhall|church|library|school|bank|police|postoffice|firestation|cinema|clinic)$/.test(l.plan))for(let i=streetTrees.length;i--;){const t=streetTrees[i],dx=t.x-l.x,dz=t.z-l.z,c=cos(l.yaw),n=sin(l.yaw),x=dx*c-dz*n,z=dx*n+dz*c;if(z>0&&z<l.e.z1+l.setback+9&&abs(x-(l.front||0))<5.5)streetTrees.splice(i,1)}
 for(const[a,n,k]of PARKS)for(let i=0,t=0;i<n&&t<n*12;t++){const x=(r0()-.5)*(a.w-5),z=(r0()-.5)*(a.d-5),[u,v]=toW(a,x,z);if(a===green&&hypot(x,z)<13||!okAt(u,v,3)||driveAt(u,v,1.6))continue;if(areaAt(u,v)?.k!==a.k)continue;hold(u,v,3.2);i++;streetTrees.push({k:k+floor(r0()*3),x:f3(u),z:f3(v),s:f3(.8+r0()*.35),yaw:f3(r0()*6.28)})}
 
 // ------------------------------------------------------------------ yards, made when asked for
