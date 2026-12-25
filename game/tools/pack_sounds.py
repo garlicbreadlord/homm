@@ -32,7 +32,7 @@ def load(f):
         x=flt(x,'highpass',28);e=np.convolve(np.abs(x),np.ones(96)/96,'same');on=max(0,int(np.argmax(e>e.max()*.04))-96);x=x[on:]
         raw[f]=x
     used.add(f);return raw[f]
-TOK=re.compile(r'([@*><,~|#^])([\d.]+)|(R)')
+TOK=re.compile(r'([@*><,~|#^!])([\d.]+)|(R)')
 def layer(s,i,rnd,vary,loop):
     m=re.match(r'[a-z]+\d*[a-z]*',s);p=m[0]
     while p not in POOL and p:p=p[:-1]
@@ -40,6 +40,7 @@ def layer(s,i,rnd,vary,loop):
     o=dict((a,float(b)) for a,b,r in TOK.findall(s[len(p):]) if a);rev='R' in s[len(p):]
     fs=pool(p);f=fs[(int(o.get('#',0))+i)%len(fs)];x=load(f)
     if '|' in o:x=x[int(o['|']*SR):]
+    if '!' in o:e=np.convolve(x*x,np.ones(240)/240,'same');n=max(0,int(e.argmax()-o['!']*SR));x=x[n:].copy();k=min(len(x),144);x[:k]*=np.linspace(0,1,k)   # from just before its loudest moment
     rate=o.get('@',1)*(1 if loop else 1+vary*(rnd.random()*2-1))
     if '~' in o:x=x[:int((o['~']*rate+.02)*SR)]
     if len(x)>40*SR:x=x[:40*SR]
