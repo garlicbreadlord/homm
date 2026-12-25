@@ -129,7 +129,7 @@ export class Favors {
 
   // ---------- what the player did to people. Forgiven in time
   wrong(q, killed) {
-    const W = this.W; if (q.net || W.story?.on || q.wronged && !killed || q.wrongDead) return; q.wronged = 1; if (killed) q.wrongDead = 1; this.save.rep = max(-10, this.save.rep - (killed ? 2 : 1)); const k = this.key(q); if (k != null) this.save.who[k] = 'hurt'; this.keep();
+    const W = this.W; if (q.net || W.story?.on || q.thief && !killed || q.wronged && !killed || q.wrongDead) return; q.wronged = 1; if (killed) q.wrongDead = 1; this.save.rep = max(-10, this.save.rep - (killed ? 2 : 1)); const k = this.key(q); if (k != null) this.save.who[k] = 'hurt'; this.keep();
     if (this.f && this.f.q === q && !(killed && q.hp <= 0)) this.fail(`${this.f.who} does not want your help any more`);
   }
 

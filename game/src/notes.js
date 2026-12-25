@@ -10,7 +10,7 @@ const STANDS = { ride: 'Got where they were going, thanks to you', bring: 'You f
 export class Notes {
   constructor(W) {
     this.W = W; this.t = 9; this.seen = new Set(); let s = null; try { s = JSON.parse(localStorage.getItem(SAVE)); } catch { /* storage may be blocked */ } this.flags = { ...(s?.flags && typeof s.flags === 'object' ? s.flags : {}) }; if (Array.isArray(s?.seen)) this.seen = new Set(s.seen); else this.fresh = 1;
-    const L = W.log, push = L.push; L.push = (...a) => { for (const e of a) { const k = e?.[0] === 'dial' ? 'dial' : e?.[0] === 'creature' && e[1] === 'wormqueen' ? 'queen' : null; if (k && this.free && !this.flags[k]) { this.flags[k] = 1; this.keep(); } } return push.apply(L, a); };
+    const L = W.log, push = L.push; L.push = (...a) => { for (const e of a) { const k = e?.[0] === 'dial' ? 'dial' : e?.[0] === 'creature' && e[1] === 'wormqueen' ? 'queen' : e?.[0] === 'thief caught' ? 'thief' : null; if (k && this.free && !this.flags[k]) { this.flags[k] = 1; this.keep(); } } return push.apply(L, a); };
     const root = W.ui?.root; if (!root?.nodeType) return; const e = this.el = document.createElement('div'); e.className = 'courier'; e.hidden = true; e.onclick = () => this.close(); root.append(e);
   }
   keep() { try { localStorage.setItem(SAVE, JSON.stringify({ flags: this.flags, seen: [...this.seen] })); } catch { /* storage may be blocked */ } }
@@ -31,6 +31,7 @@ export class Notes {
       { id: 'dial', t: 'Find out what the sundials are for', done: !!this.flags.dial, h: 'They stand on open ground, on the other side of the arches' },
       { id: 'lost', t: 'Find what everybody has lost', n: `${lost} of ${all}`, done: lost === all, h: 'Ask people if they have seen anything strange' },
       { id: 'six', t: 'Do six favors', n: `${min(6, F?.save.n || 0)} of 6`, done: F?.save.n >= 6, h: 'People like that have been given a car' },
+      { id: 'thief', t: 'Catch a thief', done: !!this.flags.thief, h: 'Now and then one runs out of a shop with the money' },
       { id: 'queen', t: 'See what lives under Dry Wash', done: !!this.flags.queen, h: 'It is large. Bring more than an axe' },
       { id: 'wall', t: 'Fill the wall at home', n: `${wall} of ${TOTAL}`, done: wall >= TOTAL, h: 'A present from everybody, and one of everything you meet out there' },
     ];
