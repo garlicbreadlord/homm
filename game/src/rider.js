@@ -30,7 +30,7 @@ export function ride(q, v, wheel = 0) {
 const FR = V();
 // into the picture. From the driver's own eyes the head is not drawn, and the arms are the ones already on the wheel
 export function seen(q, crowd, eyes) {
-  if (q.slot < 0) return; q.nohead = eyes ? 1 : 0; (crowd.cut ||= new Uint8Array(64))[q.slot] = q.nohead; q.pose.write(crowd.d, q.slot, q.s); if (!eyes) return;
+  if (q.slot < 0) return; q.nohead = eyes ? 1 : 0; (crowd.cut ||= new Uint8Array(crowd.marks.length))[q.slot] = q.nohead; q.pose.write(crowd.d, q.slot, q.s); if (!eyes) return;
   if (eyes > 1) { const n = q.slot * TW * 4; for (let j = 0; j < NB * 3; j++) for (let k = 0; k < 4; k++) crowd.d[n + j * 4 + k] = 0; return; } // the arms' own body sits there instead
   for (let k = 0; k < 2; k++) for (const i of [UAL + k, FAL + k, HAL + k]) { const S = q.pose.P[UAL + k]; for (let j = 0; j < 3; j++) { const o = q.slot * TW * 4 + (i * 3 + j) * 4; crowd.d[o] = crowd.d[o + 1] = crowd.d[o + 2] = 0; crowd.d[o + 3] = j ? j === 1 ? S.y : S.z : S.x; } }
 }
