@@ -68,7 +68,7 @@ export class Prims{
       if(FAR[k]&&!/box|soft|drape/.test(k)&&!low)this.sets[k+' far']=new List(scene,FAR[k](),mat[key],depth,0,true);}
     for(let v=0;v<3;v++){const o={};for(const k of['panel','cyl','cone','wedge','sph'])o[k]=new List(scene,(FAR[k]||SHAPES[k])(),mat.flat,depth,v+1,true);this.views.push(o);for(const k in o)this.sets['shadow'+v+' '+k]=o[k];}
   }
-  grow(cap){const a=new Float32Array(cap*F);if(this.a)a.set(this.a);this.a=a;this.cap=cap;this.tex?.dispose();const t=this.tex=new THREE.DataTexture(a,TW,cap/ROW,THREE.RGBAFormat,THREE.FloatType);t.needsUpdate=true;this.uni.value=t;if(this.dirty)this.dirty.length=0;}
+  grow(cap){const a=new Float32Array(cap*F);if(this.a)a.set(this.a);this.a=a;this.cap=cap;this.tex?.dispose();const t=this.tex=new THREE.DataTexture(a,TW,cap/ROW,THREE.RGBAFormat,THREE.FloatType);t.needsUpdate=true;t.onUpdate=()=>{this.whole=0;t.onUpdate=null;};this.whole=1;this.uni.value=t;if(this.dirty)this.dirty.length=0;}
   // ---- slots
   take(n){const H=this.holes;for(let i=0;i<H.length;i++){const h=H[i];if(h[1]>=n){const o=h[0];h[0]+=n;h[1]-=n;if(!h[1])H.splice(i,1);return o;}}
     const o=this.n;if(o+n>this.cap)this.grow(Math.ceil(Math.max(o+n,this.cap*1.5)/ROW)*ROW);this.n+=n;return o;}
@@ -103,7 +103,7 @@ export class Prims{
     L.sort((a,b)=>a.sd-b.sd);for(let i=0;i<L.length;i++)L[i].at=i;}
   // Each frame: upload what changed, then list what the camera sees. near: metres around the camera to keep whatever way it looks
   flush(cam,near=0){
-    const D=this.dirty;if(D.length){D.sort((a,b)=>a[0]-b[0]);const t=this.tex;let[o,n]=D[0],up=0;const put=()=>{n=Math.min(n,this.cap-o);up+=n;while(n>0){const c=Math.min(n,ROW-(o&127));t.addUpdateRange(o*F,c*F);o+=c;n-=c;}};for(let i=1;i<D.length;i++){const[a,c]=D[i];if(a<=o+n+4)n=Math.max(n,a+c-o);else{put();o=a;n=c;}}put();t.needsUpdate=true;this.up=up;D.length=0;}else this.up=0;
+    const D=this.dirty;if(D.length){D.sort((a,b)=>a[0]-b[0]);const t=this.tex;let[o,n]=D[0],up=0;const put=()=>{n=Math.min(n,this.cap-o);up+=n;if(this.whole)return; /* a new table goes up in one piece; with ranges the card would get only those */while(n>0){const c=Math.min(n,ROW-(o&127));t.addUpdateRange(o*F,c*F);o+=c;n-=c;}};for(let i=1;i<D.length;i++){const[a,c]=D[i];if(a<=o+n+4)n=Math.max(n,a+c-o);else{put();o=a;n=c;}}put();t.needsUpdate=true;this.up=up;D.length=0;}else this.up=0;
     if(!cam)return;const p=cam.position,S=this.sets;this.sort(p);const step=this.step||.75;let left=5000;
     FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));for(const k in S)if(!S[k].m.layers.test(L123))S[k].begin();
     for(const b of this.shown){if(!b.q||b.cx===1e9){if(!b.q)this.measure(b);if(b.r>=0)this.split(b,p.x,p.y,p.z);}else if(left>0&&b.r>=0){const x=p.x-b.cx,y=p.y-b.cy,z=p.z-b.cz,m=x*x+y*y+z*z;if(m>step*step){const dx=b.x-p.x,dy=b.y-p.y,dz=b.z-p.z,dd=Math.sqrt(dx*dx+dy*dy+dz*dz)-b.r,t=dd<b.nd?step:Math.max(3,dd*.15);if(m>t*t){left-=b.n;this.split(b,p.x,p.y,p.z);}}}
