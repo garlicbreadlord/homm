@@ -688,7 +688,9 @@ Object.assign(B.prototype,{
   display(W,d,b){let s=0;for(const c of this.name)s=(s*31+c.charCodeAt(0))|0;const R=()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0),((s^s>>>14)>>>0)/4294967296),e={in:1,sup:'trim',nocol:1,hp:6},nm=this.name,z1=d-.2,y=b+.6,C=['#b8432f','#d8b04a','#3f6a58','#e2d8c0','#42597c','#8a5a38','#c98a5a'];
     const solid=this.pieces.filter(p=>p.in&&p.p[2]>d-1.3&&p.p[1]<2.4&&p.sup!=='floor'&&p.sup!=='wall'),free=(x0,x1)=>!solid.some(p=>{const q=Math.max(p.s[0],p.s[2])/2;return p.p[0]+q>x0&&p.p[0]-q<x1&&p.p[2]+q>d-.55&&p.p[1]+p.s[1]/2>b+.4});
     (this.shopW||[]).forEach((q,i)=>{const L=q.b-q.a,m=(q.a+q.b)/2;
-      if(free(q.a,q.b)){this.bb('wood_worn','#8a6a48',q.a+.02,q.b-.02,y-.03,y,z1-.36,z1-.006,{...e,in:0,hp:20});if(R()<.72)this.bb('painted_wood',['#e9e2d2','#dfe3dc','#e6d9c2','#cfd8d6'][R()*4|0],q.a+.02,q.b-.02,y,y+.52+R()*.2,z1-.385,z1-.36,{...e,in:0,hp:14});let x=q.a+.12+R()*.1;while(x<q.b-.3){const k=R(),c=C[R()*7|0],z=z1-.14-R()*.08;let w;
+      if(free(q.a,q.b)){this.bb('wood_worn','#8a6a48',q.a+.02,q.b-.02,y-.03,y,z1-.36,z1-.006,{...e,in:0,hp:20});if(R()<.72){const c=['#e9e2d2','#dfe3dc','#e6d9c2','#cfd8d6'][R()*4|0],t=y+.52+R()*.2;this.bb('painted_wood',c,q.a+.02,q.b-.02,y,t,z1-.375,z1-.36,{...e,in:0,hp:14});
+        // seen from the shop: boards in a frame, lit by the shop and not by the street
+        const o={...e,hp:14,b:.003},A=q.a+.012,E=q.b-.012,n=Math.max(2,Math.round((E-A)/.16));for(let i=0;i<n;i++)this.bb('wood_worn','#8a6a48',A+(E-A)*i/n+.002,A+(E-A)*(i+1)/n-.002,y-.03,t,z1-.391,z1-.376,o);for(const[u,v]of[[y-.035,y+.03],[t-.05,t+.012]])this.bb('wood_worn','#76583a',A,E,u,v,z1-.404,z1-.389,o)}let x=q.a+.12+R()*.1;while(x<q.b-.3){const k=R(),c=C[R()*7|0],z=z1-.14-R()*.08;let w;
           if(/Book/.test(nm)){w=.15+R()*.05;this.add('box','paper',c,w,.23+R()*.05,.03,x+w/2,y+.127,z,{...e,in:0,r:[-.22,0,0],lb:LB.packet})}
           else if(k<.4){w=.14+R()*.16;const h=.14+R()*.22;this.bb('cardboard',c,x,x+w,y,y+h,z-.09,z+.03,{...e,in:0,lb:LB.packet})}
           else if(k<.75){w=.1+R()*.05;const h=.14+R()*.14;this.add('cyl','plastic',c,w,h,w,x+w/2,y+h/2,z,{...e,in:0,lb:LB.jar})}
