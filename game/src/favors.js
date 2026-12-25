@@ -5,6 +5,7 @@
 // One favor at a time, in the box where the story puts its goals. Whoever asked stays where they are and is put back there when
 // the player returns, since people far away are taken out of the world. talk.js asks opts() and say() for the lines to pick.
 import * as THREE from 'three';
+import { relic, RELICS } from './relics.js';
 import { FRIENDS } from './figure.js';
 import { seats } from './rider.js';
 import { kerbSide } from './story.js';
@@ -149,7 +150,7 @@ export class Favors {
 
   // ---------- the end of it, one way or another
   clear() {
-    const W = this.W, f = this.f; this.f = null; if (!f) return; if (W.map.mark?.favor) W.map.mark = null; W.ui.setGoal(null); if (f.g) { W.scene.remove(f.g); f.g.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); } if (f.l) { f.l.on = 0; f.l.gone = 1; const i = W.lights.indexOf(f.l); if (i >= 0) W.lights.splice(i, 1); }
+    const W = this.W, f = this.f; this.f = null; if (!f) return; if (W.map.mark?.favor) W.map.mark = null; W.ui.setGoal(null); if (f.g) { W.scene.remove(f.g); f.g.traverse(o => { o.geometry?.dispose(); if (!o.userData.keep) o.material?.dispose?.(); }); } if (f.l) { f.l.on = 0; f.l.gone = 1; const i = W.lights.indexOf(f.l); if (i >= 0) W.lights.splice(i, 1); }
     if (f.pot) f.pot.removeFromParent();
     for (const c of f.foes || []) if (!c.gone && !c.dead) W.creatures.remove(c); const q = f.q; if (q?.pup?.car) this.out(q); this.let(q); this.let(f.to_); return f;
   }
@@ -278,9 +279,7 @@ export class Favors {
     const h = .468, wood = M('#5b3d28', .8), bar = (w, hh, d, x, y0, z0, rx = 0) => add(new THREE.BoxGeometry(w, hh, d).rotateX(rx), wood, x, y0, z0);
     // a kitchen chair in the middle of the road, as if somebody has just got up from it
     bar(.44, .035, .42, 0, .44, 0); for (const k of [-1, 1]) { bar(.036, .43, .036, k * .19, .215, -.18); bar(.036, .43, .036, k * .19, .215, .18); bar(.034, .5, .03, k * .19, .7, .21, .09); bar(.024, .024, .34, k * .19, .17, 0); bar(.028, .4, .014, k * .07, .67, .208, .09); } bar(.42, .085, .026, 0, .93, .235, .09); bar(.36, .024, .024, 0, .25, -.18);
-    if (f.item === 'watch') { add(new THREE.CylinderGeometry(.045, .045, .014, 20), M('#c9a24a', .3, .9), 0, h, 0); add(new THREE.CylinderGeometry(.037, .037, .016, 20), M('#f1ead8', .5), 0, h, 0); add(new THREE.BoxGeometry(.24, .006, .026), M('#4a2e1e', .8), 0, h - .004, 0); }
-    else if (f.item === 'photo') { add(new THREE.BoxGeometry(.2, .014, .15), M('#4a3222', .6), 0, h, 0, .3); add(new THREE.BoxGeometry(.165, .016, .115), M('#d9cdb0', .5), 0, h + .001, 0, .3); } else if (f.item === 'keys') { add(new THREE.TorusGeometry(.03, .004, 6, 18).rotateX(PI / 2), M('#b8b8b4', .3, .9), 0, h, 0); for (const a of [.4, 1.3, 2.3]) add(new THREE.BoxGeometry(.075, .004, .014).translate(.065, 0, 0), M('#c8a850', .35, .9), 0, h, 0, a); }
-    else for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(.2, .008, .13), M('#e6dcc2', .85), 0, h + i * .009, 0, i * .09); g.position.set(x, y, z); g.rotation.y = x * 7 % PI; W.scene.add(g); f.l = this.api.light({ x, y: y + 1, z, r: 9, i: 7, kind: 0, c: '#ffcf8a', prio: 5, on: 1 });
+const o = relic(W, RELICS.includes(f.item) ? f.item : 'letters'); o.scale.setScalar(1.25); o.rotation.x = -PI / 2; o.updateMatrixWorld(true); o.position.y = h - .01 - new THREE.Box3().setFromObject(o).min.y; g.add(o); g.position.set(x, y, z); g.rotation.y = x * 7 % PI; W.scene.add(g); f.l = this.api.light({ x, y: y + 1, z, r: 9, i: 7, kind: 0, c: '#ffcf8a', prio: 5, on: 1 });
   }
   // what E does near it
   uses(c) { const f = this.f, W = this.W; if (!f || f.kind !== 'realm' || f.got || !f.g?.visible) return; const p = f.g.position; c({ x: p.x, y: p.y + .52, z: p.z }, 'Take ' + this.their(f.what), () => { f.got = 1; W.store.give(f.item, [p.x, p.y + .5, p.z]); f.l.on = 0; f.side = null; W.creatures?.act && (W.creatures.act.t = min(W.creatures.act.t, W.t + 4)); }, .55, -.6); }
