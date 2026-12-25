@@ -41,7 +41,7 @@ export class Shade {
   update(dt) {
     const W = this.W, P = W.player, u = U.uRealm.value; if (!W.realm?.on) { if (this.k) { this.k = this.to = 0; this.hid = this.slip = false; u.z = 0; } return; }
     if ((this.t -= dt) < 0) { this.t = .1; this.to = W.indoor > .5 ? 1 : W.drive ? 0 : this.at(P.p.x, P.p.y + .5, P.p.z); } this.k += (this.to - this.k) * min(1, dt * 7); u.z = this.k;
-    const deep = this.to > .5 && !W.drive, loud = P.noise > .9; if (loud) this.loud = W.t; this.hid = deep && !W.torch && W.t - (this.loud ?? -9) > 1.6;
+    const deep = this.to > .5 && !W.drive, loud = P.noise > .9; if (loud) this.loud = W.t; this.hid = deep && (!W.torch || W.lost?.all) && W.t - (this.loud ?? -9) > 1.6;
     const I = W.in, go = deep && W.indoor < .5 && I.crouch && I.sprint && hypot(I.mx, I.my) > .2 && P.gr && !P.swim; if (go !== this.slip) { this.slip = go; W.sfxRaw?.play?.('swing_heavy', { v: go ? .6 : .3, rate: go ? .55 : .8 }); }
     if (deep !== this.was) { this.was = deep; if (deep && W.play) W.ui?.tip?.('shade', [['Shadow', 'hides you while your flashlight is off'], ['Z + Shift', 'slip along inside it']]); }
     // the other side is heard through a shadow: the town, as it is right now where the sun shines
