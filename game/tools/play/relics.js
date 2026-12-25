@@ -1,0 +1,6 @@
+// Every lost thing can be made and thrown away, is small, cheap to draw and about its true size.
+const o={bad:[],out:[]},L=W.lost,F=W.favors,ok=(t,c,x)=>{if(!c)o.bad.push(t+(x!==undefined?' '+JSON.stringify(x):''));};
+const check=(n,g)=>{let tri=0,draws=0,lo=[9,9,9],hi=[-9,-9,-9];g.traverse(m=>{if(!m.geometry)return;draws++;const p=m.geometry.getAttribute('position'),u=m.geometry.getAttribute('uv');tri+=p.count/3;for(let i=0;i<p.count;i++){for(let k=0;k<3;k++){const v=p.array[i*3+k];lo[k]=Math.min(lo[k],v);hi[k]=Math.max(hi[k],v);}if(!(u.getX(i)>=0&&u.getX(i)<=1&&u.getY(i)>=0&&u.getY(i)<=1)){ok(n+' has its colors',0);break;}}});const s=hi.map((v,k)=>v-lo[k]),m=Math.max(...s);o.out.push(`${n}: ${draws} draws, ${tri|0} triangles, ${(m*100).toFixed(1)} cm`);ok(n+' size',m>.05&&m<.3,s);ok(n+' cost',draws<4&&tri<6000,[draws,tri]);};
+for(const l of L.list){L.show(l);check(l.name,L.g);L.hide();ok(l.name+' goes',!L.g);}
+for(const item of['watch','photo','keys','letters']){const f={at:[P.p.x+3,P.p.z],item},n=W.scene.children.length;F.lay(f);const g=f.g.children.at(-1);ok(item+' lies on the chair',Math.abs(new P.p.constructor().copy(g.position).y-.468)<.08,g.position.y);F.f={...f,kind:'realm'};F.clear();ok(item+' is cleared',W.scene.children.length===n);}
+return o;

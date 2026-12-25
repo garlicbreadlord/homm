@@ -3,6 +3,7 @@
 // thing comes up. Its owner gets it back in town. Whoever has something missing says so, asked about strange things, and marks the dial.
 //   W.lost = new Lost(W)   update(dt)   uses(c)   opts(q)   say(q, k)   clue(q)   .n how many are back   .all every one
 import * as THREE from 'three';
+import { relic, free } from './relics.js';
 import { REALM_SUN } from './sky.js';
 import { lotAt, roadsAt } from './town.js';
 import { waterD } from './townapi.js';
@@ -60,7 +61,7 @@ export class Lost {
   later(f, t) { this.W.delay.push([t, () => { if (this.free) f(); }]); }
 
   // ---------- over there
-  uses(c) { const o = this.near; if (o && o.up > .6 && this.W.realm?.on) c({ x: o.x, y: o.y + .45, z: o.z }, `Take ${this.what(o)}`, () => this.take(o), .8, -.4); }
+  uses(c) { const o = this.near; if (o && o.up > .6 && this.W.realm?.on) c({ x: o.x, y: o.y + .95, z: o.z }, `Take ${this.what(o)}`, () => this.take(o), .8, -.4); }
   take(o) {
     const W = this.W; if (this.save[o.name]) return; this.save[o.name] = 1; this.keep(); W.sfxRaw?.play?.('pickup', {}); W.sfxRaw?.play?.('church_bell', { v: .16, rate: 1.5 }); W.log.push(['found', o.name]); this.hide();
     W.ui.toast(`You found ${this.what(o)}. It belongs to ${o.name}, back in town. ${this.found} of ${NAMES.length} found`, 6500);
@@ -68,19 +69,15 @@ export class Lost {
   }
   // it glows by itself: a lamp would wipe out the shadow that it lies in
   show(o) {
-    if (this.of === o) return; this.hide(); this.of = o; const W = this.W, k = THINGS[o.name], g = this.g = new THREE.Group(), e = new THREE.Euler();
-    for (const [kind, m, c, sx, sy, sz, x, y, z, x_] of W.store.shapeOf({ id: k[0], r: 3 })) {
-      const geo = kind === 'cyl' ? new THREE.CylinderGeometry(.5, .5, 1, 18) : kind === 'cone' ? new THREE.ConeGeometry(.5, 1, 18) : kind === 'sph' ? new THREE.SphereGeometry(.5, 16, 10) : new THREE.BoxGeometry(1, 1, 1), M = new THREE.Mesh(geo, W.patch(new THREE.MeshStandardMaterial({ color: c, roughness: /metal/.test(m) ? .35 : .7, metalness: /metal_b/.test(m) ? .5 : 0, emissive: c, emissiveIntensity: .9 }), { KEEP: 1 }));
-      M.scale.set(sx, sy, sz); M.position.set(x, y + sy / 2, z); if (x_?.r) M.rotation.copy(e.set(...x_.r, 'YXZ')); g.add(M);
-    } if (k[0] === 'candle') { const i = new THREE.Group(); i.add(...g.children); i.rotation.z = PI / 2; g.add(i); } g.scale.setScalar(k[2]); W.scene.add(g);
+    if (this.of === o) return; this.hide(); this.of = o; const g = this.g = relic(this.W, THINGS[o.name][0]); g.scale.setScalar(THINGS[o.name][2]); this.W.scene.add(g);
   }
-  hide() { const g = this.g; this.of = this.g = null; if (!g) return; this.W.scene.remove(g); g.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); }
+  hide() { const g = this.g; this.of = this.g = null; if (!g) return; this.W.scene.remove(g); free(g); }
   update(dt) {
     const W = this.W, P = W.player.p; if (!W.realm?.on || !this.free) { if (this.g) this.hide(); this.near = null; return; }
     if ((this.t -= dt) < 0) { this.t = .3; let b = null, bd = 55; for (const o of this.list) { const d = hypot(o.x - P.x, o.z - P.z); if (!this.save[o.name] && d < bd) { bd = d; b = o; } } if (b !== this.near) { if (this.near) this.near.up = 0; this.near = b; this.hide(); } this.d = bd; }
     const o = this.near; if (!o) return; const D = W.dial, reach = D && !D.on && D.at === o.h && !D.hurt(o.q); o.up = max(0, min(1, o.up + (reach ? dt / 1.6 : -dt / .5)));
     if (reach && !o.was && o.up < .1) W.sfxRaw?.play?.('rift_open', { p: [o.x, o.y, o.z], v: .25, rate: 1.6 }); o.was = reach;
-    if (o.up > 0) { this.show(o); const k = o.up * o.up * (3 - 2 * o.up), g = this.g; g.position.set(o.x, o.y - .35 + k * .75 + sin(W.t * 1.4) * .04, o.z); g.rotation.set(o.name === 'Robin' ? .12 : .5, W.t * .7, 0); } else if (this.g) this.hide();
+    if (o.up > 0) { this.show(o); const k = o.up * o.up * (3 - 2 * o.up), g = this.g; g.position.set(o.x, o.y - .3 + k * 1.3 + sin(W.t * 1.4) * .03, o.z); g.rotation.set(-.12, Math.atan2(P.x - o.x, P.z - o.z) + sin(W.t * .8) * .6, sin(W.t * .5) * .1, 'YXZ'); /* it shows itself to whoever has come */ } else if (this.g) this.hide();
     if (this.d < 30 && !o.up && W.play) W.ui.tip?.('lost', [['The spark', 'something lies under the ground there. Only a shadow can reach it'], ['E', 'on the sundial turns the sun']]);
     if ((this.sp = (this.sp || 0) - dt) < 0) { this.sp = o.up ? .22 : .06; const a = random() * 6.28, r = random() * .35; W.fx.p(v.set(o.x + cos(a) * r, o.y + .08, o.z + sin(a) * r), { x: 0, y: .7 + random() * .8, z: 0 }, { size: .06 + random() * .06, grow: 0, life: 1.2 + random() * .9, col: [.80, .10, .005], a: 1, g: -.05 }); }
   }

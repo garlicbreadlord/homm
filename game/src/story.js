@@ -1,6 +1,7 @@
 // The Other Town: a story in six chapters played in the same town as free play. A chapter is a list of steps; each step says
 // what to do, puts its people, things and creatures in place, and knows when it is over. Falling starts the step again.
 import * as THREE from 'three';
+import { relic, free } from './relics.js';
 import { OldStone } from './oldstone.js';
 import { roadsAt } from './town.js';
 import { BIT } from './body.js';
@@ -110,9 +111,7 @@ export class Story {
   // Something to pick up or look at. kind: note, pack, stone, heart
   thing(kind, x, z, o = {}) {
     const W = this.W, y = o.y ?? W.people.floor(x, z), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = o.yaw || 0; const q = { kind, g, x, y, z, r: .5, h: .15, step: this.step, ...o };
-    const M = (c, r = .85, m = 0) => W.patch(new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m })), add = (geo, mat, px, py, pz, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.rotation.set(rx, ry, rz); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
-    if (kind === 'note') { add(new THREE.BoxGeometry(.22, .004, .3), M('#e9e1cc'), 0, .012, 0, .03, .3, .02); for (let i = 0; i < 7; i++) add(new THREE.BoxGeometry(i === 6 ? .07 : .15, .001, .005), M('#3a4660'), 0, .016 + i * .0001, -.09 + i * .028, .03, .3, .02); }
-    if (kind === 'pack') { const c = M('#d9a02e', .85), d = M('#a8531f', .8); g.scale.setScalar(1.35); add(new THREE.CapsuleGeometry(.15, .2, 6, 16), c, 0, .22, 0, .12).scale.set(1.1, 1, .72); add(new THREE.CapsuleGeometry(.09, .1, 5, 12), d, 0, .16, -.11, 0, 0, PI / 2).scale.z = .6; add(new THREE.SphereGeometry(.16, 16, 8, 0, PI * 2, 0, PI / 2), d, 0, .32, .01).scale.set(1.12, .55, .8); for (const s of [-1, 1]) add(new THREE.TorusGeometry(.13, .016, 6, 14, PI), d, s * .09, .22, .1, 0, PI / 2, -PI / 2); q.h = .25; }
+    if (kind === 'note' || kind === 'pack') { const m = relic(W, kind); if (kind === 'pack') { m.rotation.x = -.16; q.h = .25; } g.add(m); }
     if (kind === 'stone' || kind === 'heart') {
       const last = kind === 'heart'; q.rock = new OldStone(W, g, { last }); q.h = last ? 1.6 : 1.35; const c = last ? '#c56be0' : '#ff9a3c', H = last ? 3.1 : 2.4;
       q.l = this.api.light({ x, y: y + 1.5, z, r: 13, i: 26, kind: 0, c, prio: 6, on: 1 }); q.hp = o.hp || 90; q.max = q.hp;
@@ -124,7 +123,7 @@ export class Story {
     if (q.broken) return; const W = this.W; q.hp -= d; W.sfx.play('break_concrete_s', { p }); W.fx.chips(p, 8, [.4, .38, .35], .05, 3, new V3(0, .4, 0)); W.ui.hitMarker(q.hp <= 0); q.rock.crack(1 - q.hp / q.max);
     if (q.hp <= 0) { q.broken = 1; q.fall = 0; if (q.l) { q.l.on = 0; } q.rock.shatter(); this.play('break_concrete_l', 1, [q.x, q.y + 1, q.z]); this.play('thunder', .7); W.shake(.8, q.g.position); W.fx.dust(q.g.position.clone().setY(q.y + 1), 14, 1, [.45, .42, .4], 1.8); q.onBreak?.(); }
   }
-  dropThing(q) { this.scene.remove(q.g); q.rock?.drop(); if (q.l) { q.l.on = 0; q.l.gone = 1; const L = this.W.lights, i = L.indexOf(q.l); if (i >= 0) L.splice(i, 1); } if (q.ent) for (const [h, e] of this.W.phys.map) if (e === q.ent) { this.W.phys.w.removeCollider(this.W.phys.w.getCollider(h), false); this.W.phys.map.delete(h); break; } this.things.splice(this.things.indexOf(q), 1); }
+  dropThing(q) { this.scene.remove(q.g); if (q.rock) q.rock.drop(); else free(q.g); if (q.l) { q.l.on = 0; q.l.gone = 1; const L = this.W.lights, i = L.indexOf(q.l); if (i >= 0) L.splice(i, 1); } if (q.ent) for (const [h, e] of this.W.phys.map) if (e === q.ent) { this.W.phys.w.removeCollider(this.W.phys.w.getCollider(h), false); this.W.phys.map.delete(h); break; } this.things.splice(this.things.indexOf(q), 1); }
   clearThings() { for (const q of [...this.things]) this.dropThing(q); }
 
   // ---------- every frame
