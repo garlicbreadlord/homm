@@ -127,7 +127,17 @@ export class Favors {
   pieGoal(f) { return `Take ${f.dish.replace(/^an? /, 'the ')} to ${f.whom} at ${f.to}`; }
   // whoever asked goes their own way again
   let(q) { if (!q || q.gone) return; q.mine = false; q.brave = 0; if (!q.rag && q.hp > 0) { q.tail = 0; q.still = false; q.state = 'walk'; q.go?.(null); } }
-  ribbon(f) { const W = this.W, t = f.tree, k = W.scat.T.list[t.tree], r = (W.scat.fk.trees[k.k].r || .2) * k.s, g = f.g = new THREE.Group(), m = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.12 + .02, r * 1.16 + .02, .13, 20, 1, true), W.patch(new THREE.MeshStandardMaterial({ color: '#c4201c', roughness: .8, side: THREE.DoubleSide }))); m.position.y = 1.75; g.add(m); g.position.set(t.x, W.ter.h(t.x, t.z), t.z); W.scene.add(g); }
+  ribbon(f) {
+    const W = this.W, t = f.tree, y = W.ter.h(t.x, t.z) + 1.75, [x, z, r] = this.girth(t, y), g = f.g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.CylinderGeometry(r + .012, r + .016, .13, 20, 1, true), W.patch(new THREE.MeshStandardMaterial({ color: '#c4201c', roughness: .8, side: THREE.DoubleSide })))); g.position.set(x, y, z); W.scene.add(g);
+  }
+  // the middle of a trunk and how thick it is at a height: trunks lean, so it goes by the rings of the trunk just below and above
+  girth(t, y) {
+    const S = this.W.scat, F = S.fk.trees[S.T.list[t.tree].k], p = (F.trunk.geometry || F.trunk).attributes?.position, M = new THREE.Matrix4().fromArray(S.T.M, t.tree * 16), v = new V3(), P = [], s = v.setFromMatrixScale(M).x, R = F.r * s;
+    for (let i = 0; i < (p?.count || 0); i++) if (hypot(p.getX(i), p.getZ(i)) < F.r * 2.2) P.push(v.fromBufferAttribute(p, i).applyMatrix4(M).toArray());
+    const ring = (h, up) => { const q = P.filter(a => up ? a[1] > h : a[1] <= h); if (!q.length) return null; const e = up ? min(...q.map(a => a[1])) : max(...q.map(a => a[1])), l = q.filter(a => abs(a[1] - e) < .15), n = l.length, x = l.reduce((k, a) => k + a[0], 0) / n, z = l.reduce((k, a) => k + a[2], 0) / n; return n < 5 ? null : [e, x, z, max(...l.map(a => hypot(a[0] - x, a[2] - z)))]; };
+    const a = ring(y), b = ring(y, true); if (!a || !b) return [t.x, t.z, R]; const k = (y - a[0]) / (b[0] - a[0] || 1), m = i => a[i] + (b[i] - a[i]) * k; return [m(1), m(2), m(3)];
+  }
   their(s) { return s.replace(/^my\b/, this.f.who + '\'s').replace(/^an? /, 'the '); }
   pin(q) { q.leave?.(); q.mine = true; q.still = true; q.brave = 1; q.tail = 0; q.fear = 0; q.state = 'stand'; } // a loud favor makes them duck, not run
   goal(t, h, at) { const W = this.W, f = this.f; W.ui.setGoal(t, h || ''); f.goal = [t, h]; f.mark = at || null; if (at) W.map.mark = { x: at[0], z: at[1], story: 1, favor: 1 }; else if (W.map.mark?.favor) W.map.mark = null; }
