@@ -23,7 +23,7 @@ import * as town from './townapi.js';
 import {Stream,Site,loadLods} from './stream.js';
 import {Cars} from './cars.js';
 import {F,packOne,shapeOf} from './lod.js';
-import {Adapt,Scaler} from './adapt.js';
+import {Adapt,Scaler,FX_TOP} from './adapt.js';
 import {Perf} from './perf.js';
 import {Guide} from './guide.js';
 import {Story} from './story.js';
@@ -441,15 +441,15 @@ const been={};function sharp(n){const e=R.extensions.get('EXT_texture_filter_ani
 function set1(k,v,f){if(been[k]!==v){been[k]=v;f(v);}}
 function effects(n,fx){
   if(touch){U.uFast.value=n==='low'||fx>2?1:0;post.ao=n==='high'&&fx<1;post.samples=n==='high'?[4,4,2,0][fx]:n==='medium'?2:fx<3?2:0;return;}
-  const g=W.gfx=picture(n,fx,W.ui?.settings),re=()=>{dl.jump=1;};
+  const g=W.gfx=picture(n,fx,W.ui?.settings),re=()=>{dl.jump=1;};if(W.auto&&!W.ui?.settings?.gHold)g.gHold='on';
   dl.off=g.gShadow==='off';if(!dl.off)dl.detail(MAP[g.gShadow]);set1('shadow',g.gShadow,re);dl.lazy=g.gShadow==='off'||g.gShadow==='low';
   post.samples=+g.gSmooth>1?+g.gSmooth:0;post.quick=g.gSmooth==='1'||g.gSmooth==='2';U.uCut.value=post.samples&&post.maxS?.03:.5;post.ao=g.gShade==='on';post.bare=g.gGlow==='off';U.uFast.value=g.gFine==='off'?1:0;
   set1('plants',g.gPlants,v=>{const on=v!=='high';W.scat?.light(on);W.ter?.light(on);if(W.ter?.rings?.[1])W.ter.rings[1].off=v==='min';if(W.fx)W.fx.low=v==='min';re();});sharp(g.gFine==='off'?2:8);
   set1('far',g.gFar,v=>{const on=v==='low';W.q.thin=on;W.stream?.light(on);W.prims.lean=on;if(W.worn)W.worn.lite=on;re();});
   set1('people',g.gPeople,v=>{const on=v==='low';W.q.lite=on;if(W.fleet)Object.assign(W.fleet,on?{R:36,far:130,mid:30}:{R:58,far:300,mid:95});if(W.des)W.des.max=on?50:88;re();});}
 const auto=W.adapt=new(touch?Adapt:Scaler)(q=>{scale=touch||!ui.settings.gScale?q.s:1;effects(W.qn,q.fx);resize();});
-function quality(n){W.auto=n==='auto';if(n==='auto')n=touch?'low':'high';W.qn=n;scale=1;const dim=W.q.dim;W.q.dim=n==='low'||n==='min';effects(n,0);if(dim!==W.q.dim){W.nightOK=0;W.clock?.again();}W.q.res=touch?(n==='low'?.8:n==='medium'?.85:1):W.gfx.gScale;auto.reset();resize();W.perf?.tell();W.ui?.syncControls();}
-function loop(t){requestAnimationFrame(loop);if(W.hold)return;const ms=t-last,dt=Math.min(.1,ms/1000||.016);last=t;if(document.hidden)return;const c0=performance.now();W.perf.fresh=0;frame(dt);const cpu=performance.now()-c0;W.perf.frame(ms,cpu);if(W.auto&&W.play&&!W.paused&&!ui.menuOpen&&!W.perf.costs.on)auto.frame(ms,cpu,W.perf.fresh);}
+function quality(n){W.auto=n==='auto';if(n==='auto')n=touch?'low':'high';W.qn=n;scale=1;const dim=W.q.dim;W.q.dim=n==='low'||n==='min';effects(n,0);if(dim!==W.q.dim){W.nightOK=0;W.clock?.again();}W.q.res=touch?(n==='low'?.8:n==='medium'?.85:1):W.gfx.gScale;if(!touch){auto.fxTop=W.auto?FX_TOP:0;auto.low=W.auto?.64:Math.min(1,Math.max(.64,.42/W.q.res));}W.steady=touch?W.auto:W.gfx.gHold==='on'&&(W.auto||!ui.settings.gScale);auto.reset();resize();W.perf?.tell();W.ui?.syncControls();}
+function loop(t){requestAnimationFrame(loop);if(W.hold)return;const ms=t-last,dt=Math.min(.1,ms/1000||.016);last=t;if(document.hidden)return;const c0=performance.now();W.perf.fresh=0;frame(dt);const cpu=performance.now()-c0;W.perf.frame(ms,cpu);if(W.steady&&W.play&&!W.paused&&!ui.menuOpen&&!W.perf.costs.on)auto.frame(ms,cpu,W.perf.fresh);}
 
 // ------------------------------------------------------------------ getting every shader ready before play
 // First they are handed to the driver a few at a time and compile side by side, then each is drawn once into a corner two
