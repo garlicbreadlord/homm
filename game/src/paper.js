@@ -81,7 +81,7 @@ export class Paper {
 
   // ---------- on the path, in the boxes, and in the hand
   lay() {
-    const W = this.W, a = W.town.spawn, x = a.x - sin(a.yaw) * 1.5 + cos(a.yaw) * .55, z = a.z - cos(a.yaw) * 1.5 - sin(a.yaw) * .55; this.rec = { x, y: W.ter.h(x, z), z, yaw: a.yaw + .5, i: 'courier' + this.no, no: this.no }; const b = (c, s, p) => ({ k: 'box', m: 'paper', c, s, p, snd: 'paper', hp: 6, b: .008, nocol: 1 });
+    const W = this.W, a = W.town.spawn, x = a.x - sin(a.yaw) * 3 + cos(a.yaw) * .3, z = a.z - cos(a.yaw) * 3 - sin(a.yaw) * .3; this.rec = { x, y: W.ter.h(x, z), z, yaw: a.yaw + .5, i: 'courier' + this.no, no: this.no }; const b = (c, s, p) => ({ k: 'box', m: 'paper', c, s, p, snd: 'paper', hp: 6, b: .008, nocol: 1 });
     W.stream.prop(this.rec, { pieces: [b('#ddd8c8', [.36, .035, .2], [0, .055, 0]), b('#2c2a28', [.2, .003, .03], [-.03, .074, -.06]), b('#8f8b82', [.13, .003, .09], [-.09, .074, .025]), b('#b5b0a4', [.12, .003, .09], [.08, .074, .025])] }, 1);
   }
   away() { if (this.rec?.B) this.W.stream.unprop(this.rec); this.rec = null; }
