@@ -530,7 +530,7 @@ export const TOWN={size:SIZE,name:MP?MP.name:'Hollow Pine',id:MP?MP.id:'town',ma
   lagoons,
   water:{y:LY,lagoons:lagoons.map(l=>({...l,d:(x,z)=>lagoonD(l,x,z)})),lake:{...lake,y:LY,d:lakeD},creeks:creekPts.map((p,c)=>({pts:p.map((q,i)=>[f3(q[0]),f3(creekY[c][i]),f3(q[1])]),w:p.map(q=>f3(creekW(...q)*2))}))},
   pond:{...lake,y:LY,inside:(x,z)=>lakeD(x,z)<0},
-  spawn:{p:[f3(sp[0].x),f3(heightAt(sp[0].x,sp[0].z)),f3(sp[0].z)],yaw:f3(atan2(-sp[1].dx,-sp[1].dz))}};
+  spawn:MP?.spawn?{p:[MP.spawn.x,f3(heightAt(MP.spawn.x,MP.spawn.z)),MP.spawn.z],yaw:MP.spawn.yaw}:{p:[f3(sp[0].x),f3(heightAt(sp[0].x,sp[0].z)),f3(sp[0].z)],yaw:f3(atan2(-sp[1].dx,-sp[1].dz))}};
 // Building for a lot, in its own space. Place it at lot x,y,z with lot.yaw
 export const buildLot=l=>{const b=buildPlan(l.plan,l.pal,l.id);b.pos=[l.x,l.y,l.z];b.yaw=l.yaw;b.lot=l;return b};
 export {PLANS};

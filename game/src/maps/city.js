@@ -7,11 +7,11 @@ const SQ={x:80,z:36.5,w:92,d:56},PK={x:-113,z:0,w:32,d:250},GAR={x:190,z:-110};
 const inCity=(x,z)=>x>-98&&x<262&&abs(z)<236||x>-262&&x<-196&&abs(z)<166||x>PK.x-16&&x<-90&&abs(z)<140;
 const AVN=['RIVERSIDE AVE','FIRST AVE','SECOND AVE','HILL AVE'],STN=['NORTH ST','ALDER ST','CANAL ST','MARKET ST','FOUNDRY ST','BAKER ST','SOUTH ST'];
 export const city={
-  id:'city',name:'Harrow',about:'A dense river city: towers, alleys, fire escapes and rooftops',size:800,start:'st2',
+  id:'city',name:'Harrow',about:'A dense river city: towers, alleys, fire escapes and rooftops',size:800,start:'st2',spawn:{x:77.4,z:61.4,yaw:.02},
   rifts:[['Canal Street arch',62,-66],['Square arch',118,54],['Riverside arch',-113,64],['Hill arch',214,112],['Dock arch',-214,92]],
   homes:[[/row_brown/,150,'The brownstone'],[/row_greek/,240,'The house with the columns'],[/wu_flats/,420,'The walk-up']],
   todo:['favor','home','paper','realm','dinner','six','thief','company','cell','film'],
-  match:{x:40,z:0,r:270,high:290},
+  match:{x:20,z:0,r:345,high:290},
   kinds:{av:{w:12,walk:[0,3.4],mark:'dash',kerb:1},st:{w:8.8,walk:[0,3],mark:'none',kerb:1},backlane:{w:4.6,mark:'none'}},
   lampEvery:{av:31,st:29,backlane:34},
   roads(road,byId){
