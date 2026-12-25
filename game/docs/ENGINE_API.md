@@ -147,3 +147,8 @@ Carrier (`apc`) and helicopter (`heli`) come from army.bin: tools/pack_army.mjs 
 - The line: `ten` 0 to 1, breaks at 1, shown by the bend of the rod and the sound `bow_draw`, no bar. A fish runs and rests by turns (`run`), `k` is how hard it pulls. `grip()` is called by the view model, so that hand and rod move as one.
 - What bites depends on `place(x, z)`: metres from the shore and lake, lagoon or creek. In the Shadow Realm it is shadow essence, sometimes with a lurker behind it. Old Walter comes once, far out in the lake, after five others.
 - The item `fish` is food in crafting, sells, goes on the grill and is one of the favors. Saved in localStorage `homm-fish-1`. Test: `node tools/play.mjs fish`.
+
+## The Roxy
+- `src/roxy.js`: the cinema (plan `cinema`, room `auditorium`, the screen is its widest fabric box) shows a silent newsreel as soon as the player walks in. The film is cut from `reel`: whenever `W.paper.note` hears of something, `roll()` keeps twelve small grey frames of the real picture (`due`, `take(canvas)` right after a frame, eight a second). Nobody's death is filmed. Clips last until the page is closed and never leave the computer.
+- With an empty reel it shows a film about nothing: a drawn tree. `cut()` makes the list of `[seconds, draw(t, u)]`; `age()` adds scratches, dust and sway.
+- `dim(post.fu)` runs right before each frame and takes the exposure down while the film runs; the screen gets brighter by the same factor. Lamps of the hall go off through `glow` and come back. Music is the piece `film` in score.js. Test: `node tools/play.mjs roxy`.

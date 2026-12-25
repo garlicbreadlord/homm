@@ -39,7 +39,7 @@ const NEWS = {
 };
 const QUIET = [['NOTHING HAPPENED', 'The Courier sent three people to look for news yesterday. One of them found a glove.', 'Quiet day yesterday. I read that somebody found a glove.'], ['LADDER RETURNED', 'The hardware store has its ladder back. It does not wish to say where the ladder had been.', 'They found the ladder! Front page!'], ['CLOUD LOOKED LIKE TRACTOR', 'Several people saw it. One of them had a camera and did not think of it.', 'I saw that cloud, too. It was clearly a tractor.'], ['MACHINE FOUR EATS AGAIN', 'Another sock has been lost at the laundry. That makes three hundred and one.', 'I lost a sock to that machine once. A good one.']];
 const FIRST = ['NEW FACE ON THE STREET', 'Somebody new was seen in town this morning, looking around as if they had just appeared there. They seem friendly. The Courier will keep an eye on them.', 'You are the new face from the paper! Hello.'];
-const AD = ['Lost: one glove, left. Found: one glove, left. Please talk to each other.', 'Piano lessons. Bring your own patience.', 'For sale: ladder, hardly returned.', 'To whoever keeps moving my mailbox: it was fine where it was.'];
+const AD = ['The Roxy shows the newsreel all day. You may be in it.', 'Lost: one glove, left. Found: one glove, left. Please talk to each other.', 'Piano lessons. Bring your own patience.', 'For sale: ladder, hardly returned.', 'To whoever keeps moving my mailbox: it was fine where it was.'];
 
 export class Paper {
   constructor(W) {

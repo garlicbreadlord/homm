@@ -12,10 +12,15 @@ const AGAIN = [[0, 69, .7], [1.5, 74, .75], [3, 78, .9], [4, 81, .95], [5, 78, .
 const at = (L, b, up = 0) => L.map(([t, n, v]) => [t + b, n + up, v]);
 // major made minor, a sixth lower, and the note that should come home stops beside it
 const wrong = L => L.map(([t, n, v], i) => [t + (i % 4 === 3 ? .35 : 0), (i === L.length - 1 ? n + 1 : { 6: n - 1, 1: n - 1 }[n % 12] ?? n) - 12, v]);
+// for the cinema: bass and chord by turns under something that is in a hurry, sixteen bars of two
+const BASS = [[38, 57, 62], [38, 57, 62], [45, 57, 61], [45, 57, 61], [45, 55, 61], [45, 55, 61], [38, 57, 62], [38, 57, 62], [43, 59, 62], [43, 59, 62], [38, 57, 62], [47, 57, 62], [40, 56, 62], [45, 55, 61], [38, 57, 62], [38, 57, 62]];
+const RUN = [[0, 78], [.5, 79], [1, 80], [1.5, 81], [3, 86], [4, 81], [4.5, 80], [5, 81], [5.5, 78], [7, 76], [8, 79], [8.5, 80], [9, 81], [9.5, 79], [11, 76], [12, 78], [13, 74], [14, 69], [16, 83], [16.5, 82], [17, 83], [17.5, 86], [19, 83], [20, 81], [21, 78], [22, 74], [23, 76], [24, 78], [24.5, 76], [25, 74], [26, 73], [26.5, 74], [27, 76], [28, 74], [29, 78], [30, 74]];
+const VAMP = [...BASS.flatMap(([a, b, c], i) => [[i * 2, a, .5], [i * 2 + 1, b, .3], [i * 2 + 1, c, .3]]), ...RUN.map(([t, n]) => [t, n, t % 1 ? .5 : .68])], FILM = [...VAMP, ...at(VAMP, 32), ...at(VAMP, 64)];
 const PIECES = {
   tune: { L: [...TUNE, ...LEFT], bpm: 76 }, long: { L: [...TUNE, ...LEFT, ...at(AGAIN, 24), ...at(LEFT, 24)], bpm: 74 },
   thanks: { L: [[0, 69, .6], [.75, 74, .65], [1.5, 78, .8], [1.5, 62, .4], [3, 76, .5]], bpm: 88 },
   found: { L: [[0, 62, .4], [0, 69, .5], [.75, 74, .6], [1.5, 78, .65], [3, 81, .4]], bpm: 80 },
+  film: { L: FILM, bpm: 168, v: .75 },
   wrong: { L: wrong([...TUNE.slice(0, 7), ...LEFT.filter(n => n[0] < 9 && !(n[0] % 3))]), bpm: 46, wet: 2.6, lp: 800, off: .985, v: .8 } };
 // Written in D to be read easily, heard a fifth lower: a warm piano in the next room, never a plink
 const DOWN = -7;
