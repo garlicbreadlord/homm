@@ -4,7 +4,7 @@
 // What arrives comes from other people's pages: numbers are checked, text is only ever shown as text.
 import * as THREE from 'three';
 import { makeWeapon } from './weapons.js';
-import { UAR, FAR, HAR } from './body.js';
+import { UAR, FAR, HAR, UAL, FAL, HAL } from './body.js';
 import { seats } from './rider.js';
 const V3 = THREE.Vector3, { hypot, min, max, atan2, PI, sin, cos } = Math, SIZE = 1500;
 const COLORS = ['#ffb347', '#6ec6ff', '#b5e36b', '#ff8fa3', '#c9a4ff', '#6fe0c5', '#ffd95e', '#f58a4b'];
@@ -174,5 +174,5 @@ export class Net {
   closeChat() { const i = this.chat; if (!i) return; this.chat = null; i.remove(); if (this.W.ui.over === 'chat') this.W.ui.over = null; if (this.W.ui.playing && !document.pointerLockElement) this.W.ui.lock(); }
   line(who, text, col) { if (!text) return; const root = this.W.ui.$?.hud; if (!root) return; if (!this.log) { this.log = document.createElement('div'); this.log.className = 'chatlog'; root.append(this.log); } const d = document.createElement('div'), b = document.createElement('b'); b.textContent = who; b.style.color = col; d.append(b, ' ' + text); this.log.append(d); while (this.log.children.length > 6) this.log.firstChild.remove(); setTimeout(() => d.remove(), 14000); this.W.sfxRaw?.play('ui_tick'); }
   // Arms that hold something forward: called by the body after its own movement, before it is drawn
-  arms(q) { const u = q.pup, P = q.pose; if (!u?.arm) return; const a = (u.pitch || 0) * .8 - (u.sw > 0 ? sin(u.sw / .38 * PI) * 1.1 : 0); Q.setFromAxisAngle(UP, q.yaw); P.R[UAR].copy(Q).multiply(Q2.setFromAxisAngle(X, .75 + a)); P.R[FAR].copy(Q).multiply(Q2.setFromAxisAngle(X, 1.5 + a)); P.R[HAR].copy(P.R[FAR]); this.W.people.join(q); }
+  arms(q) { const u = q.pup || q.arms, P = q.pose; if (!u?.arm) return; const a = (u.pitch || 0) * .8 - (u.sw > 0 ? sin(u.sw / .38 * PI) * 1.1 : 0); Q.setFromAxisAngle(UP, q.yaw); P.R[UAR].copy(Q).multiply(Q2.setFromAxisAngle(X, .75 + a)); P.R[FAR].copy(Q).multiply(Q2.setFromAxisAngle(X, 1.5 + a)); P.R[HAR].copy(P.R[FAR]); if (u.two) { P.R[UAL].copy(Q).multiply(Q2.setFromAxisAngle(UP, -.25)).multiply(Q2.setFromAxisAngle(X, 1 + a)); P.R[FAL].copy(Q).multiply(Q2.setFromAxisAngle(UP, -.62)).multiply(Q2.setFromAxisAngle(X, 1.5 + a)); P.R[HAL].copy(P.R[FAL]); } this.W.people.join(q); }
 }

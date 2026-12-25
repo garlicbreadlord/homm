@@ -171,8 +171,9 @@ class B{
     this.stairs.push({min:[s.x,y0,s.zb-Lz],max:[s.x+s.w,y0+F,s.zb],dir:[0,0,-1]});
     // handrail on the open side
     const x=s.open<0?s.x+.03:s.x+s.w-.03;for(let i=0;i<n-1;i+=2)this.bb('painted_wood','#d8d4c6',x-.016,x+.016,y0+rise*(i+1),y0+rise*(i+1)+.86,s.zb-run*(i+.6),s.zb-run*(i+.6)+.032,{in:1,hp:12,nocol:1,sup:'trim'});
-    const rl=Math.hypot((n-3)*run,(n-3)*rise);this.add('box','wood_grain','#6a4028',.06,.05,rl+.25,x,y0+rise*(n/2)+.9-rise*.4,s.zb-run*(n-1)/2-.05,{r:[sl,0,0],in:1,hp:25,nocol:1,sup:'trim'});
-    this.bb('wood_grain','#6a4028',x-.045,x+.045,y0,y0+1.1,s.zb+.01,s.zb+.1,{in:1,hp:40,sup:'trim'});
+    const ra=s.zb+.03,rb=s.zb-run*(n-1.3),rh=z=>y0+.875+rise*(.4+(s.zb-z)/run); // the rail lies on the balusters and ends in the post
+    this.add('box','wood_grain','#6a4028',.06,.05,(ra-rb)/Math.cos(sl),x,rh((ra+rb)/2),(ra+rb)/2,{r:[sl,0,0],in:1,hp:25,nocol:1,sup:'trim'});
+    this.bb('wood_grain','#6a4028',x-.045,x+.045,y0,y0+1.06,s.zb+.01,s.zb+.1,{in:1,hp:40,sup:'trim'});this.bb('wood_grain','#5a3420',x-.06,x+.06,y0+1.06,y0+1.09,s.zb-.005,s.zb+.115,{in:1,hp:12,nocol:1,sup:'trim',b:.008});
     const q=rooms.find(q=>q.x0<=s.x+.1&&q.x1>=s.x+s.w-.1&&q.z1>=s.zb-.1&&q.z0<=s.zb-Lz/2);if(q)q.occ.push([s.x-(s.open<0?.85:.1),s.x+s.w+(s.open>0?.85:.1),s.zb-Lz-.3,s.zb+.9,9])}
   rail(h,y0,rooms,up){const x=h.open<0?h.x0-.03:h.x1+.03,o={in:1,hp:14,sup:'trim',nocol:1},z0=h.z0+.05,z1=h.z1+.03;
     for(let z=z0;z<z1;z+=.32)this.bb('painted_wood','#d8d4c6',x-.016,x+.016,y0,y0+.9,z,z+.032,o);this.bb('wood_grain','#6a4028',x-.03,x+.03,y0+.9,y0+.95,z0-.04,z1+.03,{...o,nocol:0,hp:30});
@@ -307,7 +308,11 @@ class B{
         else if(/Bank/.test(nm)){lamps(3,q.k0+2,'#b8a060',1.6);pics(5);ads(2,1)}
         else if(/Post/.test(nm)){signs(['STAMPS & PARCELS'],q.k0+1.9,'#23406a');ads(6,1)}
         else{pics(3);ads(3,1)}break}
-      case'back':W('poster',0,.4,.55,1);W('hooks',0,3);break;
+      case'back':{ // what each shop keeps in the back, along the walls and with room to walk; then a table for the break if it fits
+        const t=this.name||'',food=/Diner|Caf|Baker|Bar$/i.test(t),care=/linic|Pharm/i.test(t),k0=this.pieces.length;
+        for(const[n,...a]of food?[['fridge'],['stove'],['sink'],['counter',1.2],['fridge'],['metalshelf',1.6],['lockers',3],['crate']]:care?[['lockers',3],['cabinet'],['sink'],['metalshelf'],['watercooler'],['filecab']]:[['lockers',3],['metalshelf',1.6],['watercooler'],['crate'],['cabinet'],['boxes'],['metalshelf']]){if(q.occ.length>22)break;this.along(q,F[n](q_,P,...a),{clr:.8})}
+        const T=this.seek(q,F.round(q_,P,.8),0,{m:.75});if(T)for(const[x,z,y]of[[-.62,0,H2],[.62,0,-H2]])this.center(q,F.chair(q_,P),T.x+x,T.z+z,y,{force:1});
+        kept=this.pieces.slice(k0).map(p=>[p,p.nocol]);W('board');W('clock');W('poster',0,.4,.55,1);W('hooks',0,3);pics(1);break}
       case'garage':case'shop':W('rail',0,1.4);W('poster',0,.5,.7);W('rail',0,.9);break;
       case'kitchen':{ // a long kitchen without a table gets a dresser on its bare wall and a runner
         const lx=q.i1-q.i0,lz=q.k1-q.k0,L=Math.max(lx,lz);if(!q.tbl&&L>3.6){const k0=this.pieces.length;if(this.along(q,F.hutch(q_,P),{clr:.8})&&L>5.5)this.along(q,F.cabinet(q_,P),{clr:.8});kept=this.pieces.slice(k0).map(p=>[p,p.nocol]);
@@ -349,7 +354,9 @@ class B{
       case'cell':{A('cot2',{corner:1});A('toilet');break}
     }}
   chairs(q,c,f,n,_,yaw=0){const r=this.r,P=this.P,w=f.w/2,d=f.d/2,L=n>=4?(f.w>1.3?[[-w*.48,d+.16,PI],[w*.48,d+.16,PI],[-w*.48,-d-.16,0],[w*.48,-d-.16,0]]:[[0,d+.16,PI],[0,-d-.16,0],[w+.16,0,-H2],[-w-.16,0,H2]]):[[0,d+.16,PI],[0,-d-.16,0]];const s=Math.sin(yaw),k=Math.cos(yaw);for(const[x,z,a]of L){const ch=F.chair(r,P),ya=a+yaw+r()*.24-.12,e=Math.sign(x)*(w+.4);/* a kitchen is walked through: no chair where it would close the way past the table */if(q.k==='kitchen'&&n>=4&&!z&&!this.free(q,c.x+Math.min(e,e+Math.sign(x)*.66),c.x+Math.max(e,e+Math.sign(x)*.66),c.z-.3,c.z+.3))continue;this.center(q,ch,c.x+x*k+z*s,c.z-x*s+z*k,ya,{m:-.2});}
-    // things on the table
+    // things on the table: a place of work or study has books, papers and a reading lamp, a home has plates
+    if(/library|townhall|school|police|firestation|clinic|bank/.test(this.kind)){place(this,F.readlamp(r,P),c.x,q.y0+f.h,c.z,yaw,q.i);
+      L.forEach(([x,z],i)=>{if(i&&q_()<.3)return;const m=f.w>1?.58:.45;place(this,F.studybook(q_,P,i%3===2),c.x+(x*k+z*s)*m,q.y0+f.h,c.z+(-x*s+z*k)*m,yaw+(z<0?PI:0)+(q_()-.5)*.3,q.i)});return}
     const T=kit(1,1,.1);T.h=.1;const g=F.candles(r,P);if(r()<.6)place(this,g,c.x,q.y0+f.h,c.z,0,q.i);else{const b=kit(.3,.3,.2);b.n('tile_white','#c4ccd0',.26,.08,0,0,0,{r:[PI,0,0]});b.s('plastic','#c8402c',.08,.08,.08,.03,.05,.02,{nocol:1});b.s('plastic','#d8a02c',.08,.08,.08,-.04,.05,-.02,{nocol:1});place(this,b,c.x,q.y0+f.h,c.z,0,q.i)}
     for(const[x,z]of L.slice(0,2)){const p=kit(.25,.25,.05);p.y('tile_white','#e4e0d4',.23,.014,0,0,0,{nocol:1});p.b('metal_brushed','#ccc',.014,.005,.17,.15,0,0,{nocol:1});const m=f.w>1?.62:.5;place(this,p,c.x+(x*k+z*s)*m,q.y0+f.h,c.z+(-x*s+z*k)*m,yaw,q.i)}}
 
@@ -686,7 +693,9 @@ Object.assign(B.prototype,{
   display(W,d,b){let s=0;for(const c of this.name)s=(s*31+c.charCodeAt(0))|0;const R=()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0),((s^s>>>14)>>>0)/4294967296),e={in:1,sup:'trim',nocol:1,hp:6},nm=this.name,z1=d-.2,y=b+.6,C=['#b8432f','#d8b04a','#3f6a58','#e2d8c0','#42597c','#8a5a38','#c98a5a'];
     const solid=this.pieces.filter(p=>p.in&&p.p[2]>d-1.3&&p.p[1]<2.4&&p.sup!=='floor'&&p.sup!=='wall'),free=(x0,x1)=>!solid.some(p=>{const q=Math.max(p.s[0],p.s[2])/2;return p.p[0]+q>x0&&p.p[0]-q<x1&&p.p[2]+q>d-.55&&p.p[1]+p.s[1]/2>b+.4});
     (this.shopW||[]).forEach((q,i)=>{const L=q.b-q.a,m=(q.a+q.b)/2;
-      if(free(q.a,q.b)){this.bb('wood_worn','#8a6a48',q.a+.02,q.b-.02,y-.03,y,z1-.36,z1-.006,{...e,in:0,hp:20});if(R()<.72)this.bb('painted_wood',['#e9e2d2','#dfe3dc','#e6d9c2','#cfd8d6'][R()*4|0],q.a+.02,q.b-.02,y,y+.52+R()*.2,z1-.385,z1-.36,{...e,in:0,hp:14});let x=q.a+.12+R()*.1;while(x<q.b-.3){const k=R(),c=C[R()*7|0],z=z1-.14-R()*.08;let w;
+      if(free(q.a,q.b)){this.bb('wood_worn','#8a6a48',q.a+.02,q.b-.02,y-.03,y,z1-.36,z1-.006,{...e,in:0,hp:20});if(R()<.72){const c=['#e9e2d2','#dfe3dc','#e6d9c2','#cfd8d6'][R()*4|0],t=y+.52+R()*.2;this.bb('painted_wood',c,q.a+.02,q.b-.02,y,t,z1-.375,z1-.36,{...e,in:0,hp:14});
+        // seen from the shop: boards in a frame, lit by the shop and not by the street
+        const o={...e,hp:14,b:.003},A=q.a+.012,E=q.b-.012,n=Math.max(2,Math.round((E-A)/.16));for(let i=0;i<n;i++)this.bb('wood_worn','#8a6a48',A+(E-A)*i/n+.002,A+(E-A)*(i+1)/n-.002,y-.03,t,z1-.391,z1-.376,o);for(const[u,v]of[[y-.035,y+.03],[t-.05,t+.012]])this.bb('wood_worn','#76583a',A,E,u,v,z1-.404,z1-.389,o)}let x=q.a+.12+R()*.1;while(x<q.b-.3){const k=R(),c=C[R()*7|0],z=z1-.14-R()*.08;let w;
           if(/Book/.test(nm)){w=.15+R()*.05;this.add('box','paper',c,w,.23+R()*.05,.03,x+w/2,y+.127,z,{...e,in:0,r:[-.22,0,0],lb:LB.packet})}
           else if(k<.4){w=.14+R()*.16;const h=.14+R()*.22;this.bb('cardboard',c,x,x+w,y,y+h,z-.09,z+.03,{...e,in:0,lb:LB.packet})}
           else if(k<.75){w=.1+R()*.05;const h=.14+R()*.14;this.add('cyl','plastic',c,w,h,w,x+w/2,y+h/2,z,{...e,in:0,lb:LB.jar})}

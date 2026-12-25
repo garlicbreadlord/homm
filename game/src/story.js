@@ -1,6 +1,8 @@
 // The Other Town: a story in six chapters played in the same town as free play. A chapter is a list of steps; each step says
 // what to do, puts its people, things and creatures in place, and knows when it is over. Falling starts the step again.
 import * as THREE from 'three';
+import { relic, free } from './relics.js';
+import { OldStone } from './oldstone.js';
 import { roadsAt } from './town.js';
 import { BIT } from './body.js';
 const SAVE = 'homm-story-1', V3 = THREE.Vector3, { hypot, sin, cos, atan2, PI } = Math;
@@ -39,7 +41,7 @@ export class Story {
   // ---------- starting and leaving
   async start(ch = 0) {
     const W = this.W, u = W.ui; if (this.on) this.stop();
-    this.on = true; u.limited = true; u.keep = u.slots; this.am0 = W.am; W.am = {}; this.pocket0 = new Map(W.store.pocket); this.bat0 = W.bat; W.creative?.setMode?.('survival'); W.god = false;
+    this.on = true; u.limited = true; u.keep = u.slots; this.am0 = W.am; W.am = {}; this.pocket0 = new Map(W.store.pocket); this.bat0 = W.bat; W.creative?.setMode?.('survival', 1); W.god = false;
     W.creatures.set(true); W.creatures.max = 0; W.creatures.clear(); W.creatures.preload(['hound', 'walker', 'weaver', 'dragger', 'warden']);
     await this.chapter(ch);
   }
@@ -109,23 +111,19 @@ export class Story {
   // Something to pick up or look at. kind: note, pack, stone, heart
   thing(kind, x, z, o = {}) {
     const W = this.W, y = o.y ?? W.people.floor(x, z), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = o.yaw || 0; const q = { kind, g, x, y, z, r: .5, h: .15, step: this.step, ...o };
-    const M = (c, r = .85, m = 0) => W.patch(new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m })), add = (geo, mat, px, py, pz, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.rotation.set(rx, ry, rz); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
-    if (kind === 'note') { add(new THREE.BoxGeometry(.22, .004, .3), M('#e9e1cc'), 0, .012, 0, .03, .3, .02); for (let i = 0; i < 7; i++) add(new THREE.BoxGeometry(i === 6 ? .07 : .15, .001, .005), M('#3a4660'), 0, .016 + i * .0001, -.09 + i * .028, .03, .3, .02); }
-    if (kind === 'pack') { const c = M('#d9a02e', .85), d = M('#a8531f', .8); g.scale.setScalar(1.35); add(new THREE.CapsuleGeometry(.15, .2, 6, 16), c, 0, .22, 0, .12).scale.set(1.1, 1, .72); add(new THREE.CapsuleGeometry(.09, .1, 5, 12), d, 0, .16, -.11, 0, 0, PI / 2).scale.z = .6; add(new THREE.SphereGeometry(.16, 16, 8, 0, PI * 2, 0, PI / 2), d, 0, .32, .01).scale.set(1.12, .55, .8); for (const s of [-1, 1]) add(new THREE.TorusGeometry(.13, .016, 6, 14, PI), d, s * .09, .22, .1, 0, PI / 2, -PI / 2); q.h = .25; }
+    if (kind === 'note' || kind === 'pack') { const m = relic(W, kind); if (kind === 'pack') { m.rotation.x = -.16; q.h = .25; } g.add(m); }
     if (kind === 'stone' || kind === 'heart') {
-      const S = W.scenery?.sets?.standstone; if (kind === 'stone') { S ? add(S.near.geometry, S.mat, 0, -.05, 0) : add(new THREE.CylinderGeometry(.24, .42, 2.3, 7), M('#5a5752', .95), 0, 1.15, 0); q.h = 1.35; }
-      q.core = add(new THREE.IcosahedronGeometry(kind === 'heart' ? .34 : .13, 0), new THREE.MeshBasicMaterial({ color: kind === 'heart' ? '#c56be0' : '#ff9a3c' }), 0, kind === 'heart' ? 1.05 : 2.62, 0); q.core.castShadow = false;
-      if (kind === 'heart') { add(new THREE.CylinderGeometry(.3, .5, .6, 8), M('#4d4a46', .95), 0, .3, 0); q.h = 1; }
-      q.l = this.api.light({ x, y: y + (kind === 'heart' ? 1.3 : 2.6), z, r: 13, i: 26, kind: 0, c: kind === 'heart' ? '#c56be0' : '#ff9a3c', prio: 6, on: 1 }); q.hp = o.hp || 90; q.max = q.hp;
-      const e = { t: 'story', snd: 'concrete', hit: (d, p) => this.hurtStone(q, d, p) }; q.col = W.phys.fixed('box', [.9, kind === 'heart' ? 1.5 : 2.4, .6], [x, y + (kind === 'heart' ? .75 : 1.2), z], [0, o.yaw || 0, 0], e); q.ent = e;
+      const last = kind === 'heart'; q.rock = new OldStone(W, g, { last }); q.h = last ? 1.6 : 1.35; const c = last ? '#c56be0' : '#ff9a3c', H = last ? 3.1 : 2.4;
+      q.l = this.api.light({ x, y: y + 1.5, z, r: 13, i: 26, kind: 0, c, prio: 6, on: 1 }); q.hp = o.hp || 90; q.max = q.hp;
+      const e = { t: 'story', snd: 'concrete', hit: (d, p) => this.hurtStone(q, d, p) }; q.col = W.phys.fixed('box', [.9, H, .6], [x, y + H / 2, z], [0, o.yaw || 0, 0], e); q.ent = e;
     }
     this.scene.add(g); this.things.push(q); return q;
   }
   hurtStone(q, d, p) {
-    if (q.broken) return; const W = this.W; q.hp -= d; W.sfx.play('break_concrete_s', { p }); W.fx.chips(p, 8, [.4, .38, .35], .05, 3, new V3(0, .4, 0)); W.ui.hitMarker(q.hp <= 0); q.flash = 1;
-    if (q.hp <= 0) { q.broken = 1; q.fall = 0; if (q.l) { q.l.on = 0; } q.core.visible = false; this.play('break_concrete_l', 1, [q.x, q.y + 1, q.z]); this.play('thunder', .7); W.shake(.8, q.g.position); W.fx.dust(q.g.position.clone().setY(q.y + 1), 14, 1, [.45, .42, .4], 1.8); q.onBreak?.(); }
+    if (q.broken) return; const W = this.W; q.hp -= d; W.sfx.play('break_concrete_s', { p }); W.fx.chips(p, 8, [.4, .38, .35], .05, 3, new V3(0, .4, 0)); W.ui.hitMarker(q.hp <= 0); q.rock.crack(1 - q.hp / q.max);
+    if (q.hp <= 0) { q.broken = 1; q.fall = 0; if (q.l) { q.l.on = 0; } q.rock.shatter(); this.play('break_concrete_l', 1, [q.x, q.y + 1, q.z]); this.play('thunder', .7); W.shake(.8, q.g.position); W.fx.dust(q.g.position.clone().setY(q.y + 1), 14, 1, [.45, .42, .4], 1.8); q.onBreak?.(); }
   }
-  dropThing(q) { this.scene.remove(q.g); if (q.l) { q.l.on = 0; q.l.gone = 1; const L = this.W.lights, i = L.indexOf(q.l); if (i >= 0) L.splice(i, 1); } if (q.ent) for (const [h, e] of this.W.phys.map) if (e === q.ent) { this.W.phys.w.removeCollider(this.W.phys.w.getCollider(h), false); this.W.phys.map.delete(h); break; } this.things.splice(this.things.indexOf(q), 1); }
+  dropThing(q) { this.scene.remove(q.g); if (q.rock) q.rock.drop(); else free(q.g); if (q.l) { q.l.on = 0; q.l.gone = 1; const L = this.W.lights, i = L.indexOf(q.l); if (i >= 0) L.splice(i, 1); } if (q.ent) for (const [h, e] of this.W.phys.map) if (e === q.ent) { this.W.phys.w.removeCollider(this.W.phys.w.getCollider(h), false); this.W.phys.map.delete(h); break; } this.things.splice(this.things.indexOf(q), 1); }
   clearThings() { for (const q of [...this.things]) this.dropThing(q); }
 
   // ---------- every frame
@@ -136,7 +134,7 @@ export class Story {
   meet(n) { const s = this.step, f = this.folk[n]; if (!f) return; if (s?.talk?.[0] === n && !this.took) { this.took = 1; this.talk(s.talk[1], () => this.advance()); } else this.talk([[n, f.small || (this.W.realm.on ? 'Stay close to me.' : 'Find Wren. Please.')]]); }
   update(dt) {
     if (!this.on) return; const W = this.W, P = W.drive ? W.drive.pos : W.player.p; this.t += dt; for (const q of this.things) {
-      if (q.core?.visible) { q.core.rotation.y += dt * .8; q.core.rotation.x += dt * .3; const k = 1 + .08 * sin(this.t * 3) + (q.flash || 0) * .5; q.core.scale.setScalar(k); q.l.i = 26 * k; q.flash = Math.max(0, (q.flash || 0) - dt * 4); }
+      if (q.rock) { q.rock.update(dt, this.t); if (!q.broken) q.l.i = 26 * (q.rock.glow || 1); }
       if (q.broken && q.fall < 1) { q.fall = Math.min(1, q.fall + dt * 1.3); if (q.kind === 'stone') { q.g.rotation.z = q.fall * q.fall * 1.45; if (q.fall === 1) { this.play('break_concrete_m', 1, [q.x, q.y, q.z]); W.shake(.4, q.g.position); } } }
     }
     for (const k in this.folk) { const f = this.folk[k], p = f.p; if (p.gone || p.rag || p.hp <= 0) { const u = p.pup; if (!f.lost) { f.lost = 1; const id = this.run; setTimeout(() => { if (this.on && this.run === id && u && this.folk[k] === f) { this.person(k, u.x, u.z, u.yaw); const n = this.folk[k]; if (n) { n.follow = f.follow; n.small = f.small; } } }, 4000); } continue; } f.talkT = Math.max(0, f.talkT - dt); p.anim.talk = f.talkT > 0 ? .8 : 0; const u = p.pup, dx = P.x - u.x, dz = P.z - u.z, d = hypot(dx, dz);

@@ -49,7 +49,7 @@ export class Home {
   // ---------- what is kept
   count() { const S = this.W.store; return JSON.stringify({ cash: S.cash, pocket: [...S.pocket] }); }
   keep() { write(HOME, JSON.stringify(this.save)); }
-  get free() { const W = this.W; return !W.story?.on && !W.flat?.on; }
+  get free() { const W = this.W; return !W.story?.on && !W.flat?.on && !W.royale?.on; }
   // for the map: [x, z, mine, words]
   get marks() { if (!this.free || this.W.realm?.on) return []; const L = this.lot; return [...(L ? [[L.x, L.z, 1, 'Home']] : []), ...this.sales.filter(q => q.L !== L).map(q => [q.L.x, q.L.z, 0, '$' + this.cost(q)])]; }
   get n() { return Object.keys(this.save.got).length; }

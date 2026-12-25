@@ -78,7 +78,7 @@ export class Roxy {
   dim(F) { if (this.dk < .004) return; const k = 1 - .8 * this.dk; F.uExp.value *= k; if (this.mat) this.mat.emissiveIntensity = .8 / k; }
   update(dt) {
     this.dk += ((this.on ? 1 : 0) - this.dk) * min(1, dt * 1.6);
-    const W = this.W; this.rest -= dt; if (this.rec && W.t - this.rec.at > 3) this.rec = null; if ((this.t -= dt) <= 0) { this.t = .4; const e = W.realm?.on || W.flat?.on || W.story?.on ? null : this.find(), here = e && this.inside(); if (this.on && (!e || e !== this.e || !here)) { this.stop(); this.rest = 2; } else if (here && !this.on && this.rest <= 0) this.start(); } const o = this.on; if (!o) return;
+    const W = this.W; this.rest -= dt; if (this.rec && W.t - this.rec.at > 3) this.rec = null; if ((this.t -= dt) <= 0) { this.t = .4; const e = W.realm?.on || W.flat?.on || W.royale?.on || W.story?.on ? null : this.find(), here = e && this.inside(); if (this.on && (!e || e !== this.e || !here)) { this.stop(); this.rest = 2; } else if (here && !this.on && this.rest <= 0) this.start(); } const o = this.on; if (!o) return;
     o.t += dt; if (o.t >= o.cut[o.i][0]) { o.t = 0; if (++o.i >= o.cut.length) { this.stop(); return; } } if ((this.f -= dt) > 0) return; this.f = 1 / FPS; this.draw(); this.lamp.i = 2.8 + random() * .9;
   }
 }

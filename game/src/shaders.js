@@ -18,6 +18,7 @@ const v4=n=>Array.from({length:n},()=>new THREE.Vector4());
 export const U={
   tC:{value:null},tN:{value:null},tVn:{value:tVn},
   uNL:{value:NL}, // how many lamps may be lit
+  uRm:{value:Array.from({length:12},()=>new THREE.Vector4())},uRmN:{value:0}, // the rooms near by (rooms.js)
   uShd:{value:1}, // 0: no sun shadows
   uCut:{value:.03}, // a leaf's edge: soft where edges are smoothed as they are drawn, else cut in its middle, or every leaf comes out too fat
   uFast:{value:0}, // 1: leave out what is only seen up close (quality low and ultra low)
@@ -44,8 +45,12 @@ export const U={
   uTorP:{value:new THREE.Vector4()},uTorD:{value:new THREE.Vector4()} // flashlight by day: position + strength, direction + cos
 };
 
+const ROOMY='defined(M_PLAIN)&&!defined(PEOPLE)&&!defined(VIEWMODEL)&&!defined(WATER)'; // things that may stand in a room or outside
 const VPARS=`
 centroid varying vec3 vWP;
+#if ${ROOMY}
+uniform vec4 uRm[12]; uniform int uRmN; centroid varying float vRm;
+#endif
 #ifdef M_PRIM
 attribute vec3 bev; attribute vec4 aO; attribute vec4 aT; attribute vec4 aI; attribute vec4 aL;
 centroid varying vec3 vOP; centroid varying vec3 vON; varying vec3 vOS; centroid varying vec2 vQ;
@@ -109,6 +114,9 @@ const VGRASS=`
 `;
 const FPARS=`
 centroid varying vec3 vWP;
+#if ${ROOMY}
+centroid varying float vRm;
+#endif
 uniform highp sampler2DArray tC; uniform highp sampler2DArray tN;
 uniform vec4 uL0[NL]; uniform vec4 uL1[NL]; uniform vec4 uL2[NL]; uniform vec4 uL3[NL]; uniform vec4 uL4[NL];
 uniform vec3 uFogC; uniform float uFogD; uniform float uSnow; uniform float uWet; uniform vec3 uAmb; uniform vec3 uAmbIn; uniform float uIndoor;
@@ -316,6 +324,9 @@ const FMAP=`
 #endif
 #ifdef M_PLAIN
   gIn=INFLAG; gUv=vWP.xz;
+#if ${ROOMY}
+  gIn=max(gIn,vRm);
+#endif
 #endif
 #ifdef VIEWMODEL
   gIn=uIndoor*.5;
@@ -470,7 +481,10 @@ const FLIGHTS=`
     if(gThin>0.){ float bl=saturate(-dot(gN,uSunD)*1.4); if(bl>0.)am+=uSunC*diffuseColor.rgb*(bl*.10*sunSh(wp-gN*.09,-gN)*cloudSh(wp)); } // sun behind a curtain
     #endif
     irradiance=irradiance*ct+am*3.14159*ct;
-    reflectedLight.indirectSpecular+=ct*am*(1.-gRough)*(1.-gRough)*(.06+fr*.6)*1.5;
+    #ifdef CREATURE
+    fr*=.4; // wet hide shines at its edges, it is not grey all over
+    #endif
+    reflectedLight.indirectSpecular+=ct*am*(1.-gRough)*(1.-gRough)*(ROOMSH+fr*.6)*1.5;
   } else {
     float ny=wN.y; am=ny>0.?mix(uSkyS,uSkyU,ny):mix(uSkyS,uGnd,-ny);
     am*=1.+.35*dot(wN.xz,uSunD.xz)*(1.-abs(ny)*.5)*uDay;
@@ -552,6 +566,11 @@ const CH=THREE.ShaderChunk,SV0=CH.shadowmap_pars_vertex.replaceAll('NUM_DIR_LIGH
 #endif
 `+CH.lights_fragment_begin.replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )','#if 0 > 1');
 const HEAD=`
+#ifdef CREATURE
+#define ROOMSH .015
+#else
+#define ROOMSH .06
+#endif
 #define NL ${NL}
 #define NW ${NW}
 #define OUTDIM ${OUTDIM}
@@ -618,6 +637,10 @@ export function patch(mat,mode,defs={},uni={},ext={}){
       w=instanceMatrix*w;
       #endif
       vWP=(modelMatrix*w).xyz; }
+      #if ${ROOMY}
+      vRm=0.; for(int i=0;i<4;i++){ if(i>=uRmN)break; vec4 a=uRm[i*3],b=uRm[i*3+1],h=uRm[i*3+2]; vec2 e=vWP.xz-a.xy; e=vec2(e.x*a.z-e.y*a.w,e.x*a.w+e.y*a.z);
+        if(e.x>b.x&&e.x<b.y&&e.y>b.z&&e.y<b.w&&vWP.y>h.x&&vWP.y<h.y){vRm=1.;break;} }
+      #endif
       #ifdef M_TERRAIN
       vSt=vWP.xz/uSize+.5;
       #endif`);

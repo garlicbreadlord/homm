@@ -24,7 +24,7 @@ const read = () => { try { const s = JSON.parse(localStorage.getItem(SAVE) || '{
 
 export class Cookout {
   constructor(W, scene) { this.W = W; this.scene = scene; this.on = null; this.t = 0; this.save = read(); this.rec = null; this.last = -1; this.lp = []; }
-  get free() { const W = this.W; return !W.story?.on && !W.flat?.on && !W.net?.on && W.people?.on && W.people.max !== 0; }
+  get free() { const W = this.W; return !W.story?.on && !W.flat?.on && !W.royale?.on && !W.net?.on && W.people?.on && W.people.max !== 0; }
   get n() { return this.on?.list.length || 0; } // the street has that many fewer
   keep() { try { localStorage.setItem(SAVE, JSON.stringify(this.save)); } catch { /* storage may be blocked or full */ } }
   // what somebody would come for, or null

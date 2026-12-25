@@ -19,7 +19,7 @@ const WALL = NOTES.length + 1, HAND = WALL + 1, HOME = HAND + 1, BACK = ['Back s
 export class Ladder {
   constructor(W) { this.W = W; this.t = 0; this.rec = null; this.save = { at: 0 }; try { const s = JSON.parse(localStorage.getItem(SAVE) || '{}'); if (s.at >= 0 && s.at <= HOME) this.save.at = s.at | 0; } catch { /* storage may be blocked */ } }
   keep() { try { localStorage.setItem(SAVE, JSON.stringify(this.save)); } catch { /* storage may be blocked */ } }
-  get free() { const W = this.W; return !W.story?.on && !W.flat?.on && !W.net?.on && !W.realm?.on; }
+  get free() { const W = this.W; return !W.story?.on && !W.flat?.on && !W.royale?.on && !W.net?.on && !W.realm?.on; }
   get done() { return this.save.at === HOME; }
   get hint() { const a = this.save.at; return !a ? 'The hardware store has lost one. Ask there' : a <= NOTES.length ? NOTES[a - 1][3] : a === WALL ? 'It leans on the wall behind the hardware store. All this time' : 'Tell them at the hardware store'; }
   lot(re) { const W = this.W, P = this.shop || { x: 0, z: 0 }; const L = W.stream.lots.filter(l => re.test(l.l.plan) && !l.thing); return re.test('barn') ? L.sort((a, b) => a.x - b.x)[0] : L.sort((a, b) => hypot(a.x - P.x, a.z - P.z) - hypot(b.x - P.x, b.z - P.z))[0]; }

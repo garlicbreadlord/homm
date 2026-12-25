@@ -32,7 +32,7 @@ export class Cars{
   remove(v){const r=v.rec||v,i=this.recs.indexOf(r);if(r.v)this.leave(r.v);if(i>=0)this.recs.splice(i,1);}
   // Every dented, burnt or drowned car as new, and back on its wheels
   repair(){const W=this.W;for(const r of this.recs){const v=r.v||r.v0;if(!v)continue;if(v.flat){if(r.v)this.leave(v);W.army.unsquash(v);}const hurt=v.hp<299||v.wreck||v.burnt||v.flood,up=v.q?1-2*(v.q.x*v.q.x+v.q.z*v.q.z):1;if(!hurt&&up>.8)continue;if(r.wreck)continue;const live=!!r.v&&v!==W.drive;if(live)this.leave(v);
-      if(v.burnt){r.v0=null;v.group.traverse(o=>{if(o.isMesh)o.geometry.dispose();});}else{v.fix();v.hp=300;v.wreck=0;v.flood=0;v.fuse=v.fire=0;if(v!==W.drive){v.on=false;r.v0=null;this.pool[v.kind].push(v);}}
+      if(v.burnt){r.v0=null;v.group.traverse(o=>{if(o.isMesh)o.geometry.dispose();});}else{v.fix();v.hp=300;v.wreck=0;v.flood=0;v.fuse=v.fire=0;if(v!==W.drive){v.on=false;r.v0=null;const p=this.pool[v.kind]||(this.pool[v.kind]=[]);if(!p.includes(v))p.push(v);}} /* a tipped car without a dent is back in the pool already, and must not be there twice */
       r.hp=300;if(r.hue&&v!==W.drive)r.bl=1;if(up<.8&&v!==W.drive){const f=new THREE.Vector3(0,0,-1).applyQuaternion(v.q);r.yaw=Math.atan2(-f.x,-f.z);r.q=null;r.y=W.ter.h(r.x,r.z)+.15;}}}
   update(cam,fx,fz,cone,ahead){const P=this.W.drive?this.W.drive.pos:this.W.player.p;let best=null,bd=1e9,ch=0;for(const k in this.kinds)for(const l of this.kinds[k].l)l.length=0;
     for(const r of this.recs){if(r.v){const p=r.v.pos;if(r.v!==this.W.drive&&hyp(p.x-P.x,p.z-P.z)>this.R+14&&clear(p,ahead))this.leave(r.v);continue;}

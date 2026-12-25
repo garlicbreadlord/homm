@@ -9,7 +9,7 @@ const NAMED = { grocery: 'grocery store', hardware: 'hardware store', books: 'bo
 
 export class Thief {
   constructor(W) { this.W = W; this.t = FIRST; this.on = null; }
-  get free() { const W = this.W; return !W.story?.on && !W.flat?.on && !W.realm?.on && !W.realm?.tr && !W.net?.on && W.people?.on && W.people.max !== 0; }
+  get free() { const W = this.W; return !W.story?.on && !W.flat?.on && !W.royale?.on && !W.realm?.on && !W.realm?.tr && !W.net?.on && W.people?.on && W.people.max !== 0; }
   called(L) { return 'the ' + (NAMED[L.l.plan] || L.l.plan); }
   front(L) { const l = L.l, d = (l.e?.z1 || 6) + 1.4, x = l.front || 0; return [L.x + x * cos(L.yaw) + sin(L.yaw) * d, L.z - x * sin(L.yaw) + cos(L.yaw) * d]; }
   // a shop that is open, close enough to be heard and far enough for a start
