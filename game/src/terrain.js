@@ -198,7 +198,7 @@ export class Terrain{
     const none=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);none.needsUpdate=true;
     this.uni={tSpA:{value:W.tA},uSize:{value:SIZE},tHardW:{value:this.rtW.texture},tHardN:{value:this.rtN.texture},tZone:{value:this.rtZ.texture},uNear:{value:new THREE.Vector4(0,0,NEAR,0)},tCan:{value:none},uLag:{value:[0,1,2,3].map(i=>{const w=(town.MAP?.water||{}),l=w.lagoons?.[i],L=w.lake;return l?new THREE.Vector4(l.x,l.z,l.r*1.3+9,l.y):i===3&&L?new THREE.Vector4(L.x,L.z,L.rx*1.3+8,L.y):new THREE.Vector4(0,0,0,0);})},uDes:{value:town.MAP?.desert?new THREE.Vector4(town.MAP.desert.x,town.MAP.desert.z,town.MAP.desert.r,0):new THREE.Vector4()},uCanO:{value:new THREE.Vector2()},uCanD:{value:new THREE.Vector2(q.low?60:120,q.low?90:170)}};
     this.mat=patch(new THREE.MeshStandardMaterial(),'terrain',{NSCALE:'1.0'},this.uni,{key:'v2',fp:HARD+GREEN+'uniform sampler2D tCan;uniform vec4 uLag[4];uniform vec4 uDes;uniform vec2 uCanO;uniform vec2 uCanD;uniform float uTime;\n'+CRK+'\n#ifndef HAS_SHADE\n#endif\n',map:TMAP.replaceAll('L_CONC',LI.concrete+'')});
-    this.index(plan);this.mesh(scene,W,q);this.lines(scene,plan.roads);if(flora)this.grass(scene,flora,q);
+    this.index(plan);this.mesh(scene,W,q);this.lines(scene,plan.roads);if(flora){this.grass(scene,flora,q);this.lawns();}
   }
   // ---- distance maps
   maps(plan){
@@ -277,13 +277,18 @@ export class Terrain{
   shuffle(x,n){const a=x.array,k=a.length/n,b=new a.constructor(a.length);for(let i=0;i<n;i++){const j=i*2<n?i*2:(i*2-n)|1;b.set(a.subarray(j*k,j*k+k),i*k);}x.array.set(b);return x;}
   // For slower cards: fewer and wider blades in each tuft, not so far out
   light(on){(this.rings||[]).forEach((r,i)=>{r.full=r.full||{rad:r.rad,wid:r.u.uWid.value,n:r.g.index.count};const F=r.full;r.rad=on?F.rad*(i?.72:.8):F.rad;r.inner=i?this.rings[0].rad-1:0;r.u.uFade.value.set(r.rad,r.inner);r.u.uWid.value=F.wid*(on?1.45:1);const b=on?.52:1;r.g.setDrawRange(0,b<1?Math.round(r.blades*b)*F.n/r.blades:Infinity);r.fx=r.fz=0;});}
+  // Where grass can stand at all, read back once from the drawn map of paved ground: tufts on streets and under houses are
+  // folded away in the shader, but the card still has to work out every corner of them.
+  async lawns(){const n=this.rtW.width,b=new Uint8Array(n*n*4),R=this.R;try{await R.readRenderTargetPixelsAsync(this.rtW,0,0,n,n,b)}catch{return}
+    const m=n>>1,G=new Uint8Array(m*m),far=Math.round((1.05/8+.5)*255);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=(j*n+i)*4;if(b[k]<far&&b[k+1]<far&&b[k+2]<far&&b[k+3]<far)G[(j>>1)*m+(i>>1)]=1}
+    this.lawn={G,m};for(const r of this.rings||[])r.fx=r.fz=0}
   // Keep only the tufts in front of the camera, refresh the close-up map and pick chunk detail.
   update(cam,fx,fz,fov){
     const u=this.uni.uNear.value;if(!u.w||Math.max(Math.abs(cam.x-u.x),Math.abs(cam.z-u.y))>14){const s=NEAR/this.nN,x=Math.round(cam.x/s)*s,z=Math.round(cam.z/s)*s;this.draw(this.mH,this.rtN,x,z,NEAR);u.set(x,z,NEAR,1);}
     for(const o of this.paint||[])if(o.far<1e9){const s=o.geometry.boundingSphere;o.visible=Math.hypot(s.center.x-cam.x,s.center.z-cam.z)<o.far+s.radius;}
-    const up=cam.y-this.h(cam.x,cam.z);this.gm.update(cam.x,cam.z,up);for(const r of this.rings||[]){r.m.visible=up<r.rad&&!r.off&&cam.x<2000;if(!r.m.visible)continue;const cx=Math.floor(cam.x/r.cell),cz=Math.floor(cam.z/r.cell);if(r.g.instanceCount&&cx===r.u.uGrid.value.x&&cz===r.u.uGrid.value.y&&fx*r.fx+fz*r.fz>.99985&&Math.abs(fov-r.fv)<.02)continue;r.fx=fx;r.fz=fz;r.fv=fov;r.u.uGrid.value.x=cx;r.u.uGrid.value.y=cz;const A=r.a.array,N=r.N,c=Math.cos(Math.min(3.1,fov*.5+.14));let j=0;const R2=(r.rad/r.cell+1)**2,I2=Math.max(0,r.inner*.75/r.cell)**2;
-      for(let z=-N;z<=N;z++)for(let x=-N;x<=N;x++){const d2=x*x+z*z;if(d2>R2||d2<I2)continue;if(d2>9){const d=Math.sqrt(d2);if((x*fx+z*fz)/d<c-1.6/d)continue;}A[j]=x;A[j+1]=z;j+=4;}
-      r.g.instanceCount=j/4;r.a.clearUpdateRanges();r.a.addUpdateRange(0,j);r.a.needsUpdate=true;}
+    const up=cam.y-this.h(cam.x,cam.z);this.gm.update(cam.x,cam.z,up);for(const r of this.rings||[]){r.m.visible=up<r.rad&&!r.off&&cam.x<2000;if(!r.m.visible)continue;const cx=Math.floor(cam.x/r.cell),cz=Math.floor(cam.z/r.cell);if(r.n>=0&&cx===r.u.uGrid.value.x&&cz===r.u.uGrid.value.y&&fx*r.fx+fz*r.fz>.99985&&Math.abs(fov-r.fv)<.02)continue;r.fx=fx;r.fz=fz;r.fv=fov;r.u.uGrid.value.x=cx;r.u.uGrid.value.y=cz;const A=r.a.array,N=r.N,c=Math.cos(Math.min(3.1,fov*.5+.14));let j=0;const M=this.lawn,S1=M?M.m/this.SIZE:0,R2=(r.rad/r.cell+1)**2,I2=Math.max(0,r.inner*.75/r.cell)**2;
+      for(let z=-N;z<=N;z++)for(let x=-N;x<=N;x++){const d2=x*x+z*z;if(d2>R2||d2<I2)continue;if(d2>9){const d=Math.sqrt(d2);if((x*fx+z*fz)/d<c-1.6/d)continue;}if(M){const u=((cx+x+.5)*r.cell*S1+M.m/2)|0,v=((cz+z+.5)*r.cell*S1+M.m/2)|0;if(u>=0&&v>=0&&u<M.m&&v<M.m&&!M.G[v*M.m+u])continue}A[j]=x;A[j+1]=z;j+=4;}
+      r.n=r.g.instanceCount=j/4;r.a.clearUpdateRanges();r.a.addUpdateRange(0,j);r.a.needsUpdate=true;}
   }
   // painted tree shade for the distance: tex holds crown cover, sun is the direction to the sun
   setCanopy(tex,sun){this.uni.tCan.value=tex;if(sun)this.setSun(sun);}
