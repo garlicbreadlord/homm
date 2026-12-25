@@ -124,7 +124,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
 <div class="title" data-r="title" hidden>
   <div class="tin"><h1>HŌMM <br>TOWN</h1>
     <nav class="mm" aria-label="Main menu"><button data-r="goon" hidden>Continue story<small data-r="goonT"></small></button>
-      <button data-pg="story">Story</button><button class="play" data-r="play">Free play</button>${this.h.friends ? '<button data-pg="friends">Play with friends</button>' : ''}
+      <button data-pg="story">Story</button><button class="play" data-r="play">Free play</button><button data-r="flat">Flat world</button>${this.h.friends ? '<button data-pg="friends">Play with friends</button>' : ''}
       <button data-r="topts">Settings</button><button data-pg="controls">Controls</button><button data-pg="credits">Credits</button></nav></div>
   <div class="mp" data-r="mp" hidden>
     <section data-mp="story" hidden><h2>The Other Town</h2><p>Wren went out before sunrise and never came back. The town is as sunny as ever, but somebody has been seeing a second one.</p><div class="chs" data-r="chs"></div></section>
@@ -152,6 +152,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     this.$.resume.onclick = () => this.resume();
     this.$.opts.onclick = () => { this.setPaused(false); this.openMenu('settings'); };
     this.$.topts.onclick = () => this.openMenu('settings');
+    this.$.flat.onclick = () => this.start('flat');
     this.$.quit.onclick = () => this.toTitle();
     this.$.goon.onclick = () => this.start('story', this.story?.at);
     this.root.querySelectorAll('[data-pg]').forEach(b => { b.onclick = () => this.page(b.dataset.pg); });

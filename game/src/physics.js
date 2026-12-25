@@ -19,7 +19,7 @@ export class Physics{
   walls(r){for(const[x,z]of[[1,0],[-1,0],[0,1],[0,-1]])this.w.createCollider(RAPIER.ColliderDesc.cuboid(x?2:r+4,300,z?2:r+4).setTranslation(x*(r+2),0,z*(r+2)).setCollisionGroups(grp(G.STATIC,G.ALL)));}
   // Ground in 80 m tiles, kept only near things that move. spots [{x,z}]
   ground(spots,all){const S=80,N=54,k=S/N,H=this.ter,half=H.SIZE/2;let made=0;const want=new Set();
-    for(const p of spots)for(let a=Math.floor((p.x-28)/S);a<=Math.floor((p.x+28)/S);a++)for(let b=Math.floor((p.z-28)/S);b<=Math.floor((p.z+28)/S);b++)want.add(a*4096+b);
+    for(const p of spots)if(p.x<2000)for(let a=Math.floor((p.x-28)/S);a<=Math.floor((p.x+28)/S);a++)for(let b=Math.floor((p.z-28)/S);b<=Math.floor((p.z+28)/S);b++)want.add(a*4096+b);
     // a tile is 3000 heights: those further off are measured a few rows at a time, one that is needed now at once
     const at=q=>{const b=((q%4096)+4096+2048)%4096-2048;return[(q-b)/4096,b];},cut=v=>Math.max(-half,Math.min(half,v));
     for(const q of want){if(this.tiles.has(q)||made&&!all)continue;const[a,b]=at(q),near=all||spots.some(p=>p.x>a*S-9&&p.x<a*S+S+9&&p.z>b*S-9&&p.z<b*S+S+9);let r=this.row;if(r?.q!==q){if(r&&!near&&want.has(r.q)&&!this.tiles.has(r.q))continue;r={q,x:0,h:new Float32Array((N+1)*(N+1))};if(!near||!this.row)this.row=r;}

@@ -102,7 +102,7 @@ export class People{
   touch(e,d){const q=e.person;this.W.sfx.play('rustle',{p:q.pos,v:.8});if(q.rag){q.thaw();q.push(e.part,d,16);return;}q.vx+=d.x*1.1;q.vz+=d.z*1.1;q.pose.fx+=.1;if(!(q.fear>0)){q.greet=1.2;q.nudge=(q.nudge||0)+1;if(q.nudge%3===0){this.say(q,pick(ANGRY));this.voice(q,'voice_ouch',.5);}}}
   room(keep){const f=this.list.filter(p=>p.rag?.b&&p!==keep);if(f.length>=(this.W.q.low?2:7))f.sort((a,b)=>b.rag.t-a.rag.t)[0].freeze();}
   // how many people suit this place and hour
-  want(){const W=this.W;if(!this.on)return 0;let k=this.goal??0;if(this.max!=null)return min(this.max,48);const tm={day:1,morning:.75,dawn:.3,dusk:.45,night:.08}[W.time]??1;return Math.round(min(W.q.low||W.q.lite?10:25,k)*tm*(W.weather==='clear'?1:.5));}
+  want(){const W=this.W;if(!this.on)return 0;let k=this.goal??0;if(this.max!=null)return min(this.max,48);const tm={day:1,morning:.75,dawn:.3,dusk:.45,night:.08}[W.time]??1;return max(0,Math.round(min(W.q.low||W.q.lite?10:25,k)*tm*(W.weather==='clear'?1:.5))-(W.shops?.n||0));}
   // ---- every step
   update(dt){const W=this.W,P=W.drive?W.drive.pos:W.player.p,cam=W.cam.position;this.t+=dt;
     if(!W.drive&&W.player.noise>.93&&W.t-this.gun>.25){this.gun=W.t;this.alarm(P,48);}
@@ -111,7 +111,7 @@ export class People{
     this.tick=(this.tick||0)+1;for(let i=L.length-1;i>=0;i--){const q=L[i];this.step(q,dt,P,cars,i);if(q.gone)this.remove(q);}
   }
   density(P,cam){const W=this.W;if(((this.gt=(this.gt||0)+1)%5)===1||this.goal==null){let main=0,n=0,all=this.around=[];for(let i=floor((P.x-75)/CELL);i<=floor((P.x+75)/CELL);i++)for(let j=floor((P.z-75)/CELL);j<=floor((P.z+75)/CELL);j++)for(const a of this.nav.grid.get(i*4096+j)||[]){if(a.off)continue;const d=hypot(a.x-P.x,a.z-P.z);if(d>78)continue;n++;if(a.main)main++;all.push(a);}this.goal=n<8?0:min(25,3+n*.022+main*.14);}
-    const g=this.want(),L=this.list;let mine=0;for(let i=L.length-1;i>=0;i--){const p=L[i],d=hypot(p.x-P.x,p.z-P.z);if(p.mine&&d<160){mine++;continue;}if(d>98||d>45&&this.max==null&&L.length-mine>g+3&&!this.seen(p.x,p.z,cam))this.remove(p);}
+    const g=this.want(),L=this.list;let mine=0;for(let i=L.length-1;i>=0;i--){const p=L[i],d=hypot(p.x-P.x,p.z-P.z);if(p.mine&&(d<160||p.keep)){mine++;continue;}if(d>98||d>45&&this.max==null&&L.length-mine>g+3&&!this.seen(p.x,p.z,cam))this.remove(p);}
     const sudden=this.first==null;if(this.max!=null&&L.length>this.max){const v=[...L].filter(p=>!p.rag&&!p.mine).sort((a,b)=>this.dist(b)-this.dist(a))[0];if(v)this.remove(v);}
     const c=this.around;if(!c?.length)return;for(let k=0,n=sudden?g*4:3;k<n&&L.length-(this.max!=null?0:mine)<g;k++){const a=pick(c),d=hypot(a.x-cam.x,a.z-cam.z);if(a.path&&a.lot!=null)continue;if(d<(sudden?7:26)||!sudden&&d<62&&this.seen(a.x,a.z,cam)||a.main?false:random()<.35)continue;if(L.some(p=>hypot(p.x-a.x,p.z-a.z)<3))continue;const p=this.spawn(a.x,a.z,{mine:false});if(p){p.to=a;p.next();const n=p.to;p.yaw=atan2(-(n.x-a.x),-(n.z-a.z));if(random()<.16)this.seat(p,14,1);this.place(p);}}
     if(sudden&&g>0)this.first=1;}

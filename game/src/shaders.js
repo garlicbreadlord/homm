@@ -26,7 +26,7 @@ export const U={
   uFogC:{value:new THREE.Color(.004,.005,.007)},uFogD:{value:.02},
   uSnow:{value:0},uGore:{value:new THREE.Vector4()},uWet:{value:.15},uTime:{value:0},uWind:{value:new THREE.Vector3(.8,.6,.35)},
   uAmb:{value:new THREE.Color(.012,.015,.02)},uAmbIn:{value:new THREE.Color(.006,.006,.007)},
-  uBolt:{value:0},uIndoor:{value:0},uRealm:{value:new THREE.Vector4(0,0,.075,0)}, // the Shadow Realm (realm.js): growth, ground height, ground fog
+  uVoid:{value:0},uBolt:{value:0},uIndoor:{value:0},uRealm:{value:new THREE.Vector4(0,0,.075,0)}, // the Shadow Realm (realm.js): growth, ground height, ground fog
   uF0:{value:v4(16)},uF1:{value:v4(16)}, // furniture near the player, for the shade under and behind it (contact.js): centre x, floor, z, strength; half width, half depth, turn, height
   // daylight, filled in by sky.js. Sky terms are irradiance / pi for surfaces facing up, sideways and down.
   uSunD:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Vector3()},uSkyU:{value:new THREE.Vector3()},uSkyS:{value:new THREE.Vector3()},uGnd:{value:new THREE.Vector3()},uFogS:{value:new THREE.Vector3()},

@@ -19,6 +19,7 @@ const WANTS = [
   ['wood', 3, 'three logs', 'The stove is cold and my back is worse. Could you bring me three logs?', 'Chop down a tree with an axe'], ['battery', 1, 'batteries', 'My radio died in the middle of the ball game. Do you have any batteries?', 'Drawers and desks, or craft them with K'],
   ['milk', 1, 'milk', 'I have coffee and no milk. It is not a day, it is a punishment. Can you find some?', 'Look in fridges'], ['eggs', 1, 'eggs', 'I promised somebody a cake. I did not mention that I have no eggs.', 'Look in fridges'],
   ['book', 1, 'a book', 'I have read everything I own, twice. Would you bring me a book? Any book.', 'TV cabinets and lockers'], ['candle', 1, 'a candle', 'It is a birthday today and nobody has a candle. One is enough.', 'Drawers and sideboards'],
+  ['meat', 2, 'some fresh meat', 'I have people coming for dinner and nothing but beans. Could you get me some fresh meat?', 'Deer, boar and rabbits live in the woods. Go slowly, or crouch'],
   ['nails', 1, 'a box of nails', 'The porch step is loose again. Do you know where I can get some nails?', 'Tool chests, in garages and workshops'], ['towel', 2, 'two towels', 'The washing machine won. I need two towels, quickly.', 'Bathroom cupboards and wardrobes'],
 ];
 const LOST = [['watch', 'my father\'s watch', 'It still ran when I dropped it. It ran backwards.'], ['photo', 'a photograph', 'It is the only one I have of all of us.'], ['keys', 'my keys', 'I have been climbing in through the window for a week.'], ['letters', 'a bundle of letters', 'Do not read them. Well. Read one.']];
@@ -142,8 +143,8 @@ export class Favors {
   }
   // Looked over twice a second: who calls out to the player, and who would rather not meet them
   mind() {
-    const W = this.W, P = W.player.p; if (W.drive || W.paused) return; const near = W.people.list.filter(q => !q.net && !q.me && !q.rag && !q.pup && q.hp > 0 && hypot(q.x - P.x, q.z - P.z) < 9); if (this.save.rep <= -3) { for (const q of near) if (this.f?.q !== q && !(q.fear > 0) && random() < .2) { q.scare({ x: P.x, z: P.z }, 6); if (random() < .4) W.people.say(q, pick(GRUDGE)); } return; }
-    if (this.f || W.talk.q || W.guide?.up || (W.ui.seen?.guide | 0) < 5 && !W.ui.touch || W.creatures?.list.some(c => !c.dead && c.dn < 40)) return; if ((this.hail -= .5) > 0) return;
+    const W = this.W, P = W.player.p; if (W.drive || W.paused) return; const near = W.people.list.filter(q => !q.net && !q.me && !q.job && !q.rag && !q.pup && q.hp > 0 && hypot(q.x - P.x, q.z - P.z) < 9); if (this.save.rep <= -3) { for (const q of near) if (this.f?.q !== q && !(q.fear > 0) && random() < .2) { q.scare({ x: P.x, z: P.z }, 6); if (random() < .4) W.people.say(q, pick(GRUDGE)); } return; }
+    if (this.f || W.talk.q || W.guide?.up || (W.ui.seen?.guide | 0) < 5 && !W.ui.touch || W.creatures?.list.some(c => !c.dead && !c.K.animal && c.dn < 40)) return; if ((this.hail -= .5) > 0) return;
     for (const q of near) { const d = hypot(q.x - P.x, q.z - P.z); if (q.fear > 0 || q.asked || q.hailed || q.state === 'chat' || ((q.x - P.x) * W.fx_ + (q.z - P.z) * W.fz_) / d < .55) continue; q.hailed = 1; q.ask = this.offer(q); if (!q.ask) { q.hailed = 0; q.asked = 1; continue; }
       this.missed++; this.hail = 50 * this.missed; q.leave(); q.state = 'greet'; q.face = atan2(-(P.x - q.x), -(P.z - q.z)); q.greet = 6; W.talk.tell(q, pick(['Excuse me! Do you have a minute?', 'Hey, you! Could you help me with something?', 'Sorry, are you busy? I need a hand.']), 4200); q.greet = 6; return; }
   }

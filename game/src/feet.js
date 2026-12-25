@@ -7,6 +7,7 @@ const pair=(a,b,c,...r)=>['R','L'].map(s=>[a+s,b+s,c+s,...r.map(q=>q+s)]);
 const LEGS={walker:pair('thigh','shin','foot','toe'),zombie:pair('thigh','shin','foot'),stalker:pair('thigh','shin','foot','toe'),brute:pair('thigh','shin','foot','toe'),warden:pair('thigh','shin','hock','foot'),
   hound:[...pair('upper','fore','paw','claw'),...pair('thigh','shin','hock','hpaw')],lurker:[...pair('upperArm','forearm','hand'),...pair('b_upperArm','b_forearm','b_hand')],
   dragger:pair('upperArm','forearm','hand'),weaver:[1,2,3,4].flatMap(i=>pair('leg'+i,'shin'+i,'claw'+i))};
+LEGS.deer=LEGS.doe=LEGS.boar=LEGS.hound;LEGS.turkey=pair('thigh','shin','foot','toe'); // the rabbit's hop is all in its clip
 const N=24,a=new V3(),b=new V3(),c=new V3(),d=new V3(),e=new V3(),n=new V3(),q=new Q(),r=new Q(),w=new Q();
 const at=(o,v)=>v.setFromMatrixPosition(o.matrixWorld);
 // turn a bone by a turn given in the world
