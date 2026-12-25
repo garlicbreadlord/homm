@@ -360,7 +360,7 @@ if(!MP){const A=(a,list)=>{for(const[k,x,z,yaw,o,rad]of list){const[u,v]=toW(a,x
  for(const[a,sty]of[[ce,'iron']]){const e=a.e;fence([[e.x0,e.z0],[e.x1,e.z0]],a,sty);fence([[e.x1,e.z1],[e.x0,e.z1]],a,sty);fence([[e.x0,e.z1],[e.x0,e.z0]],a,sty);fence([[e.x1,e.z0],[e.x1,-3]],a,sty);fence([[e.x1,3],[e.x1,e.z1]],a,sty)}
  for(const a of areas)if(a.k==='field'&&a.crop==='pasture'){const e=a.e;fence([[e.x0,e.z0],[e.x1,e.z0]],a,'rail');fence([[e.x1,e.z0],[e.x1,e.z1]],a,'rail');fence([[e.x1,e.z1],[e.x0,e.z1]],a,'rail');fence([[e.x0,e.z1],[e.x0,e.z0]],a,'rail');for(let i=0;i<7;i++){const[u,v]=toW(a,(r0()-.5)*a.w*.8,(r0()-.5)*a.d*.8);prop('hayroll',u,v,r0()*6,{},1.2)}}}
 // Fence panels between two points in a local frame. Skips roads, drives, water and buildings.
-function fence(run,frame,sty,out=props,o={}){const[a,b]=run.map(p=>toW(frame,...p)),L=hypot(b[0]-a[0],b[1]-a[1]),W0=sty==='rail'?3:2.4;if(L<.5)return;const c={picket:'#ece8dc',rail:'#8a7458',board:o.c||'#a08a6c',iron:'#1c2022',link:'#9a9ea0'}[sty],dx=(b[0]-a[0])/L,dz=(b[1]-a[1])/L,yaw=f3(atan2(-dz,dx)),at=s=>[a[0]+dx*s,a[1]+dz*s];
+function fence(run,frame,sty,out=props,o={}){const[a,b]=run.map(p=>toW(frame,...p)),L=hypot(b[0]-a[0],b[1]-a[1]),W0=sty==='rail'?3:2.4;if(L<.5)return;const c={picket:'#ece8dc',rail:'#8a7458',board:o.c||'#a08a6c',iron:'#1c2022',link:'#9a9ea0',brickwall:o.c||'#9a5a44',sheet:o.c&&o.c!=='#a4563f'?'#8f9698':'#7c8a8c'}[sty],dx=(b[0]-a[0])/L,dz=(b[1]-a[1])/L,yaw=f3(atan2(-dz,dx)),at=s=>[a[0]+dx*s,a[1]+dz*s];
   const k=floor(L/W0+.02),rem=L-k*W0,W=[];for(let i=0;i<k;i++)W.push(W0);if(rem>.25)W.push(f3(Math.ceil(rem*2.5-.12)/2.5));let s=0,open=0;
   const post=t=>{const[x,z]=at(t);out.push({k:'fencepost',sty,p:[f3(x),f3(heightAt(x,z)),f3(z)],yaw,c})};
   for(let w of W){if(s+w>L&&w<W0)s=max(0,L-w);const e=min(L,s+w),p=at(s),n=at(e),q=at((s+e)/2),y0=heightAt(...p),y1=heightAt(...n);
@@ -430,6 +430,7 @@ for(let s=mx(-190);s<mx(190);s+=17)for(const side of[-1,1]){const q=sideAt(byId.
 {const r9=mul(977);for(let s=mx(-186);s<mx(186);s+=2.5)for(const side of[-1,1]){const q=sideAt(byId.main,s,side,.85);if(streetTrees.some(t=>t.street&&hypot(t.x-q.x,t.z-q.z)<11.5)||other(byId.main,q,4)||!okAt(q.x,q.z,.95))continue;hold(q.x,q.z,.7);streetTrees.push({k:r9()<.75?4:5,x:f3(q.x),z:f3(q.z),s:f3(.50+r9()*.14),yaw:f3(r9()*6.28),street:1,pit:1});decals.push({k:5,x:f3(q.x),z:f3(q.z),yaw:f3(q.yaw),w:1.15,l:1.15})}}
 const PARKS=MP?MP.parks(areas):[[green,16,3],[areas.find(a=>a.k==='park'),26,3],[areas.find(a=>a.k==='cemetery'),12,3],[areas.find(a=>a.k==='schoolyard'),6,4]];
 // No street tree right before the door of a public building: the town hall and the church are there to be seen from the road
+for(const t of MP?.trees?.()||[])streetTrees.push({k:t.k,x:f3(t.x),z:f3(t.z),s:f3(.55+r0()*.2),yaw:f3(r0()*6.28)});
 for(const l of lots)if(/^(townhall|church|library|school|bank|police|postoffice|firestation|cinema|clinic)$/.test(l.plan))for(let i=streetTrees.length;i--;){const t=streetTrees[i],dx=t.x-l.x,dz=t.z-l.z,c=cos(l.yaw),n=sin(l.yaw),x=dx*c-dz*n,z=dx*n+dz*c;if(z>0&&z<l.e.z1+l.setback+9&&abs(x-(l.front||0))<5.5)streetTrees.splice(i,1)}
 for(const[a,n,k]of PARKS)for(let i=0,t=0;i<n&&t<n*12;t++){const x=(r0()-.5)*(a.w-5),z=(r0()-.5)*(a.d-5),[u,v]=toW(a,x,z);if(a===green&&hypot(x,z)<13||!okAt(u,v,3)||driveAt(u,v,1.6))continue;if(areaAt(u,v)?.k!==a.k)continue;hold(u,v,3.2);i++;streetTrees.push({k:k+floor(r0()*3),x:f3(u),z:f3(v),s:f3(.8+r0()*.35),yaw:f3(r0()*6.28)})}
 
@@ -510,6 +511,7 @@ export function marks(){if(_marks)return _marks;const M=[];const Y=(x,z)=>f3(dec
     if(r.kind==='main')for(const c of crossings)if(c.r===r)for(const k of[-1,1])bar(r,c.s-k*2.5,k>0?.25:-r.w/2+.4,k>0?r.w/2-.4:-.25)}
   for(const{r,s}of crossings)for(let o=-r.w/2+.5;o<r.w/2-.2;o+=.95){const a=along(r,s-1.25),b=along(r,s+1.25),A=[a.x-a.dz*o,a.z+a.dx*o],B=[b.x-b.dz*o,b.z+b.dx*o];M.push({c:'white',w:.42,pts:[[f3(A[0]),Y(...A),f3(A[1])],[f3(B[0]),Y(...B),f3(B[1])]]})}
   for(const a of parking)for(const b of a.bays)for(const k of a.bays.some(q=>q[1]===b[1]&&abs(q[0]-b[0]-2.75)<.01)?[-1]:[-1,1]){const x=b[0]+k*1.375,z=b[1],A=toW(a,x,z-2.4),B=toW(a,x,z+2.4);M.push({c:'white',w:.1,pts:[[f3(A[0]),Y(...A),f3(A[1])],[f3(B[0]),Y(...B),f3(B[1])]]})}
+  for(const l of MP?.paint?.()||[])M.push({c:'white',w:.1,pts:l.map(([x,z])=>[f3(x),Y(x,z),f3(z)])});
   const line=(a,w,P)=>M.push({c:'white',w,pts:P.map(([x,z])=>{const q=toW(a,x,z);return[f3(q[0]),Y(...q),f3(q[1])]})}),arc=(x,z,R,a,b)=>Array.from({length:17},(_,i)=>{const t=a+(b-a)*i/16;return[x+sin(t)*R,z+cos(t)*R]});
   // the basketball court, and the bases of the ball field
   if(!MP){const a=areas.find(a=>a.k==='schoolyard'),cx=-44,cz=-11,X=6.4,Z=10.4;line(a,.06,[[cx-X,cz-Z],[cx+X,cz-Z],[cx+X,cz+Z],[cx-X,cz+Z],[cx-X,cz-Z]]);line(a,.06,[[cx-X,cz],[cx+X,cz]]);line(a,.06,arc(cx,cz,1.8,0,PI*2));
