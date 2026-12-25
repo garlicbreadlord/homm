@@ -130,7 +130,7 @@ varying vec3 vCol; varying float vH;
 #ifdef M_TERRAIN
 varying vec2 vSt; uniform sampler2D tSpA; uniform sampler2D tSpB;
 #endif
-float gIn=0.; float gRough=.8; float gMetal=0.; vec2 gNm=vec2(0.); vec2 gUv=vec2(0.); float gEm=0.; float gAO=1.; float gShade=0.; float gSpec=1.; float gFleck=0.; float gLip=0.; float gWetA=0.; float gThin=0.; float gFlat=0.; vec3 gGlow=vec3(0.);
+float gIn=0.; float gRough=.8; float gMetal=0.; vec2 gNm=vec2(0.); vec2 gUv=vec2(0.); float gEm=0.; float gAO=1.; float gShade=0.; float gSpec=1.; float gSoft=0.; float gFleck=0.; float gLip=0.; float gWetA=0.; float gThin=0.; float gFlat=0.; vec3 gGlow=vec3(0.);
 float mTile(float l){return TILES;}
 mat3 tbnOf(vec3 p,vec3 N,vec2 uv){vec3 q0=dFdx(p),q1=dFdy(p);vec2 s0=dFdx(uv),s1=dFdy(uv);vec3 a=cross(q1,N),b=cross(N,q0);vec3 T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y;float d=max(dot(T,T),dot(B,B));float s=d<1e-18?0.:inversesqrt(d);return mat3(T*s,B*s,N);}
 uniform sampler2D tVn; uniform float uFast; uniform float uCut; uniform float uShd; uniform int uNL;
@@ -431,7 +431,7 @@ const FLIGHTS=`
     #elif defined(M_GRASS)
     sunV=max(sunSh(wp,uSunD),gFleck)*cloudSh(wp);
     #else
-    if(max(nl,ng)>0.) sunV=max(sunSh(wp,gN),gFleck)*cloudSh(wp)*smoothstep(-.02,.06,ng);
+    if(max(nl,ng)>-.35*gSoft) sunV=max(sunSh(wp,gN),gFleck)*cloudSh(wp)*smoothstep(-.02-.33*gSoft,.06+.34*gSoft,ng); // round skin and hair (gSoft) the sun fades slowly; cut off sharply it left grey blotches on faces
     #endif
     float lit=1.,thr=.85,sunT=sunV;
     #if defined(CARD)&&!defined(LOWQ)
