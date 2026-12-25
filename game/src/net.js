@@ -2,6 +2,7 @@
 // own player does, as one small object the platform passes on: place, car, tool, and a short list of what just happened.
 // Whoever breaks something says which piece it was, so every copy of the town ends up with the same holes in it.
 // What arrives comes from other people's pages: numbers are checked, text is only ever shown as text.
+import { MAP_ID, MAPS } from './maps/index.js';
 import * as THREE from 'three';
 import { makeWeapon } from './weapons.js';
 import { UAR, FAR, HAR, UAL, FAL, HAL } from './body.js';
@@ -32,7 +33,7 @@ export class Net {
     this.fName = el('input', { className: 'txt', maxLength: 18, value: this.name, placeholder: 'Your name', autocomplete: 'off', spellcheck: false }); this.fCode = el('input', { className: 'txt', maxLength: 24, value: word(), autocomplete: 'off', spellcheck: false });
     this.fGo = el('button', { className: 'btn main', textContent: 'Join the room' }); this.fMsg = el('p', { className: 'fmsg' }); this.fMsg.setAttribute('role', 'status'); this.fGo.onclick = () => this.join();
     for (const i of [this.fName, this.fCode]) i.addEventListener('keydown', e => { if (e.key === 'Enter') this.join(); });
-    box.replaceChildren(el('p', { textContent: 'Everyone who types the same room word plays in the same town. Agree on a word, or send your friends this one.' }), el('label', { className: 'fl' }, el('span', { textContent: 'Your name' }), this.fName), el('label', { className: 'fl' }, el('span', { textContent: 'Room word' }), this.fCode), this.fGo, this.fMsg,
+    box.replaceChildren(el('p', { textContent: 'Everyone who types the same room word plays in the same town. Agree on a word, or send your friends this one. Pick the same map, too: this one is ' + MAPS.find(m => m.id === MAP_ID).name + '.' }), el('label', { className: 'fl' }, el('span', { textContent: 'Your name' }), this.fName), el('label', { className: 'fl' }, el('span', { textContent: 'Room word' }), this.fCode), this.fGo, this.fMsg,
       el('p', { className: 'fnote', textContent: 'Friends need the link to this page, an invitation from Share, and to be signed in to Claude. Creatures and people walking about are each player\'s own.' }));
   }
   msg(t) { if (this.fMsg) this.fMsg.textContent = t; }
@@ -40,7 +41,7 @@ export class Net {
     if (this.busy) return; const name = txt(this.fName.value, 18) || 'Player', code = this.fCode.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24); if (!code) { this.msg('Type a room word first.'); this.fCode.focus(); return; }
     this.busy = true; this.fGo.disabled = true; this.msg('Joining ' + code); this.name = name; try { localStorage.setItem('homm-friends-1', JSON.stringify({ name })); } catch { /* storage may be blocked */ }
     try {
-      const lobby = await this.lobby(); if (!lobby) throw new Error('none'); const room = await this.party(lobby, code); this.enter(room, code); this.msg(''); this.W.ui.start('friends');
+      const lobby = await this.lobby(); if (!lobby) throw new Error('none'); const room = await this.party(lobby, MAP_ID === 'town' ? code : code + '-' + MAP_ID); this.enter(room, code); this.msg(''); this.W.ui.start('friends');
     } catch (e) { console.warn('room', e?.code || e?.message); this.msg({ not_permitted: 'This account cannot join rooms on this page. Ask the owner to invite you with Share.', not_granted: 'This account cannot join rooms on this page. Ask the owner to invite you with Share.', revoked: 'Access to this page was changed. Reload it.', limit_reached: 'The room service is full right now. Try again in a minute.' }[e?.code] || (e?.message === 'none' ? 'Playing together only works on claude.ai, signed in, on the shared page.' : 'The room did not answer. Try again.')); }
     this.busy = false; this.fGo.disabled = false;
   }

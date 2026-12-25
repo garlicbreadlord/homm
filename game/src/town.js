@@ -525,7 +525,7 @@ export function*kerbSteps(){if(_kerbs)return;const K=[],seen=new Set(),id=(x,z)=
 // ------------------------------------------------------------------
 // start on the pavement of Maple Avenue where the way ahead is clear and houses stand on both sides
 const sp=(()=>{const r=byId[MP?MP.start:'maple'];let b=null,bs=-1;for(let s=r.len*.25;s<r.len*.75;s+=2.5)for(const d of[1,-1]){const side=1,off=r.walk[0]+r.walk[1]*.5,q=sideAt(r,s,side,off);let ok=okAt(q.x,q.z,.3)||driveAt(q.x,q.z);if(!ok)continue;let c=0;for(let k=1;k<18;k++){const f=sideAt(r,s+d*k,side,off);if(!busy(f.x,f.z,.35))c++;else break}const n=lotsNear(along(r,s+d*28).x,along(r,s+d*28).z,34).length;if(c+n*3>bs){bs=c+n*3;b=[q,(p=>({dx:p.dx*d,dz:p.dz*d}))(along(r,s))]}}return b||[sideAt(r,60,1,3),along(r,60)]})();
-export const TOWN={size:SIZE,name:MP?MP.name:'Hollow Pine',id:MP?MP.id:'town',match:MP?MP.match:{x:0,z:0,r:410,high:270},roads,lots,lamps,streetProps:props,cars,wires,drives,decals,crossings,areas,parking,bridges,farms,
+export const TOWN={size:SIZE,name:MP?MP.name:'Hollow Pine',id:MP?MP.id:'town',match:MP?MP.match:{x:0,z:0,r:410,high:270},paved:MP?.paved?.(),roads,lots,lamps,streetProps:props,cars,wires,drives,decals,crossings,areas,parking,bridges,farms,
   get props(){return this._p||(this._p=[...props,...lots.flatMap(l=>yardOf(l).props)])},
   lagoons,
   water:{y:LY,lagoons:lagoons.map(l=>({...l,d:(x,z)=>lagoonD(l,x,z)})),lake:{...lake,y:LY,d:lakeD},creeks:creekPts.map((p,c)=>({pts:p.map((q,i)=>[f3(q[0]),f3(creekY[c][i]),f3(q[1])]),w:p.map(q=>f3(creekW(...q)*2))}))},

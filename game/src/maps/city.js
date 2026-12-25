@@ -8,6 +8,9 @@ const inCity=(x,z)=>x>-98&&x<262&&abs(z)<236||x>-262&&x<-196&&abs(z)<166||x>PK.x
 const AVN=['RIVERSIDE AVE','FIRST AVE','SECOND AVE','HILL AVE'],STN=['NORTH ST','ALDER ST','CANAL ST','MARKET ST','FOUNDRY ST','BAKER ST','SOUTH ST'];
 export const city={
   id:'city',name:'Harrow',about:'A dense river city: towers, alleys, fire escapes and rooftops',size:800,start:'st2',
+  rifts:[['Canal Street arch',62,-66],['Square arch',118,54],['Riverside arch',-113,64],['Hill arch',214,112],['Dock arch',-214,92]],
+  homes:[[/row_brown/,150,'The brownstone'],[/row_greek/,240,'The house with the columns'],[/wu_flats/,420,'The walk-up']],
+  todo:['favor','home','paper','realm','dinner','six','thief','company','cell','film'],
   match:{x:40,z:0,r:270,high:290},
   kinds:{av:{w:12,walk:[0,3.4],mark:'dash',kerb:1},st:{w:8.8,walk:[0,3],mark:'none',kerb:1},backlane:{w:4.6,mark:'none'}},
   lampEvery:{av:31,st:29,backlane:34},
@@ -19,8 +22,9 @@ export const city={
     for(const[i,a,b]of[[0,'st1','main'],[1,'main','st5']])road('dock'+i,'DOCK RD','av',[[WEST,i?0:-147],[WEST-4,i?73:-73],[WEST,i?147:0]],{a,b});
     road('north','NORTH RD','avenue',[[25,-220],[27,-270],[40,-330],[44,-400]],{a:'st0'});
     // alleys through the middle of the blocks
-    for(let k=0;k<3;k++)for(let i=0;i<6;i++){if(k===1&&i===3)continue;const z=(ST[i]+ST[i+1])/2;road('al'+k+'_'+i,'ALLEY','backlane',[[AV[k],z],[(AV[k]+AV[k+1])/2,z+(i%2?1:-1)],[AV[k+1],z]],{a:'av'+k+'_'+i,b:'av'+(k+1)+'_'+i})}},
-  lake:{x:-262,z:318,rx:78,rz:52},
+    for(let k=0;k<3;k++)for(let i=0;i<6;i++){if(k===1&&(i===3||i===4))continue;const z=(ST[i]+ST[i+1])/2-(k===1&&i===2?2.5:0); // the glass tower and the cinema are deep
+      road('al'+k+'_'+i,'ALLEY','backlane',[[AV[k],z],[(AV[k]+AV[k+1])/2,z+(i%2?1:-1)],[AV[k+1],z]],{a:'av'+k+'_'+i,b:'av'+(k+1)+'_'+i})}},
+  lake:{x:-262,z:318,rx:78,rz:52,name:'The Basin'},
   creeks:[[[-146,-420],[-152,-330],[-158,-230],[-148,-147],[-153,-60],[-150,20],[-155,147],[-172,220],[-215,290],[-255,318]]],
   creekW:(x,z,vn)=>8.6+1.2*vn(x/40+5,z/40+8),
   land:(x,z,vn,sm)=>2.6*sm(-120,260,x)+1.2*sm(-190,-270,x)+(vn(x/170+4,z/170+9)-.5)*1.5+sm(270,400,max(abs(x),abs(z)))*7,
@@ -51,6 +55,12 @@ export const city={
   // paved everywhere between the houses; a little green in the park and on the square
   ground(x,z,o,a,vn){if(a?.k==='plaza'){const u=abs(x-SQ.x),v=abs(z-SQ.z);return u>8&&v>9&&u<38&&v<21?'grass_ground':'sidewalk'}if(a?.k==='park')return abs(x-PK.x-3*sin(z/17))<1.7?'gravel':'grass_ground';if(a?.k==='court')return'asphalt';
     if(!inCity(x,z))return null;if(o&&o.r.kind==='backlane'&&o.e<1)return'asphalt';if(x<PK.x+16&&x>-200)return null;return vn(x/9+3,z/9)>.68?'gravel':vn(x/14,z/14+7)>.45?'asphalt':'sidewalk'},
+  // the same as shapes for the ground's picture: concrete up to the kerbs, asphalt yards inside, walks across the square
+  paved(){const L=[],R=(m,x0,x1,z0,z1)=>L.push({m,x:(x0+x1)/2,z:(z0+z1)/2,yaw:0,x0:(x0-x1)/2,x1:(x1-x0)/2,z0:(z0-z1)/2,z1:(z1-z0)/2});
+    for(let k=0;k<3;k++)for(let i=0;i<6;i++){if(k===1&&i===3)continue;const a=[AV[k]+6,AV[k+1]-6,ST[i]+4.6,ST[i+1]-4.6];R('concrete',a[0],a[1],a[2],a[3]);R('asphalt',a[0]+9,a[1]-9,a[2]+9,a[3]-9)}
+    const{x,z,w,d}=SQ;R('concrete',x-8,x+8,z-d/2,z+d/2);R('concrete',x-w/2,x+w/2,z-9,z+9);for(const s of[-1,1]){R('concrete',x-w/2,x+w/2,z+s*24.5-3.5,z+s*24.5+3.5);R('concrete',x+s*42-4,x+s*42+4,z-d/2,z+d/2)}
+    for(const s of[-1,1]){R('concrete',WEST+s*6,WEST+s*14,-166,160);R('asphalt',WEST+(s>0?14:-24),WEST+(s>0?42:-14),-164,158)}
+    return L},
   open:inCity,
   parks:areas=>areas.filter(a=>a.k==='park').map(a=>[a,13,3]).concat(areas.filter(a=>a.k==='plaza').map(a=>[a,10,4])),
   exits:[['main',0],['main',1],['north',1]],

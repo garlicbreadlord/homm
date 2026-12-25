@@ -11,4 +11,4 @@ export const SPEC=MAP_ID==='town'?null:LIST[MAP_ID];
 export const mapFile=(f,id=MAP_ID)=>id==='town'?f:id+'_'+f;
 // Saves: Hollow Pine keeps the names it always had
 export const mapKey=k=>MAP_ID==='town'?k:k+'@'+MAP_ID;
-export const chooseMap=id=>{try{localStorage.setItem('homm-map',id);}catch{}};
+export const chooseMap=id=>{try{localStorage.setItem('homm-map',id);return true;}catch{return false;}};

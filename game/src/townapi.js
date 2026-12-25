@@ -23,7 +23,7 @@ export const LOTS=ok?T.lots:synth.lots;
 const step=p=>p.k==='fence'?{...p,tilt:Math.round((p.tilt||0)/.025)*.025}:p;
 const real=ok?T.props.filter(p=>world.PROP_KINDS.includes(p.k)).map(step):[],at=(p,o)=>({x:p.p[0],y:p.p[1],z:p.p[2],yaw:p.yaw||0,...o});
 export const PROPS=ok?[...real.map(p=>at(p,{src:p})),...T.lamps.map(l=>at(l,{lamp:l})),...extras(world,real).map(p=>at(p,{src:p})),...(CAMP?.props||[]).filter(p=>world.PROP_KINDS.includes(p[0])).map(([k,x,z,yaw])=>{const X=CAMP.x+x,Z=CAMP.z+z,p=[X,heightAt(X,Z),Z];return at({p,yaw},{src:{k,p,yaw}});})]:synth.props;
-export const PLAN=ok?{roads:T.roads,drives:T.drives,decals:T.decals,lots:T.lots,areas:[...T.areas,...T.parking],get marks(){return world.marks();}}:undefined;
+export const PLAN=ok?{roads:T.roads,drives:T.drives,decals:T.decals,lots:T.lots,paved:T.paved,areas:[...T.areas,...T.parking],get marks(){return world.marks();}}:undefined;
 export function propPieces(p){if(!ok)return synth.propPieces(p);const o=p.lamp?world.lampPieces(p.lamp,'o'):world.propPieces(p.src,'o'),th=p.lamp?'lamppost':p.src.k;for(const q of o.pieces)q.kind??=th;return o;}
 // Everything the drawn map needs: the town as data
 export const DESERT=ok?world.DESERT:{x:0,z:0,r:0},desertD=ok?world.desertD:()=>99;

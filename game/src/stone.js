@@ -1,6 +1,7 @@
 // The small stone that Wren threw away at the end of the story. Once the story is done it lies somewhere in the woods and hums, and can only be
 // found by ear. Whoever carries it hears the same hum in the Shadow Realm, from where the nearest lost thing lies under the ground.
 //   W.stone = new Stone(W, scene)   update(dt)   uses(c)   open: the story is done   got: it has been found
+import { SPEC } from './maps/index.js';
 import * as THREE from 'three';
 import { OldStone } from './oldstone.js';
 import { lotAt, roadsAt, waterD } from './town.js';
@@ -8,7 +9,7 @@ const { hypot, sin, cos, min, max } = Math, SAVE = 'homm-stone-1', FROM = [37, 4
 
 export class Stone {
   constructor(W, scene) { this.W = W; this.scene = scene; this.t = 0; this.got = 0; try { this.got = localStorage.getItem(SAVE) === '1' ? 1 : 0; } catch { /* storage may be blocked */ } }
-  get open() { return !!this.W.story?.save.done; }
+  get open() { return !SPEC && !!this.W.story?.save.done; }
   get free() { const W = this.W; return !W.story?.on && !W.flat?.on && !W.royale?.on; }
   // always the same place: a long throw from the lagoon, on open ground between trees
   at() {
