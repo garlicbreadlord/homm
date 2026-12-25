@@ -21,7 +21,7 @@ export class Company {
 
   // ---------- comes along, stays
   join(q) {
-    if (this.of(q)) return true; if (!this.free) return false; if (this.list.length >= MOST) { this.W.talk.tell(q, FULL); return false; }
+    if (this.of(q)) return true; if (!this.free || this.W.realm?.on) return false; if (this.list.length >= MOST) { this.W.talk.tell(q, FULL); return false; }
     q.leave?.(); Object.assign(q, { tail: 1, state: 'tail', mine: true, still: false, fear: 0 }); const o = { q, pal: this.friend(q), step: 'walk', foe: null, hurt: 0, cd: 0, wait: 0, said: this.W.t + 20, full: q.hp }; if (o.pal) q.pal = 1; this.list.push(o); this.W.log.push(['company', o.pal ? 'friend' : 'other']); return true;
   }
   leave(q) {
@@ -33,7 +33,7 @@ export class Company {
   // ---------- what they hit with
   thing(o) {
     if (o.g) return o.g; const W = this.W, g = o.g = new THREE.Group(), pan = (o.q.L.who || 0) % 2, add = (geo, m) => { const e = new THREE.Mesh(geo, W.patch(new THREE.MeshStandardMaterial(m), {})); e.castShadow = true; g.add(e); return e; };
-    if (pan) { const p = add(new THREE.LatheGeometry([[0, 0], [.115, 0], [.135, .045], [.128, .045], [.11, .008], [0, .008]].map(a => new THREE.Vector2(...a)), 20), { color: '#1d1e20', roughness: .5, metalness: .6, side: 2 }); p.rotation.z = PI / 2; p.position.set(0, 0, -.36); const h = add(new THREE.CylinderGeometry(.012, .015, .3, 8), { color: '#141414', roughness: .7 }); h.rotation.x = PI / 2; h.position.z = -.1; }
+    if (pan) { const p = add(new THREE.LatheGeometry([[0, 0], [.115, 0], [.135, .045], [.128, .045], [.11, .008], [0, .008]].map(a => new THREE.Vector2(...a)), 20), { color: '#3a3c40', roughness: .42, metalness: .35, side: 2 }); p.rotation.z = PI / 2; p.position.set(0, 0, -.36); const h = add(new THREE.CylinderGeometry(.012, .015, .3, 8), { color: '#141414', roughness: .7 }); h.rotation.x = PI / 2; h.position.z = -.1; }
     else { const b = add(new THREE.LatheGeometry([[0, -.12], [.026, -.12], [.026, -.1], [.014, -.085], [.0145, .15], [.024, .38], [.033, .55], [.033, .68], [.022, .705], [0, .71]].map(a => new THREE.Vector2(...a)), 12), { color: '#b98a54', roughness: .55 }); b.rotation.x = -PI / 2; }
     this.scene.add(g); return g;
   }
@@ -73,7 +73,7 @@ export class Company {
   update(dt) {
     const W = this.W; if ((this.t -= dt) <= 0) { this.t = .25; this.slow(); } const P = W.player.p, away = W.realm?.on; if (this.kept.length && !away && !W.realm?.tr) this.again(); if (!this.list.length) return;
     for (const o of [...this.list]) {
-      const q = o.q; if (q.gone && away && o.pal && this.free) { this.list.splice(this.list.indexOf(o), 1); this.kept.push(o.at); if (o.g) this.scene.remove(o.g); continue; } if (q.gone || q.hp <= 0 || !this.free || W.favors.f?.q === q || q.wronged || q.law) { this.leave(q); continue; } if (away) continue; o.at = Object.assign(o.at || { L: { ...q.L }, called: q.called, mood: q.mood }, { x: q.x, z: q.z, yaw: q.yaw });
+      const q = o.q; if (q.gone && away && o.pal && this.free) { this.list.splice(this.list.indexOf(o), 1); if (o.at) this.kept.push(o.at); if (o.g) this.scene.remove(o.g); continue; } if (q.gone || q.hp <= 0 || !this.free || W.favors.f?.q === q || q.wronged || q.law) { this.leave(q); continue; } if (away) continue; o.at = Object.assign(o.at || { L: { ...q.L }, called: q.called, mood: q.mood }, { x: q.x, z: q.z, yaw: q.yaw });
       if (q.rag || q.state === 'rise' || q.state === 'crawl' || q.state === 'down') { if (q.pup) q.pup = null; if (o.foe) this.drop(o); continue; } if (o.out) { o.quiet = 0; this.say(o, DONE); this.leave(q); q.scare({ x: P.x, z: P.z }, 5, 1); continue; }
       if (q.pup || W.drive) { if (o.foe) { this.drop(o); q.state = 'tail'; } if (!q.pup) q.state = 'tail'; this.ride(o, dt); continue; } if (hypot(q.x - P.x, q.z - P.z) > (q.vis ? 90 : 60)) { this.leave(q); continue; }
       if (o.foe) { if (!this.after(o.foe, P)) { const won = o.foe.dead && o.hits; this.drop(o); o.look = 0; if (won && !this.foe(o)) this.won(o); else if (!won) o.hits = 0; q.state = 'tail'; } else this.fight(o, dt); }
