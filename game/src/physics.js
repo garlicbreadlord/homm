@@ -25,7 +25,9 @@ export class Physics{
     for(const q of want){if(this.tiles.has(q)||made&&!all)continue;const[a,b]=at(q),near=all||spots.some(p=>p.x>a*S-9&&p.x<a*S+S+9&&p.z>b*S-9&&p.z<b*S+S+9);let r=this.row;if(r?.q!==q){if(r&&!near&&want.has(r.q)&&!this.tiles.has(r.q))continue;r={q,x:0,h:new Float32Array((N+1)*(N+1))};if(!near||!this.row)this.row=r;}
       const h=r.h;for(let n=near?99:5;r.x<=N&&n>0;n--,r.x++)for(let z=0;z<=N;z++)h[r.x*(N+1)+z]=H.h(cut(a*S+r.x*k),cut(b*S+z*k));if(r.x<=N){made++;continue;}if(this.row===r)this.row=null;
       const c=this.w.createCollider(RAPIER.ColliderDesc.heightfield(N,N,h,{x:S,y:1,z:S}).setTranslation((a+.5)*S,0,(b+.5)*S).setFriction(1).setCollisionGroups(grp(G.STATIC,G.ALL)));this.map.set(c.handle,{t:'ground'});this.tiles.set(q,c);made++;}
-    if(this.tiles.size>want.size+6)for(const[q,c]of this.tiles)if(!want.has(q)){this.drop(c);this.tiles.delete(q);}}
+    // only the call of every frame knows all the places that need ground: the one for a single car must not take it away from under the others
+    if(!all&&this.tiles.size>want.size+6)for(const[q,c]of this.tiles)if(!want.has(q)){this.drop(c);this.tiles.delete(q);}}
+  under(p){return this.tiles.has(Math.floor(p.x/80)*4096+Math.floor(p.z/80));}
   drop(c){this.map.delete(c.handle);this.w.removeCollider(c,false);}
   desc(k,s,round){k=k||'box';
     if(k==='cyl'||k==='cone')return Math.abs(s[0]-s[2])<.02?RAPIER.ColliderDesc.cylinder(s[1]/2,s[0]/2):RAPIER.ColliderDesc.cuboid(s[0]/2,s[1]/2,s[2]/2);

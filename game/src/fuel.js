@@ -54,7 +54,7 @@ export class Fuel{
     if(s.k==='transformer'){this.burn(s);this.blackout(c,72);}
     if(s.k==='hydrant'){const w=this.W;w.sfx.breakSnd('metal',1,{p:c});s.at.y=w.ter.h(c.x,c.z)+.12;s.fix=1;s.water=1;if(s.e&&!s.e.dead)w.des.loose(s.e,c,{x:R(-.3,.3),y:1.4,z:R(-.3,.3)},2.4);s.d=null;}
     if(s.K.hose==='fuel')this.W.fx.decal(A.set(c.x+s.dir.x*.7,this.W.ter.h(c.x,c.z)+.014,c.z+s.dir.z*.7).clone(),UP,1.5,1);}
-  burn(s){if(s.st===3)return;s.st=2;s.age=0;s.t=R(...s.K.burn);if(s.t>.2)this.W.sfx.play('whoosh',{p:this.where(s),v:cl(s.K.s,.4,1.4)});this.sound(s);if(s.t>1)this.W.people?.alarm(s.at,14);}
+  burn(s){if(s.st===3)return;s.st=2;s.age=0;if(!s.dir){const a=R(0,6.283);s.dir=new V3(Math.cos(a),1.6,Math.sin(a)).normalize();} /* lit by a fire beside it, so there is no hole to point the flame */s.t=R(...s.K.burn);if(s.t>.2)this.W.sfx.play('whoosh',{p:this.where(s),v:cl(s.K.s,.4,1.4)});this.sound(s);if(s.t>1)this.W.people?.alarm(s.at,14);}
   sound(s){const n=s.st===3?null:s.st===1?{jet:'gas_hiss',gas:'gas_hiss',puff:'gas_hiss',fuel:'fuel_spray',water:'water_jet'}[s.K.hose]:s.k==='transformer'?'arc_loop':s.short?null:s.K.hose==='jet'?'gas_jet':'fire';if(s.ln===n)return;s.lp?.stop(.1);s.lp=n?this.W.sfxRaw.loop(n,{p:this.arr(s.at),v:cl(s.K.s||1,.5,1.6)}):null;s.ln=n;}
   arr(p){return[p.x,p.y,p.z];}
   step(s,dt){const W=this.W,fx=W.fx,c=this.where(s);s.age+=dt;s.t-=dt;const o=A.copy(c);if(s.off)o.add(s.off);const near=this.near(c,90),k=this.W.t*60|0;

@@ -98,4 +98,4 @@ def stalker():
     o.clip('idle',7,idle);o.clip('walk',1.25,gait(.40,.03,.10,.62),stride=2.35);o.clip('run',.80,gait(.56,.09,.16,.92),stride=3.35);o.clip('lean',2.6,lean,0,14);o.clip('attack',2.6,lean,0,14,hitTime=0);o.clip('hurt',.55,hurt,0,20);o.clip('die',2.3,die,0,18)
     def paint(PP,ND,MT,ao,tt,ex,col,ro,gl,nz): # stitches along the seams
         w=MT[:,1]>.5;k=(np.sin(PP@A(900,1100,800))>.2);col[w&k]*=2.2
-    o.paint=paint;o.meta=dict(eye=2.85,speed=1.9,runSpeed=4.2);return o,dict(tris=10500,vox=.0085)
+    o.paint=paint;o.focus=[((0,2.80,-.04),.26,1.6)];o.meta=dict(eye=2.85,speed=1.9,runSpeed=4.2);return o,dict(tris=10500,vox=.0085)

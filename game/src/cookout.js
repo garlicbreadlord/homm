@@ -13,6 +13,9 @@ const FOR = {
   bring: ['You brought me what I had run out of. So I brought something, too. It is salad. I am sorry.', 'I came hungry. You know what my kitchen looks like.'],
   beast: ['I sleep with the window open again. That was you.', 'I looked down the street before I left the house. Nothing there! I still ran.'],
   wreck: ['I have sun in my kitchen now, since that house is gone. Nice house you have here, by the way. Do not get ideas.', 'I heard you own a house now. I hope you treat it better than the last one.'],
+  tree: ['I walked past that stump on the way. It is a very good stump.', 'You bring down trees and you grill. Is there a third thing?'],
+  pie: ['I would have brought a pie, but I know how you drive.', 'Everybody here knows you as the one with the pie. That is better than most names.'],
+  guard: ['I do not like standing outside. But with you here it is all right.', 'If something comes out of the bushes, that one is yours again.'],
   realm: ['You went in there for me. So of course I came.', 'I walked around the arch on the way here. All the way around.'],
   lost: ['You found it. I had stopped looking. I just wanted to say that again.', 'I have it with me. I do not let go of it any more.'] };
 const YUM = ['That smells like when I was nine.', 'You caught this yourself? With those hands?', 'Is there more? I am asking for a friend. I am the friend.', 'Best thing I have eaten all week, and I own a cookbook.', 'Mine is a little black. I like it a little black.'];

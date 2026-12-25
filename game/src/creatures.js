@@ -60,6 +60,12 @@ const VP='varying vec3 vRp;\n',SAW={};
 const NEAR={key:'creature',vp:VP+'attribute float aAo;varying float vAo;\n',vert:'vAo=aAo;vRp=position;\n',fp:VP+'varying float vAo;uniform float uAsh,uGl;\n',nrm:'gAO=vAo;gRough=clamp(texture2D(normalMap,vNormalMapUv).b*.85+.15,.24,1.);gMetal=0.;\n'+ASH};
 const FAR={key:'creaturefar',vp:VP+'attribute vec4 aFar;varying vec4 vFar;\n',vert:'vFar=aFar;vRp=position;\n',fp:VP+'varying vec4 vFar;uniform float uAsh,uGl;\n',nrm:'diffuseColor.rgb=vFar.rgb*vFar.rgb*.82;totalEmissiveRadiance*=vFar.a;gRough=.72;gMetal=0.;\n'+ASH};
 
+// A thing made with the creatures' tools that does not move: a head on the wall, a covered dish. Comes as a mesh, once its files are here
+export async function still(kind){
+  const L=await loadKind(kind),m=new THREE.Mesh(L.near,L.mat||(L.mat=patch(new THREE.MeshStandardMaterial({map:L.c,normalMap:L.n,roughness:1,metalness:0,side:THREE.DoubleSide}),'plain',{CREATURE:1},{uAsh:{value:0},uGl:{value:0}},NEAR)));
+  L.mat.defines.USE_PACKED_NORMALMAP='';m.name=kind;m.castShadow=m.receiveShadow=true;m.layers.mask=7;return m;
+}
+
 // ------------------------------------------------------------------ one creature
 let ids=0;const v1=new V3(),v2=new V3(),v3=new V3(),v4=new V3(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),e1=new THREE.Euler();
 class Creature{
@@ -151,7 +157,7 @@ class Creature{
   walker(dt,P,dp,dy,T){const H=this.L?.H;if(!P)return this.lost(dt);if(dp>13&&!this.angry){const w=T.look(this);if(w&&this.sees&&(this.held=(this.held||0)+dt)<9){this.stop(dt,14);this.frozen=1;this.face(P,dt,.7);return;}this.held=max(0,(this.held||0)-dt*(this.frozen&&this.held>8?0:.7));this.frozen=0;this.chase(dt,P,(H?.speed||1)*1.5,dp,dy,3);return;}this.chase(dt,P,(H?.runSpeed||4)*(dp<4?.85:1),dp,dy,4.5);}
   // Comes with long quick steps from wherever it is and stops a little way off. There it stands and looks. Whoever turns away finds it
   // nearer; whoever stands still long enough gets looked at from very close
-  stalker(dt,P,dp,dy,T){const W=this.W,see=T.look(this),H=this.L?.H;if(!P){this.bend=0;return this.lost(dt);}const drive=!!W.drive,want=drive?4.2:see?2.5:1.55,go=this.near_?want+(see?1.5:.35):want;
+  stalker(dt,P,dp,dy,T){const W=this.W,see=!!T?.look(this),H=this.L?.H;if(!P){this.bend=0;return this.lost(dt);}const drive=!!W.drive,want=drive?4.2:see?2.5:1.55,go=this.near_?want+(see?1.5:.35):want;
     if(dp>go){this.near_=0;this.calm_=0;if(this.bend){this.bend=0;}const v=(H?.runSpeed||4.2)*(dp>9?1.25:dp>4.5?1:.62);const D=this.M.way(this,P);this.steer(D?D.x:P.x,D?D.z:P.z,v,dt,4);
       this.pr=(this.pr||0)+dt;if(this.pr>1.6){if(hypot(this.x-(this.ox??1e9),this.z-(this.oz??1e9))<.5){this.side*=-1;this.go=null;this.think=0;}this.ox=this.x;this.oz=this.z;this.pr=0;}return;}
     this.near_=1;this.stop(dt,9);this.face(P,dt,2.6);if(dp<1.15&&!drive){const l=dp||1;this.vx+=(this.x-P.x)/l*1.6*dt*8;this.vz+=(this.z-P.z)/l*1.6*dt*8;}

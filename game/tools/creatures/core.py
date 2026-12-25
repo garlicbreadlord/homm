@@ -106,9 +106,12 @@ class Body:
             return np.concatenate(VV),np.concatenate(NN),np.concatenate(BI),np.concatenate(BW),np.concatenate(FF).astype(np.int32),np.concatenate(EX),np.concatenate(TT)
         V0,N0,BI,BW,FC,EX,TT=mesh(v,f,s.ex);t1=time.time()
         import xatlas
-        at=xatlas.Atlas();at.add_mesh(V0,FC.astype(np.uint32),N0);co=xatlas.ChartOptions();co.max_iterations=2;co.normal_seam_weight=1.;po=xatlas.PackOptions();po.resolution=tex;po.padding=3;po.bruteForce=False;po.create_image=False
+        VA=V0.copy() # parts with a zoom get that much more of the picture
+        for k,e in enumerate(s.ex):
+            if 'zoom' in e:i=np.unique(FC[EX==k]);c=V0[i].mean(0);VA[i]=c+(V0[i]-c)*e['zoom']
+        at=xatlas.Atlas();at.add_mesh(VA,FC.astype(np.uint32),N0);co=xatlas.ChartOptions();co.max_iterations=2;co.normal_seam_weight=1.;po=xatlas.PackOptions();po.resolution=tex;po.padding=3;po.bruteForce=False;po.create_image=False
         # texel size so that all fits on one page
-        ar=np.linalg.norm(np.cross(V0[FC[:,1]]-V0[FC[:,0]],V0[FC[:,2]]-V0[FC[:,0]]),axis=1).sum()/2;k=.72
+        ar=np.linalg.norm(np.cross(VA[FC[:,1]]-VA[FC[:,0]],VA[FC[:,2]]-VA[FC[:,0]]),axis=1).sum()/2;k=.72
         while 1:
             po.texels_per_unit=tex*math.sqrt(k/ar);at.generate(co,po)
             if at.atlas_count<=1 and max(at.width,at.height)<=tex:break
@@ -156,14 +159,17 @@ class Body:
         MM=np.stack([T,Bt,Nn],-1);dt=np.linalg.det(MM);bad=np.abs(dt)<.05;MM[bad]=np.eye(3);ts=np.linalg.solve(MM,ND[:,:,None])[:,:,0];ts[bad]=[0,0,1];ts[:,2]=np.maximum(ts[:,2],.12);ts/=np.linalg.norm(ts,axis=1)[:,None]
         _,near=ndimage.distance_transform_edt(TI<0,return_indices=True)
         def img(v,fill):
-            v=np.asarray(v);im=np.zeros((S,S,v.shape[1]),np.float32);im[yx[:,0],yx[:,1]]=v;return im[near[0],near[1]][::-1]
+            v=np.asarray(v);im=np.zeros((S,S,v.shape[1]),np.float32);im[yx[:,0],yx[:,1]]=v;return (im if fill is None else im[near[0],near[1]])[::-1]
         srgb=lambda c:np.where(c<.0031308,c*12.92,1.055*np.clip(c,0,1)**(1/2.4)-.055);u8=lambda a:(np.clip(a,0,1)*255+.5).astype(np.uint8)
         os.makedirs(out,exist_ok=True);b=os.path.join(out,s.name)
-        Image.fromarray(u8(srgb(np.clip(img(col*dcol,0),0,1)))).save(b+'_c.webp',quality=88,method=4);Image.fromarray(u8(img(np.c_[ts[:,:2]*.5+.5,np.clip(ro,.08,1)],0))).save(b+'_n.webp',quality=90,method=4);Image.fromarray(u8(img(np.c_[gl,ro*0,ro*0],0))).resize((S//2,S//2)).save(b+'_m.webp',quality=85,method=4)
+        Image.fromarray(u8(srgb(np.clip(img(col*dcol,0),0,1)))).save(b+'_c.webp',quality=88,method=4);Image.fromarray(u8(img(np.c_[ts[:,:2]*.5+.5,np.clip(ro,.08,1)],0))).save(b+'_n.webp',quality=90,method=4);Image.fromarray(u8(img(np.c_[gl,gl,gl],None))).resize((S//2,S//2)).save(b+'_m.webp',quality=85,method=4)
         # colour at the corners: shade only (r); the far version carries all of its colour there
         va=np.zeros(len(V1),np.float32);L.ao(fp(np.ascontiguousarray(V1.astype(np.float32))),fp(np.ascontiguousarray(N1.astype(np.float32))),len(V1),F(s.h*.06),fp(va))
         head=dict(name=s.name,height=s.h,bones=[dict(name=n,parent=p,offset=[*map(float,np.round(s.pos[n]-(s.pos[p] if p else 0),4))]) for n,p in s.B],clips=s.clips,capsules=s.caps,**s.meta)
         def js(V,N,uv,C,F_,bi,bw,extra):
+            # things that hang on a wall: cut off behind it, moved to their origin and scaled (fit: origin, scale, where the wall is)
+            if hasattr(s,'fit'):
+                c,k,zw=s.fit;F_=np.asarray(F_);F_=F_[~(V[F_][:,:,2]>=zw-1e-6).all(1)];V=V.copy();V[:,2]=np.minimum(V[:,2],zw);u,i=np.unique(F_,return_inverse=True);F_=i.reshape(-1,3);V,N,uv,C,bi,bw=[np.asarray(a)[u] for a in(V,N,uv,C,bi,bw)];V=(V-c)*k
             R=lambda a,d:[round(float(x),d) for x in np.asarray(a).ravel()];return dict(extra,position=R(V,4),normal=R(N,3),uv=R(uv,5),color=R(C,3),index=[int(x) for x in np.asarray(F_).ravel()],skinIndex=[int(x) for x in np.asarray(bi).ravel()],skinWeight=R(bw,3))
         json.dump(js(V1,N1,uv,np.repeat(va[:,None],3,1),fc,BI[vm],BW[vm],head),open(b+'.json','w'))
         # far: thinner again, spikes as single pyramids
@@ -178,7 +184,11 @@ class Body:
                 if np.ptp(e['V'],0).max()<s.h*.03:continue
             if room-len(q['T'])<0:break
             room-=len(q['T']);fx.append(q)
-        fv,ff=low(far-(far//3-room),0);Vf,Nf,Bi,Bw,Ff,_,_=mesh(fv,ff,fx)
+        if hasattr(s,'whole'): # small things: all of it thinned out as one
+            u,i=np.unique(np.round(V0,5),axis=0,return_inverse=True);i=np.asarray(i).reshape(-1);q=i[FC];q=q[(q[:,0]!=q[:,1])&(q[:,1]!=q[:,2])&(q[:,0]!=q[:,2])];Vf,Ff=fs.simplify(u.astype(np.float32),q.astype(np.int32),target_count=far,agg=7);w=Vf[Ff];n=np.cross(w[:,1]-w[:,0],w[:,2]-w[:,0]);Nf=np.zeros_like(Vf)
+            for c in range(3):np.add.at(Nf,Ff[:,c],n)
+            Nf/=np.linalg.norm(Nf,axis=1)[:,None]+1e-12;Bi=np.zeros((len(Vf),4),np.int32);Bw=np.tile(np.float32([1,0,0,0]),(len(Vf),1))
+        else:fv,ff=low(far-(far//3-room),0);Vf,Nf,Bi,Bw,Ff,_,_=mesh(fv,ff,fx)
         from scipy.spatial import cKDTree
         _,j=cKDTree(PP[::3]).query(Vf,k=24);cf=np.clip(col[::3][j].mean(1),0,1);gf=gl[::3][j].mean(1)
         json.dump(js(Vf,Nf,np.c_[gf,gf*0],cf,Ff,Bi,Bw,dict(name=s.name+'_far',vertexColor=1)),open(b+'_far.json','w'))

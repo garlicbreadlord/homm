@@ -272,6 +272,14 @@ function SYNTH() {
     modal(o, 0, m, .5); noise(o, 0, .05, { ty: 'l', f: 1400, g: .12, c: 5 }); hit(o, 0, 'wood', 2, .06); return o;
   }, { g: .4, ref: 3 });
 
+  // The piano of src/score.js, felt on its hammers: G1 G2 G3 G4. It rings for many seconds, first fast and then slowly, like two strings that
+  // drift apart, and it has no knock at its start. A short ring makes a marimba of it.
+  def('felt', 4, i => {
+    const f0 = 48.999 * 2 ** i, o = mk(7 - i * .8), B = .00012 * 2.1 ** i, m = [], N = Math.min(22, 3600 / f0 | 0);
+    for (let n = 1; n <= N; n++) { const f = n * f0 * Math.sqrt(1 + B * n * n), a = Math.pow(n, -1.15 - i * .22) * (Math.abs(Math.sin(Math.PI * n / 7.6)) + .04) * (n < 2 && i < 1 ? .5 : 1), k = 1 + n * .13; m.push([f * .9998, a * .62, (5.5 - i * .7) / k], [f * 1.0004, a * .38, (17 - i * 2.4) / k]); }
+    modal(o, 0, m, .5); noise(o, 0, .09, { ty: 'l', f: 320, g: .05, a: .012, c: 4 }); const up = .013 * SR; for (let k = 0; k < up; k++) o[k] *= .5 - .5 * Math.cos(Math.PI * k / up); const end = 1.2 * SR; for (let k = 0; k < end; k++) o[o.length - 1 - k] *= k / end; return o;
+  }, { g: .4, ref: 3 });
+
   // ---- voices, music, television ----
   function pluck(o, t, f, d, g, br = .5) {
     const n = SR / f, N = n | 0, fr = n - N, b = new Float32Array(N + 1); for (let i = 0; i <= N; i++) b[i] = NZ[(i * 7 + (f * 13 | 0)) & NM]; for (let k = 0; k < 2; k++) for (let i = 1; i <= N; i++) b[i] = b[i] * br + b[i - 1] * (1 - br);
