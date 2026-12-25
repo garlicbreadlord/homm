@@ -3,6 +3,7 @@
 //  middle  one mesh per plan made of its real outside faces, instanced, tinted per lot
 //  far     a hundred or so triangles per building
 // The new level is always drawn before the old one dissolves, so there is never a gap.
+import {mapFile} from './maps/index.js';
 import * as THREE from 'three';
 import {patch} from './shaders.js';
 import {F,lin,pack,packOne,expand,shapeOf,boxes,rot} from './lod.js';
@@ -84,7 +85,7 @@ function*fuse(parts,keep='aI'){let nv=0,ni=0;for(const p of parts){nv+=p.m.n;ni+
   g.boundingSphere=new THREE.Sphere(new V3((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),hyp(x1-x0,y1-y0,z1-z0)/2);g.at=at;return handOver(g,keep);}
 const tileMesh=(g,mat)=>{const m=new THREE.InstancedMesh(g,mat,1);m.setMatrixAt(0,new THREE.Matrix4());m.receiveShadow=true;m.castShadow=false;m.renderOrder=-4;return m;};
 
-export async function loadLods(){const b=await loadBytes('lod.png'),n=new DataView(b.buffer,b.byteOffset).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n))),q=unstep(b.subarray(h.off),32);h.at=([o,l])=>q.subarray(o,o+l);// from a blob, because a hosted page may not start a worker from its own files
+export async function loadLods(){const b=await loadBytes(mapFile('lod.png')),n=new DataView(b.buffer,b.byteOffset).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n))),q=unstep(b.subarray(h.off),32);h.at=([o,l])=>q.subarray(o,o+l);// from a blob, because a hosted page may not start a worker from its own files
   h.worker=URL.createObjectURL(new Blob([await(await fetch(url('worker.js'))).text()],{type:'text/javascript'}));return h;}
 
 const NOP=[];
