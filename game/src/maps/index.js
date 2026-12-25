@@ -3,7 +3,8 @@
 // (index.html), the build tool and the node tests use the MAP variable. A map is chosen once: changing it loads the page again.
 import {city} from './city.js';
 import {snow} from './snow.js';
-const LIST={town:{id:'town',name:'Hollow Pine',about:'A small town with a lake, farms and woods'},city,snow};
+import {harbor} from './harbor.js';
+const LIST={town:{id:'town',name:'Hollow Pine',about:'A small town with a lake, farms and woods'},city,snow,harbor};
 export const MAPS=Object.values(LIST);
 const want=globalThis.__MAP||globalThis.process?.env?.MAP||'town';
 export const MAP_ID=LIST[want]?want:'town';

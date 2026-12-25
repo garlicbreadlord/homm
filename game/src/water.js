@@ -5,10 +5,13 @@
 import * as THREE from 'three';
 import {U,patch,STARS} from './shaders.js';
 const {sin,cos,abs,min,max,PI,hypot,random,exp}=Math,cl=(v,a=0,b=1)=>min(b,max(a,v)),V3=THREE.Vector3;
+// the open sea beyond the map: four big sheets round the one with the shore in it
+const plate=(x,y,q)=>{const P=[],I=[],H=q.half,F=q.far,z=q.z,b=(x0,x1,z0,z1)=>{const n=8,o=P.length/3;for(let i=0;i<=n;i++)for(let j=0;j<=n;j++)P.push(x0+(x1-x0)*i/n,y,z0+(z1-z0)*j/n);for(let i=0;i<n;i++)for(let j=0;j<n;j++){const a=o+i*(n+1)+j;I.push(a,a+1,a+n+1,a+n+1,a+1,a+n+2);}};b(-F,F,z+H,z+F);b(-F,-H,q.shore,z+H);b(H,F,q.shore,z+H);return[P,I];};
 export const NRIP=14;
 // what the water takes away per metre (r,g,b), the colour it gives back, how high waves go, tree tops mirrored at the shore
 const LOOK={
   lake:{sig:[.62,.34,.44],sca:[.030,.062,.050],wave:1,top:[12,.95]},
+  sea:{sig:[.52,.22,.20],sca:[.018,.058,.066],wave:1.35,top:[.01,-1]}, // no wood on the far shore to mirror
   creek:{sig:[.55,.36,.50],sca:[.034,.050,.034],wave:.75,top:[12,.9]},
   blue:{sig:[.150,.052,.042],sca:[.014,.082,.108],wave:.5,top:[11,.95]},
   black:{sig:[.55,.74,1.25],sca:[.012,.014,.007],wave:.22,top:[14,1]},
@@ -111,7 +114,7 @@ export class Water{
     const vec=a=>({value:new V3(...a)}),mat=(look,lk,lvl,o={})=>new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:FS,side:THREE.DoubleSide,depthWrite:true,toneMapped:false,defines:o.flow?{FLOW:1}:{},uniforms:{...this.u,uSig:vec(look.sig),uSca:vec(look.sca),uWave:{value:look.wave},uTop:{value:new THREE.Vector2(...look.top)},uLk:{value:new THREE.Vector4(...lk)},uLvl:{value:lvl},uFoam:{value:new THREE.Vector4(...(o.foam||[0,0,0,0]))}}});
     const add=(P,I,m,look,o={})=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));if(o.flow)g.setAttribute('flow',new THREE.Float32BufferAttribute(o.flow,2));g.setIndex(I);g.computeBoundingSphere();const e=new THREE.Mesh(g,m);this.scene.add(e);const b={m:e,look,...o,far:0};this.bodies.push(b);this.ask(scene,b,g);return e;};
     const sheet=(L,S,n,far)=>{const P=[],I=[],id=new Map(),v=(i,j)=>{const k=i*4096+j;let q=id.get(k);if(q===undefined){id.set(k,q=P.length/3);P.push(L.x+(i-n/2)*S,L.y,L.z+(j-n/2)*S);}return q;};for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(L.d(L.x+(i-n/2+.5)*S,L.z+(j-n/2+.5)*S)<far){const a=v(i,j),b=v(i+1,j),c=v(i,j+1),d=v(i+1,j+1);I.push(a,c,b,b,c,d);}return[P,I];};
-    const L=T.lake;if(!L.ice)add(...sheet(L,6,128,8),mat(LOOK.lake,[L.x,L.z,L.rx,L.rz],L.y),LOOK.lake,{y:L.y});
+    const L=T.lake,S=L.sea?LOOK.sea:LOOK.lake;if(L.sea){L.look=S;const q=L.sea;add(...sheet({...L,x:0,z:q.z},8,2*Math.ceil(q.half/8),8),mat(S,[L.x,L.z,L.rx,L.rz],L.y),S,{y:L.y});add(...plate(0,L.y,q),mat(S,[L.x,L.z,L.rx,L.rz],L.y),S,{y:L.y});}else if(!L.ice)add(...sheet(L,6,128,8),mat(LOOK.lake,[L.x,L.z,L.rx,L.rz],L.y),LOOK.lake,{y:L.y});
     const cm=mat(LOOK.creek,[0,0,30,30],0,{flow:1});for(const c of T.creeks){const P=[],I=[],F=[],n=c.pts.length;for(let i=0;i<n;i++){const a=c.pts[max(0,i-1)],b=c.pts[min(n-1,i+1)],p=c.pts[i],l=hypot(b[0]-a[0],b[2]-a[2])||1,w=c.w[i]/2+3.4,dx=(b[0]-a[0])/l,dz=(b[2]-a[2])/l;for(const k of[-1,-.5,0,.5,1]){P.push(p[0]+dz*w*k,p[1],p[2]-dx*w*k);const s=.55*(1-k*k*.8);F.push(dx*s,dz*s);}if(i<n-1)for(let j=0;j<4;j++){const k=i*5+j;I.push(k,k+1,k+5,k+1,k+6,k+5);}}add(P,I,cm.clone(),LOOK.creek,{flow:F,creek:1,pts:c.pts});const m=this.bodies.at(-1).m.material;for(const k in this.u)m.uniforms[k]=this.u[k];}
     for(const l of T.lagoons||[]){const f=l.fall,K=LOOK[l.id]||LOOK.falls;add(...sheet({...l},2,Math.ceil(l.r*1.35+4)&~1,2.6),mat(K,[l.x,l.z,l.r+3,l.r+3],l.y,{foam:f&&[f.q[0],f.q[1],3.1,0]}),K,{y:l.y,id:l.id});if(l.pads?.length)this.pads(scene,l);if(f)this.fall(l,f,ter,K);if(l.id!=='blue')this.mist(l,f);}
     const F=mat(LOOK.lake,[0,0,1,1],0).uniforms;this.cu={...this.u,uSig:F.uSig,uSca:F.uSca,uLvl:F.uLvl};const cp=d=>new THREE.ShaderMaterial({vertexShader:'varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:COPY,uniforms:this.cu,defines:d,depthFunc:THREE.AlwaysDepth,depthTest:true,depthWrite:true,toneMapped:false});this.copy=cp({});this.copyU=cp({UNDER:1});
@@ -131,7 +134,7 @@ export class Water{
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(P.length/3*2),2));g.setIndex(I);const m=new THREE.Mesh(g,patch(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.78,side:THREE.DoubleSide}),'plain'));m.receiveShadow=true;scene.add(m);return m;}
   ripple(x,z,s=.5){const r=this.rip[this.ri=(this.ri+1)%NRIP];r.set(x,z,this.W.t,s);}
   // the water the point is in: {y, look} or null
-  at(x,z){for(const b of this.T.lagoons||[])if(b.d(x,z)<.4)return{y:b.y,look:LOOK[b.id]||LOOK.falls};const L=this.T.lake;return L.d(x,z)<0?{y:L.y,look:LOOK.lake}:null;}
+  at(x,z){for(const b of this.T.lagoons||[])if(b.d(x,z)<.4)return{y:b.y,look:LOOK[b.id]||LOOK.falls};const L=this.T.lake;return L.d(x,z)<0?{y:L.y,look:L.look||LOOK.lake}:null;}
   // the water over the eye, if any
   eye(c){const k=this.W.wet(c.x,c.y,c.z);if(!(k>0))return this.under=null;const q=this.at(c.x,c.z);return this.under=q&&c.y<q.y?q:{y:c.y+k,look:LOOK.creek};}
   // Is any of it to be seen past the houses and trees? The card counts while it draws the town: a plain sheet, no colour, no depth
