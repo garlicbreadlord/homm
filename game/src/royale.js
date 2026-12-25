@@ -240,15 +240,15 @@ export class Royale {
   // Who has a body: those near the player, and those in sight a long way off, who cost little and are what a rifle is for.
   // Being in sight counts for more than being near, and whoever has a body keeps it unless somebody else needs it clearly more.
   bodies(P) {
-    const W = this.W, C = W.cam.position, cap = W.q.lite ? 11 : W.q.dim ? 20 : 28, L = this.all, up = this.phase === 'air' && W.player.p.y >= 60; let have = 0;
+    const W = this.W, C = W.cam.position, cap = W.q.lite ? 40 : W.q.dim ? 64 : 80, L = this.all, up = this.phase === 'air' && W.player.p.y >= 60; let have = 0;
     for (const f of L) {
       if (f.dead || f.air) continue; const d = f.d = hypot(f.x - P.x, f.z - P.z), dx = f.x - C.x, dz = f.z - C.z, l = hypot(dx, dz) || 1, on = d < SIGHT && (dx * W.fx_ + dz * W.fz_) / l > .5 && !W.people.wall(C.x, C.z, f.x, f.z);
       if (on) f.sawT = this.t; f.open = on || this.t - (f.sawT ?? -99) < 6; f.score = d * (d < 34 ? .2 : f.open ? .35 : 1) * (f.q ? .7 : 1) * (f.foe === 'me' ? .3 : 1);
       if (f.q) { if (d > (f.open ? SIGHT + 25 : KEEP)) this.bare(f); else have++; }
     }
-    if (up) return; const want = L.filter(f => !f.q && !f.dead && !f.air && (f.d < NEAR || f.open) && (f.d > 34 || this.t < 40 || !W.people.seen(f.x, f.z, C))).sort((a, b) => a.score - b.score).slice(0, 4);
+    if (up) return; const want = L.filter(f => !f.q && !f.dead && !f.air && (f.d < NEAR || f.open) && (f.d > 34 || this.t < 40 || !W.people.seen(f.x, f.z, C))).sort((a, b) => a.score - b.score).slice(0, 8);
     for (const f of want) {
-      if (have >= cap) { const o = L.filter(o => o.q && !o.dead && !o.open && o.d > 34 && o.foe !== 'me').sort((a, b) => b.score - a.score)[0]; if (!o || o.score < f.score) break; this.bare(o); have--; }
+      if (have >= cap) { const o = L.filter(o => o.q && !o.dead && o.d > (o.open ? 60 : 34) && o.foe !== 'me').sort((a, b) => b.score - a.score)[0]; if (!o || o.score < f.score) break; this.bare(o); have--; }
       if (this.dress(f)) have++;
     }
   }

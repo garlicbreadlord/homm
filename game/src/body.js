@@ -28,7 +28,7 @@ const CLOTHES=BIT.tee|BIT.jacket|BIT.sweater|BIT.shirt|BIT.shorts|BIT.skirt|BIT.
 export function lookOf(o={},r){const L=randomLook(r,o.sex==='woman'?1:o.sex==='man'?0:o.f);for(const k in L)if(o[k]!=null)L[k]=o[k];L.vest=o.vest;L.pack=o.pack;L.helmet=o.helmet;L.gear=o.gear;if(WORK[o.work]){const w=WORK[o.work];for(const k in w)L[k]=o[k]??w[k];L.bits=L.bits&~CLOTHES|BIT.trousers|BIT[o.work]|(o.work==='fire'||o.work==='apron'&&L.bits&BIT.tee?BIT.tee:BIT.shirt);if(o.work!=='apron')L.pattern=0;}if(o.plaid){L.bits=L.bits&~(BIT.tee|BIT.jacket|BIT.sweater|BIT.shorts|BIT.skirt|BIT.blouse)|BIT.shirt|BIT.trousers;L.top='#8a2420';L.pattern=2;L.bottom=BOT[0];} /* the player: the sleeves seen in the first person */if(FRIENDS){const q=FRIENDS[L.who%FRIENDS.length];L.skin=q.skin;L.hair=q.hair;L.eye=q.eye||L.eye;L.f=0;L.old=false;L.bits&=~BIT.skirt;}if(o.bottom!=null||o.bits!=null||o.work)L.denim=!(L.bits&BIT.skirt)&&[BOT[0],BOT[1],BOT[7]].includes(L.bottom)?1:0;return L;}
 
 // ------------------------------------------------------------------ drawing: one mesh for everybody near, one for everybody far, one for shadows
-const PEOPLE=64,HEADBITS=[32,64,128,4096,8192,1<<14,1<<15,1<<16].reduce((a,b)=>a|b);
+const PEOPLE=112,HEADBITS=[32,64,128,4096,8192,1<<14,1<<15,1<<16].reduce((a,b)=>a|b);
 const _c=new THREE.Color();
 export const PARTS_GL={VP,VERT,FP,NRM,LIT,FIN}; // for tools/figure.mjs
 export class Crowd{
