@@ -52,7 +52,7 @@ export class Stand{
     carSkins(W,M,tex,AO);this.clutter=new Clutter(W,scene,M,tex,AO);W.clutter=this.clutter;}
   // The town's parked cars look like the Blender ones until somebody drives or hurts them; the car that is driven keeps the colour.
   // Far off the fleet draws the simple one (see Cars.warm).
-  cars(fleet){let i=0;for(const r of fleet.recs)if(this.sets[r.kind]&&!r.wreck){r.bl=r.hue=1;r.tint=PAINT[(i++*4+(hash(r.x,r.z)*2|0))%PAINT.length];r.hex=r.tint;}
+  cars(fleet){let i=0;for(const r of fleet.recs)if(this.sets[r.kind]&&!r.wreck){r.bl=r.hue=1;r.tint=r.own?r.color:PAINT[(i++*4+(hash(r.x,r.z)*2|0))%PAINT.length];r.hex=r.tint;}
     fleet.alt={};for(const k in this.sets)fleet.alt[k]={geo:()=>{const g=this.M.geo(k+'.far','color2').clone();g.deleteAttribute('aTone');return g;},mat:this.sets[k].mat};}
   put(m,n){if(m.tone)m.tone.needsUpdate=true;m.count=n;m.visible=n>0;m.instanceMatrix.needsUpdate=true;}
   update(){const W=this.W,dt=Math.min(.05,Math.max(0,W.t-(this.t??W.t)));let n=0,key='';this.t=W.t;
