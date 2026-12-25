@@ -25,7 +25,7 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i)
 float fb(vec2 p){return vn(p)*.5+vn(p*2.1+7.)*.3+vn(p*4.7+3.)*.2;}
 const vec3 HOT=vec3(1.,.93,.80),RIM=vec3(.62,.50,.34);
 // the far side, photographed there (tools/rift_view.mjs): the realm above, the town in the sun below. One look round each
-vec3 far(vec3 d,float half_){ float e=clamp(atan(d.y,length(d.xz))/1.31+.445,.004,.996); vec2 u=vec2(atan(d.x,-d.z)*.15915494+uSeed*.137,(e+half_)*.5); return texture2D(tPan,u,-.4).rgb; }
+vec3 far(vec3 d,float half_){ float e=clamp(atan(d.y,length(d.xz))/1.31+.445,.004,.996); vec2 u=vec2(atan(d.x,-d.z)*.15915494+uSeed*.137,(e+half_)*.5); vec2 gx=dFdx(u),gy=dFdy(u); gx.x-=floor(gx.x+.5); gy.x-=floor(gy.x+.5); return textureGrad(tPan,u,gx*.75,gy*.75).rgb; }
 void main(){
   if(vS>.5){ float r=dot(vP,vP); if(r>1.)discard; float k=(1.-r)*vA; vec3 c=mix(RIM,HOT,.4)*uB*k*1.6; gl_FragColor=vec4(c,k*.35); return; }
   // A hole torn in the day as if it were paper, as wide as the arch and with no thickness at all: from the side there is nothing there.
