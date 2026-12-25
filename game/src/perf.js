@@ -1,5 +1,6 @@
 // How fast the game runs: the time the graphics card needs, the counter (F3) and the half-minute test drive (/bench).
 import {ROADS} from './townapi.js';
+import {Costs} from './costs.js';
 const N=180,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),QN={auto:'Auto',min:'Ultra low',low:'Low',medium:'Medium',high:'High',ultra:'Ultra'};
 const FX=['all effects','lighter edges','no soft corner shade','coarser shadows','ultra low'];
 export const SECONDS=30;
@@ -7,7 +8,7 @@ export const SECONDS=30;
 export function sum(a){const v=[...a].sort((x,y)=>x-y),n=v.length;if(!n)return{avg:0,low:0,worst:0,late:0,n};const k=Math.max(1,Math.round(n*.01));let t=0,l=0;for(let i=0;i<n;i++){t+=v[i];if(i>=n-k)l+=v[i];}return{avg:1000*n/t,low:1000*k/l,worst:v[n-1],late:v.filter(x=>x>20).length,n};}
 
 export class Perf{
-  constructor(W,api){this.W=W;this.api=api;this.a=new Float32Array(N);this.i=0;this.n=0;this.cpu=this.gpu=0;this.on=false;this.t=0;const g=this.gl=W.R.getContext();
+  constructor(W,api){this.W=W;this.api=api;this.costs=new Costs(W,this);this.a=new Float32Array(N);this.i=0;this.n=0;this.cpu=this.gpu=0;this.on=false;this.t=0;const g=this.gl=W.R.getContext();
     try{this.x=g.getExtension('EXT_disjoint_timer_query_webgl2');}catch{this.x=null;}if(typeof this.x?.TIME_ELAPSED_EXT!=='number'||!g.createQuery)this.x=null;this.free=[];this.busy=[];this.q=null;}
   get card(){if(this.name)return this.name;const g=this.gl,e=g.getExtension('WEBGL_debug_renderer_info');let s=String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER)||'Unknown card');const m=/^ANGLE \([^,]+,\s*(.+?)(?:\s*\(0x[0-9a-f]+\))?(?:\s+Direct3D.*|\s*,.*|\s+OpenGL.*)?\)$/i.exec(s);return this.name=(m?m[1]:s).replace(/^NVIDIA (?=GeForce)/,'').slice(0,60);}
   // No graphics card at work: the browser draws with the processor, which is many times slower
@@ -18,7 +19,7 @@ export class Perf{
   end(){const g=this.gl,x=this.x;if(!x)return;if(this.q){g.endQuery(x.TIME_ELAPSED_EXT);this.busy.push(this.q);this.q=null;}
     this.fresh=0;const bad=g.getParameter(x.GPU_DISJOINT_EXT);while(this.busy.length&&g.getQueryParameter(this.busy[0],g.QUERY_RESULT_AVAILABLE)){const q=this.busy.shift(),v=g.getQueryParameter(q,g.QUERY_RESULT)/1e6;this.free.push(q);if(!bad&&v>0&&v<400){this.fresh=v;this.gpu=this.gpu?this.gpu+(v-this.gpu)*.1:v;}}}
   // ---- after each frame: ms since the one before, and the part of it the game itself worked
-  frame(ms,cpu){this.a[this.i]=ms;this.i=(this.i+1)%N;this.n=Math.min(N,this.n+1);this.cpu+=(cpu-this.cpu)*.1;if(this.run)this.measure(ms,cpu);if(this.on)this.draw(ms);}
+  frame(ms,cpu){this.a[this.i]=ms;this.i=(this.i+1)%N;this.n=Math.min(N,this.n+1);this.cpu+=(cpu-this.cpu)*.1;if(this.run)this.measure(ms,cpu);this.costs.frame(ms,this.fresh);if(this.on)this.draw(ms);}
   detail(){const P=this.W.post,q=this.W.qn,A=this.W.adapt,r=this.api.size();return`${r[0]} × ${r[1]}, ${QN[q]||q}${this.W.auto?' (Auto)':''}${P.w!==r[0]?`, drawn at ${P.w} × ${P.h}`:''}${this.W.auto&&A.fx?', '+FX[A.fx]:''}`;}
   show(v){v=!!v;if(v===this.on)return;this.on=v;const root=this.W.ui.root;if(!root?.append)return;if(!this.el){const e=this.el=document.createElement('div');e.className='perf';e.innerHTML='<b></b><span></span><canvas width="180" height="40"></canvas><i></i>';root.append(e);[this.big,this.sub,this.cv,this.inf]=e.children;this.c=this.cv.getContext('2d');}this.el.hidden=!v;this.t=0;}
   toggle(){const u=this.W.ui;u.setVal?u.setVal('settings.fps',!this.on):this.show(!this.on);}
@@ -30,7 +31,7 @@ export class Perf{
   route(){if(this.path)return this.path;const L=this.W.stream.lots;let b=-1,road=null;for(const r of ROADS){if(!r.pts||r.pts.length<4)continue;let s=0,l=0;for(let i=1;i<r.pts.length;i++){const p=r.pts[i],q=r.pts[i-1],d=Math.hypot(p[0]-q[0],p[1]-q[1]);l+=d;let n=0;for(const o of L)if(Math.abs(o.x-p[0])<60&&Math.abs(o.z-p[1])<60)n++;s+=n*d;}if(l<240)continue;s=s/l*Math.min(l,480);if(s>b){b=s;road=r;}}
     const at=[0];for(let i=1;i<road.pts.length;i++)at.push(at[i-1]+Math.hypot(road.pts[i][0]-road.pts[i-1][0],road.pts[i][1]-road.pts[i-1][1]));return this.path={p:road.pts,at,len:at.at(-1),name:road.name||road.id};}
   at(s){const{p,at}=this.path;let i=0;while(i<p.length-2&&at[i+1]<s)i++;const k=clamp((s-at[i])/(at[i+1]-at[i]||1),0,1);return[p[i][0]+(p[i+1][0]-p[i][0])*k,p[i][1]+(p[i+1][1]-p[i][1])*k];}
-  async bench(sec=SECONDS){if(this.run)return'The test is already running';const W=this.W,P=W.player,api=this.api,r=this.route(),v=Math.min(15,(r.len-50)/(sec+3));if(this.panel)this.panel.hidden=true;
+  async bench(sec=SECONDS){if(this.run||this.costs.on)return'The test is already running';const W=this.W,P=W.player,api=this.api,r=this.route(),v=Math.min(15,(r.len-50)/(sec+3));if(this.panel)this.panel.hidden=true;
     const back={p:P.p.clone(),yaw:P.yaw,time:W.time,weather:W.weather,fog:W.fog,god:W.god,view:W.views.i,item:W.item};this.back=back;W.god=1;const run=this.run={sec,v,s:22,t:-2.5,ms:[],cpu:0,gpu:0,gn:0,wait:1};
     api.mood('day','clear',0);const a=this.at(run.s),b=this.at(run.s+4);api.teleport(a[0],a[1],Math.atan2(a[0]-b[0],a[1]-b[1]));W.ui.toast('Test drive: half a minute. E stops it.',4000);await W.stream.settle(W.cam,P.p,8000);if(this.run!==run)return;
     run.car=api.addCar('sedan','#8a2f2a',a[0],a[1],P.yaw);api.enterCar(run.car);W.views.i=0;W.views.cy=null;W.camMode=false;run.wait=0;}

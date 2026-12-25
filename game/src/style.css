@@ -312,3 +312,5 @@
 .chats{left:calc(24px + var(--sl));bottom:calc(96px + var(--sb));display:grid;gap:3px}.chats[hidden]{display:none}
 .chats div{padding:7px 14px 7px 9px;background:rgba(11,13,15,.66);font-size:15px;white-space:nowrap}.chats b{display:inline-block;min-width:20px;margin-right:8px;text-align:center;color:var(--w);font-weight:600}
 .gpu{margin:-4px 0 12px;font-size:13px;color:#aab2b8;max-width:52ch}.gpu.warn{color:#ffb3a8}
+.bench table{width:100%;margin:14px 0 6px;border-collapse:collapse;font-size:13px}.bench td{padding:3px 0}.bench td:nth-child(2){width:36%;padding:0 12px}.bench td i{display:block;height:6px;background:rgba(238,241,243,.75)}.bench td:last-child{text-align:right;white-space:nowrap}
+.ui:has(.goal:not([hidden])) .perf{top:calc(150px + var(--st))} /* clear of the goal box */
