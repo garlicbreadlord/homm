@@ -5,7 +5,7 @@
 // All 99 are always there. Those near the player have a body (people.js), see, aim and miss; the others are a point that walks the same
 // pavements, finds guns and meets others, and their fights are settled by dice. Coming near turns one into the other and back.
 import * as THREE from 'three';
-import { lotAt, waterD } from './town.js';
+import { TOWN, lotAt, waterD } from './town.js';
 import { GunRack } from './gunrack.js';
 import { loadPickups, pickup, loadCrate, crate } from './pickups.js';
 import { CHEST, HEAD, HAR } from './body.js';
@@ -16,7 +16,7 @@ const { hypot, sin, cos, min, max, abs, PI, random, atan2, floor, sqrt, exp } = 
 const COUNT = 99, HIGH = 270, NEAR = 95, KEEP = 118, SIGHT = 300, SEE = 95, AGGRO = 3;
 // the rings: [seconds of rest, seconds it closes, radius it closes to, health a second outside]
 const RINGS = [[70, 45, 235, .012], [45, 40, 135, .022], [38, 32, 70, .035], [28, 26, 30, .055], [20, 24, 9, .09], [15, 20, 0, .12]], R0 = 410;
-// where a match takes place, unless the map says so itself (W.town.match): the middle, how wide the first ring is and how high they jump from
+// where a match takes place, unless the map says so itself (TOWN.match): the middle, how wide the first ring is and how high they jump from
 const SITE = { x: 0, z: 0, r: R0, high: HIGH };
 // how many are left after so many seconds, when things go as they should: the fights among those far away go faster or slower to keep to it
 const LEFT = [[0, 100], [50, 95], [95, 78], [150, 60], [210, 42], [270, 27], [330, 15], [390, 6], [430, 1]], due = t => { for (let i = 1; i < LEFT.length; i++) if (t < LEFT[i][0]) { const [a, n] = LEFT[i - 1], [b, m] = LEFT[i]; return n + (m - n) * (t - a) / (b - a); } return 1; };
@@ -40,7 +40,7 @@ export class Royale {
   last(n) { return !this.down && this.phase !== 'air' && this.alive <= n; }
   goals() { while (GOALS[this.goal]?.[1](this.stat, this)) { const t = GOALS[this.goal][0]; this.goal++; this.stat.done.push(t); this.keep(); this.said = this.t + 12; if (!this.over) this.W.ui.toast(`Goal reached: ${t.toLowerCase()}. You get a ${CHUTE[this.goal][0]} parachute`, 4200); this.W.sfxRaw.play('chimes', { v: .5 }); } }
   get alive() { let n = this.down ? 0 : 1; for (const f of this.all) if (!f.dead) n++; return n; }
-  get site() { return this.W.town?.match || SITE; }
+  get site() { return TOWN.match || SITE; }
   radius(i) { const r = RINGS[i][2]; return i < 3 ? r * this.R0 / R0 : r; }
   get where() { const W = this.W; return W.drive ? W.drive.pos : W.player.p; }
 
