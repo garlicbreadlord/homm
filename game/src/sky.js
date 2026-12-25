@@ -11,6 +11,8 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=(a,b,t)=>a+(b-a)*t,cl=(v,a=
 // el: sun height, az: direction it stands in (0 = south, 90 = west). cover: cloud amount. d: haze per metre.
 // ex: exposure of the open air at this hour, ad: how far the eye follows the picture away from it (0 not at all, 1 fully),
 // key: brightness it aims for; lo, hi: its limits outdoors. lamp: strength of lamps against the sun.
+// height and direction of the black sun over the Shadow Realm; sundials are turned to it
+export const REALM_SUN=[21,-52];
 const T={
   day:    {el:29,az:58,cover:.40,d:.0019,turb:1.55,key:.2,ex:.37,ad:.42,lo:.27,hi:.95,lamp:.10,moon:0,sat:1.0,tint:[1.045,1,.94],vig:0,grain:.006},
   morning:{el:14,az:-74,cover:.34,d:.0011,turb:1.9,key:.2,ex:.52,ad:.45,lo:.34,hi:1.25,lamp:.12,moon:0,sat:1.0,tint:[1.045,1,.925],vig:0,grain:.006},
@@ -107,7 +109,7 @@ export class Daylight{
   // Works the sky out again for the present sun and weather.
   build(){
     const n=this.now,w=this.wx,ov=cl(Math.max(w.rain,w.snow*.97)),S=V(),tb=n.turb;const dirOf=(el,az)=>V(Math.cos(el*D2R)*-Math.sin(az*D2R),Math.sin(el*D2R),Math.cos(el*D2R)*Math.cos(az*D2R));
-    const sun=dirOf(n.el,n.az),night=n.moon,rl=n.rl||0,key=night>.5?(rl?dirOf(21,-52):dirOf(47,-38)):sun;this.su.uRl.value=rl;U.uSunD.value.copy(key);
+    const sun=dirOf(n.el,n.az),night=n.moon,rl=n.rl||0,key=night>.5?(rl?dirOf(...REALM_SUN):dirOf(47,-38)):sun;this.su.uRl.value=rl;U.uSunD.value.copy(key);
     const sc=n.el>-2?sunColour(n.el,tb):[0,0,0],fade=cl((n.el+1.5)/2.5);const sunK=(1-ov*(night>.5?.94:.985))*fade;{const L=sc[0]*.3+sc[1]*.6+sc[2]*.1,k=.62*(1-cl((n.el-4)/44));for(let q=0;q<3;q++)sc[q]=lerp(sc[q],L*[1.25,.95,.8][q],k);}const C=sc.map(v=>v*sunK);if(night>.5){const m=.52*(1-ov*.45);C[0]=.62*m;C[1]=.74*m;C[2]=1*m;if(rl){C[0]=2.6;C[1]=2.4;C[2]=2.1;}}U.uSunC.value.set(...C);
     // sky picture; an overcast sky turns to an even grey a little brighter overhead
     const d=V(),o=[0,0,0],gE=[0,0,0],up=[0,0,0],side=[0,0,0];let wu=0,ws=0;const HF=THREE.DataUtils.toHalfFloat,row=[];

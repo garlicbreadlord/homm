@@ -7,7 +7,8 @@
 import * as THREE from 'three';
 import { U } from './shaders.js';
 import { lotsNear } from './town.js';
-const { hypot, abs, min, max, sin, cos, random } = Math, V3 = THREE.Vector3, v1 = new V3(), v2 = new V3(), cl = (v, a = 0, b = 1) => min(b, max(a, v));
+import { propPieces } from './world.js';
+const { hypot, abs, min, max, sin, cos, random } = Math, V3 = THREE.Vector3, v1 = new V3(), v2 = new V3(), m0 = new THREE.Matrix4(), m1 = new THREE.Matrix4(), STONES = /^(standstone|sundialf?|riftarch)$/, cl = (v, a = 0, b = 1) => min(b, max(a, v));
 
 export class Shade {
   constructor(W) { this.W = W; this.k = 0; this.to = 0; this.t = 0; this.hid = false; this.slip = false; this.was = false; this.gone = 0; }
@@ -25,8 +26,14 @@ export class Shade {
       if (b <= a) continue; const top = L.y + this.high(L); if (y + rise * (a + min(2.5, (b - a) / 2)) < top) return 1; }
     const G = W.solidGrid; if (G) { const seen = new Set(); for (let d = 0; d < min(reach, 44); d += 8) { const cx = x + ux * d >> 4, cz = z + uz * d >> 4; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = cx + i + ',' + (cz + j); if (seen.has(k)) continue; seen.add(k);
       for (const t of G.get(k) || []) { if (t.tree === undefined) continue; const q = W.scat.T.list[t.tree]; if (!q) continue; const T = this.tree(q.k), ax = q.x - x, az = q.z - z, m = ax * ux + az * uz, off = abs(ax * uz - az * ux), r = T.r * q.s; if (m < -r || m > 48 || off > r) continue; const h = y + rise * max(0, m) - q.y; if (h < T.h * q.s * .95 && (h > T.h * q.s * .3 || off < .35)) return 1; } } } }
-    return 0;
+    // standing stones, sundials and arches: the ray through each of their blocks
+    let hit = 0; const Y = W.scenery; if (Y?.grid) { const far = min(reach, 30), o = v1, d = v2; Y.each(x + ux * far / 2, z + uz * far / 2, far / 2 + 4, (q, e) => {
+      if (hit || !STONES.test(q.k) || q.dead?.some(v => v) || q.B?.dead?.some(v => v) || e > far / 2 + 6) return; const mx = q.x - x, mz = q.z - z; if (abs(mx * uz - mz * ux) > 4) return;
+      for (const b of this.blocks(q.k)) { o.set(x, y, z).applyMatrix4(m0.multiplyMatrices(b.m, m1.copy(q.m).invert())); d.set(S.x, S.y, S.z).transformDirection(m0); let a = 0, c = 60; for (let i = 0; i < 3; i++) { const p = o.getComponent(i), v = d.getComponent(i), h = b.h[i]; if (abs(v) < 1e-5) { if (abs(p) > h) c = -1; continue; } const s = (-h - p) / v, t = (h - p) / v; a = max(a, min(s, t)); c = min(c, max(s, t)); } if (c > a) { hit = 1; return; } } }); }
+    return hit;
   }
+  // the blocks a stone is made of: into the block's own directions, and half its size
+  blocks(k) { const c = this.stones ||= {}; return c[k] ||= propPieces({ k }).pieces.map(p => ({ h: p.s.map(v => v / 2), m: new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...(p.r || [0, 0, 0]), 'YXZ')).setPosition(...p.p).invert() })); }
   // the ridge of a house, once it has been built; a guess by its kind before that
   high(L) { const B = this.W.stream.lots?.[L.i]?.B, h = B?.h || this.W.stream.lots?.[L.i]?.h || L.h; return h > 2 ? h : /house|row/.test(L.kind) ? 6.5 : 7; }
   get dir() { const S = U.uSunD.value, l = hypot(S.x, S.z) || 1; return { x: S.x / l, y: S.y / l, z: S.z / l }; }

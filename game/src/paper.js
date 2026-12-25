@@ -23,6 +23,7 @@ const NEWS = {
   fell: { w: n => n < 3 ? 12 : 20 + n, t: n => n < 3 ? ['TREE DOWN', 'A tree fell in the woods. Somebody was there, so it did make a sound.', 'I heard that tree come down from my kitchen.'] : ['WHO NEEDS THIS MUCH WOOD?', `${Cap(num(n))} trees came down yesterday. The owls have written a letter to this paper.`, 'All those trees. Are you building a boat?'] },
   hunt: { w: n => 18 + n * 2, t: (n, d) => ['DINNER WALKED PAST', `${n === 1 ? `A ${d === 'doe' ? 'deer' : d} was` : Cap(num(n)) + ' animals were'} brought home from the woods yesterday. The diner pays well for fresh meat and asks that it arrives without a car.`, 'The diner had fresh meat last night. Was that you?'] },
   theft: { w: n => 36 + n, t: () => ['HAND IN THE REGISTER', 'A shop was robbed yesterday while its clerk was standing right there. "I said hello and everything," said the clerk.', 'Somebody robbed a shop in broad daylight. While the clerk was looking!'] },
+  rebuilt: { w: n => 25 + n, t: (n, d) => n === 1 ? [`${d.replace(/^(a|the) /i, '')} is back`.toUpperCase(), `Carpenters worked all night, and ${d} stands again. They found the old plans in a drawer, next to a sandwich. The sandwich was not kept.`, `Have you seen it? They put ${d} back up! Same color and everything.`] : [`${num(n)} buildings are back`.toUpperCase(), `Carpenters worked all night and put up ${num(n)} buildings, ${d} among them. They ask whoever keeps doing this for one weekend off.`, 'They built all of it again. Overnight! I never heard a hammer.'] },
   died: { w: n => 26 + n * 2, t: n => ['FOUND ON THE LAWN AGAIN', `A resident woke up in front of the house ${n === 1 ? 'yesterday' : num(n) + ' times yesterday'}, unhurt, with no idea how they got there. The clinic would like a word.`, 'I saw you lying on the lawn yesterday. I thought it was a nap.'] },
 };
 const QUIET = [['NOTHING HAPPENED', 'The Courier sent three people to look for news yesterday. One of them found a glove.', 'Quiet day yesterday. I read that somebody found a glove.'], ['LADDER RETURNED', 'The hardware store has its ladder back. It does not wish to say where the ladder had been.', 'They found the ladder! Front page!'], ['CLOUD LOOKED LIKE TRACTOR', 'Several people saw it. One of them had a camera and did not think of it.', 'I saw that cloud, too. It was clearly a tractor.'], ['MACHINE FOUR EATS AGAIN', 'Another sock has been lost at the laundry. That makes three hundred and one.', 'I lost a sock to that machine once. A good one.']];
@@ -31,7 +32,7 @@ const AD = ['Lost: one glove, left. Found: one glove, left. Please talk to each 
 
 export class Paper {
   constructor(W) {
-    W.town.name ||= TOWN.name; this.W = W; this.day = {}; this.no = 0; this.ed = null; this.t = 0; this.since = 0; this.best = 0; this.pic = null; this.shot = -1e9; this.lots = new Map(); this.heard = new Set();
+    W.town.name ||= TOWN.name; this.W = W; this.day = {}; this.no = 0; this.ed = null; this.t = 0; this.since = 0; this.best = 0; this.pic = null; this.shot = -1e9; this.lots = new Map(); this.ruins = new Set(); this.heard = new Set();
     try { const q = JSON.parse(localStorage.getItem(SAVE) || '{}'); if (q.no > 0 && Array.isArray(q.ed?.news) && q.ed.news.length && q.ed.news.every(a => Array.isArray(a) && a.every(t => typeof t === 'string'))) { this.no = q.no | 0; this.ed = { ...q.ed, ads: (q.ed.ads || []).filter(a => typeof a === 'string'), pic: /^data:image\/jpeg;base64,/.test(q.ed.pic) ? q.ed.pic : null }; } } catch { /* storage may be blocked */ }
     const L = W.log, push = L.push; L.push = (...a) => { for (const e of a) this.read(e); return push.apply(L, a); };
     const de = W.des, gone = de.gone.bind(de); de.gone = (e, how) => { gone(e, how); if (e.p?.sup === 'wall' && e.B?.L) this.wall(e.B.L); };
@@ -57,8 +58,16 @@ export class Paper {
   // printed: grey, and made of dots
   dots(c) { const g = c.getContext('2d'), w = c.width, h = c.height, D = g.getImageData(0, 0, w, h), a = D.data, o = new Uint8ClampedArray(a.length); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, l = min(1, (a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11) / 255 * 1.15 + .04), u = (x + y) * 1.11, v = (x - y) * 1.11, d = .5 + .25 * (cos(u) + cos(v)), k = l + (d - .5) * .5 > .5 ? .9 : .16, q = k * .55 + l * .45; o[i] = 236 * q + 14; o[i + 1] = 228 * q + 13; o[i + 2] = 208 * q + 12; o[i + 3] = 255; } D.data.set(o); g.putImageData(D, 0, 0); return c.toDataURL('image/jpeg', .72); }
 
+  // what was knocked down before the last edition is put up again, out of the player's sight
+  mend() {
+    const W = this.W, P = W.drive ? W.drive.pos : W.player.p, F = W.favors?.f; if (W.net?.on) return; for (const L of this.ruins) { if (L.thing || L.off) { this.ruins.delete(L); continue; } if (hypot(L.x - P.x, L.z - P.z) < 150 || F?.lot === L || W.fuel.fires.some(f => f.p && hypot(f.p.x - L.x, f.p.z - L.z) < L.r + 6)) continue;
+      const D = W.des, near = p => hypot(p.x - L.x, p.z - L.z) < L.r + 4; for (let i = D.live.length - 1; i >= 0; i--) if (!D.live[i].thing && D.live[i].body && near(D.live[i].body.translation())) D.drop(i); D.bits = D.bits.filter(b => !near(b) || (W.prims.remove(b.h), false));
+      W.stream.mend(L); W.signs.lot?.(L); this.ruins.delete(L); this.note('rebuilt', this.where(L)); }
+  }
+
   // ---------- a new edition
   print(first) {
+    if (!first) { this.mend(); for (const [L, q] of this.lots) if (q.at) this.ruins.add(L); }
     const W = this.W, L = Object.entries(this.day).map(([k, q]) => [NEWS[k].w(q.n), k, q]).sort((a, b) => b[0] - a[0]).slice(0, 4), news = first ? [FIRST] : L.map(([, k, q]) => NEWS[k].t(q.n, q.d)); const rest = QUIET.filter(q => !this.ed?.news.some(o => o[0] === q[0])).sort(() => random() - .5); while (news.length < 3) news.push(rest.pop());
     let pic = null; if (this.pic && this.picOf === L[0]?.[1]) try { pic = this.dots(this.pic); } catch { /* no picture then */ }
     this.ed = { news, ads: this.ads(), pic, sky: { clear: 'Fair', rain: 'Rain', snow: 'Snow', overcast: 'Clouds', storm: 'Storm' }[W.weather] || 'Fair' }; this.no++; this.day = {}; this.lots.clear(); this.best = 0; this.pic = null; this.since = 0; this.morning = 0; this.unread = 1; this.heard.clear(); this.keep(); if (!first) { W.log.push(['paper', this.no, news[0][0]]); }
@@ -72,7 +81,7 @@ export class Paper {
 
   // ---------- on the path, in the boxes, and in the hand
   lay() {
-    const W = this.W, a = W.town.spawn, x = a.x - sin(a.yaw) * 1.5 + cos(a.yaw) * .55, z = a.z - cos(a.yaw) * 1.5 - sin(a.yaw) * .55; this.rec = { x, y: W.ter.h(x, z), z, yaw: a.yaw + .5, i: 'courier' + this.no, no: this.no }; const b = (c, s, p) => ({ k: 'box', m: 'paper', c, s, p, snd: 'paper', hp: 6, b: .008, nocol: 1 });
+    const W = this.W, a = W.town.spawn, x = a.x - sin(a.yaw) * 3 + cos(a.yaw) * .3, z = a.z - cos(a.yaw) * 3 - sin(a.yaw) * .3; this.rec = { x, y: W.ter.h(x, z), z, yaw: a.yaw + .5, i: 'courier' + this.no, no: this.no }; const b = (c, s, p) => ({ k: 'box', m: 'paper', c, s, p, snd: 'paper', hp: 6, b: .008, nocol: 1 });
     W.stream.prop(this.rec, { pieces: [b('#ddd8c8', [.36, .035, .2], [0, .055, 0]), b('#2c2a28', [.2, .003, .03], [-.03, .074, -.06]), b('#8f8b82', [.13, .003, .09], [-.09, .074, .025]), b('#b5b0a4', [.12, .003, .09], [.08, .074, .025])] }, 1);
   }
   away() { if (this.rec?.B) this.W.stream.unprop(this.rec); this.rec = null; }

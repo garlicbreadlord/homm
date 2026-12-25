@@ -100,7 +100,7 @@ export class Destruct{
   }
   shatter(e,point,dir){const s=e.p.s,w=this.w;e.wm.decompose(V,Q,S);const o=V.clone(),n=w.q.low?14:this.fxn++>4?8:30,q=tmp;for(let i=0;i<n;i++){q.set((Math.random()-.5)*s[0],(Math.random()-.5)*s[1],(Math.random()-.5)*s[2]).applyQuaternion(Q).add(o);w.fx.chips(q,1,CHIP.glass,.045,1.6,dir);}}
   // Mark a piece as gone, for good: its site remembers
-  gone(e,how=1){const B=e.B;if(this.bits.length||this.live.length)this.unrest(e);if(e.p.grp&&this.w.store){const S=this.w.store;this.calm.push(()=>{if(!e.B.out)S.broke(e);});} /* the first time in a house this looks through all its furniture */e.dead=how;B.kill(e.i);B.cols.delete(e.i);this.w.phys.dropCol(e);this.w.worn?.broke(e);if(e.p.txt)this.w.signs.show(B.key+':'+e.i,0);if(B.rec)this.w.stream.hurtProp(B.rec);}
+  gone(e,how=1){const B=e.B;if(this.bits.length||this.live.length)this.unrest(e);if(e.p.grp&&this.w.store&&!this.w.store.quiet){const S=this.w.store;this.calm.push(()=>{if(!e.B.out)S.broke(e);});} /* the first time in a house this looks through all its furniture */e.dead=how;B.kill(e.i);B.cols.delete(e.i);this.w.phys.dropCol(e);this.w.worn?.broke(e);if(e.p.txt)this.w.signs.show(B.key+':'+e.i,0);if(B.rec)this.w.stream.hurtProp(B.rec);}
   remove(e){if(e.dead)return;this.gone(e);const h=e.h;if(h)this.w.prims.remove(h);for(const l of e.B.lights)if(l.d.grp&&l.d.grp===e.p.grp&&e.p.e){l.on=0;l.dead=1;}}
   // ---- support. The graph belongs to the plan (lod.js); the site only counts what still holds what
   // before play: the sums of a falling house are done a few times on whole ones, so that the first crash finds them compiled

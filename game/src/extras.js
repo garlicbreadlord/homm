@@ -20,6 +20,8 @@ export class Signs{ // one texture, one draw call for every sign in town
     m.onBeforeCompile=s=>{o(s);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 color;varying float vGl;').replace('#include <uv_vertex>','#include <uv_vertex>\nvGl=color.r;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vGl;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vGl;');};
     this.m=new THREE.Mesh(G,m);this.m.renderOrder=2;this.m.frustumCulled=false;this.scene.add(this.m);}
   all(on){for(const k of this.k.keys())this.show(k,on);}
+  // the lettering of one lot, put back with it
+  lot(L){const q='L'+L.i+':';for(const k of this.k?.keys()||[])if(k.startsWith(q))this.show(k,1);}
   show(key,on){const e=this.k?.get(key);if(!e)return;const a=this.m.geometry.attributes.position;for(const b of e.sg)for(let i=0;i<4;i++)for(let q=0;q<3;q++)a.array[(b+i)*3+q]=on?this.p0[(b+i)*3+q]:this.p0[b*3+q];for(const b of e.sg)a.addUpdateRange(b*3,12);a.needsUpdate=true;}
 }
 export function wires(scene,list){if(!list?.length)return;const seg=scene.userData.low?5:9;const P=[],N=[],I=[];for(const[a,b]of list)for(const f of[0,1]){const n=seg,l=Math.hypot(b[0]-a[0],b[2]-a[2])||1,ox=f*(b[2]-a[2])/l*.011,oz=-f*(b[0]-a[0])/l*.011,oy=f?0:.011;/* two bands crossed, so a wire shows from below too */for(let i=0;i<=n;i++){const t=i/n,sag=Math.sin(t*Math.PI)*.75,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t-sag,z=a[2]+(b[2]-a[2])*t,k=P.length/3;P.push(x-ox,y-oy,z-oz,x+ox,y+oy,z+oz);N.push(0,0,1,0,0,1);if(i<n)I.push(k,k+1,k+2,k+1,k+3,k+2);}}

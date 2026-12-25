@@ -98,6 +98,7 @@ Ten kinds: walker, hound, wraith, lurker, weaver, warden, dragger, watcher, brut
 - `node tools/play.mjs realm_mix` mixes realm, creatures and lagoons with driving, flying, scopes, dying and removal; `PAGE=1 LITE=1 node tools/play.mjs page10 320 180` watches graphics memory over realm switches.
 
 ## Scenery (scenery.js)
+- Sundials (`sundial`, `sundialf` broken) stand on open ground of the realm, turned to `REALM_SUN` (sky.js), 46 m or more apart. `Shade.at` counts the shadow of their blocks, and those of standing stones and arches, so it hides the player where one is seen. New models go into street.bin with `tools/add_scenery.mjs`; `tex` in `SHOW` names a repeating picture for near and far.
 `W.scenery` draws and places the Blender scenery: `recs` {k,x,y,z,yaw,s,solid,dark}; `dark` ones exist only in the realm (`realm(on)`, called by realm.js), swamp trees, cattails and the arch round each rift (`rift.yaw`) in both worlds. Within 36 m a solid one is a real prop (`stream.prop`, pieces in world.js `P`: deadtree, swamptree, standstone, bonepile, eggsacs, riftarch, cattails). Kinds with `own:1` in clutter.js `KIND` are drawn here, from the toolbox too. Shapes and pictures: tools/pack_street.*; play test `scenery`.
 Carrier (`apc`) and helicopter (`heli`) come from army.bin: tools/pack_army.mjs with the tank, jeep, truck, carrier and scout folders.
 
@@ -125,4 +126,5 @@ Carrier (`apc`) and helicopter (`heli`) come from army.bin: tools/pack_army.mjs 
 ## The morning paper
 - `src/paper.js`: `W.paper` listens to `W.log`, walls lost per lot, burnt cars and people hurt, and prints an edition when the morning comes (or every 20 minutes when time stands still). `NEWS[kind] = {w(n): how much it matters, t(n, detail): [headline, story, what people say]}`. A new kind needs an entry there and a `note(kind, detail)`.
 - The most important event so far is photographed: `due` makes the next frame call `shoot(canvas)`, at most once in 40 s. The picture is turned into dots when it is printed and kept in localStorage `homm-paper-1`.
+- What was wrecked before the last edition is built again with the next one, when the player is more than 150 m away (`mend()`, `W.stream.mend(L)` for one lot).
 - It lies by `W.town.spawn` and can be read at every `newsbox`. While it is open, `ui.sheet` holds it: anything with `close()` can use that. Test: `paper`.
