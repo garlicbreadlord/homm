@@ -225,7 +225,7 @@ const FMAP=`
   if(lay==float(L_BRUSH))gMetal=.75; if(lay==float(L_CORR)||lay==float(L_RMET))gMetal=.35; if(lay==float(L_PAINT))gMetal=.12;
   if(fL.w>.5){gCol=diffuseColor.rgb;deco(int(fL.w+.5),an);diffuseColor.rgb=gCol;}
   if(lay==float(L_BRICK)&&gIn<.5){ float mj=1.-smoothstep(.015,.07,c.r-c.b),nr_=smoothstep(26.,5.,length(vWP-cameraPosition)); // joints lie back in their own shade, no two bricks fired alike, chips and pits
-    vec2 bq=q*vec2(4.4,13.3); float bv=vn(floor(bq)*3.7+.5)*.6+vn(q*vec2(9.,27.)+13.)*.4,pit=smoothstep(.70,.84,vn(q*57.)*.55+vn(q*131.)*.45); diffuseColor.rgb*=mix(1.,.70+.62*bv,1.-mj); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.60,.50,.52),(1.-mj)*smoothstep(.66,.80,vn(q*vec2(2.3,6.7)+90.)));
+    vec2 bq=q*vec2(4.4,13.3); float bv=vn(floor(bq)*3.7+.5)*.6+vn(q*vec2(9.,27.)+13.)*.4,pit=smoothstep(.70,.84,vn(q*57.)*.55+vn(q*131.)*.45); diffuseColor.rgb*=mix(1.,.70+.62*bv,1.-mj); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,.62,.62),(1.-mj)*smoothstep(.62,.80,vn((floor(bq)+.5)*vec2(.83,.71)+90.)));
     diffuseColor.rgb*=1.-nr_*(mj*(.34+.22*vn(q*21.))+pit*(1.-mj)*.45); gNm*=1.+.9*nr_; gNm=clamp(gNm,-.92,.92); gNm+=nr_*(1.-mj)*(vec2(vn(q*83.),vn(q*83.+40.))-.5)*.42; gRough=mix(gRough,.93,.6); }
   // Dirt: broad stains outside, next to nothing in a home, splash-back near the ground outside.
   float st=vn(q*.7+fO.xz*.13)*.6+vn(q*2.7)*.4;
@@ -237,7 +237,7 @@ const FMAP=`
   diffuseColor.rgb*=mix(1.,.62+.55*st,gIn>.25?.10:fO.w<.0005?.75:.35);
   if(gIn<.5&&fO.w<.0005){float g=smoothstep(1.1,.0,vOP.y+st*.5);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.42,.38,.3),g*.8);
     if(an.y<.5){ float u_=an.x>an.z?vOP.z:vOP.x,rn=smoothstep(.52,.86,vn(vec2(u_*5.3,vOP.y*.28+fO.x*.1))*.7+vn(vec2(u_*17.,vOP.y*.9))*.3),sb=smoothstep(.50,.74,vn(vec2(u_,vOP.y)*.37+40.)*.65+vn(vec2(u_,vOP.y)*1.9)*.35); // rain runs down, sun bleaches: years of weather on brick and paint
-      diffuseColor.rgb*=1.-.34*rn; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1)))*1.12,sb*.24);
+      diffuseColor.rgb*=1.-(lay==float(L_BRICK)?.13:.34)*rn; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1)))*1.12,sb*.24);
       vec2 w_=vec2(u_,vOP.y); float hs=smoothstep(.35,.75,vn(vWP.xz*.021+5.)),n6=vn(w_*vec2(6.3,9.1)+3.)*.6+vn(w_*23.)*.4,fall=smoothstep(3.4,.2,vOP.y); bool lapw=lay==float(L_CLAP)||lay==float(L_BATTEN)||lay==float(L_PWOOD)||lay==float(L_SHW);
       if(lapw){ float fk=smoothstep(.665,.690,vn(w_*vec2(1.1,1.7)+9.)*.40+n6*.32+vn(w_*vec2(38.,61.))*.12+.10*fall-.10+.15*hs); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.235,.205,.170)*(.65+.6*vn(w_*vec2(3.,60.))),fk*.85); gRough=mix(gRough,.9,fk); } // paint has come off in flakes, grey wood below
       if(lay==float(L_BRICK)){ float ef=smoothstep(.60,.82,vn(w_*vec2(.9,.6)+60.)*.7+n6*.3); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.37,.33)*(.7+.5*n6),ef*.28); diffuseColor.rgb*=1.-.30*smoothstep(.52,.76,vn(w_*vec2(.5,.8)+21.)*.75+n6*.25); }
