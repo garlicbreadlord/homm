@@ -15,7 +15,7 @@ import {Hear} from './hear.js';
 import {Soundscape} from './soundscape.js';
 import {Physics,RAPIER,G} from './physics.js';
 import {early} from './blob.js';
-import {go} from './late.js';
+import {all,go,host} from './late.js';
 import {Destruct} from './destruct.js';
 import {Effects} from './effects.js';
 import {Fuel} from './fuel.js';
@@ -85,7 +85,7 @@ const GUNS={
 const CARS={sedan:'Sedan',wagon:'Station wagon',pickup:'Pickup truck',van:'Van',sport:'Sports car',hatchback:'Hatchback',offroader:'Off-roader',boxtruck:'Box truck',police:'Police car',tractor:'Tractor',...ARMY};
 
 // ------------------------------------------------------------------ setup
-const R=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',alpha:false,stencil:false});
+const R=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',alpha:false,stencil:false});host(R,()=>W.play&&!W.paused);
 R.outputColorSpace=THREE.LinearSRGBColorSpace;R.toneMapping=THREE.NoToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;R.info.autoReset=false;R.autoClear=false;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(75,1,.06,1700);scene.add(cam);scene.userData.low=touch;
 {const g=R.getContext(),e=g.getExtension('WEBGL_provoking_vertex');if(e)e.provokingVertexWEBGL(e.FIRST_VERTEX_CONVENTION_WEBGL);else if(touch)GLX.smooth=1;} // Apple's chips take flat values from the first corner; asking for the last costs a copy of every index list
@@ -118,7 +118,7 @@ function pool(dt,cp,fx,fz){
   for(const l of W.lights)l.want=0;cand.length=0;
   for(const l of W.lights){if(!l.on&&l.f<=0)continue;if(!l.on)continue;const dx=l.x-cp.x,dy=l.y-cp.y,dz=l.z-cp.z,d2=dx*dx+dy*dy+dz*dz,far=l.kind===1?26:l.kind===2&&l.lamp?95:60;if(d2>(far+l.r)**2)continue;const d=Math.sqrt(d2);
     let s=d-l.r*.5;if(l.kind===1)s=l.B===W.inB?d*.35:d*1.15+4;if(l.prio)s=-l.prio;if((dx*fx+dz*fz)<0&&d>l.r)s+=40;s-=l.i*.02;const c=PC[cand.length]||(PC[cand.length]=[0,null]);c[0]=s;c[1]=l;cand.push(c);}
-  cand.sort((a,b)=>a[0]-b[0]);for(let i=0;i<Math.min(W.q.low?LOW_LAMPS:NL,cand.length);i++)cand[i][1].want=1;
+  cand.sort((a,b)=>a[0]-b[0]);for(let i=0;i<Math.min(W.q.dim?LOW_LAMPS:NL,cand.length);i++)cand[i][1].want=1;
   for(let i=0;i<NL;i++){const l=slots[i];if(l){l.f=clamp(l.f+(l.want&&l.on?dt*(l.fast?30:3.4):-dt*(l.fast||!l.on?30:4.2)));if(l.f<=0||l.gone){l.slot=-1;l.f=0;slots[i]=null;}}}
   for(const[,l]of cand){if(!l.want||l.slot>=0)continue;const i=slots.indexOf(null);if(i<0)break;slots[i]=l;l.slot=i;l.f=l.fast?1:Math.max(l.f,.02);}
   let top=0;for(let i=0;i<NL;i++)if(slots[i])top=i+1;U.uNL.value=top;for(let i=0;i<NL;i++){const l=slots[i],a=U.uL0.value[i],b=U.uL1.value[i],c=U.uL2.value[i],e=U.uL3.value[i],g=U.uL4.value[i];if(!l){b.w=-1;continue;}
@@ -390,7 +390,7 @@ function view(a,dt){const P=W.player,I=W.in;W.shakeV=Math.max(0,W.shakeV-dt*2.4)
   cam.position.y=Math.max(cam.position.y,W.ter.h(cam.position.x,cam.position.z)+.15);cam.updateProjectionMatrix();cam.updateMatrixWorld();W.third.view(dt,a);riders(W);const e=cam.matrixWorld.elements;W.fx_=-e[8];W.fz_=-e[10];const l=Math.hypot(W.fx_,W.fz_)||1;W.fx_/=l;W.fz_/=l;W.hf=2*Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect);if(Math.abs(e[9])>.75)W.hf=Math.min(6.3,W.hf+1.6);
 }
 // on Low the nearest lamp throws no shadow, and fewer lamps are lit: each costs the graphics card time on every pixel
-const LOW_LAMPS=6,lampMap=()=>!W.q.low;
+const LOW_LAMPS=6,lampMap=()=>!W.q.dim;
 function lightsUpdate(dt){
   for(let i=W.flashes.length-1;i>=0;i--){const l=W.flashes[i];l.life-=dt;l.i=l.i0*clamp(l.life/l.L)**1.5;if(l.life<=0){l.on=0;l.gone=1;W.lights.splice(W.lights.indexOf(l),1);W.flashes.splice(i,1);}}
   // nearest lamp gets the shadow map; hand over with a fade
@@ -444,14 +444,14 @@ function effects(n,fx){
   set1('far',g.gFar,v=>{const on=v==='low';W.q.thin=on;W.stream?.light(on);W.prims.lean=on;if(W.worn)W.worn.lite=on;re();});
   set1('people',g.gPeople,v=>{const on=v==='low';W.q.lite=on;if(W.fleet)Object.assign(W.fleet,on?{R:36,far:130,mid:30}:{R:58,far:300,mid:95});if(W.des)W.des.max=on?50:88;re();});}
 const auto=W.adapt=new(touch?Adapt:Scaler)(q=>{scale=touch||!ui.settings.gScale?q.s:1;effects(W.qn,q.fx);resize();});
-function quality(n){W.auto=n==='auto';if(n==='auto')n=touch?'low':'high';W.qn=n;scale=1;const low=W.q.low;effects(n,0);if(low!==W.q.low){W.nightOK=0;W.clock?.again();}W.q.res=touch?(n==='low'?.8:n==='medium'?.85:1):W.gfx.gScale;auto.reset();resize();W.perf?.tell();W.ui?.syncControls();}
+function quality(n){W.auto=n==='auto';if(n==='auto')n=touch?'low':'high';W.qn=n;scale=1;const dim=W.q.dim;W.q.dim=n==='low'||n==='min';effects(n,0);if(dim!==W.q.dim){W.nightOK=0;W.clock?.again();}W.q.res=touch?(n==='low'?.8:n==='medium'?.85:1):W.gfx.gScale;auto.reset();resize();W.perf?.tell();W.ui?.syncControls();}
 function loop(t){requestAnimationFrame(loop);if(W.hold)return;const ms=t-last,dt=Math.min(.1,ms/1000||.016);last=t;if(document.hidden)return;const c0=performance.now();W.perf.fresh=0;frame(dt);const cpu=performance.now()-c0;W.perf.frame(ms,cpu);if(W.auto&&W.play&&!W.paused&&!ui.menuOpen&&!W.perf.costs.on)auto.frame(ms,cpu,W.perf.fresh);}
 
 // ------------------------------------------------------------------ getting every shader ready before play
 // First they are handed to the driver a few at a time and compile side by side, then each is drawn once into a corner two
 // pixels wide, because Apple's driver finishes the work at the first draw. on(share) moves the bar.
 async function warmUp(on){
-  const P0=performance.now(),L=[],seen=new Set(),pend=[],held=['pistol','hammer'].map(i=>W.arms.weapon(i).g);for(const g of held)cam.add(g);const body=W.people?.crowd?.first();await nap();scene.traverse(o=>{if(!o.isMesh&&!o.isPoints)return;L.push([o,o.visible]);const m=[].concat(o.material)[0],k=m.uuid+Object.keys(o.geometry.attributes)+!!o.isInstancedMesh+!!o.instanceColor+(o===body);if(!seen.has(k)&&o.layers.test(cam.layers)){seen.add(k);pend.push(o);}});
+  const P0=performance.now(),L=[],seen=new Set(),pend=[],held=['pistol','hammer','sniper'].map(i=>W.arms.weapon(i).g);for(const g of held)cam.add(g);const body=W.people?.crowd?.first();await nap();scene.traverse(o=>{if(!o.isMesh&&!o.isPoints)return;L.push([o,o.visible]);const m=[].concat(o.material)[0],k=m.uuid+Object.keys(o.geometry.attributes)+!!o.isInstancedMesh+!!o.instanceColor+(o===body);if(!seen.has(k)&&o.layers.test(cam.layers)){seen.add(k);pend.push(o);}});
   const lap=async()=>{if(performance.now()-lap.t>14){await nap();lap.t=performance.now();}};lap.t=performance.now();
   let i=0;for(const o of pend){R.setRenderTarget(post.rS);R.compile(o,cam,scene);R.setRenderTarget(null);on(++i/pend.length*.3);await lap();}
   for(let q=0;q<3000;q++){const n=R.info.programs.filter(p=>!p.isReady()).length;on(.3+.4*(1-n/R.info.programs.length));if(!n)break;await new Promise(r=>setTimeout(r,16));}
@@ -505,7 +505,7 @@ async function boot(){
   const s=W.town.spawn;teleport(s.x,s.z,s.yaw,s.y);view(0,.016);{let k=0;for(const _ of S2.warm())if(++k%8===0){ui.setProgress(.9+Math.min(.03,k*.0004));await nap();}}await S2.settle(cam,P.p,9000);W.phys.w.step();for(const k of['sedan','wagon','pickup']){const v=W.fleet.get(k);if(v?.ownPart)for(let i=0;i<32;i++){v.dent(new V3((i%3-1)*.5,.7,-v.size[2]/2),new V3(0,-.1,1),.12);if(i%4===3){v.fix();await nap();}}(W.fleet.pool[k]||=[]).push(v);} /* the first dent of the first crash should not be the first ever */for(const _ of W.des.warm(W.buildings.filter(b=>!b.isProp&&b.ready&&b.G&&b.n>60).slice(0,6)))await nap();
   const items=[{id:'hands',name:'Empty hands',tab:'weapons',icon:HAND},...Object.entries(GUNS).map(([id,g])=>({id,name:g.n,tab:'weapons',icon:makeWeapon(id)?.icon?.()||''})),...Object.entries(CARS).filter(([id])=>!ARMY[id]).map(([id,name])=>({id,name,tab:'vehicles',icon:carIcon(id)})),...armyItems(),...W.creatures.items,...(W.creative=new Creative(W,{addCar,exitCar,setView,carName:k=>CARS[k]||'Car'})).items];W.creative.items=items;for(const it of items)if(it.tab==='vehicles'&&W.fleet.kinds[it.car||it.id]){const g=W.fleet.kinds[it.car||it.id].m[1].geometry;let c;Object.defineProperty(it,'icon',{get:()=>c||(c=carPic(g,it.color))});}ui.setItems(items,['hands','hammer','axe','flashlight','pistol','shotgun','sport','crate']);W.items=items;W.anims=animations();W.console=new Console(W,{addCar,enterCar,exitCar,teleport,setView,repair,relight,reload,GUNS,sfx,strike:()=>{W.next=0;fire();}});
   W.patch=(m,o)=>patch(m,'plain',o);W.story=new Story(W,scene,{addCar,exitCar,teleport,setWorld,light:o=>{const l=new Light(o);W.lights.push(l);return l;}});W.guide=new Guide(W);W.favors=new Favors(W,{addCar,light:o=>{const l=new Light(o);W.lights.push(l);return l;}});W.shops=new Shops(W);W.home.begin({setWorld,addCar});W.clock=new Clock(W,{night:nightReady,relight});W.paper=new Paper(W);W.flat=new Flat(W,scene,{teleport,exitCar,makeWeapon,adopt});W.animals=new Animals(W);W.net=new Net(W,scene,{setWorld,repair,GUNS,adopt,kinematic(v,on){v.body3.setBodyType(on?RAPIER.RigidBodyType.KinematicPositionBased:RAPIER.RigidBodyType.Dynamic,true);}});W.perf=new Perf(W,{addCar,enterCar,exitCar,teleport,setView,size:()=>touch?[post.w,post.h]:winSize,mood(t,w,f){W.want=null;W.time=t;W.weather=w;W.fog=f;mood(0,true);relight();}});W.perf.show(ui.settings.fps);if(ui.settings.blood===false)W.blood.set(false);if(ui.settings.creatures===false)W.creatures.set(false);W.torch=false;W.time=TEST?'day':ui.world.time;W.weather=ui.world.weather;W.fog=ui.world.fog;W.fov=ui.settings.fov;quality(ui.settings.quality);mood(0,true);relight();addEventListener('resize',resize);
-  W.snapF=1;frame(.016,false);dl.jump=1;ui.setProgress(.93,'Warming up');await nap();if((!globalThis.__LITE||globalThis.__WARM)&&R.info.programs){W.army.warm(1);await warmUp(p=>ui.setProgress(.93+p*.06));W.army.warm(0);}dl.jump=1;{let q=null;try{q=TEST?null:W.people.spawn(s.x+3,s.z+3);}catch{/* nobody then */}frame(.016);if(q&&W.people.list.includes(q))W.people.remove(q);} /* one person for one frame: the shadow of people gets ready too */await nap();ui.setProgress(1,'Ready');ui.showTitle();sfx.onThunder=()=>{post.fu.uFlash.value=.05;};W.ready=true;if(!TEST){last=performance.now();requestAnimationFrame(loop);go(R,()=>W.play&&!W.paused);}
+  W.snapF=1;frame(.016,false);dl.jump=1;ui.setProgress(.93,'Warming up');await all();await nap();if((!globalThis.__LITE||globalThis.__WARM)&&R.info.programs){W.army.warm(1);await warmUp(p=>ui.setProgress(.93+p*.06));W.army.warm(0);}dl.jump=1;{let q=null;try{q=TEST?null:W.people.spawn(s.x+3,s.z+3);}catch{/* nobody then */}frame(.016);if(q&&W.people.list.includes(q))W.people.remove(q);} /* one person for one frame: the shadow of people gets ready too */await nap();ui.setProgress(1,'Ready');ui.showTitle();sfx.onThunder=()=>{post.fu.uFlash.value=.05;};W.ready=true;if(!TEST){last=performance.now();requestAnimationFrame(loop);go(R,()=>W.play&&!W.paused);}
 }
 const nap=()=>new Promise(r=>setTimeout(r,0));
 async function inSteps(g,lap){for(;;){const r=g.next();if(r.done)return r.value;await lap();}}

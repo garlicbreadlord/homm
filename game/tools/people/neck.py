@@ -35,4 +35,13 @@ def join(P,A,T,g,high=.06):
         for a in range(1,len(poly)-1):out.append([poly[0],poly[a],poly[a+1]])
     P,A,out=np.array(P),np.array(A),np.array(out);u,i=np.unique(out.ravel(),return_inverse=True);P,A,T=P[u],A[u],i.reshape(-1,3)
     q=np.arctan2(P[:,0],P[:,2]-CZ);r=np.hypot(P[:,0],P[:,2]-CZ);k=rel(P);w=SMO(1-(P[:,1]-CUT)/high)*SMO((1.5-k)/.3)*(P[:,1]>CUT-1e-6);w=np.where(abs(P[:,1]-CUT)<1e-6,np.where(k<1.6,1,w),w)
-    f=(r+(R(q)-r)*w)/np.maximum(r,1e-6);P[:,0]*=f;P[:,2]=CZ+(P[:,2]-CZ)*f;v=(SMO(1-(P[:,1]-CUT)/(high*.6))*w)[:,None];A[:,:3]=unit(unit(A[:,:3])*(1-v)+Rn(q)*v);return P,A,T
+    f=(r+(R(q)-r)*w)/np.maximum(r,1e-6);P[:,0]*=f;P[:,2]=CZ+(P[:,2]-CZ)*f;v=(SMO(1-(P[:,1]-CUT)/(high*.6))*w)[:,None];A[:,:3]=unit(unit(A[:,:3])*(1-v)+Rn(q)*v)
+    # a narrow hem that hangs just inside the neck piece, so that no light shows where the two rings differ by a hair
+    on=(abs(P[:,1]-CUT)<1e-6)&(k<1.6);E={}
+    for t in T:
+        for a in range(3):i,j=int(t[a]),int(t[(a+1)%3]);E[(i,j)]=1
+    e=np.array([x for x in E if (x[1],x[0]) not in E and on[x[0]] and on[x[1]]]).reshape(-1,2)
+    if len(e):
+        u,i=np.unique(e.ravel(),return_inverse=True);i=i.reshape(-1,2);H=P[u].copy();d=H[:,[0,2]]-[0,CZ];H[:,[0,2]]-=d/np.maximum(np.linalg.norm(d,axis=1,keepdims=True),1e-6)*.0012;H[:,1]-=.007;b=len(P)+i
+        T=np.concatenate([T,np.stack([e[:,1],e[:,0],b[:,0]],1),np.stack([e[:,1],b[:,0],b[:,1]],1)]);P=np.concatenate([P,H]);A=np.concatenate([A,A[u]])
+    return P,A,T

@@ -94,7 +94,7 @@ export class Paper {
   update(dt) {
     const W = this.W; if (this.free) this.since += dt; if ((this.t -= dt) > 0) return; this.t = .5; if (!this.free) { this.away(); return; }
     if (W.realm?.on) return;
-    if (this.morning && this.since > SOON || this.since > WAIT && !W.clock?.on) { this.print(); W.ui.toast(W.home?.lot ? 'The morning paper is on your front path' : 'The morning paper is out. There is one on the path where you started, and in the blue boxes on Main Street', 5200); } this.morning = 0;
+    if (this.morning && this.since > SOON || this.since > WAIT && !W.clock?.on) { this.print(); W.ui.toast(W.home?.lot ? 'A new Courier is on your front path' : 'The new Courier is out. One is on the path where you started, and the blue boxes on Main Street have it, too', 5200); } this.morning = 0;
     const a = W.town.spawn, P = W.drive ? W.drive.pos : W.player.p, d = hypot(a.x - P.x, a.z - P.z), r = this.rec; if (r && (r.no !== this.no || d > 90 || hypot(r.x - a.x, r.z - a.z) > 4)) this.away(); if (!this.rec && d < 70) this.lay();
   }
 }

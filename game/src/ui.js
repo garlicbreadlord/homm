@@ -43,7 +43,7 @@ export class UI {
     this.playing = false; this.menuOpen = false; this.paused = false; this.driving = false;
     this.items = []; this.slots = Array(9).fill(null); this.sel = 0; this.tab = 'weapons';
     this.settings = { quality: 'auto', volume: .8, sens: 1, invert: false, fov: 75, minimap: true, coords: true, bars: true, blood: true, creatures: true, fps: false, ...BLANK };
-    this.world = { time: 'day', weather: 'clear', fog: 0, slowmo: false, passing: true };
+    this.world = { time: 'day', weather: 'clear', fog: 0, slowmo: false, passing: false };
     this.held = new Set(); this.keys = {}; this.move = [0, 0];
     this.load();
     root.classList.add('ui'); root.classList.toggle('is-touch', this.touch);
