@@ -238,7 +238,7 @@ const FMAP=`
   if(fL.w>.5){gCol=diffuseColor.rgb;deco(int(fL.w+.5),an);diffuseColor.rgb=gCol;}
   if(lay==float(L_BRICK)&&gIn<.5&&uFast<.5){ float mj=1.-smoothstep(.015,.07,c.r-c.b),nr_=smoothstep(26.,5.,length(vWP-cameraPosition)); // joints lie back in their own shade, no two bricks fired alike, chips and pits
     vec2 bq=q*vec2(4.4,13.3); float bv=vn(floor(bq)*3.7+.5)*.6+vn(q*vec2(9.,27.)+13.)*.4,pit=smoothstep(.70,.84,vn(q*57.)*.55+vn(q*131.)*.45); diffuseColor.rgb*=mix(1.,.70+.62*bv,1.-mj); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,.62,.62),(1.-mj)*smoothstep(.62,.80,vn((floor(bq)+.5)*vec2(.83,.71)+90.)));
-    diffuseColor.rgb*=1.-nr_*(mj*(.34+.22*vn(q*21.))+pit*(1.-mj)*.45); gNm*=1.+.9*nr_; gNm=clamp(gNm,-.92,.92); gNm+=nr_*(1.-mj)*(vec2(vn(q*83.),vn(q*83.+40.))-.5)*.42; gRough=mix(gRough,.93,.6); }
+    diffuseColor.rgb*=1.-nr_*(mj*(.34+.22*vn(q*21.))+pit*(1.-mj)*.45); gNm*=(1.+.9*nr_)*mix(.25,1.,smoothstep(.93,.99,max(max(abs(vON.x),abs(vON.y)),abs(vON.z)))); /* a rounded corner has its own light */ gNm=clamp(gNm,-.92,.92); gNm+=nr_*(1.-mj)*(vec2(vn(q*83.),vn(q*83.+40.))-.5)*.42; gRough=mix(gRough,.93,.6); }
   // Dirt: broad stains outside, next to nothing in a home, splash-back near the ground outside.
   float st=vn(q*.7+fO.xz*.13)*.6+vn(q*2.7)*.4;
   // cloth left out for years: bleached on top, streaked by rain, a dark hem, specks of dirt
@@ -329,7 +329,7 @@ const FNORM=`
 if(gLip!=0.)normal=nonPerturbedNormal=normalize(fZ)*gLip;
 #endif
 #if defined(M_PRIM)||defined(M_LAYER)||defined(M_TERRAIN)
-{ vec3 mn=vec3(gNm*NSCALE,sqrt(max(0.,1.-dot(gNm,gNm)))); mat3 tb=tbnOf(-vViewPosition,normal,gUv); normal=normalize(tb*mn);
+{ vec3 mn=vec3(gNm*NSCALE,sqrt(max(.10,1.-dot(gNm,gNm)))); mat3 tb=tbnOf(-vViewPosition,normal,gUv); normal=normalize(tb*mn);
   #ifdef M_PRIM
   if(gIn>.25)gRough=mix(gRough,1.,smoothstep(.12,.55,length(fwidth(nonPerturbedNormal)))); // an edge thinner than a pixel does not glint
   #endif
