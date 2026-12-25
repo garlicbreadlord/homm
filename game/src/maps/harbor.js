@@ -44,7 +44,7 @@ export const harbor={
   areas(){},
   mx:x=>-450+(x+450)/900*930,
   busy:x=>x>-212&&x<48,
-  lots({fill,one,byId,sAt}){
+  lots({fill,one,byId,sAt,lots}){
     const S={set:3.05,gap:.3,back:3,reach:9},M=x=>sAt('main',x,110),L=id=>byId[id].len;
     // the port: cranes on the quay, the ship behind them, warehouses along Freight Road
     const Q=x=>sAt('quay',x,172);for(const x of[190,212,290])one('quay',Q(x),1,'quaycrane',{set:5.6,gap:2,back:1,wd:-99});
@@ -62,7 +62,9 @@ export const harbor={
     // farms and cottages on the moor
     for(const[id,n]of[['west',14],['east',12],['moor',8]])for(const sd of[1,-1])fill(id,sd,26,-34,['cottage','old','farm','cottage'],{set:9,vary:7,gap:12,back:12,reach:20,count:floor(n/2)});
     for(const[id,s,sd]of[['west',150,-1],['west',330,1],['east',150,1],['moor',150,1]])if(one(id,s,sd,'farm',{set:14,gap:6,back:8}))one(id,s+34,sd,'barn',{set:20,gap:4,back:6});
-    fill('main',-1,sAt('main',-420,70),sAt('main',-330,90),['cottage'],O);fill('main',1,sAt('main',-420,70),sAt('main',-340,90),['cottage','old'],O)},
+    fill('main',-1,sAt('main',-420,70),sAt('main',-330,90),['cottage'],O);fill('main',1,sAt('main',-420,70),sAt('main',-340,90),['cottage','old'],O);
+    // the narrow houses are painted, every one unlike its neighbors, as in a town where a skipper wants to find his own from the water
+    const PAINT=['#f0ece0','#c98a7a','#9fb8c4','#e6cf96','#a9bda0','#f0ece0','#d8a48a','#7f9fb0','#e9dcc4','#b86a58','#c4cfc0'];let i=0;for(const l of lots)if(l.plan.startsWith('row_')){const c=PAINT[i=(i+1+l.seed%3)%PAINT.length];l.pal={...l.pal,wall:c,trim:'#f4f0e6'}}},
   light:()=>false,
   poles:r=>/road|lane|hill/.test(r.kind),
   ground(x,z,o,a,vn){if(PORT(x,z))return vn(x/13,z/13+7)>.62?'asphalt':'sidewalk';if(QUAY(x,z)||hardAt(x,z)<9&&(x<-110||x>0))return'sidewalk';return null},
@@ -85,6 +87,10 @@ export const harbor={
     for(const x of[-172,-60,12])put('jetty',x+4.6,TZ+5.6,0,{w:1.8,l:8},LY+.38),put('rowboat',x+6.8,TZ+6,.1,{},LY-.05);
     // the promenade
     for(let x=-190;x<18;x+=8+r()*4){const k=any(['bench','lobsterpots','bench','planter','bin','lobsterpots','woodcrates']);P(k,x,TZ-(k==='bench'?4.5:k==='lobsterpots'?3.2:6),k==='bench'?0:r()*.4,{v:floor(r()*9)},1.1)}
+    // the fish market, tables outside, nets of pots by the piers, a row of planters that keeps the cars off
+    for(let x=-186;x<20;x+=7.5)if(r()<.8)prop('planter',x,118.4,0,{v:floor(r()*3),force:1},.7);
+    for(let i=0;i<7;i++){const x=-48+i*5.2;P('fishstall',x,TZ-12.5,i%2?PI:0,{v:i},1.7)}for(const x of[-168,-161,-154,-124,-117])P('cafetable',x,TZ-14+r()*2,r()*6,{},1.1);
+    for(const x of[-142,-139.5,-100,-97.5,-36,-20])P(r()<.5?'woodcrates':'lobsterpots',x,TZ-2.6,r(),{v:floor(r()*9)},1);for(const x of[-134,2])P('hydrant',x,TZ-20,0,{},.3);
     P('townsign',-92,TZ-6,PI,{txt:'PORT MERROW'},1.8);P('flagpole',-84,TZ-6,0,{},.4);P('statue',-60,TZ-7,PI,{},1.3);
     // container blocks: three double rows, lanes between them, a gap every few stacks to slip through
     for(const[z0,n0]of[[119,0],[135,1],[151,2]])for(const dz of[-1.28,1.28])for(let x=136,i=0;x<318;i++){if((i+n0*2)%6===5){x+=4.2+r()*2;continue}const n=r()<.16?1:r()<.55?2:3,op=n<3&&r()<.32?(r()<.5?1:-1):0;if(r()<.09){x+=6.4;continue}

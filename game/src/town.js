@@ -223,7 +223,7 @@ for(const[tag,plan]of[['firehouse','firestation'],['theater','cinema'],['post','
   if(n){const C=cornersE(n,n.pz),B=boxOf(C);Object.assign(l,n,{C});gridAdd(lg,B[0]-9,B[1]+9,B[2]-9,B[3]+9,l)}else for(const[k]of near)lg.get(k).push(l)}
 for(const l of lots){const p=along(byId[l.road],l.s);l.y=+(land(l.x,l.z)*.5+land(p.x,p.z)*.5+.1).toFixed(3);if(l.sea)l.y=LY}
 // touching buildings share one floor level
-{const seen=new Set();for(const l of lots){if(seen.has(l))continue;const g=[l];seen.add(l);for(let i=0;i<g.length;i++){const A=cornersE(g[i],g[i].e,1.2),B=boxOf(A);for(let u=floor(B[0]/CELL);u<=floor(B[1]/CELL);u++)for(let v=floor(B[2]/CELL);v<=floor(B[3]/CELL);v++)for(const k of lg.get(key(u,v))||NONE)if(!seen.has(k)&&hit(A,cornersE(k,k.e,1.2))){seen.add(k);g.push(k)}}if(g.length>1){
+{const seen=new Set();for(const l of lots){if(seen.has(l)||l.sea)continue;const g=[l];seen.add(l);for(let i=0;i<g.length;i++){const A=cornersE(g[i],g[i].e,1.2),B=boxOf(A);for(let u=floor(B[0]/CELL);u<=floor(B[1]/CELL);u++)for(let v=floor(B[2]/CELL);v<=floor(B[3]/CELL);v++)for(const k of lg.get(key(u,v))||NONE)if(!k.sea&&!seen.has(k)&&hit(A,cornersE(k,k.e,1.2))){seen.add(k);g.push(k)}}if(g.length>1){
     const y=g.reduce((a,k)=>a+k.y,0)/g.length;for(const k of g)k.y=g.length<5?+y.toFixed(3):+(k.y).toFixed(3)}}}
 export const lotAt=(x,z,m=0)=>{for(const l of lg.get(cellOf(x,z))||NONE)if(rectD(l,l.e,x,z)<=m)return l;return null};
 export const parcelAt=(x,z)=>{for(const l of lg.get(cellOf(x,z))||NONE)if(rectD(l,l.pz,x,z)<=0)return l;return null};

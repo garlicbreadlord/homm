@@ -5,9 +5,9 @@
 import * as THREE from 'three';
 import {U,patch,STARS} from './shaders.js';
 const {sin,cos,abs,min,max,PI,hypot,random,exp}=Math,cl=(v,a=0,b=1)=>min(b,max(a,v)),V3=THREE.Vector3;
-export // the open sea beyond the map: four big sheets round the one with the shore in it
+// the open sea beyond the map: four big sheets round the one with the shore in it
 const plate=(x,y,q)=>{const P=[],I=[],H=q.half,F=q.far,z=q.z,b=(x0,x1,z0,z1)=>{const n=8,o=P.length/3;for(let i=0;i<=n;i++)for(let j=0;j<=n;j++)P.push(x0+(x1-x0)*i/n,y,z0+(z1-z0)*j/n);for(let i=0;i<n;i++)for(let j=0;j<n;j++){const a=o+i*(n+1)+j;I.push(a,a+1,a+n+1,a+n+1,a+1,a+n+2);}};b(-F,F,z+H,z+F);b(-F,-H,q.shore,z+H);b(H,F,q.shore,z+H);return[P,I];};
-const NRIP=14;
+export const NRIP=14;
 // what the water takes away per metre (r,g,b), the colour it gives back, how high waves go, tree tops mirrored at the shore
 const LOOK={
   lake:{sig:[.62,.34,.44],sca:[.030,.062,.050],wave:1,top:[12,.95]},
