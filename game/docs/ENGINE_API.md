@@ -175,5 +175,9 @@ Carrier (`apc`) and helicopter (`heli`) come from army.bin: tools/pack_army.mjs 
 - `GOALS`: one at a time, kept in `homm-royale-2`; each brings a parachute colour (`CHUTE`). A win is in the next Courier (`champ`).
 - Tests: `royale` (one match), `royale_life` (behaviour), `royale_bot` (a robot plays a match and says how it went).
 
+## Battle royale: roofs (src/heights.js)
+`W.royale.heights`: `perch` is the lot whose roof the player stands on; `hid(a,b)` is there a building between two people, heights included; `send(f,L)` up the fire escape of a walk-up, `down(f)`, `drop(f)`. A fighter with `f.up` is carried through `q.pup` (`up.go` 1 up, -1 down, 0 on the roof), so the pavement rules of people.js do not apply. Tests: `MAP=city royale_roof`, `royale_match` (a whole match round a player who cannot be beaten; both maps).
+`lotAt(x,z,m)` with m below 0 means: at least that far inside a building. Before Dec 25 it never answered, and `people.wall` was always false.
+
 ## Climbing (src/climb.js)
 - Space with W held in front of anything between .55 and 2.15 m high: up on it when there is room to stand, else over it. Panes in the way break. `look()` finds the edge with rays only when Space is down, so it costs nothing otherwise. Test `climb` (ARG `every`: how many houses are left out).
