@@ -64,7 +64,7 @@ if(aS.w>.9&&aS.w<1.1||aS.w>9.5&&aS.w<10.5){ // a head near by: lids and jaw move
  q_.z-=f_.y*exp(-pow(q_.x/.016,2.)-pow((y_-1.602)/.020,2.))*step(q_.z,-.11);
 }else{q_+=aF*wm_+aH*hv_;no_=normalize(mix(normal,aM,wm_));
  if((has&${CURL})!=0&&aS.w>1.5&&aS.w<2.5&&y_<.790&&(aS.x>${HAL-.5}&&aS.x<${HAR+.5}||aS.y>${HAL-.5}&&aS.y<${HAR+.5})){ // the hand closes round what it holds: the fingers bend at the knuckles and once more; the thumb, in front, less
-  float sg=q_.x>0.?-1.:1.,th=smoothstep(-.030,-.040,q_.z);vec2 f_=vec2(.786-y_,(q_.x+sg*.170)*sg),m_=vec2(-no_.y,no_.x*sg);for(int i=1;i>=0;i--){float k_=i==1?.036:0.,a_=smoothstep(k_-.004,k_+.010,f_.x)*(i==1?.95:.85)*(1.-.6*th),c_=cos(a_),s_=sin(a_);f_.x-=k_;f_=vec2(f_.x*c_-f_.y*s_,f_.x*s_+f_.y*c_);f_.x+=k_;m_=vec2(m_.x*c_-m_.y*s_,m_.x*s_+m_.y*c_);}
+  float sg=q_.x>0.?-1.:1.,th=q_.z<-.032&&y_>.7515&&abs(q_.x)<.137?1.:0.;vec2 f_=vec2(.786-y_,(q_.x+sg*.170)*sg),m_=vec2(-no_.y,no_.x*sg);float x_=f_.x;for(int i=1;i>=0;i--){float k_=i==1?.036:0.,a_=smoothstep(k_-.004,k_+.010,x_)*(i==1?.70:.95)*(1.-.6*th),c_=cos(a_),s_=sin(a_);f_.x-=k_;f_=vec2(f_.x*c_-f_.y*s_,f_.x*s_+f_.y*c_);f_.x+=k_;m_=vec2(m_.x*c_-m_.y*s_,m_.x*s_+m_.y*c_);}
   q_.y=.786-f_.x;q_.x=f_.y*sg-sg*.170;no_.y=-m_.x;no_.x=m_.y*sg;}
 if(aS.w>12.5&&aS.w<13.5){vec4 h_=pt(${HR});vec3 e_=q_-vec3(0.,1.64,-.01);float l_=clamp((length(e_)-.105)*9.,0.,1.)*smoothstep(1.86,1.66,y_);q_+=l_*(h_.xyz+h_.w*vec3(e_.z,0.,-e_.x));}
  if(aS.w>2.5&&aS.w<3.5&&(has&16)==0&&aS.w<3.1)q_.xz*=1.-.05*smoothstep(.76,.83,y_); // the waistband stays under the shirt

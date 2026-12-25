@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { seats } from './rider.js';
 import { BUMP, FAST, CHAT } from './favors.js';
 import { HAR } from './figure.js';
+import { lay } from './holdgun.js';
 const { hypot, sin, cos, min, max, abs, PI, random, atan2 } = Math, V3 = THREE.Vector3, S = new V3(), F = new V3(), E = new THREE.Euler(), pick = a => a[random() * a.length | 0];
 const DARES = /^(walker|hound|zombie|dragger|watcher|weaver|boar)$/, MOST = 2, SWING = .38, EVERY = 1.15, BLOW = 15, REACH = 1.15;
 const GO = ['Leave them alone!', 'Not on my street!', 'Get away from there!', 'I have got this side!'], BIG = ['No. No, no, no. That one is yours.', 'I am right behind you. Well behind you.'], WON = ['Did you see that? Did you SEE that?', 'And stay down!', 'I am going to feel that tomorrow.', 'We are good at this. Why are we good at this?'],
@@ -49,7 +50,7 @@ export class Company {
   fight(o, dt) {
     const W = this.W, q = o.q, c = o.foe, dx = c.x - q.x, dz = c.z - q.z, d = hypot(dx, dz), near = REACH + c.K.r, yaw = atan2(-dx, -dz), l = q.led || (q.led = {}); if (q.state !== 'led') { q.leave?.(); q.state = 'led'; } q.fear = 0; q.duck = 0; q.greet = 0;
     // walks round to where the player is not in the way of it, and stops within reach
-    l.x = c.x - dx / (d || 1) * near * .8; l.z = c.z - dz / (d || 1) * near * .8; l.v = d > near ? d > 4 ? 4.1 : 2.6 : 0; l.yaw = yaw; this.thing(o).visible = true; q.arms ||= { arm: 1, pitch: 0, sw: 0 }; o.cd -= dt;
+    l.x = c.x - dx / (d || 1) * near * .8; l.z = c.z - dz / (d || 1) * near * .8; l.v = d > near ? d > 4 ? 4.1 : 2.6 : 0; l.yaw = yaw; this.thing(o).visible = true; q.arms ||= { arm: 1, gun: (q.L.who || 0) % 2 ? 'pan' : 'bat', pitch: 0, sw: 0 }; o.cd -= dt;
     if (o.sw > 0) { const was = o.sw; o.sw -= dt; if (was > SWING * .5 && o.sw <= SWING * .5 && d < near + .45) { const u = { x: -sin(q.yaw), y: .1, z: -cos(q.yaw) }, p = new V3(c.x - dx / (d || 1) * c.K.r * .8, c.y + min(1.35, (c.L?.H.height || 1.4) * .7), c.z - dz / (d || 1) * c.K.r * .8); c.hurt(BLOW * (.8 + random() * .4), p, u, { kind: 'club' }); W.sfx.play('flesh_hit', { p, v: .8, rate: 1.1 }); o.hits = (o.hits || 0) + 1; if (random() < .45) { c.rival = q; c.rivalT = W.t + 3.5; } } }
     else if (d < near + .1 && o.cd <= 0) { o.sw = SWING; o.cd = EVERY * (.85 + random() * .4); W.sfx.play('swing_light', { p: q.pos, v: .5 }); } q.arms.sw = max(0, o.sw || 0);
   }
@@ -93,5 +94,5 @@ export class Company {
     if (!this.list.length && this.free && W.play && !W.drive && !W.favors?.f && W.favors?.save.n > 0 && !W.ui.seen?.company) { for (const q of W.people?.list || []) if (!q.job && !q.net && !q.me && !q.rag && this.friend(q) && hypot(q.x - P.x, q.z - P.z) < 5) { W.ui.tip?.('company', [['Come with me', 'say it to somebody you helped, and they will stand by you']]); break; } }
   }
   // the thing in the hand goes where the hand is, right before the picture
-  draw() { for (const o of this.list) { const g = o.g; if (!g?.visible) continue; const P = o.q.pose.P[HAR]; g.visible = !!o.foe; g.position.set(P.x, P.y, P.z); const k = o.sw > 0 ? sin((1 - o.sw / SWING) * PI) : 0; E.set(1.05 - k * 1.75, o.q.yaw, 0, 'YXZ'); g.quaternion.setFromEuler(E); } }
+  draw() { for (const o of this.list) { const g = o.g; if (!g?.visible) continue; const P = o.q.pose.P[HAR]; g.visible = !!o.foe; if (lay(o.q, g, 1)) continue; g.position.set(P.x, P.y, P.z); const k = o.sw > 0 ? sin((1 - o.sw / SWING) * PI) : 0; E.set(1.05 - k * 1.75, o.q.yaw, 0, 'YXZ'); g.quaternion.setFromEuler(E); } }
 }

@@ -194,7 +194,7 @@ export class Royale {
     if (q.rag || q.state === 'rise' || q.state === 'crawl') { q.arms = null; this.hold(f); return; } q.state = 'led'; q.fear = 0; q.greet = 0; q.still = true;
     if ((f.think -= dt) < 0) { f.think = R(.18, .32); this.mind(f); } const me = f.foe === 'me', o = me ? P : f.foe, cd = f.cd -= dt; q.duck = 0;
     if (o && G) {
-      const dx = o.x - q.x, dz = o.z - q.z, d = hypot(dx, dz) || 1, yaw = atan2(-dx, -dz), ty = me ? P.y + (W.drive ? .9 : W.player.eye - .35) : (o.q ? o.q.y : q.y) + 1.2; f.on = (f.on || 0) + dt; q.arms = { arm: 1, gun: f.gun, aim: 1, two: G[4], pitch: atan2(ty - q.y - 1.35, d), sw: 0 }; l.yaw = yaw; if (d > 8 && f.crouch) q.duck = .2;
+      const dx = o.x - q.x, dz = o.z - q.z, d = hypot(dx, dz) || 1, yaw = atan2(-dx, -dz), ty = me ? P.y + (W.drive ? .9 : W.player.eye - .35) : (o.q ? o.q.y : q.y) + 1.2; f.on = (f.on || 0) + dt; q.arms = { arm: 1, gun: f.gun, aim: 1, two: G[4], pitch: atan2(ty - q.y - 1.35, d), sw: 0, kick: f.kick = max(0, (f.kick || 0) - dt * 7) }; l.yaw = yaw; if (d > 8 && f.crouch) q.duck = .2;
       // steps aside while shooting, goes nearer when the gun does not reach, behind something when hurt or loading
       if ((f.move = (f.move || 0) - dt) < 0) { f.move = R(.7, 1.8); f.crouch = d > 22 && random() < .3; let best = null, bs = -1e9; const want = G[1] * .55, hide = q.hp < 45 || f.load > 0; for (let i = 0; i < 9; i++) { const a = random() * 6.3, k = i ? R(2, 7) : 0, x = q.x + cos(a) * k, z = q.z + sin(a) * k; if (lotAt(x, z, .5) || waterD(x, z) < 1 || W.people.hitOb(x, z, .4)) continue; const n = hypot(o.x - x, o.z - z), s = -abs(n - want) * .12 + random() * 1.2 + (hide && W.people.wall(x, z, o.x, o.z) ? 4 : 0) - (hypot(x - this.zone.x, z - this.zone.z) > this.zone.r - 2 ? 6 : 0) - (k ? 0 : .6); if (s > bs) { bs = s; best = [x, z]; } } if (best) { l.x = best[0]; l.z = best[1]; } }
       const m = hypot(l.x - q.x, l.z - q.z); l.v = m < .4 || f.crouch ? 0 : d > G[1] ? 4.2 : 2.6; if (d > G[1] && !(W.people.wall(q.x, q.z, o.x, o.z))) { l.x = o.x; l.z = o.z; }
@@ -207,10 +207,10 @@ export class Royale {
     const n = f.path[0], d = hypot(n.x - q.x, n.z - q.z), out = hypot(q.x - this.zone.x, q.z - this.zone.z) > this.zone.r - 6; if (d < 1.1) { f.node = n; f.path.shift(); f.stuck = 0; return; } l.x = n.x; l.z = n.z; l.v = out || this.shrink ? 4.6 : 3.3; l.yaw = null; f.stuck = (f.stuck || 0) + dt; if (f.stuck > 6) { f.stuck = 0; f.node = null; f.path = null; }
   }
   shoot(f, o, me, d, ty) {
-    const W = this.W, q = f.q, G = ARMS[f.gun], P = W.player, mz = this.muzzle(f); f.n = (f.n || 0) + 1; f.cd = f.n % G[2] ? (f.gun === 'double' ? .3 : .11) : G[3] * R(.8, 1.4); if (f.n >= (G[2] > 1 ? G[2] * 4 : 6)) { f.n = 0; f.load = RELOAD[f.gun] || 1.9; }
+    const W = this.W, q = f.q, G = ARMS[f.gun], P = W.player, mz = this.muzzle(f); f.n = (f.n || 0) + 1; f.kick = 1; f.cd = f.n % G[2] ? (f.gun === 'double' ? .3 : .11) : G[3] * R(.8, 1.4); if (f.n >= (G[2] > 1 ? G[2] * 4 : 6)) { f.n = 0; f.load = RELOAD[f.gun] || 1.9; }
     W.sfxRaw.gun(f.gun, { p: [mz.x, mz.y, mz.z], occl: W.inB ? .35 : 0 }); q.pose.fx -= .05; D.set(o.x - mz.x, ty - mz.y, o.z - mz.z).normalize(); if (q.vis !== false && hypot(mz.x - W.cam.position.x, mz.z - W.cam.position.z) < 80) { W.flash(mz, [1, .78, .45], 30, 10, .05); W.fx.p(mz, { x: D.x * 2, y: D.y * 2, z: D.z * 2 }, { size: .15, grow: .6, life: .05, col: [1, .72, .35], a: .9, k: 1 }); }
     // the chance to hit: worse with the distance, at somebody who runs or ducks, and right after they were noticed
-    let c = (.30 + .5 * f.skill) * exp(-d / (G[1] * 1.15)) * cl(.35 + f.on * .4); if (me) c *= (1 - .42 * cl((P.sp || 0) / 5)) * (P.crouched || W.in.crouch ? .75 : 1) * (W.drive ? .5 : 1) * .78; const hit = random() < c;
+    let c = (.30 + .5 * f.skill) * exp(-d / (G[1] * 1.15)) * cl(.35 + f.on * .4); if (me) c *= (1 - .42 * cl((P.sp || 0) / 5)) * (P.crouched || W.in.crouch ? .75 : 1) * (W.drive ? .5 : 1) * .9; const hit = random() < c;
     if (!hit) { const e = .02 + 1.1 / (d + 3); D.x += R(-e, e); D.y += R(-e, e) * .7; D.z += R(-e, e); D.normalize(); } W.fx.p(mz, { x: D.x * 170, y: D.y * 170, z: D.z * 170 }, { size: .04, grow: 0, life: min(.35, d / 170 + .02), col: [1.6, .9, .3], a: .8, k: 1, drag: 0 });
     if (me) {
       if (hit && this.clear(f)) { const k = G[0] / 100 * .40 * (f.gun === 'shotgun' || f.gun === 'double' ? cl(1.3 - d / 16, .2) : 1); this.hurtBy = f; this.hurtT = W.t; if (W.drive) { W.hurtCar(W.drive, G[0] * .5, new V3(P.p.x, P.p.y + 1, P.p.z), D.clone()); W.hurt(k * .5, q.pos, f.name); } else W.hurt(this.soak(k), q.pos, f.name); return; }
@@ -228,11 +228,17 @@ export class Royale {
       if (hypot(f.x - Z.x, f.z - Z.z) > Z.r) { const d = RINGS[min(this.ring, RINGS.length - 1)][3] * 100 * dt * .6; if (f.q) { f.q.hp -= d; if (f.q.hp <= 0) { f.by = null; f.byT = W.t; f.q.fall({ x: 0, y: 0, z: 0 }, null, null, 0, { tone: .4 }); } } else { f.hp -= d; if (f.hp <= 0) { this.out(f, null); continue; } } }
       if (f.q) { this.wear(f); continue; } if (f.rest > 0) { f.rest -= dt; if (f.rest <= 0) f.path = null; } else if (f.path?.length) this.walk(f, this.shrink || hypot(f.x - this.next.x, f.z - this.next.z) > this.next.r ? 4.4 : 2.9, dt); else if ((this.paths = (this.paths || 0) + 1) < 7) this.aim(f);
     }
-    this.paths = 0; this.after_ = me;
+    this.paths = 0; this.after_ = me; this.draw_in(me, dt);
     for (let i = 0; i < L.length; i++) { const f = L[i]; if (f.dead || f.air || f.q || !f.gun) continue; for (let j = 0; j < L.length; j++) { const o = L[j]; if (i === j || o.dead || o.air || o.q) continue; const d = hypot(o.x - f.x, o.z - f.z); if (d > 48 || d > ARMS[f.gun][1]) continue; f.rest = max(f.rest || 0, .6); if (random() < .34 * pace * dt * (.5 + f.skill) * (.6 + f.rank * .1)) this.wound(o, R(28, 75), f); if (!f.dead) this.noise(f); break; } }
     // bodies come and go with the distance; the nearest have them first
     const cap = W.q.lite ? 9 : W.q.dim ? 14 : 22, D_ = f => hypot(f.x - P.x, f.z - P.z); let have = 0; for (const f of L) if (f.q && !f.dead) { if (D_(f) > KEEP) this.bare(f); else have++; }
     if (this.phase !== 'air' || W.player.p.y < 60) for (const f of L.filter(f => !f.q && !f.dead && !f.air && D_(f) < NEAR).sort((a, b) => D_(a) - D_(b)).slice(0, 3)) if (have < cap && (D_(f) > 34 || t < 40 || !W.people.seen(f.x, f.z, W.cam.position)) && this.dress(f)) have++;
+  }
+  // Shots bring others along, and when nothing has happened to the player for a while, somebody comes looking
+  draw_in(me, dt) {
+    const W = this.W, P = this.where, far = f => hypot(f.x - P.x, f.z - P.z), go = f => { const a = random() * 6.3, d = R(2, 9); f.node = f.q ? null : f.node; this.path(f, P.x + cos(a) * d, P.z + sin(a) * d); f.rest = 0; f.asked = this.t; }; if (this.phase === 'air' || this.down) return;
+    const loud = W.player.noise > .9 && random() < .5; this.calm = me ? 0 : (this.calm || 0) + dt; let n = 0; for (const f of this.all) if (f.hunt > this.t && !f.dead) { if (f.foe) { f.hunt = 0; continue; } n++; if (this.t - f.asked > 4) go(f); } // they follow for a while, and give up when they do not find anybody
+    if (n > 2 || !loud && !(this.calm > 22 && this.t > 60)) return; const f = this.all.filter(f => !f.dead && !f.air && f.gun && !f.foe && !(f.hunt > this.t) && far(f) > 16 && far(f) < (loud ? 130 : 260)).sort((a, b) => far(a) - far(b))[0]; if (f) { f.hunt = this.t + 50; go(f); }
   }
   noise(f) { const W = this.W; if (W.t < this.shot || random() < .45) return; const d = hypot(f.x - W.cam.position.x, f.z - W.cam.position.z); if (d > 420) return; this.shot = W.t + R(.25, 1.2); const n = ARMS[f.gun][2]; for (let i = 0; i < min(4, n); i++) W.delay.push([i * .11, () => this.on && W.sfxRaw.gun(f.gun, { p: [f.x, 2, f.z], occl: .25 })]); }
 
