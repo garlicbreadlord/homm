@@ -24,6 +24,8 @@ const pace = { limit: false, synced: true, hz: 60, waiting: () => 0 };
   function tick(t) { if (!pace.synced && full()) { setTimeout(next, 0); return; }
     const w = gap(), left = last + w - t; if (w && left > .3) { if (left > 3) setTimeout(next, left - 2); else next(); return; }
     last = w ? Math.max(last + w, t - w) : t; on = false; const run = [...q.values()]; q.clear(); for (const f of run) try { f(t); } catch (e) { reportError(e); } if (!pace.synced) mark(); }
+  // Windows can reset the graphics card, after a driver update for one. The old frames never arrive then, and the game shows its stop page
+  addEventListener('webglcontextlost', e => { if (e.target.id !== 'view') return; F.length = 0; setTimeout(() => { const p = at('#fail p'); if (p) p.textContent = 'Windows reset the graphics card, so the picture is gone. Your story progress and settings are saved.'; }, 0); }, true);
   pace.waiting = () => F.length; window.appPace = pace;
   window.requestAnimationFrame = f => { q.set(++id, f); if (!on) next(); return id; }; window.cancelAnimationFrame = i => { q.delete(i); }; }
 
