@@ -17,7 +17,7 @@ const P=(gShadow,gSmooth,gPlants,gFar,gPeople,gFine,gGlow,gShade)=>({gShadow,gSm
 const RES={min:.5,low:.7,medium:.85,high:1,ultra:1.25};
 // fx: how far Auto has stepped down, 0 to 4
 export function preset(level,fx=0){
-  const least=level==='min'||fx>3,few=least||level==='low'||fx>2,o=P(level==='ultra'?'ultra':few?'low':'high',few?'1':level==='ultra'?'4':level==='high'?['4','2','2','2'][fx]:'2',least?'min':few?'low':'high',few?'low':'high',least?'low':'high',few?'off':'on',least?'off':'on',level==='ultra'||level==='high'&&fx<2?'on':'off');
+  const least=level==='min'||fx>3,few=least||level==='low'||fx>2,o=P(level==='ultra'?'ultra':few?'low':'high',few||level==='medium'?'1':level==='ultra'?'4':level==='high'?['4','2','2','2'][fx]:'2',least?'min':few?'low':'high',few?'low':'high',least?'low':'high',few?'off':'on',least?'off':'on',level==='ultra'||level==='high'&&fx<2?'on':'off');
   o.gScale=RES[level]||1;return o;}
 // The preset with the player's own choices on top; '' and 0 follow the preset
 export function picture(level,fx,set){const o=preset(level,fx);for(const k in o){const v=set?.[k];if(k==='gScale'?v>0:CONTROLS.some(c=>c[0]===k&&c[2].some(x=>x[0]===v)))o[k]=v;}return o;}
