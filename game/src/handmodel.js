@@ -2,8 +2,9 @@
 //   const H=await loadHands();  H.geo('grip',1)  a hand of the right (1) or left (-1) side;  new Sleeve(H,s)  the bending arm
 // Every piece has its origin at the wrist, the fingers along -z, the forearm along +z and the palm facing down.
 import * as THREE from 'three';
+import {soon} from './late.js';
 import {loadBytes,unstep} from './blob.js';
-const url=p=>(globalThis.__EMBED&&globalThis.__EMBED[p])||p,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 export const HANDS=['relaxed','fist','grip','trigger','support','pinch'];
 
 export async function loadHands(){
@@ -13,7 +14,7 @@ export async function loadHands(){
     // where hand and arm overlap at the wrist each one dives under the other, so no edge shows
     const arm=k.startsWith('arm');for(let i=0;i<p.n;i++){const z=P[i*3+2],m=1-.07*(arm?1-smooth(-.012,.01,z):smooth(0,.022,z));P[i*3]*=m;P[i*3+1]*=m;}
     const g=new THREE.BufferGeometry(),x=unstep(d.subarray(p.x,p.x+p.i*2),2);g.setAttribute('position',new A(P,3));g.setAttribute('normal',new A(N,3));g.setAttribute('uv',new A(T,2));g.setIndex(new A(new Uint16Array(x.buffer),1));g.computeBoundingSphere();return cache[k]=g;};
-  const tex=(f,cs)=>{const t=new THREE.TextureLoader().load(url('models/hands_'+f+'.webp'));t.colorSpace=cs?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=8;return t;};
+  const tex=(f,cs)=>{return soon('models/hands_'+f+'.webp',cs);};
   const mat=new THREE.MeshStandardMaterial({map:tex('c',1),normalMap:tex('n'),roughnessMap:tex('r'),roughness:1,metalness:0});mat.name='hands';
   return{info:h.info,geo,mat};
 }

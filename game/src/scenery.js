@@ -6,7 +6,7 @@
 // further off it is only drawn. What clutter.js finds of these kinds (also from the toolbox) is drawn here too.
 import * as THREE from 'three';
 import {patch} from './shaders.js';
-import {later} from './late.js';
+import {later,soon} from './late.js';
 import {propPieces,SIZE} from './world.js';
 import {KIND} from './clutter.js';
 import {waterD,lotAt,roadsAt} from './town.js';
@@ -17,7 +17,7 @@ const SHOW={deadtree:{near:22,far:150,cap:6,tone:1.8},swamptree:{near:30,far:190
 const SITE=36,GONE=48,GLOW={deadtree:0,standstone:1.6,eggsacs:.9,riftarch:2.2};
 export class Scenery{
   constructor(W,scene,stand){this.W=W;this.on=false;this.recs=[];this.live=new Set();this.sets={};this.key='';this.at=new V3(1e9,0,0);this.n=0;const M=stand.M,cl=this.cl=stand.clutter,tl=new THREE.TextureLoader();
-    const tex=(f,cs)=>{if(!/^rift/.test(f))return later(f,cs);const t=tl.load(url('models/'+f+'.webp'));t.colorSpace=cs?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=8;return t;};
+    const tex=(f,cs)=>{if(!/^rift/.test(f))return later(f,cs);return soon('models/'+f+'.webp',cs);};
     for(const k in SHOW){const S=SHOW[k],m=KIND[k].m,g=M.info.scenery[m].glow,ext={key:'scenery'+(S.sway?1:0),vp:'attribute vec4 color2;varying float vAo;\n'+(S.sway?'uniform float uSw;\n':''),vert:'vAo=color2.r;\n'+(S.sway?'{vec3 w_=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float b_=max(0.,transformed.y);b_*=b_*.035;transformed.x+=b_*(sin(uSw*1.7+w_.x*.6+transformed.x*2.)+.4*sin(uSw*3.9+w_.z));transformed.z+=b_*.6*cos(uSw*1.3+w_.z*.7);}\n':''),fp:'varying float vAo;uniform vec3 uGl;\n',nrm:'gAO=vAo;gGlow=uGl*texture2D(roughnessMap,vRoughnessMapUv).r;\n'};
       const c=new THREE.Color(g||'#000');if(!GLOW[k])c.set(0);else c.multiplyScalar(GLOW[k]);const uni={uGl:{value:new V3(c.r,c.g,c.b)}};if(S.sway)uni.uSw=this.sw={value:0};
       const mat=n=>patch(new THREE.MeshStandardMaterial({color:new THREE.Color().setScalar(S.tone||1),map:tex(n+'_c',1),normalMap:tex(n+'_n'),roughnessMap:tex(n+'_r'),metalnessMap:tex(n+'_r'),roughness:1,metalness:1,side:S.two?THREE.DoubleSide:THREE.FrontSide}),'plain',{},uni,ext);

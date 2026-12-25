@@ -4,6 +4,7 @@
 // Light, fog and sky of the realm are the time of day called 'realm' (sky.js); what the surfaces look like is in shaders.js (realm, deep)
 // behind NUM_SPOT_LIGHTS, so daylight programs do not even contain it. 
 import * as THREE from 'three';
+import {soon} from './late.js';
 import {Haunt} from './haunt.js';
 import {U} from './shaders.js';
 import {waterD,lotAt,roadsAt} from './town.js';
@@ -47,7 +48,7 @@ export class Realm{
   constructor(W,scene,h){this.W=W;this.h=h;this.on=false;this.k=0;this.tr=null;this.rifts=[];this.t=0;this.cool=0;this.sp=new V3();
     const n=64,P=[-1,-1,0,1,-1,0,1,1,0,-1,1,0],A=new Array(16).fill(0),I=[0,1,2,0,2,3];for(let i=0;i<n;i++){const a=hash(i,3)*.999,b=hash(i,7),c=hash(i,11);for(const[x,y]of[[-1,-1],[1,-1],[1,1],[-1,1]]){P.push(x,y,0);A.push(a,b,c,1);}const o=4+i*4;I.push(o,o+1,o+2,o,o+2,o+3);}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aP',new THREE.Float32BufferAttribute(A,4));g.setIndex(I);g.boundingSphere=new THREE.Sphere(new V3(0,2,0),5);
-    this.pan=new THREE.TextureLoader().load(globalThis.__EMBED?.['tex/rift_view.webp']||'tex/rift_view.webp');this.pan.colorSpace=THREE.SRGBColorSpace;this.pan.wrapS=THREE.RepeatWrapping;this.pan.anisotropy=4;
+    this.pan=soon('tex/rift_view.webp',1);this.pan.wrapS=THREE.RepeatWrapping;this.pan.anisotropy=4;
     this.uB={value:1};this.uSide={value:0};this.haunt=new Haunt(W,scene);
     for(const[name,x,z]of SPOTS){const p=this.free(x,z),y=W.ter.h(p.x,p.z);
       const m=new THREE.Mesh(g,new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:FS,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,toneMapped:false,uniforms:{uTime:U.uTime,uFogC:U.uFogC,uFogD:U.uFogD,uB:this.uB,tPan:{value:this.pan},uSide:this.uSide,uOpen:{value:1},uSeed:{value:hash(x,z)*40}}}));

@@ -2,6 +2,7 @@
 // them by itself: they come from the toolbox, /creature, or realm(true). A kind is only loaded when it is first wanted.
 //   W.creatures.spawn(kind,x,z,{y,yaw,pack,still})  remove(c)  clear()  realm(on)  preload(kinds)  set(on)  list  KINDS  max
 import * as THREE from 'three';
+import {soon} from './late.js';
 import {patch} from './shaders.js';
 import {RAPIER} from './physics.js';
 import {Feet} from './feet.js';
@@ -52,7 +53,7 @@ async function read(kind){
     for(const n in c.p)tr.push(new THREE.VectorKeyframeTrack(n+'.position',t,Float32Array.from(c.p[n],(v,i)=>v+off[n][i%3])));clips[k]=Object.assign(new THREE.AnimationClip(k,c.duration,tr),{stride:c.stride,hit:c.hitTime});}
   if(!clips.run)clips.run=clips.walk;if(!clips.hurt)clips.hurt=null;
   const K={kind,H,near:geo(H.mesh.near),far:geo(H.mesh.far),clips,pics:0};K.near.computeBoundingBox();const bb=K.near.boundingBox;K.R=bb.getSize(new V3()).length()*.5+1;K.C=bb.getCenter(new V3());
-  const tx=(s,cs)=>{const t=new THREE.TextureLoader().load(url(`models/cr_${kind}_${s}.webp`),()=>{K.pics++;});t.flipY=true;t.colorSpace=cs?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=8;return t;};K.c=tx('c',1);K.n=tx('n');K.m=tx('m');
+  const tx=(s,cs)=>{return soon(`models/cr_${kind}_${s}.webp`,cs,()=>{K.pics++;});};K.c=tx('c',1);K.n=tx('n');K.m=tx('m');
   return K;}
 const ASH='if(uAsh>0.){float q=vn(vRp.xy*9.+vRp.z*7.)*.6+vn(vRp.zy*31.+vRp.x*23.)*.4;if(q<uAsh*1.05)discard;float e=smoothstep(uAsh*1.05+.16,uAsh*1.05,q);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012),min(1.,uAsh*2.+e));totalEmissiveRadiance+=vec3(1.6,.35,.06)*pow(e,5.)*uGl;}\n';
 const VP='varying vec3 vRp;\n',SAW={};

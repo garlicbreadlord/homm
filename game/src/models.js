@@ -4,12 +4,12 @@
 //   weeds(town)                                    where tall grass and wild shrubs stand
 //   new Stand(W,scene,M)                           poles and parked cars near the player; .update() every frame
 import * as THREE from 'three';
+import {soon} from './late.js';
 import {patch} from './shaders.js';
 import {loadBytes,unstep} from './blob.js';
 import {LEAVES,UNDER} from './flora.js';
 import {carSkins,PAINT} from './wagon.js';
 import {Clutter} from './clutter.js';
-const url=p=>(globalThis.__EMBED&&globalThis.__EMBED[p])||p;
 
 export async function loadModels(file='models.png'){
   const A=THREE.BufferAttribute,cache={},read=async f=>{const b=await loadBytes(f),n=new DataView(b.buffer,b.byteOffset).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n))),d=b.subarray(4+n);for(const k in h.parts)h.parts[k].d=d;return h;};
@@ -41,7 +41,7 @@ const hash=(x,z)=>{const s=Math.sin(x*12.9898+z*78.233)*43758.5453;return s-Math
 const TONE=1.8;
 export class Stand{
   constructor(W,scene,M){this.W=W;this.M=M;this.scene=scene;this.poles=[];this.key='';
-    const tex=(f,cs)=>{const t=new THREE.TextureLoader().load(url('models/'+f+'.webp'));t.colorSpace=cs?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=8;return t;},AO={key:'modelao',vp:'attribute vec4 color2;varying float vAo;\n',vert:'vAo=color2.r;\n',fp:'varying float vAo;\n',nrm:'gAO=vAo;\n'};
+    const tex=(f,cs)=>{return soon('models/'+f+'.webp',cs);},AO={key:'modelao',vp:'attribute vec4 color2;varying float vAo;\n',vert:'vAo=color2.r;\n',fp:'varying float vAo;\n',nrm:'gAO=vAo;\n'};
     const mat=n=>patch(new THREE.MeshStandardMaterial({map:tex(n+'_c',1),normalMap:tex(n+'_n'),roughnessMap:tex(n+'_r'),metalnessMap:tex(n+'_r'),roughness:1,metalness:1}),'plain',{},{},AO);
     const mk=(k,m,cap)=>{const i=new THREE.InstancedMesh(M.geo(k,'color2'),m,cap);i.instanceMatrix.setUsage(THREE.DynamicDrawUsage);i.count=0;i.frustumCulled=false;i.castShadow=i.receiveShadow=true;i.layers.mask=7;scene.add(i);return i;};
     this.pole=mk('pole.body',mat('pole'),40);const PV={key:'wagon',vp:AO.vp+'attribute vec3 aTone;varying vec3 vTone;\n',vert:AO.vert+'vTone=aTone;\n',fp:AO.fp+'varying vec3 vTone;\n',nrm:AO.nrm+`diffuseColor.rgb*=mix(vec3(1.),vTone*${TONE.toFixed(2)},texture2D(roughnessMap,vRoughnessMapUv).r);\n`};

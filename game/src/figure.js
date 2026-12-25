@@ -1,9 +1,9 @@
 // The figure every person of the town is made of: shapes from MakeHuman and clothes hung on them (tools/people makes and packs them),
 // joined here into one body whose joints bend, with a straw hat and glasses added in code, and the shader that paints it.
 import * as THREE from 'three';
+import {soon} from './late.js';
 import {loadBytes,unstep} from './blob.js';
 const {sin,cos,abs,min,max,PI,exp,sign}=Math,mixf=(a,b,t)=>a+(b-a)*t;
-const url=p=>(globalThis.__EMBED&&globalThis.__EMBED[p])||p;
 export const PART=['hips','chest','head','upperArmL','upperArmR','foreArmL','foreArmR','handL','handR','thighL','thighR','shinL','shinR','footL','footR'],NB=PART.length;
 export const [HIPS,CHEST,HEAD,UAL,UAR,FAL,FAR,HAL,HAR,THL,THR,SHL,SHR,FTL,FTR]=PART.map((_,i)=>i);
 // where the joints are in the rest pose. Left is -x
@@ -20,7 +20,7 @@ let DATA=null,TEX=null;
 export async function loadFigure(){if(DATA)return;const b=await loadBytes('people.png'),n=new DataView(b.buffer,b.byteOffset).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n))),d=b.subarray(4+n),S=32;FRIENDS=h.friends||null;FINE=h.fine||0;
   DATA=h.parts.map(p=>{const v=unstep(d.subarray(p.v,p.v+p.n*S),S),D=new DataView(v.buffer),N=p.n,o={...p,P:new Float32Array(N*3),N:new Float32Array(N*3),M:new Float32Array(N*3),F:new Float32Array(N*3),H:new Float32Array(N*3),T:new Float32Array(N*2),B:new Float32Array(N*3),C:new Float32Array(N),I:new Uint16Array(unstep(d.subarray(p.x,p.x+p.i*2),2).buffer)};
     for(let i=0;i<N;i++){const a=i*S;for(let c=0;c<3;c++){o.P[i*3+c]=D.getInt16(a+c*2,true)/16000;o.N[i*3+c]=D.getInt8(a+10+c)/127;o.M[i*3+c]=D.getInt8(a+13+c)/127;o.F[i*3+c]=D.getInt16(a+16+c*2,true)/50000;o.H[i*3+c]=D.getInt16(a+22+c*2,true)/50000;}for(let c=0;c<2;c++){o.T[i*2+c]=D.getInt16(a+6+c*2,true)/32000;o.B[i*3+c]=D.getUint8(a+28+c);}o.B[i*3+2]=D.getUint8(a+30)/255;o.C[i]=D.getUint8(a+31)/200;}return o;});}
-export function textures(){if(TEX)return TEX;const t=(f,cs)=>{const t=new THREE.TextureLoader().load(url('models/people_'+f+'.webp'));t.colorSpace=cs?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=8;return t;};return TEX={pC:{value:t('c',1)},pN:{value:t('n')},pM:{value:t('m')},pH:{value:t('h')}};}
+export function textures(){if(TEX)return TEX;const t=(f,cs)=>{return soon('models/people_'+f+'.webp',cs);};return TEX={pC:{value:t('c',1)},pN:{value:t('n')},pM:{value:t('m')},pH:{value:t('h')}};}
 
 export function buildFigure(q){ // q: 1 near by, 0 far off
   const P=[],N=[],M=[],T=[],S=[],V=[],F=[],H=[],I=[],W=[],need=[],lv=[];let LV=0;
