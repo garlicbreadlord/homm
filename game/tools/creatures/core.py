@@ -80,7 +80,7 @@ class Body:
         from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import connected_components
         g=coo_matrix((np.ones(len(I)*2),(np.r_[I[:,0],I[:,1]],np.r_[I[:,1],I[:,2]])),shape=(len(V),)*2);_,lab=connected_components(g,directed=False);cnt=np.bincount(lab);ok=cnt[lab[I[:,0]]]>max(60,.002*len(V));I=I[ok]
         import fast_simplification as fs
-        ne=sum(len(e['T']) for e in s.ex);want=max(1500,tris-ne)
+        ne=sum(len(e['T']) for e in s.ex);want=max(min(1500,tris),tris-ne)
         def low(n,det):
             v,f=fs.simplify(V.astype(np.float32),I.astype(np.int32),target_count=n,agg=5 if n>2000 else 7);v=np.ascontiguousarray(v,np.float32);f=np.asarray(f,np.int32);L.project(fp(v),len(v),F(vox*2),det);u,inv=np.unique(f,return_inverse=True);return v[u].copy(),inv.reshape(-1,3).astype(np.int32)
         v,f=low(want,1);W=wd or s.h*.03

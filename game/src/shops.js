@@ -8,7 +8,7 @@ import { WORTH } from './craft.js';
 import { NAME } from './storage.js';
 const { hypot, atan2, max, min, round, random } = Math, V3 = THREE.Vector3, pick = a => a[random() * a.length | 0], cap = s => s.replace(/^./, c => c.toUpperCase());
 // what one unit of a material is worth, and the few things that are worth more or less than what they are made of
-const MAT = { wood: 2, cloth: 1, metal: 1, paper: .5, glass: 1, plastic: .5, food: 2, chem: 1, fire: 1, bone: 6, silk: 9, essence: 15 }, VAL = { watch: 14, glasses: 3, photo: 0, keys: 0, bandage: 0, battery: 0 };
+const MAT = { wood: 2, cloth: 1, metal: 1, paper: .5, glass: 1, plastic: .5, food: 2, chem: 1, fire: 1, bone: 6, silk: 9, essence: 15 }, VAL = { meat: 5, antler: 12, hide: 6, feather: 1, watch: 14, glasses: 3, photo: 0, keys: 0, bandage: 0, battery: 0 };
 const meal = (n, p, t) => ({ n, p, do: W => { W.player.hp = 1; W.sfxRaw.play('cloth', {}); return t; } }), it = (id, p, n) => ({ id, p, n }), gun = (g, n, p) => ({ g, n, p });
 const COFFEE = { n: 'Coffee', p: 2, do: W => { W.player.swift = max(W.player.swift || 0, W.t + 60); return 'Strong stuff. You will want to run a little.'; } };
 // hi: the first words. sell: what is on offer. buy: materials they pay for, k: how well. late: open at night
@@ -23,7 +23,7 @@ const FOOD = { food: 1 }, SHOPS = {
   clinic: { top: '#a8c8d0', late: 1, hi: ['Take a seat. Are you bleeding on my floor?', 'Hello. The doctor is me.'], life: 'Broken arms, mostly. Lately also bites. I would like to know from what.', sell: [{ n: 'Get patched up', p: 8, do: W => { W.player.hp = 1; W.sfxRaw.play('cloth', {}); return 'Good as new. Try to stay that way.'; } }, it('bandage', 6), it('pills', 4)], buy: { chem: 1.2, silk: 1.2 } },
   gas: { top: '#a8281e', late: 1, hi: ['Pump two sticks. Kick it.', 'Hey. Just the gas?'], life: 'Cars come in, cars go out. Once a tank came in. I did not ask.', sell: [it('battery', 4), it('lighter', 2), it('soda', 2), it('tape', 3), it('ammo_pistol', 10)], buy: { fire: 1, chem: 1, metal: 1 } },
   books: { top: '#3f5a54', hi: ['Oh! A customer. Come in, come in.', 'Hello. No, we do not sell phone cards.'], life: 'I read under the counter. Between us, I also buy odd things. Things from behind the arches.', sell: [it('book', 6), it('notebook', 3), it('cards', 3), it('candle', 2)], buy: { paper: 2, essence: 1.4 } },
-  thrift: { top: '#6a3f7a', hi: ['Everything here had a life before you.', 'Second chances, first prices.'], life: 'One day somebody will bring in a treasure. So far, lamps.', sell: [it('watch', 20), it('jeans', 6), it('shirt', 4), it('towel', 3), it('pan', 5), it('glasses', 4)], buy: { cloth: 1.5, glass: 1, plastic: 1, metal: .7, paper: .8, bone: 1, watch: 1 } },
+  thrift: { top: '#6a3f7a', hi: ['Everything here had a life before you.', 'Second chances, first prices.'], life: 'One day somebody will bring in a treasure. So far, lamps.', sell: [it('watch', 20), it('jeans', 6), it('shirt', 4), it('towel', 3), it('pan', 5), it('glasses', 4)], buy: { cloth: 1.5, glass: 1, plastic: 1, metal: .7, paper: .8, bone: 1, feather: 1, watch: 1 } },
   barber: { top: '#d0d4d8', hi: ['Next! That is you.', 'Just a trim? They all say just a trim.'], life: 'Nobody lies in a barber\'s chair. You would be amazed.', sell: [it('soap', 2), it('towel', 3), it('toothpaste', 2)], buy: { cloth: 1 } },
   laundry: { top: '#4a86a8', late: 1, hi: ['Machine four eats socks. You have been warned.', 'Hello. Colors left, whites right.'], life: 'I have three hundred single socks. Ask me anything.', sell: [it('socks', 1), it('soap', 2), it('cleaner', 3), it('towel', 3)], buy: { cloth: 1.3 } },
   workshop: { top: '#3a4a5c', hi: ['If it still drives, it is not broken enough.', 'Watch the oil.'], life: 'You should see what people do to their cars. I think some of them do it on purpose.', sell: [it('wrench', 4), gun('crowbar', 'Crowbar', 14), it('scrap', 2), it('tape', 3), it('battery', 4)], buy: { metal: 1.6, plastic: 1 } },
@@ -45,8 +45,12 @@ export class Shops {
   open(S) { return S.late || !/night/.test(this.W.time); }
   // where whoever works here stands, and which way they look: {x, y, z, yaw}
   spot(B) {
+    const W = this.W;
     for (const u of B.uses) {
-      if (u.dead || u.t !== 'register' && u.t !== 'staff') continue; let dx, dz, r = 0, y = u.wp.y - 1; if (u.t === 'register') { const f = B.ps.find(p => p.sk && p.st === 'till' && p.grp === u.grp); if (!f) continue; const w = B.world(f.p), l = hypot(w.x - u.wp.x, w.z - u.wp.z) || 1; dx = (w.x - u.wp.x) / l; dz = (w.z - u.wp.z) / l; r = .6; y = u.wp.y - 1.165; } else { const f = B.world([0, 0, 1]); dx = B.x - f.x; dz = B.z - f.z; }
+      if (u.dead || u.t !== 'register' && u.t !== 'staff') continue; let dx, dz, r = 0, y = u.wp.y - 1; if (u.t === 'register') { const f = B.ps.find(p => p.sk && p.st === 'till' && p.grp === u.grp); if (!f) continue; const w = B.world(f.p), l = hypot(w.x - u.wp.x, w.z - u.wp.z) || 1; dx = (w.x - u.wp.x) / l; dz = (w.z - u.wp.z) / l; r = .6; y = u.wp.y - 1.165;
+        // beside the register, towards the middle of the counter. A counter against a wall is worked from the room, back to it
+        const c = B.world(B.ps.find(p => p.grp === u.grp).p), sx = c.x - u.wp.x, sz = c.z - u.wp.z, a = sx * dx + sz * dz, ex = sx - dx * a, ez = sz - dz * a, e = hypot(ex, ez), k = e > .05 && W.phys.ray(new V3(u.wp.x + dx * r + ex * min(.42, e) / e, y + 1, u.wp.z + dz * r + ez * min(.42, e) / e), new V3(0, -1, 0), .9) == null ? min(.42, e) / e : 0; // not onto the chair
+        const w0 = W.phys.ray(new V3(u.wp.x - dx * .1, y + 1.7, u.wp.z - dz * .1), new V3(-dx, 0, -dz), 1.1); return { x: u.wp.x + dx * r + ex * k, y, z: u.wp.z + dz * r + ez * k, yaw: atan2(dx, dz) + (w0?.e?.t === 'piece' ? Math.PI : 0), u }; } else { const f = B.world([0, 0, 1]); dx = B.x - f.x; dz = B.z - f.z; }
       return { x: u.wp.x + dx * r, y, z: u.wp.z + dz * r, yaw: atan2(dx, dz), u };
     } return null;
   }
@@ -99,6 +103,6 @@ export class Shops {
     if (k === 'shop:give') { const n = st.pocket.get(x) || 0, v = Math.floor(this.worth(S, x) * n); if (n && v) { st.add(x, -n); st.cash += v; W.sfx.play('register', { p: q.pos }); W.log.push(['sell', x, n, v]); tell(`$${v}. Pleasure doing business.`); st.list(4); } if (!this.wants(q)) T.open(q); }
     return true;
   }
-  kinds(S) { const N = { bone: 'claws and bone', chem: 'medicine and chemicals', fire: 'matches and lighters', essence: 'things from behind the arches', silk: 'silk', watch: 'watches' }, L = Object.keys(S.buy).filter(k => k !== 'watch').map(k => N[k] || k); return L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L.at(-1) : L[0]; }
+  kinds(S) { const N = { bone: 'claws, antlers and bone', feather: 'feathers', chem: 'medicine and chemicals', fire: 'matches and lighters', essence: 'things from behind the arches', silk: 'silk', watch: 'watches' }, L = Object.keys(S.buy).filter(k => k !== 'watch').map(k => N[k] || k); return L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L.at(-1) : L[0]; }
 }
 export { SHOPS };

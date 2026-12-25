@@ -82,6 +82,9 @@ const I={
  scrap:{n:'Scrap metal',s:[.16,.04,.12],snd:'metal',g:()=>[box('metal_brushed','#8a8e90',.15,.006,.08,0,0,0,{b:.001,r:[0,.3,.1]}),box('metal_brushed','#7a6a5a',.1,.012,.03,.01,.012,.02,{b:.001,r:[0,-.5,0]})]},
  claw:{n:'Claw',s:[.15,.03,.05],snd:'wood',g:()=>[rod('plastic','#2a2420',.028,.07,-.035,0,0),rod('plastic','#1c1816',.018,.06,.02,.004,.008,{r:[0,-.35,0]})]},
  hide:{n:'Thick hide',s:[.26,.05,.2],snd:'fabric',g:()=>[box('leather','#4a3a30',.25,.024,.19,0,0,0,{b:.008}),box('leather','#3c2e27',.23,.022,.17,.005,.022,.004,{b:.008,r:[0,.1,0]})]},
+ meat:{n:'Raw meat',s:[.2,.05,.14],snd:'fabric',g:()=>[['sph','plastic','#8e2f2a',.19,.045,.13,0,0,0],['sph','plastic','#d8c0a8',.2,.03,.05,0,.008,-.045],['cyl','plastic','#eadfcb',.03,.05,.03,.05,.001,.01]]},
+ antler:{n:'Antler',s:[.36,.05,.16],snd:'wood',g:()=>[rod('wood_grain','#a08058',.026,.34,0,0,0),rod('wood_grain','#b09468',.018,.13,.04,.006,.05,{}),...[[-.06,.9],[.05,.8],[.13,.7]].map(([x,a])=>box('wood_grain','#b89c70',.12,.014,.016,x,.006,.045,{r:[0,a,0],b:.004}))]},
+ feather:{n:'Feathers',s:[.2,.012,.08],snd:'fabric',g:()=>[-.02,.012].map((z,i)=>box('fabric',i?'#4a3626':'#7a5c40',.19,.003,.028,0,i*.004,z,{r:[0,i*.3-.1,0],b:.001}))},
  silk:{n:'Weaver silk',s:[.12,.08,.12],snd:'fabric',g:()=>[['cyl','linen','#e4e2dc',.11,.07,.11,0,0,0,{b:.02}],['cyl','linen','#d4d2cc',.118,.03,.118,0,.02,0]]},
  essence:{n:'Shadow essence',s:[.07,.12,.07],snd:'glass',g:()=>[['sph','plastic','#6a3ad0',.068,.075,.068,0,0,0,{e:2.4}],['cyl','plastic','#2a2230',.026,.034,.026,0,.068,0],['cyl','wood_grain','#6a4a2c',.022,.016,.022,0,.1,0]]},
  book:{n:'Book',s:[.14,.03,.2],snd:'paper',g:r=>[box('paper','#ece6d4',.13,.024,.192,.003,.003,0,{b:0}),...[0,.0265].map(y=>box('leather',I.book.c=y?I.book.c:pick(r,CLOTH),.14,.003,.2,0,y,0,{b:.001})),box('leather',I.book.c,.004,.0295,.2,-.069,0,0)]}
