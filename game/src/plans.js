@@ -49,6 +49,12 @@ const H={
  mid_butterfly:{t:'modern',p:'mod',w:6,h:{n:'Clerestory modern',plan:'open',W:12,D:8.8,st:{m:'board_batten',win:'ribbon',fwin:'picture',plain:1,b:.25},roof:{type:'shed',hi:'z1',p:.17,e:.5,ro:.6,over:.9,cler:1},wings:[{s:'x1',at:-2,w:4.4,d:3.6,k:'suite',roof:{type:'flat'}}],entry:{style:'slab'}}},
  modern_box:{t:'modern',p:'mod',w:6,h:{n:'International modern',plan:'two',W:10,D:8.6,F:3,st:{m:'stucco',m2:'board_batten',c2:'@accent',win:'ribbon',fwin:'picture',plain:1,b:.25,rk:'roof_metal'},roof:{type:'flat',h:.45},wings:[garage('x1',.6,6.2,5.4)],entry:{style:'slab'}}},
  modern_shed:{t:'modern',p:'mod',w:6,h:{n:'Contemporary',plan:'two',W:10.4,D:8.8,F:2.95,st:{m:'board_batten',win:'picture',plain:1,b:.25,rk:'roof_metal'},roof:{type:'shed',hi:'x0',p:.2,e:.6,ro:.6,over:.7},wings:[garage('x1',.2,6.4,5.6,{roof:{type:'shed',p:.16}})],entry:{style:'slab'},chim:{s:'x0',at:-2,m:['stone','#a49c90']}}},
+ // ---- Mountain cabins and the lodge (Stillwater Pass)
+ cab_loft:{t:'cabin',p:'log',w:9,h:{n:'Chalet',plan:'two',W:9.6,D:8.8,F:2.75,st:{m:'log',m2:'board_batten',win:'grid',shut:1,b:.6,rk:'roof_shake',gm:'board_batten'},roof:{type:'gable',ax:'z',p:.62,e:.9,ro:1.1,vent:'win'},porch:{x0:-4.6,x1:4.6,dp:2.2,style:'timber'},chim:{s:'x1',at:-1,m:['stone','#9a948a']}}},
+ cab_low:{t:'cabin',p:'log',w:10,h:{n:'Trapper cabin',plan:'one',W:9.4,D:8.4,st:{m:'log',win:'grid',b:.45,rk:'roof_shake',gm:'log'},roof:{type:'gable',ax:'z',p:.78,e:.7,ro:.9},porch:{x0:-4.4,x1:4.4,dp:2.1,style:'timber'},chim:{s:'x0',at:-1,m:['stone','#8f8a82']}}},
+ cab_wide:{t:'cabin',p:'log',w:8,h:{n:'Hunting cabin',plan:'one',W:11,D:8.6,st:{m:'log',win:'grid',b:.5,rk:'roof_metal',gm:'board_batten'},roof:{type:'gable',ax:'x',p:.8,e:.6,ro:.7},wings:[garage('x1',.3,6.2,5.8,{roof:{ax:'x',p:.8}})],entry:{style:'hood'},chim:{s:'x0',at:0,m:['stone','#a09a90']}}},
+ cab_shake:{t:'cabin',p:'log',w:8,h:{n:'Ski cabin',plan:'two',W:8.8,D:8.4,F:2.7,st:{m:'shingle_wall',win:'grid',shut:1,b:.6,rk:'roof_metal'},roof:{type:'gable',ax:'z',p:1.15,e:.6,ro:.8,vent:'win'},entry:{style:'hood'},chim:{s:'x1',at:.4,m:['stone','#a8a49a']}}},
+ lodge_log:{t:'lodge',p:'log',w:6,h:{n:'Pass Lodge',plan:'two',W:13,D:10,F:3.1,st:{m:'log',win:'picture',fwin:'picture',b:.7,rk:'roof_shake',gm:'log'},roof:{type:'gable',ax:'x',p:.7,e:.9,ro:.9,vent:'win'},porch:{x0:-6.3,x1:6.3,dp:2.8,style:'timber'},wings:[{s:'x0',at:-.6,w:6,d:6.4,k:'sun',roof:{ax:'x',p:.7}}],chim:{s:'x1',at:0,m:['stone','#9a948a']}}},
  // ---- Colonial
  col_center:{t:'colonial',p:'clap',w:12,h:{n:'Center-hall Colonial',plan:'two',W:11,D:8.6,F:2.85,st:{m:'clapboard',win:'six',shut:1,b:.5},roof:{type:'gable',ax:'x',p:.62,e:.35,ro:.25,ret:1,vent:'win'},entry:{style:'pediment'},chim:{s:'x0',at:0},back:'deck'}},
  col_garage:{t:'colonial',p:'clap',w:12,h:{n:'Garrison Colonial',plan:'two',W:10.4,D:8.4,st:{m:'clapboard',win:'grid',shut:1,b:.45},roof:{type:'gable',ax:'x',p:.6,e:.4,ro:.3,vent:'louver'},entry:{style:'portico',w:2.2,dp:1.5},wings:[garage('x1',-.6,6.4,6,{roof:{ax:'x',p:.6}})],chim:{x:-3,z:-1}}},
@@ -101,6 +107,11 @@ const E={
  mid_butterfly:{e:{x0:-6,x1:9.6,z0:-7.7,z1:6},front:0.05},
  modern_box:{e:{x0:-5,x1:10.4,z0:-7.6,z1:5.9},front:0.05,gar:{x:7.7,z:3.7,w:4.88,side:"z1"}},
  modern_shed:{e:{x0:-5.83,x1:10.8,z0:-7.7,z1:6},front:0.05,gar:{x:8,z:3.4,w:4.88,side:"z1"}},
+ cab_loft:{e:{x0:-4.8,x1:5.43,z0:-8.04,z1:7.53},front:0.05},
+ cab_low:{e:{x0:-5.33,x1:4.7,z0:-7.84,z1:6.93},front:-0.7},
+ cab_wide:{e:{x0:-6.13,x1:11.3,z0:-7.94,z1:6.4},front:-0.7,gar:{x:8.4,z:3.4,w:4.88,side:"z1"}},
+ cab_shake:{e:{x0:-4.4,x1:5.03,z0:-7.84,z1:6.3},front:0.05},
+ lodge_log:{e:{x0:-12.9,x1:7.13,z0:-8.92,z1:9.03},front:0.05},
  col_center:{e:{x0:-6.13,x1:5.5,z0:-7.94,z1:6.4},front:0.05},
  col_garage:{e:{x0:-5.2,x1:11.2,z0:-7.84,z1:6.3},front:0.05,gar:{x:8.2,z:2.6,w:4.88,side:"z1"}},
  col_brick:{e:{x0:-9.1,x1:6.33,z0:-8.14,z1:7},front:0.05},
@@ -168,7 +179,8 @@ const E={
  tw_conc:{e:{x0:-10.8,x1:10.8,z0:-10,z1:11.4},front:0},
  tw_hotel:{e:{x0:-9.3,x1:9.3,z0:-10,z1:11.4},front:0},
  parking_garage:{e:{x0:-15,x1:15,z0:-16,z1:16.3},front:0},
- site_frame:{e:{x0:-9,x1:14.4,z0:-9,z1:9.3},front:0}
+ site_frame:{e:{x0:-9,x1:14.4,z0:-9,z1:9.3},front:0},
+ lookout:{e:{x0:-3.1,x1:3.1,z0:-3.3,z1:3.3},front:0}
 };
 // how the back yard is reached: a cedar, grey or painted deck, a roofed one, or a paved terrace
 const BK={foursq:{cover:1,dc:'#8c8880'},farm_classic:{cover:1,dc:'#8c8880'},col_center:{cover:1},col_porch:{cover:1,dc:'#9a9288'},tudor:{back:'patio'},medit:{back:'patio'},spanish:{back:'patio'},mid_low:{back:'patio'},mid_butterfly:{back:'patio'},modern_box:{back:'patio'},modern_shed:{dc:'#6a625a'},ranch_long:{back:'patio'},ranch_hip:{back:'patio'},ranch_small:{dc:'#8c8880'},ranch_ell:{dc:'#a87a5a'},split:{back:'patio'},col_brick:{back:'patio'},col_garage:{dc:'#8c8880'},cape:{dc:'#938e84'},cot_story:{back:'patio'},cot_ell:{dc:'#cfcac0'},craft_side:{dc:'#7a5a44'},craft_clip:{dc:'#8c8880'},vic_ell:{dc:'#8c8880'},folk:{dc:'#cfcac0'},fam_side:{dc:'#8c8880'},dutch:{dc:'#8c8880'},farm_gable:{cover:1,dc:'#938e84'},farm_long:{dc:'#8c8880'},log_cabin:{dc:'#7a5a40'}};

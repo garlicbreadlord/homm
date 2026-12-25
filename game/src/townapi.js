@@ -8,7 +8,6 @@ import * as world from './world.js';
 import * as synth from './synth.js';
 import {bridgeAt,deckAt} from './town.js';
 import {extras} from './clutterplan.js';
-import {SPEC} from './maps/index.js';
 const PI=Math.PI,H2=PI/2;const T=world.TOWN,ok=(T?.lots?.length||0)>=(SPEC?1:200)&&!!T.lots[0].plan;
 export const SYNTH=!ok;
 const src=ok?world:synth;
@@ -34,6 +33,7 @@ function*whole(){
   const trees=[],under=[],n=world.CHUNKS;for(let i=0;i<n;i++)for(let j=0;j<n;j++){trees.push(...world.chunkTrees(i,j));under.push(...world.chunkUnder(i,j),...world.chunkCorn(i,j));yield;}
   trees.push(...world.outerTrees());yield;const s=T.spawn;world.wireLines();yield;if(world.kerbSteps)yield*world.kerbSteps();
   if(CAMP){const o=q=>!inCamp(q.x,q.z,3);for(const l of[trees,under]){let n=0;for(const q of l)if(o(q))l[n++]=q;l.length=n;}}
+  if(SPEC?.snow){let n=0;for(const q of under)if(/rock|log|stump|deadBranch|reed/.test(q.k)||/bush|shrub|hedge|yew|box/.test(q.k)&&(q.x*7.3+q.z*3.1)%1>.35)under[n++]=q;under.length=n;} // what is green and low lies under the snow
   return{trees,under,wires:world.wireLines(),kerbs:world.kerbs(),water:T.water,exits:world.exits.map(e=>({w:e.w,pts:Array.from({length:43},(_,i)=>world.beyond(e,i*4.5-1))})),spawn:{x:s.p[0],y:s.p[1]+.05,z:s.p[2],yaw:s.yaw},
     lamps:T.lamps.map((l,i)=>({p:world.lampPieces(l).head,c:l.c,i:l.i*2.3,r:l.r*1.35,on:l.on,B:real.length+i})),
     vehicles:T.cars.map(c=>({kind:c.kind,color:c.color,own:c.own,x:c.p[0],y:c.p[1]+.12,z:c.p[2],yaw:c.yaw,wreck:c.wreck})).concat((CAMP?.cars||[]).map(([kind,x,z,yaw,sand])=>({kind,color:sand?'#a08a62':'#4d5138',x:CAMP.x+x,y:heightAt(CAMP.x+x,CAMP.z+z)+.12,z:CAMP.z+z,yaw})))};}

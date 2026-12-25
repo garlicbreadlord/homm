@@ -146,9 +146,9 @@ export const areaAt=(x,z,m=0)=>{let b=null;for(const a of ag.get(cellOf(x,z))||N
 
 // ------------------------------------------------------------------ lots
 const lots=[],lg=new Map(),byKey=Object.keys(PLANS),tagged={};for(const k of byKey)for(const t of PLANS[k].area)(tagged[t]||(tagged[t]=[])).push(k);
-const anyHome=byKey.filter(k=>PLANS[k].spec.type==='house');
+const anyHome=byKey.filter(k=>PLANS[k].spec.type==='house'&&!PLANS[k].area.some(t=>t==='cabin'||t==='lodge'));
 const FALL={townhall:['police','church'],school:['police','townhall','library'],library:['books','police'],firehouse:['workshop','police'],bank:['pharmacy','books'],bakery:['laundry','books'],cafe:['diner','bar'],motel:['police'],clinic:['pharmacy'],barber:['laundry'],toys:['books'],theater:['bar'],post:['police'],greenhouse:['workshop'],suburb:['colonial'],bandstand:[]};
-const plansFor=t=>{if(tagged[t])return tagged[t];for(const f of FALL[t]||[])if(tagged[f])return tagged[f];return/^[a-z]+$/.test(t)&&FALL[t]?tagged.shop||anyHome:anyHome};
+const plansFor=t=>{if(tagged[t])return tagged[t];if(MP?.exact&&PLANS[t])return[t];for(const f of FALL[t]||[])if(tagged[f])return tagged[f];return/^[a-z]+$/.test(t)&&FALL[t]?tagged.shop||anyHome:anyHome};
 const hit=(A,B)=>{for(const P of[A,B])for(let i=0;i<2;i++){const a=P[i],b=P[i+1],nx=b[1]-a[1],nz=a[0]-b[0];let p0=1e9,p1=-1e9,q0=1e9,q1=-1e9;for(const p of A){const d=p[0]*nx+p[1]*nz;p0=min(p0,d);p1=max(p1,d)}for(const q of B){const d=q[0]*nx+q[1]*nz;q0=min(q0,d);q1=max(q1,d)}if(p1<=q0||q1<=p0)return false}return true};
 const boxOf=c=>{let a=1e9,b=-1e9,d=1e9,e=-1e9;for(const p of c){a=min(a,p[0]);b=max(b,p[0]);d=min(d,p[1]);e=max(e,p[1])}return[a,b,d,e]};
 const used={};
@@ -530,7 +530,7 @@ const sp=(()=>{const r=byId[MP?MP.start:'maple'];let b=null,bs=-1;for(let s=r.le
 export const TOWN={size:SIZE,name:MP?MP.name:'Hollow Pine',id:MP?MP.id:'town',match:MP?MP.match:{x:0,z:0,r:410,high:270},paved:MP?.paved?.(),roads,lots,lamps,streetProps:props,cars,wires,drives,decals,crossings,areas,parking,bridges,farms,
   get props(){return this._p||(this._p=[...props,...lots.flatMap(l=>yardOf(l).props)])},
   lagoons,
-  water:{y:LY,lagoons:lagoons.map(l=>({...l,d:(x,z)=>lagoonD(l,x,z)})),lake:{...lake,y:LY,d:lakeD},creeks:creekPts.map((p,c)=>({pts:p.map((q,i)=>[f3(q[0]),f3(creekY[c][i]),f3(q[1])]),w:p.map(q=>f3(creekW(...q)*2))}))},
+  water:{y:LY,lagoons:lagoons.map(l=>({...l,d:(x,z)=>lagoonD(l,x,z)})),lake:{...lake,y:LY,d:lakeD,...(MP?.ice?{ice:1}:{})},creeks:creekPts.map((p,c)=>({pts:p.map((q,i)=>[f3(q[0]),f3(creekY[c][i]),f3(q[1])]),w:p.map(q=>f3(creekW(...q)*2))}))},
   pond:{...lake,y:LY,inside:(x,z)=>lakeD(x,z)<0},
   spawn:MP?.spawn?{p:[MP.spawn.x,f3(heightAt(MP.spawn.x,MP.spawn.z)),MP.spawn.z],yaw:MP.spawn.yaw}:{p:[f3(sp[0].x),f3(heightAt(sp[0].x,sp[0].z)),f3(sp[0].z)],yaw:f3(atan2(-sp[1].dx,-sp[1].dz))}};
 // Building for a lot, in its own space. Place it at lot x,y,z with lot.yaw
