@@ -8,7 +8,7 @@ import { WORTH } from './craft.js';
 import { NAME } from './storage.js';
 const { hypot, atan2, max, min, round, random } = Math, V3 = THREE.Vector3, pick = a => a[random() * a.length | 0], cap = s => s.replace(/^./, c => c.toUpperCase());
 // what one unit of a material is worth, and the few things that are worth more or less than what they are made of
-const MAT = { wood: 2, cloth: 1, metal: 1, paper: .5, glass: 1, plastic: .5, food: 2, chem: 1, fire: 1, bone: 6, silk: 9, essence: 15 }, VAL = { meat: 5, antler: 12, hide: 6, feather: 1, watch: 14, glasses: 3, photo: 0, keys: 0, bandage: 0, battery: 0 };
+const MAT = { wood: 2, cloth: 1, metal: 1, paper: .5, glass: 1, plastic: .5, food: 2, chem: 1, fire: 1, bone: 6, silk: 9, essence: 15 }, VAL = { meat: 5, fish: 5, antler: 12, hide: 6, feather: 1, watch: 14, glasses: 3, photo: 0, keys: 0, bandage: 0, battery: 0 };
 const meal = (n, p, t) => ({ n, p, do: W => { W.player.hp = 1; W.sfxRaw.play('cloth', {}); return t; } }), it = (id, p, n) => ({ id, p, n }), gun = (g, n, p) => ({ g, n, p });
 const COFFEE = { n: 'Coffee', p: 2, do: W => { W.player.swift = max(W.player.swift || 0, W.t + 60); return 'Strong stuff. You will want to run a little.'; } };
 // hi: the first words. sell: what is on offer. buy: materials they pay for, k: how well. late: open at night
@@ -28,13 +28,17 @@ const FOOD = { food: 1 }, SHOPS = {
   laundry: { top: '#4a86a8', late: 1, hi: ['Machine four eats socks. You have been warned.', 'Hello. Colors left, whites right.'], life: 'I have three hundred single socks. Ask me anything.', sell: [it('socks', 1), it('soap', 2), it('cleaner', 3), it('towel', 3)], buy: { cloth: 1.3 } },
   workshop: { top: '#3a4a5c', hi: ['If it still drives, it is not broken enough.', 'Watch the oil.'], life: 'You should see what people do to their cars. I think some of them do it on purpose.', sell: [it('wrench', 4), gun('crowbar', 'Crowbar', 14), it('scrap', 2), it('tape', 3), it('battery', 4)], buy: { metal: 1.6, plastic: 1 } },
   police: { top: '#26344e', late: 1, hi: ['Afternoon. Staying out of trouble?', 'Can I help you?'], life: 'There is a bounty on whatever comes out of those arches. Bring me the claws. I pay, no questions.', sell: [it('ammo_pistol', 9), it('ammo_shotgun', 11), it('bandage', 6)], buy: { bone: 2 } },
+  firestation: { top: '#7a2420', late: 1, hi: ['Hello! Nothing on fire? Then come in.', 'Hey. Stay clear of the van, it leaves without asking.'], life: 'We had three calls this week. Two were barbecues. The third was a cat, and it did not want to come down.', sell: [{ n: 'First aid', p: 3, do: W => { W.player.hp = 1; W.sfxRaw.play('cloth', {}); return 'All patched up. Go easy out there.'; } }, gun('axe', 'Fire axe', 16), it('bandage', 5), it('rope', 5)], buy: { fire: 2, cloth: 1 } },
   library: { top: '#6a5a48', hi: ['Welcome. Quietly, please.', 'Shh. Hello.'], life: 'There is one book nobody ever returns. I think it is the book.', sell: [{ id: 'book', p: 0, once: 1 }], buy: { paper: 2 } },
   bank: { top: '#2a2c34', hi: ['Good day. Do you have an account with us? No?', 'Welcome to the savings bank.'], life: 'I count other people\'s money. It is very calming.', sell: [] },
   postoffice: { top: '#3a5a86', hi: ['Next window. I am joking, there is one window.'], life: 'Half the letters are for houses that you knocked down.', sell: [it('letters', 1), it('tape', 3)], buy: { paper: 1 } },
   motel: { top: '#7a4a3a', late: 1, hi: ['Room or directions?'], life: 'Room six has a view. I will not say of what.', sell: [it('towel', 3), it('soap', 2)] },
-  cinema: { top: '#7a2a2c', late: 1, hi: ['One for the matinee?'], life: 'I have seen every ending four hundred times.', sell: [it('soda', 2)] } };
+  cinema: { top: '#7a2a2c', late: 1, hi: ['One for the matinee? Go right in, it is free.', 'It starts when you walk in. It is that kind of cinema.'], life: 'I have seen every ending four hundred times. Now we show the news. It has you in it, did you know?', sell: [it('soda', 2)] } };
 // What a shop somewhere sells is never worth more than half of what it costs there, or one could buy and sell for ever
 const CAP = {}; for (const S of Object.values(SHOPS)) for (const g of S.sell) if (g.id && g.p) CAP[g.id] = min(CAP[g.id] ?? 1e9, g.p / 2);
+// what they wear for it: an apron in this colour over a pale shirt, or a uniform
+const APRON = { grocery: '#2f6f4a', hardware: '#7c5a34', bakery: '#e8dcc4', cafe: '#4a3428', diner: '#b03028', bar: '#1f2226', barber: '#26303a', workshop: '#5a4a34' }, UNIFORM = { police: 'police', firestation: 'fire' };
+const wear = k => APRON[k] ? { work: 'apron', outer: APRON[k], top: pick(['#e9e6de', '#b9d0d8', '#8a8f94', '#c9b48a', '#5f7fa3']) } : UNIFORM[k] ? { work: UNIFORM[k] } : { top: SHOPS[k].top };
 const NEAR = 30, FAR = 42, THEFT = ['Hey! Hands out of my register!', 'I saw that! Put it back!'], ANGRY = ['You are not buying anything here today. Thief.', 'I count my money every night. I know what is missing.'], SHUT = ['We are closed. For you.', 'I have heard about you. Please leave.'];
 const hash = s => { let h = 7; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 
@@ -71,7 +75,7 @@ export class Shops {
     this.n = this.out.size;
   }
   hire(L, B, S, s) {
-    const W = this.W, h = hash(L.i), q = W.people.spawn(s.x, s.z, { still: 1, y: s.y, yaw: s.yaw, top: S.top, who: h % 8, sex: h & 8 ? 'woman' : 'man' }); if (!q) return; const o = { q, B, S, L, u: s.u, s }; Object.assign(q, { y0: s.y, y: s.y, fy: s.y, brave: 1, job: o, asked: 1, met: 1, gf: () => s.y }); W.people.place(q); this.out.set(L, o); return q;
+    const W = this.W, h = hash(L.i), q = W.people.spawn(s.x, s.z, { still: 1, y: s.y, yaw: s.yaw, ...wear(L.l.plan), who: h % 8, sex: h & 8 ? 'woman' : 'man' }); if (!q) return; const o = { q, B, S, L, u: s.u, s }; Object.assign(q, { y0: s.y, y: s.y, fy: s.y, brave: 1, job: o, asked: 1, met: 1, gf: () => s.y }); W.people.place(q); this.out.set(L, o); return q;
   }
   // back to the till after a shove, and no peeping over the counter while it is loud
   tend(o, dt) {

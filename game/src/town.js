@@ -87,7 +87,7 @@ const lakeD=(x,z)=>{const dx=(x-lake.x)/lake.rx,dz=(z-lake.z)/lake.rz,q=hypot(dx
 const creekPts=[spline([[-700,-750],[-672,-640],[-700,-520],[-668,-400],[-690,-270],[-655,-150],[-668,-40],[-640,60],[-590,150],[-545,220],[-440,250]]),spline([[-250,300],[-205,350],[-160,440],[-120,470],[-20,492],[40,512],[170,560],[250,610],[330,690],[360,750]])];
 const cg=new Map();creekPts.forEach((p,c)=>{for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],m=26,vx=b[0]-a[0],vz=b[1]-a[1];gridAdd(cg,min(a[0],b[0])-m,max(a[0],b[0])+m,min(a[1],b[1])-m,max(a[1],b[1])+m,{c,i,ax:a[0],az:a[1],vx,vz,q:1/(vx*vx+vz*vz)})}});
 const creekW=(x,z)=>2.3+1.3*vn(x/31+5,z/31+8);
-const creekAt=(x,z)=>{const L=cg.get(cellOf(x,z));if(!L)return null;let b=1e9,o=null,T=0;for(const g of L){let t=((x-g.ax)*g.vx+(z-g.az)*g.vz)*g.q;t=t<0?0:t>1?1:t;const d=hypot(x-g.ax-g.vx*t,z-g.az-g.vz*t);if(d<b){b=d;o=g;T=t}}return{d:b-creekW(x,z),c:o.c,s:o.i-1+T}};
+export const creekAt=(x,z)=>{const L=cg.get(cellOf(x,z));if(!L)return null;let b=1e9,o=null,T=0;for(const g of L){let t=((x-g.ax)*g.vx+(z-g.az)*g.vz)*g.q;t=t<0?0:t>1?1:t;const d=hypot(x-g.ax-g.vx*t,z-g.az-g.vz*t);if(d<b){b=d;o=g;T=t}}return{d:b-creekW(x,z),c:o.c,s:o.i-1+T}};
 // lagoons in the free land between the streets: a clear one with pale sand, a dark one in the wood, a pool under a small fall
 const lagoons=[
  {id:'blue',name:'Turquoise Lagoon',x:48,z:444,r:27,depth:4.6,beach:4.2,ph:[.4,2.1,.9],kind:0},
@@ -121,7 +121,7 @@ for(const l of lagoons){let m=1e9,b=-1e9;for(let i=0;i<48;i++){const a=i/48*2*PI
 const creekY=creekPts.map((p,c)=>{const y=p.map(q=>land(...q)-1.15);if(c===0){let m=1e9;for(let i=0;i<y.length;i++){m=min(m,y[i]);y[i]=max(m,LY)}}else{let m=LY;for(let i=0;i<y.length;i++){m=min(m,y[i]);y[i]=m}}for(let k=0;k<10;k++)for(let i=1;i<y.length-1;i++)y[i]=(y[i-1]+2*y[i]+y[i+1])/4;return y});
 const creekLevel=o=>{const y=creekY[o.c],i=min(y.length-2,floor(o.s));return y[i]+(y[i+1]-y[i])*(o.s-i)};
 // bridges: where a road crosses the creek
-const bridges=[];for(const r of roads)for(let s=3,was=9;s<r.len;s+=1){const p=along(r,s),c=creekAt(p.x,p.z),d=c?c.d:9;if(d<0&&was>=0){let e=s;while(e<r.len&&(creekAt(along(r,e).x,along(r,e).z)?.d??9)<0)e++;const m=along(r,(s+e)/2),l=e-s+7;bridges.push({road:r.id,x:m.x,z:m.z,y:land(m.x,m.z),yaw:atan2(m.dx,m.dz),l,w:r.w+(r.walk?4:1.6),s0:(s+e)/2-l/2,s1:(s+e)/2+l/2});s=e+4;was=9;continue}was=d}
+const bridges=[];for(const r of roads)for(let s=3,was=9;s<r.len;s+=1){const p=along(r,s),c=creekAt(p.x,p.z),d=c?c.d:9;if(d<0&&was>=0){let e=s;while(e<r.len&&(creekAt(along(r,e).x,along(r,e).z)?.d??9)<0)e++;const m=along(r,(s+e)/2),l=e-s+7;bridges.push({road:r.id,x:m.x,z:m.z,y:land(m.x,m.z),yaw:atan2(m.dx,m.dz),l,w:r.w+(r.walk?2*(r.walk[0]+r.walk[1])+.9:1.6),s0:(s+e)/2-l/2,s1:(s+e)/2+l/2});s=e+4;was=9;continue}was=d}
 export const bridgeAt=(x,z,m=0)=>{for(const b of bridges){const dx=x-b.x,dz=z-b.z;if(abs(dx)+abs(dz)>40)continue;const c=cos(b.yaw),s=sin(b.yaw);if(abs(dx*c-dz*s)<b.w/2+m&&abs(dx*s+dz*c)<b.l/2+m)return b}return null};
 
 // ------------------------------------------------------------------ set pieces: rectangles kept free of homes
@@ -210,6 +210,11 @@ H('lake','lake',{set:8,vary:4,gap:11,wd:9});H('cove','lake',{set:7,vary:2,gap:5}
 export const TARGET=500;
 {let n=lots.length-TARGET;const by={};for(const l of lots)if(l.kind==='house'&&l.tag!=='farm')(by[l.road+l.side]||(by[l.road+l.side]=[])).push(l);const L=Object.values(by).sort((a,b)=>b.length-a.length),out=new Set(),tot=L.reduce((a,b)=>a+b.length,0);let acc=.5;const step=n/tot;if(n>0)for(const g of L){g.sort((a,b)=>a.s-b.s);for(const l of g){acc+=step;if(acc>=1&&out.size<n){acc-=1;out.add(l)}}}
  for(const l of out){lots.splice(lots.indexOf(l),1);l.gone=1}for(const[k,a]of lg)if(a.some(l=>l.gone))lg.set(k,a.filter(l=>!l.gone));lots.forEach((l,i)=>{l.id='b'+i;l.i=i})}
+// The fire station, the theater and the post office stand where the map has always named them. They come in after the rest is laid
+// out, on the spot that a smaller building kept for them, so that no house moves.
+for(const[tag,plan]of[['firehouse','firestation'],['theater','cinema'],['post','postoffice']])for(const l of lots.filter(l=>l.tag===tag)){const near=[...lg].filter(([,a])=>a.includes(l));for(const[k,a]of near)lg.set(k,a.filter(o=>o!==l));let n=null;
+  for(let k=0;k<25&&!n;k++)for(const[gap,back]of[[2,3],[.6,1],[.2,.2]])if(n=tryLot(byId[l.road],l.s+(k%2?1:-1)*Math.ceil(k/2)*.75,l.side,plan,{gap,back,set:l.setback,tag,dry:1}))break;
+  if(n){const C=cornersE(n,n.pz),B=boxOf(C);Object.assign(l,n,{C});gridAdd(lg,B[0]-9,B[1]+9,B[2]-9,B[3]+9,l)}else for(const[k]of near)lg.get(k).push(l)}
 for(const l of lots){const p=along(byId[l.road],l.s);l.y=+(land(l.x,l.z)*.5+land(p.x,p.z)*.5+.1).toFixed(3)}
 // touching buildings share one floor level
 {const seen=new Set();for(const l of lots){if(seen.has(l))continue;const g=[l];seen.add(l);for(let i=0;i<g.length;i++){const A=cornersE(g[i],g[i].e,1.2),B=boxOf(A);for(let u=floor(B[0]/CELL);u<=floor(B[1]/CELL);u++)for(let v=floor(B[2]/CELL);v<=floor(B[3]/CELL);v++)for(const k of lg.get(key(u,v))||NONE)if(!seen.has(k)&&hit(A,cornersE(k,k.e,1.2))){seen.add(k);g.push(k)}}if(g.length>1){
@@ -231,9 +236,11 @@ for(const l of lots){const at=x=>z=>toW(l,x,z),q=(x,z)=>toW(l,x,z),go=(x,z0,d)=>
   else if(home){const right=l.pz.x1-l.e.x1,x=l.e.x1-1.5>l.front+2.4?l.e.x1-1.4+min(1.2,right-1.6):l.e.x0+1.4-min(1.2,right-1.6);l.drv=x;go(x,l.e.z1+.5,{w:2.9,m:/farm|lake/.test(l.tag)?'gravel':'asphalt'})}
   if(l.kind==='workshop'||l.tag==='firehouse')go(0,l.e.z1-.8,{w:8,m:'asphalt'});
   else if(l.kind==='gas'){for(const x of[-6.4,6.4])go(x,5,{w:4.6,m:'asphalt'});addDrive({lot:l.id,w:9.4,m:'asphalt',pts:[q(-8.8,9.7),q(8.8,9.7)]})}
+  else if(l.plan==='motel'){for(const x of[-9.6,10])go(x,14,{w:5,m:'asphalt'});addDrive({lot:l.id,w:8.6,m:'asphalt',pts:[q(-12.4,10.4),q(13.4,10.4)]})} // guests park at their door
   else if(l.kind==='barn')go(0,l.e.z1,{w:4,m:'dirt'});
   else if(l.setback<20)go(l.front,l.e.z1-.3,{w:home||l.kind==='row'?1.25:2.6,m:l.tag==='lake'?'gravel':'sidewalk',path:1})}
 for(const a of parking){if(a.rear){const f=a.z>0?-1:1,z=f*(a.d/2+3);addDrive({w:7,m:'asphalt',pts:[toW(a,-a.w/2,z),toW(a,a.w/2,z)]});for(const k of[-1,1]){let x=k*(a.w/2-2),n=0;const[u,v]=toW(a,x,-3);while(n++<60&&(roadsAt(...toW(a,x+k*n,-3))[0]?.e??9)>.1);if(n<60){let ok=1;for(let i=0;i<=n;i++){const q=toW(a,x+k*i,-3);if(lotAt(q[0],q[1],1.6)){ok=0;break}}if(ok)outTo(z=>toW(a,x+k*z,-3),0,n+4,{w:5,m:'asphalt'})}}continue}for(const x of[-a.w/2+4,a.w/2-4])outTo(z=>toW(a,x,z),a.d/2-1,9,{w:5.4,m:'asphalt'});addDrive({w:2.6,m:'sidewalk',path:1,pts:[toW(a,-a.w/2,-a.d/2-1.2),toW(a,a.w/2,-a.d/2-1.2)]})}
+{const a=areas.find(a=>a.k==='schoolyard');addDrive({w:14.6,m:'asphalt',pts:[toW(a,-44,-22.9),toW(a,-44,.9)]})} // the basketball court
 // paths across the green, the park and the cemetery
 const paths=(a,list,w=1.8,m='sidewalk')=>{for(const[p,q]of list)addDrive({w,m,path:1,pts:[toW(a,...p),toW(a,...q)]})};
 paths(green,[[[-54.6,-39],[-6,-4]],[[54.6,-39],[6,-4]],[[-54,40],[-6,4]],[[54,38.5],[6,4]],[[0,-43],[0,-6]],[[0,6],[0,40.6]]],2);
@@ -336,6 +343,8 @@ for(const[x,side,k]of[[-30,1,'phonebox'],[40,1,'postbox'],[-48,-1,'newsbox'],[52
  A(areas.find(a=>a.k==='playground'),[['playset',-4,0,0,{},4],['swing',6,3,PI/2,{},1.8],['seesaw',5,-4,.3,{},1.6],['bench',0,-7,0,{},.9],['sandbox',-6,-6,0,{},1.6]]);
  const pk=areas.find(a=>a.k==='park');A(pk,[['picnic',18,-10,.2],['picnic',22,4,1.1],['picnic',14,14,2],['bench',-2,-14,PI/2,{},.9],['bench',-4,22,PI/2,{},.9],['gazebo',14,38,0,{},4],['bin',10,-18,0,{},.4],['bin',12,24,0,{},.4],['townsign',33,-40,PI/2,{txt:'LAKESIDE PARK'},1.8]]);
  const bf=areas.find(a=>a.k==='ballfield'),hx=-bf.w/2+28,hz=-bf.d/2+28;A(bf,[['backstop',hx-23,hz,PI/2,{},4],['bleachers',hx-17,hz-17.5,PI*.25,{},4],['bleachers',hx-17,hz+17.5,PI*.75,{},4],['scoreboard',bf.w/2-8,bf.d/2-14,-PI*.7,{txt:'HOME 4  GUEST 2'},2]]);
+  // a hoop over some driveways, beside the garage door
+ for(const l of lots)if(l.kind==='house'&&l.gar?.side==='z1'&&l.seed%7===0){const[u,v]=toW(l,l.gar.x+l.gar.w/2+.35,l.gar.z+.75);if(!lotAt(u,v,.1)&&!busy(u,v,.5)){hold(u,v,.4);props.push(mk('hoop',u,v,l.yaw))}}
  const sy=areas.find(a=>a.k==='schoolyard');A(sy,[['flagpole',22,21,0,{},.5],['hoop',-44,-22,0,{},.8],['hoop',-44,0,PI,{},.8],['playset',38,-18,0,{},4],['swing',50,-16,0,{},1.8],['bikerack',14,18,0,{},1.2],['bike',13.4,18,PI/2,{c:'#2c4a6e'},.2],['bike',14.6,18.05,PI/2,{c:'#8a2a24'},.2],['bike',15,17.95,PI/2,{c:'#3a5a3c'},.2],['picnic',30,2,.4],['picnic',34,8,1.4]]);
  const ce=areas.find(a=>a.k==='cemetery');for(let i=0;i<13;i++)for(let j=0;j<8;j++){if(r0()<.22)continue;const x=-ce.w/2+7+i*6.1,z=-ce.d/2+6+j*7.2;if(abs(x)<2.4||abs(z)<2.4)continue;const[u,v]=toW(ce,x+r0()*.3,z);prop('grave',u,v,ce.yaw+r0()*.14-.07,{v:floor(r0()*4)},.6)}
  // iron fence round the graves, chain link behind the ball field
@@ -398,15 +407,19 @@ for(const l of lots){const r=mul(l.seed+5),home=l.kind==='house',x=l.gar?l.gar.x
   if(l.kind==='workshop'){const[u,v]=toW(l,l.e.x1+2.2,0);if(okAt(u,v,1))car('sedan','#6b5a4a',u,v,l.yaw+.2,{wreck:1,lot:l.id})}}
 
 for(const l of lots)if(l.kind==='workshop'){const[u,v]=toW(l,1.95,1.05);cars.push({id:cars.length,kind:'sedan',color:'#3f6f78',p:[f3(u),f3(heightAt(u,v)),f3(v)],yaw:f3(l.yaw),lot:l.id})} // the one being worked on, in the bay
+for(const l of lots)if(l.plan==='firestation'){const[u,v]=toW(l,-.75,2.6);cars.push({id:cars.length,kind:'van',color:'#9c1512',own:1,p:[f3(u),f3(heightAt(u,v)),f3(v)],yaw:f3(l.yaw+Math.PI),lot:l.id})} // the rescue van, nose to the open door
+for(const l of lots)if(l.plan==='motel')for(const[x,k,c]of[[-2.6,'wagon','#24382c'],[6.6,'sedan','#c9c4b5'],[11.2,'pickup','#7a1f1f']]){const[u,v]=toW(l,x,8.9);cars.push({id:cars.length,kind:k,color:c,p:[f3(u),f3(heightAt(u,v)),f3(v)],yaw:f3(l.yaw+(k==='sedan'?PI:0)),lot:l.id})}
 // ------------------------------------------------------------------ trees
 // k: index into this list, the same order as floraKit().trees
 export const TREES=['pine_tall','pine_bent','pine_full','oak_wide','maple','birch','snag'];
 const SPEC={maple:4,walnut:3,court:3,cherry:4,water:4,linden:3,north:4,mill:3,orchard:3,ferry:4,school:4,square:3};
-for(const r of roads)if(r.walk&&r.kind!=='main')for(const side of[-1,1])for(let s=17+side*3;s<r.len-14;s+=r.kind==='avenue'?17:14){const q=sideAt(r,s+(r0()-.5)*2,side,r.walk[0]*.5+.05);if(r0()<.14||other(r,q,4)||!okAt(q.x,q.z,1.1)||driveAt(q.x,q.z,1.4))continue;hold(q.x,q.z,.6);streetTrees.push({k:r0()<.12?5:SPEC[r.id]??4,x:f3(q.x),z:f3(q.z),s:f3(.62+r0()*.3),yaw:f3(r0()*6.28),street:1})}
+for(const r of roads)if(r.walk&&r.kind!=='main')for(const side of[-1,1])for(let s=17+side*3;s<r.len-14;s+=r.kind==='avenue'?17:14){const q=sideAt(r,s+(r0()-.5)*2,side,r.walk[0]*.5+.05);if(r0()<.14||other(r,q,4)||!okAt(q.x,q.z,1.1)||driveAt(q.x,q.z,1.4)||bridgeAt(q.x,q.z,1.2))continue;hold(q.x,q.z,.6);streetTrees.push({k:r0()<.12?5:SPEC[r.id]??4,x:f3(q.x),z:f3(q.z),s:f3(.62+r0()*.3),yaw:f3(r0()*6.28),street:1})}
 for(let s=mx(-190);s<mx(190);s+=17)for(const side of[-1,1]){const q=sideAt(byId.main,s+side*3,side,.85);if(other(byId.main,q,4)||!okAt(q.x,q.z,1.2))continue;hold(q.x,q.z,.7);streetTrees.push({k:5,x:f3(q.x),z:f3(q.z),s:.5+f3(r0()*.12),yaw:f3(r0()*6.28),street:1,pit:1});decals.push({k:5,x:f3(q.x),z:f3(q.z),yaw:f3(q.yaw),w:1.15,l:1.15})}
 // broad crowns between the shops, wherever a kerb has room for one (own dice, so nothing else in town moves)
 {const r9=mul(977);for(let s=mx(-186);s<mx(186);s+=2.5)for(const side of[-1,1]){const q=sideAt(byId.main,s,side,.85);if(streetTrees.some(t=>t.street&&hypot(t.x-q.x,t.z-q.z)<11.5)||other(byId.main,q,4)||!okAt(q.x,q.z,.95))continue;hold(q.x,q.z,.7);streetTrees.push({k:r9()<.75?4:5,x:f3(q.x),z:f3(q.z),s:f3(.50+r9()*.14),yaw:f3(r9()*6.28),street:1,pit:1});decals.push({k:5,x:f3(q.x),z:f3(q.z),yaw:f3(q.yaw),w:1.15,l:1.15})}}
 const PARKS=[[green,16,3],[areas.find(a=>a.k==='park'),26,3],[areas.find(a=>a.k==='cemetery'),12,3],[areas.find(a=>a.k==='schoolyard'),6,4]];
+// No street tree right before the door of a public building: the town hall and the church are there to be seen from the road
+for(const l of lots)if(/^(townhall|church|library|school|bank|police|postoffice|firestation|cinema|clinic)$/.test(l.plan))for(let i=streetTrees.length;i--;){const t=streetTrees[i],dx=t.x-l.x,dz=t.z-l.z,c=cos(l.yaw),n=sin(l.yaw),x=dx*c-dz*n,z=dx*n+dz*c;if(z>0&&z<l.e.z1+l.setback+9&&abs(x-(l.front||0))<5.5)streetTrees.splice(i,1)}
 for(const[a,n,k]of PARKS)for(let i=0,t=0;i<n&&t<n*12;t++){const x=(r0()-.5)*(a.w-5),z=(r0()-.5)*(a.d-5),[u,v]=toW(a,x,z);if(a===green&&hypot(x,z)<13||!okAt(u,v,3)||driveAt(u,v,1.6))continue;if(areaAt(u,v)?.k!==a.k)continue;hold(u,v,3.2);i++;streetTrees.push({k:k+floor(r0()*3),x:f3(u),z:f3(v),s:f3(.8+r0()*.35),yaw:f3(r0()*6.28)})}
 
 // ------------------------------------------------------------------ yards, made when asked for
@@ -486,6 +499,11 @@ export function marks(){if(_marks)return _marks;const M=[];const Y=(x,z)=>f3(dec
     if(r.kind==='main')for(const c of crossings)if(c.r===r)for(const k of[-1,1])bar(r,c.s-k*2.5,k>0?.25:-r.w/2+.4,k>0?r.w/2-.4:-.25)}
   for(const{r,s}of crossings)for(let o=-r.w/2+.5;o<r.w/2-.2;o+=.95){const a=along(r,s-1.25),b=along(r,s+1.25),A=[a.x-a.dz*o,a.z+a.dx*o],B=[b.x-b.dz*o,b.z+b.dx*o];M.push({c:'white',w:.42,pts:[[f3(A[0]),Y(...A),f3(A[1])],[f3(B[0]),Y(...B),f3(B[1])]]})}
   for(const a of parking)for(const b of a.bays)for(const k of a.bays.some(q=>q[1]===b[1]&&abs(q[0]-b[0]-2.75)<.01)?[-1]:[-1,1]){const x=b[0]+k*1.375,z=b[1],A=toW(a,x,z-2.4),B=toW(a,x,z+2.4);M.push({c:'white',w:.1,pts:[[f3(A[0]),Y(...A),f3(A[1])],[f3(B[0]),Y(...B),f3(B[1])]]})}
+  const line=(a,w,P)=>M.push({c:'white',w,pts:P.map(([x,z])=>{const q=toW(a,x,z);return[f3(q[0]),Y(...q),f3(q[1])]})}),arc=(x,z,R,a,b)=>Array.from({length:17},(_,i)=>{const t=a+(b-a)*i/16;return[x+sin(t)*R,z+cos(t)*R]});
+  // the basketball court, and the bases of the ball field
+  {const a=areas.find(a=>a.k==='schoolyard'),cx=-44,cz=-11,X=6.4,Z=10.4;line(a,.06,[[cx-X,cz-Z],[cx+X,cz-Z],[cx+X,cz+Z],[cx-X,cz+Z],[cx-X,cz-Z]]);line(a,.06,[[cx-X,cz],[cx+X,cz]]);line(a,.06,arc(cx,cz,1.8,0,PI*2));
+   for(const s of[-1,1]){const z=cz+s*Z,q=s>0?PI:0;line(a,.06,[[cx-1.8,z],[cx-1.8,z-s*5],[cx+1.8,z-s*5],[cx+1.8,z]]);line(a,.06,arc(cx,z-s*5,1.8,q-PI/2,q+PI/2));line(a,.06,arc(cx,z-s*.5,5.9,q-PI/2,q+PI/2))}}
+  {const a=areas.find(a=>a.k==='ballfield'),x=-a.w/2+28,z=-a.d/2+28;for(const[u,v]of[[-19,0],[0,-19],[19,0],[0,19]])line(a,.44,[[x+u-.22,z+v],[x+u+.22,z+v]]);for(const s of[-1,1])line(a,.08,[[x-18.5,z+s*.5],[x-.6,z+s*18.4]])}
   return _marks=M}
 // stone kerbs: strips that follow the road edge round every corner. y is the road surface; drop:1 where a drive crosses
 export function kerbs(){for(const _ of kerbSteps());return _kerbs}

@@ -6,6 +6,7 @@
 //   town() {trees,under,lamps,wires,water,kerbs,vehicles,spawn} the rest; lamps[].B is an index into PROPS
 import * as world from './world.js';
 import * as synth from './synth.js';
+import {bridgeAt,deckAt} from './town.js';
 import {extras} from './clutterplan.js';
 const PI=Math.PI,H2=PI/2;const T=world.TOWN,ok=(T?.lots?.length||0)>=200&&!!T.lots[0].plan;
 export const SYNTH=!ok;
@@ -26,6 +27,7 @@ export function propPieces(p){if(!ok)return synth.propPieces(p);const o=p.lamp?w
 // Everything the drawn map needs: the town as data
 export const DESERT=ok?world.DESERT:{x:0,z:0,r:0},desertD=ok?world.desertD:()=>99;
 export const MAP=ok?Object.assign(T,{camp:CAMP,desert:DESERT}):null;
+export const deckY=ok?(x,z)=>bridgeAt(x,z,-.3)?deckAt(x,z):-1e9:()=>-1e9; // the road over a creek, not the creek
 export const forestAt=ok?world.forestAt:()=>.5,waterD=ok?world.waterD:()=>99,waterY=ok?world.waterTop:()=>null,areaAt=ok?world.areaAt:()=>null,roadAt=ok?world.roadAt:()=>null,lotsNear=ok?world.lotsNear:()=>[];
 function*whole(){
   const trees=[],under=[],n=world.CHUNKS;for(let i=0;i<n;i++)for(let j=0;j<n;j++){trees.push(...world.chunkTrees(i,j));under.push(...world.chunkUnder(i,j),...world.chunkCorn(i,j));yield;}
@@ -33,7 +35,7 @@ function*whole(){
   if(CAMP){const o=q=>!inCamp(q.x,q.z,3);for(const l of[trees,under]){let n=0;for(const q of l)if(o(q))l[n++]=q;l.length=n;}}
   return{trees,under,wires:world.wireLines(),kerbs:world.kerbs(),water:T.water,exits:world.exits.map(e=>({w:e.w,pts:Array.from({length:43},(_,i)=>world.beyond(e,i*4.5-1))})),spawn:{x:s.p[0],y:s.p[1]+.05,z:s.p[2],yaw:s.yaw},
     lamps:T.lamps.map((l,i)=>({p:world.lampPieces(l).head,c:l.c,i:l.i*2.3,r:l.r*1.35,on:l.on,B:real.length+i})),
-    vehicles:T.cars.map(c=>({kind:c.kind,color:c.color,x:c.p[0],y:c.p[1]+.12,z:c.p[2],yaw:c.yaw,wreck:c.wreck})).concat(CAMP.cars.map(([kind,x,z,yaw,sand])=>({kind,color:sand?'#a08a62':'#4d5138',x:CAMP.x+x,y:heightAt(CAMP.x+x,CAMP.z+z)+.12,z:CAMP.z+z,yaw})))};}
+    vehicles:T.cars.map(c=>({kind:c.kind,color:c.color,own:c.own,x:c.p[0],y:c.p[1]+.12,z:c.p[2],yaw:c.yaw,wreck:c.wreck})).concat(CAMP.cars.map(([kind,x,z,yaw,sand])=>({kind,color:sand?'#a08a62':'#4d5138',x:CAMP.x+x,y:heightAt(CAMP.x+x,CAMP.z+z)+.12,z:CAMP.z+z,yaw})))};}
 let all=null,run=null;export const town=()=>{while(!all)step1();return all;};
 function step1(){run??=ok?whole():(function*(){return{trees:synth.trees,under:synth.under,lamps:synth.lamps,wires:synth.wires,vehicles:synth.vehicles,spawn:synth.spawn};})();const r=run.next();if(r.done)all=r.value;}
 // The same, a little at a time, so that the page stays alive

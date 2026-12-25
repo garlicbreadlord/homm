@@ -43,8 +43,8 @@ for near,f in((1,'near'),(0,'far')):
             put(np.concatenate([q(p,16000),q(uv,32000),N,N,O,O,np.full((len(p),2),2,np.uint8),np.zeros((len(p),1),np.uint8),np.clip(c[:,:1]*200,0,255).astype(np.uint8)],1),T.ravel(),k=k,q=near,z=z,b=BITS[i],l=lv)
 J=json.load(open(f'{src}/person_near.json'));lin=lambda a:np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4);srgb=lambda l:np.where(l<=.0031308,l*12.92,1.055*np.maximum(l,1e-9)**(1/2.4)-.055)
 C=np.asarray(Image.open(f'{src}/person_heads_c.webp').convert('RGB'));look=[]
-for i in range(8): # the colour of the neck and jaw, for hands and arms
-    m=J['parts'][f'head_{i+1}'];p=np.array(m['position']).reshape(-1,3);u=np.array(m['uv']).reshape(-1,2)[(p[:,1]<.02)&(p[:,1]>-.07)];px=C[np.clip(((1-u[:,1])*2048).astype(int),0,2047),np.clip((u[:,0]*2048).astype(int),0,2047)]/255.;s=np.median(lin(px),0);e=np.clip(srgb(np.clip(s/[.80,.68,.64]*.74,0,1)),0,1)
+for i in range(8): # the colour of the neck and jaw, for hands and arms; the pictures were lit by the sky, so it gets back the red of living skin
+    m=J['parts'][f'head_{i+1}'];p=np.array(m['position']).reshape(-1,3);u=np.array(m['uv']).reshape(-1,2)[(p[:,1]<.02)&(p[:,1]>-.07)];px=C[np.clip(((1-u[:,1])*2048).astype(int),0,2047),np.clip((u[:,0]*2048).astype(int),0,2047)]/255.;s=np.median(lin(px),0);L=s@[.2126,.7152,.0722];s=np.array([s[0]*1.16,s[1],min(s[2],s[1]*.79)]);s*=L/(s@[.2126,.7152,.0722]);e=np.clip(srgb(np.clip(s/[.80,.68,.64]*.74,0,1)),0,1)
     look.append(dict(skin='#'+''.join('%02x'%round(v*255) for v in e),hair=J['looks'][i]['hairColour'],top=J['looks'][i]['shirt']))
 print(look);js=json.dumps(dict(parts=heads,eye=h['eye'],friends=look),separators=(',',':')).encode();js+=b' '*(-len(js)%4);open(f'{out}/people.bin','wb').write(struct.pack('<I',len(js))+js+blob)
 def wide(a,b,name,**k):

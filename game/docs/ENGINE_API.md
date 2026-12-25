@@ -138,3 +138,17 @@ Carrier (`apc`) and helicopter (`heli`) come from army.bin: tools/pack_army.mjs 
 - The most important event so far is photographed: `due` makes the next frame call `shoot(canvas)`, at most once in 40 s. The picture is turned into dots when it is printed and kept in localStorage `homm-paper-1`.
 - What was wrecked before the last edition is built again with the next one, when the player is more than 150 m away (`mend()`, `W.stream.mend(L)` for one lot).
 - It lies by `W.town.spawn` and can be read at every `newsbox`. While it is open, `ui.sheet` holds it: anything with `close()` can use that. Test: `paper`.
+
+## Officer Hale
+`src/law.js` (`W.law`, test `law`). He reacts to people hurt and to theft, never to walls. `write(kind, heat)` adds to his list (`save`: hurt, dead, stole, broke; kept in `homm-law-1`), and from a heat of 2.6 he comes 8 to 15 seconds later; heat fades by 1 in 90 s. `on.step` goes `come`, `talk`, `way`, `cell`. He is a person with `law: 1` in the state `tail` with a `haste`, which falls while he runs. A door with `locked` does not open (`setDoor`). An arch clears the list, and so does paying, at the police station's desk too. Off in the story, the flat world, creative mode, god mode, together with others, and with the setting `law` off. The log says `['law', 'comes' | 'paid' | 'cell' | 'served' | 'broke' | 'ran' | 'fled' | 'arch']`.
+
+## Fishing
+- `src/fish.js`: a rod stands in a bucket at the water end of every jetty (`W.fish.spots`). `rod` is the spot it was taken from; it is in the hand while nothing else is (`held`). `on.step`: wind, fly, wait, fight, show. `click()` is asked first when the button goes down and answers true if the press was for the rod; `W.held` reels.
+- The line: `ten` 0 to 1, breaks at 1, shown by the bend of the rod and the sound `bow_draw`, no bar. A fish runs and rests by turns (`run`), `k` is how hard it pulls. `grip()` is called by the view model, so that hand and rod move as one.
+- What bites depends on `place(x, z)`: metres from the shore and lake, lagoon or creek. In the Shadow Realm it is shadow essence, sometimes with a lurker behind it. Old Walter comes once, far out in the lake, after five others.
+- The item `fish` is food in crafting, sells, goes on the grill and is one of the favors. Saved in localStorage `homm-fish-1`. Test: `node tools/play.mjs fish`.
+
+## The Roxy
+- `src/roxy.js`: the cinema (plan `cinema`, room `auditorium`, the screen is its widest fabric box) shows a silent newsreel as soon as the player walks in. The film is cut from `reel`: whenever `W.paper.note` hears of something, `roll()` keeps twelve small grey frames of the real picture (`due`, `take(canvas)` right after a frame, eight a second). Nobody's death is filmed. Clips last until the page is closed and never leave the computer.
+- With an empty reel it shows a film about nothing: a drawn tree. `cut()` makes the list of `[seconds, draw(t, u)]`; `age()` adds scratches, dust and sway.
+- `dim(post.fu)` runs right before each frame and takes the exposure down while the film runs; the screen gets brighter by the same factor. Lamps of the hall go off through `glow` and come back. Music is the piece `film` in score.js. Test: `node tools/play.mjs roxy`.
