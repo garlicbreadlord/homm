@@ -11,11 +11,11 @@ const HOW={
  dreamer:['I was just looking at the clouds. One of them was a tractor.','I think I would like to live by the lake one day.','Light like this makes me want to paint.','I forgot where I was going. It is a good feeling.'],
  joker:['I am on a seafood diet. I see food and I eat it.','Living the dream. Not mine, but somebody\'s.','Like a scarecrow: outstanding in my field.','On a scale from one to ten? Tuesday.']};
 const ODD={
- cheerful:['Odd? The bakery ran out of rolls by nine. That is odd enough for me.','Some kids say a door made of light stands in the woods. Kids!'],
- grumpy:['You are asking strangers questions. That is strange.','Lights in the trees, at night. I keep my curtains shut.'],
- nervous:['There is a shape by the lagoon. Tall. It does not blink.','If you see violet light, do not walk into it. Please.','My dog will not go near the maple any more.'],
- gossip:['They say someone walked into the woods and came out by the church a week later.','The officer found claw marks on a car. On the roof!','I heard the library has a book that nobody returns, because nobody can.'],
- dreamer:['Sometimes the street looks like a copy of itself. Do you ever get that?','I dreamt of a town like this one, only dark. I knew all the houses.'],
+ cheerful:['Odd? The bakery ran out of rolls by nine. That is odd enough for me.','Some kids say there is a hole in the day, over by the arch, and that it is shaped like a door. Kids!'],
+ grumpy:['You are asking strangers questions. That is strange.','My shadow was late this morning. I waited. I have things to do.'],
+ nervous:['There is a shape by the lagoon. Tall. It does not blink.','If you ever see a town as white as paper, keep to the shade. Please.','My dog will not go near the maple any more.'],
+ gossip:['They say someone walked into the woods and came out by the church a week later.','The officer found claw marks on a car. On the roof!','They say the shadows on the other side have nobody standing in them.','I heard the library has a book that nobody returns, because nobody can.'],
+ dreamer:['Sometimes the street looks like a copy of itself. Do you ever get that?','I dreamt of a town like this one, only bleached, like an old photograph. There were stars in all the shadows.'],
  joker:['My neighbor mowed the lawn twice. Call somebody.','A big spider asked me for directions. I said web, dot, com.']};
 const JOKE=['Why did the scarecrow get a prize? He was outstanding in his field.','I used to hate facial hair, but then it grew on me.','What do you call a fish with no eyes? Fsh.','I told my car a joke. It broke down.','Why do seagulls fly over the sea? Over the bay they would be bagels.','I would tell you a joke about the roof, but it is over your head.','Parallel lines have so much in common. Shame they never meet.','My axe and I broke up. We just could not cut it.'];
 const LIFE={
