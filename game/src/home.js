@@ -6,6 +6,7 @@
 // Furniture and plants put down in the house or its yard are there again next time, and so is the car that was parked in front.
 import * as THREE from 'three';
 import { lotAt } from './town.js';
+import { still } from './creatures.js';
 const V3 = THREE.Vector3, { hypot, sin, cos, min, max, round, abs } = Math, HOME = 'homm-home-1', PURSE = 'homm-purse-1', STUFF = 'homm-stuff-1', ROOM = 80;
 const read = k => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch { return {}; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage may be blocked */ } };
 // Presents: one from each person of the town. [thing, what the player reads, looking at it]
@@ -20,6 +21,8 @@ const FOES = {
   zombie: ['shoes', 'Somebody\'s shoes. Nobody came back for them', 'whoever stands in the street at dawn'], hound: ['keys', 'The collar tag of a Hound. There is an address on it', 'a Hound'], dragger: ['rope', 'What the Dragger was dragging itself along with', 'something that drags itself'], weaver: ['silk', 'A spool of Weaver silk', 'something that climbs walls'],
   walker: ['book', 'The Walker\'s diary. Every page says "stand still"', 'something that moves when you do not look'], wraith: ['cloth', 'A rag of a Wraith. It moves when there is no wind', 'something you can see through'], watcher: ['glasses', 'The Watcher\'s glasses. It had only one eye', 'something that only watches'], brute: ['scrap', 'What was left of the fence the Brute walked through', 'something that does not use doors'] };
 const TALL = /^(antler|candle|feather)$/; // these stand on end
+// The first of these also hangs on a wall as a whole head: [file, width, how high its middle is, words]
+const HEADS = { deer: ['deer_mount', .62, 1.5, 'Your first buck. It looks a little surprised'], boar: ['boar_mount', .56, 1.72, 'The boar. Up here it cannot reach your legs'] };
 const SHELVES = [PRESENTS, HUNT, FOES], ALL = Object.assign({}, ...SHELVES), TOTAL = Object.keys(ALL).length, SAME = { doe: 'deer' };
 const m0 = new THREE.Matrix4(), m1 = new THREE.Matrix4(), e0 = new THREE.Euler(), H_ = .34, D_ = .2, WOOD = '#6b4a30';
 // Houses for sale: the one across from where everybody wakes up, then what each kind of street has to offer
@@ -94,11 +97,22 @@ export class Home {
       for (let k = 0, n = max(0, Math.floor((a1 - a0) / .25)); k <= n && a1 >= a0; k++) {
         const u = (a0 + a1) / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .25, p = [0, r.min[1], 0]; p[along] = u; p[across] = face + s * .75; let t0 = null, ok = 1;
         for (const v of [-.49, -.25, 0, .25, .49].map(v => v * W_)) { for (const y of [1.24, 1.75, 2.26]) { const q = [...p]; q[along] += v; q[1] += y; const w = B.world(q); o.set(w.x, w.y, w.z); d.copy(dir(-nx, -nz)); const h = W.phys.ray(o, d, 1.1, null); if (!h || h.e?.t !== 'piece' || h.e.B !== B || h.e.p.sup !== 'wall' || h.e.p.g || (t0 ??= h.t) - h.t > rough || h.t - t0 > rough) { ok = 0; break; } } if (!ok) break; }
-        if (!ok) continue; const c = [...p]; c[across] -= s * t0; if (!this.bare(B, c, along, across, s, W_)) continue; const w = B.world([c[0], c[1] + 1.22, c[2]]), g = dir(nx, nz), S = this.rec; if (S && hypot(w.x - S.x, w.z - S.z) < (S.w + W_) / 2 + .08) continue; // not where the shelf is
+        if (!ok) continue; const c = [...p]; c[across] -= s * t0; if (!this.bare(B, c, along, across, s, W_)) continue; const w = B.world([c[0], c[1] + 1.22, c[2]]), g = dir(nx, nz); if (this.taken().some(S => hypot(w.x - S.x, w.z - S.z) < (S.w + W_) / 2 + .08)) continue; // not where something else hangs
         return { x: w.x, y: w.y, z: w.z, yaw: Math.atan2(g.x, g.z), i: 'wall', w: W_ };
       }
     } return null;
   }
+  taken() { return [this.rec, this.W.cookout?.wall, ...Object.values(this.heads || {})].filter(q => q?.w); }
+  // The heads, after the shelf has its place. A head goes when its piece of wall goes
+  trophies(B) {
+    const W = this.W, H = this.heads ||= {}; for (const k in HEADS) {
+      const [file, w, up] = HEADS[k], h = H[k]; if (!this.save.got[k]) continue;
+      if (h) { if (!h.none && !h.off && h.m && !this.held(h)) { h.off = 1; h.m.visible = false; W.sfxRaw.play('body_fall', { p: { x: h.x, y: h.y, z: h.z } }); } continue; }
+      const g = this.gap(B, w, .07); if (!g) { H[k] = { none: 1 }; continue; } g.y += up - 1.22; H[k] = g; still(file).then(m => { if (this.heads !== H) return; g.m = m; m.position.set(g.x, g.y, g.z); m.rotation.y = g.yaw + Math.PI; W.scene.add(m); }).catch(e => { g.none = 1; console.warn('trophy', k, e.message); });
+    }
+  }
+  held(h) { const s = sin(h.yaw), c = cos(h.yaw), r = this.W.phys.ray(new V3(h.x + s * .06, h.y, h.z + c * .06), { x: -s, y: 0, z: -c }, .3, null); return r?.e?.t === 'piece'; }
+  offWall() { for (const h of Object.values(this.heads || {})) if (h.m) this.W.scene.remove(h.m); this.heads = null; }
   // no picture, lamp or curtain hangs there
   bare(B, c, along, across, s, W_) { const y0 = c[1] + 1.18, y1 = c[1] + 1.22 + H_ * 3 + .06; for (const p of B.ps) { if (!p.p || p.sup) continue; const R = p.r ? hypot(...p.s) / 2 : 0, e = i => R || p.s[i] / 2; if (abs(p.p[along] - c[along]) < W_ / 2 + e(along) && p.p[1] + e(1) > y0 && p.p[1] - e(1) < y1 && (p.p[across] - c[across]) * s < D_ + min(.3, e(across)) && (p.p[across] - c[across]) * s > -.05) return false; } return true; }
   putUp() {
@@ -111,7 +125,7 @@ export class Home {
       this.items.push({ k, x, y: y + up * f / 2 }); }); });
     this.fresh = 0; return this.W.stream.prop(this.rec, { pieces: ps }, 1);
   }
-  takeDown() { if (this.rec?.B) this.W.stream.unprop(this.rec); this.rec = null; this.none = 0; this.items = null; }
+  takeDown() { this.offWall(); if (this.rec?.B) this.W.stream.unprop(this.rec); this.rec = null; this.none = 0; this.items = null; }
 
   // ---------- every frame
   update(dt) {
@@ -121,12 +135,14 @@ export class Home {
     const x = W.drive ? W.drive.pos.x : P.p.x, z = W.drive ? W.drive.pos.z : P.p.z; for (const q of this.sales) { const d = hypot(q.rec.x - x, q.rec.z - z), want = q.L !== this.lot && d < 130; if (want && !q.rec.B) W.stream.prop(q.rec, { pieces: q.pieces.map(p => ({ ...p, p: [...p.p], s: [...p.s] })) }, 1); else if (q.rec.B && (q.L === this.lot || d > 150)) W.stream.unprop(q.rec); }
     const L = this.lot, B = L?.B, near = B && B.inner === 2 && hypot(L.x - x, L.z - z) < 34; if (this.rec?.B && (!near || this.of !== B || this.fresh && !this.rec.B.dead)) { W.stream.unprop(this.rec); if (this.of !== B) this.rec = null; }
     if (near && this.back && !W.net?.on) this.unpack(); if (near && !this.rec && W.inB === B && !this.none) { this.of = B; this.rec = this.wall(B); if (!this.rec) this.none = 1; } if (near && this.rec && !this.rec.B && !this.rec.dead) this.putUp();
+    if (this.heads && (!near || this.of !== B)) this.offWall(); if (near && W.inB === B && (this.rec?.B || this.none) && !W.realm?.on) this.trophies(B); if (this.heads) for (const h of Object.values(this.heads)) if (h.m) h.m.visible = !h.off && !W.realm?.on;
   }
   bed(B) { return B.bed_ ||= B.ps.filter(p => p.m === 'fabric' && /^(bed|cot)$/.test(p.fk) && p.s[2] > 1.8).map(p => B.world([p.p[0], p.p[1] + .2, p.p[2]])); }
   // what E does near all of it
   uses(c) {
     if (!this.free) return; const W = this.W, P = W.player.p; for (const q of this.sales) { const r = q.rec; if (!r.B || r.B.dead?.[2] || hypot(r.x - P.x, r.z - P.z) > 4) continue; const p = this.cost(q); c({ x: r.x, y: r.y + .9, z: r.z }, `Buy this house${p ? ', $' + p : ''}`, () => this.buy(q), .6, -.4); }
     const B = this.lot?.B; if (!B || W.inB !== B || W.realm?.on) return; if (!B.dead) for (const b of this.bed(B)) c(b, 'Sleep until morning', () => { if (!this.nap) { this.nap = { t: 0 }; W.sfxRaw.play('cloth', { v: 2 }); } }, .7, .1);
+    for (const k in this.heads || {}) { const h = this.heads[k]; if (h.m?.visible) c({ x: h.x + sin(h.yaw) * .2, y: h.y + .1, z: h.z + cos(h.yaw) * .2 }, HEADS[k][3].split('.')[0], () => W.ui.toast(HEADS[k][3], 5000), .3, -.3); }
     const S = this.rec?.B; if (!S) return; for (const i of this.items) c(S.world([i.x, i.y, D_ / 2]), ALL[i.k][1].split('.')[0], () => W.ui.toast(ALL[i.k][1], 5000), .11, -.5); c(S.world([0, H_ * 1.5, D_ / 2]), 'What is still missing', () => this.missing(), .8, .3);
   }
   missing() { const L = SHELVES.flatMap(T => { const K = Object.keys(T).filter(k => !this.save.got[k]); return T === PRESENTS ? K.length ? [`a present from ${K.slice(0, 3).join(', ')}${K.length > 3 ? ' and others' : ''}`] : [] : K.map(k => T[k][2]); }); this.W.ui.toast(L.length ? `${this.n} of ${TOTAL}. Still missing: ${L.slice(0, 3).join('; ')}${L.length > 3 ? ' and more' : ''}` : 'Nothing is missing. Not one thing', 7500); }

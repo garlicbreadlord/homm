@@ -10,6 +10,7 @@ import { seats } from './rider.js';
 import { kerbSide } from './story.js';
 import { lotAt, roadsAt } from './town.js';
 import { waterD } from './townapi.js';
+import { still } from './creatures.js';
 const V3 = THREE.Vector3, { hypot, sin, cos, atan2, max, min, abs, round, PI, random } = Math, SAVE = 'homm-favors-1', pick = a => a[random() * a.length | 0], up1 = s => s.replace(/^./, c => c.toUpperCase());
 // Every face has a name, so the town can remember one
 const NAMES = ['Robin', 'Jules', 'Sam', 'Marty', 'Casey', 'Alex', 'Lou', 'Frankie'];
@@ -32,7 +33,7 @@ const THANKS = ['You are a lifesaver.', 'I owe you one. Here.', 'I knew I asked 
   ride: 'Thanks again for the ride. I can almost feel my legs.', bring: 'There you are! I still owe you for the other day.', beast: 'I slept all night. That was your doing.', wreck: 'That street looks better without that house. Everybody says so.', realm: 'You really went in there for me. I tell everybody about it.',
   tree: 'No more branches on the window at night. I sleep like that tree now. Lying down.', pie: 'They loved that pie, you know. They asked who drove.', guard: 'I still look out of the window at that hour. Nothing. Thanks to you.' };
 const KINDS = ['ride', 'bring', 'tree', 'beast', 'pie', 'wreck', 'guard', 'realm'];
-const DISH = ['an apple pie', 'a lasagna', 'a pot of soup', 'a tuna casserole'], SPILL = ['Something slides across the back seat', 'That did not sound like it stayed in the dish', 'There is some of it on the window now', 'You can smell it. You can also hear it'];
+const DISH = ['an apple pie', 'a lasagna', 'a chicken casserole', 'a tuna casserole'], SPILL = ['Something slides across the back seat', 'That did not sound like it stayed in the dish', 'There is some of it on the window now', 'You can smell it. You can also hear it'];
 const BUMP = ['My neck!', 'That was a wall! That was a whole wall!', 'Is this your first time?', 'I can walk from here. Really.', 'You are paying for that, not me.'], FAST = ['There is no hurry!', 'I have a family!', 'Slower! Slower!'], CHAT = ['Nice car. Is it yours?', 'I used to drive this road with my eyes shut. Not as a driver.', 'Mind if I open a window?', 'You missed a mailbox back there. Good job.'];
 const PAY = { ride: 15, bring: 20, beast: 35, wreck: 25, realm: 45, tree: 30, pie: 30, guard: 40 }, GRUDGE = ['I saw what you did. Stay away from me.', 'Not you. Anybody but you.', 'I have nothing to say to you.'], MOST = 999;
 const road = (x, z) => { const o = roadsAt(x, z)[0]; return o?.r?.name || ''; };
@@ -120,7 +121,7 @@ export class Favors {
     if (f.kind === 'beast') { this.W.creatures.preload?.([f.beast]); this.goal('Get rid of what is in the street', `${f.who} saw it from here. Bring something heavier than your fists`, f.at); }
     if (f.kind === 'wreck') this.goal('Knock down the empty house', 'A sledgehammer, a car, grenades, a tank. Nobody is home', f.at);
     if (f.kind === 'tree') { this.ribbon(f); this.goal('Bring down the tree with the red ribbon', 'It falls toward the side you cut. An axe is in the toolbox (Q)', f.at); }
-    if (f.kind === 'pie') { f.full = f.left; this.W.sfxRaw?.play('pickup', {}); this.let(q); f.q = null; this.goal(this.pieGoal(f), 'Drive fast, and do not hit anything', f.at); }
+    if (f.kind === 'pie') { f.full = f.left; this.W.sfxRaw?.play('pickup', {}); f.sl = { x: 0, z: 0, vx: 0, vz: 0, v: null, rz: 0 }; still('casserole').then(m => { if (this.f !== f) return; f.pot = m; m.visible = false; this.W.scene.add(m); }).catch(e => console.warn('dish', e.message)); this.let(q); f.q = null; this.goal(this.pieGoal(f), 'Drive fast, and do not hit anything', f.at); }
     if (f.kind === 'guard') { this.W.creatures.preload?.(['zombie', 'hound', 'dragger']); f.wave = 0; f.next = 9; this.goal(`Stay with ${f.who}`, 'It is quiet. Get something ready', null); }
     if (f.kind === 'realm') { this.W.creatures?.preload?.(['hound', 'dragger']); f.ready = () => f.got; this.goal(`Find ${this.their(f.what)}`, 'Walk into the black arch. Keep to the shadows in there, they hide you', [f.rift.x, f.rift.z]); }
   }
@@ -148,6 +149,7 @@ export class Favors {
   // ---------- the end of it, one way or another
   clear() {
     const W = this.W, f = this.f; this.f = null; if (!f) return; if (W.map.mark?.favor) W.map.mark = null; W.ui.setGoal(null); if (f.g) { W.scene.remove(f.g); f.g.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); } if (f.l) { f.l.on = 0; f.l.gone = 1; const i = W.lights.indexOf(f.l); if (i >= 0) W.lights.splice(i, 1); }
+    if (f.pot) f.pot.removeFromParent();
     for (const c of f.foes || []) if (!c.gone && !c.dead) W.creatures.remove(c); const q = f.q; if (q?.pup?.car) this.out(q); this.let(q); this.let(f.to_); return f;
   }
   drop() { this.clear(); this.hail = 60; }
@@ -215,11 +217,20 @@ export class Favors {
   }
   // hot, flat, and there in time
   do_pie(f, dt) {
-    const W = this.W, v = W.drive, P = v ? v.pos : W.player.p, d = hypot(P.x - f.at[0], P.z - f.at[1]); f.left -= dt; const c = f.left > 0 ? 0 : 1; let q = f.to_;
+    const W = this.W, v = W.drive, P = v ? v.pos : W.player.p, d = hypot(P.x - f.at[0], P.z - f.at[1]); f.left -= dt; this.carry(f, dt); const c = f.left > 0 ? 0 : 1; let q = f.to_;
     const lv = v?.body3?.linvel(); if (lv) { const o = f.of === v ? f.lv : lv, j = hypot(lv.x - o.x, lv.y - o.y, lv.z - o.z); f.of = v; f.lv = { x: lv.x, y: lv.y, z: lv.z }; if (j > 3.2 && W.t - (f.log || 0) > 1.4) { f.log = W.t; f.bumps++; W.ui.subtitle?.(SPILL[min(SPILL.length, f.bumps) - 1], 2600); W.sfx.play('dish_stack', { v: .8 }); } } else f.of = null;
     const s = max(0, Math.ceil(f.left)), k = s + '|' + f.bumps + '|' + (d < 30); if (k !== f.k) { f.k = k; const how = c ? 'It has gone cold. Bring it anyway' : `Hot for another ${s > 59 ? (s / 60 | 0) + ' min ' + (s % 60) + ' s' : s + ' s'}`, look = f.bumps > 2 ? 'mostly outside the dish' : f.bumps ? 'a little tilted' : 'still flat'; this.goal(this.pieGoal(f), d < 30 ? `${f.whom} is right there. Walk up and press E` : `${how}, ${look}`, q ? [q.x, q.z] : f.at); }
     if (q?.hp <= 0) { this.fail(`${f.whom} will not be hungry again`); return; } if ((!q || q.gone) && d < 85 && W.people.max !== 0) { const i = NAMES.indexOf(f.whom), [x, z] = this.beside(f.at); q = f.to_ = W.people.spawn(x, z, { who: i, still: 1 }); if (q) { q.called = f.whom; q.asked = q.recalled = q.read = 1; this.pin(q); } }
     if (q && d < 16 && !(q.greet > 0) && !f.waved) { f.waved = 1; q.state = 'greet'; q.face = atan2(-(P.x - q.x), -(P.z - q.z)); q.greet = 3; W.people.say(q, pick(['Is that for me?', 'Over here! I can smell it from here!'])); }
+  }
+  // The dish: held in both hands on foot, on the seat beside the driver in a car. There it slides when the car brakes or turns, and sits
+  // more crooked with every knock
+  carry(f, dt) {
+    const W = this.W, m = f.pot, v = W.drive, s = f.sl; if (!m) return; const seat = v && seats(v) && abs(v.seat[0]) > .2 ? v.seat : null, to = seat ? v.group : W.cam;
+    m.visible = !!seat || !v && (!W.item || W.item.id === 'hands') && !W.third?.shown && !W.realm?.on; if (m.parent !== to) { to.add(m); Object.assign(s, { x: 0, z: 0, vx: 0, vz: 0, v: null }); }
+    if (!seat) { const P = W.player, b = Math.sin((P.dist || 0) * 3.1) * .008; m.position.set(0, -.47 + b, -.74); m.rotation.set(.12, 0, f.bumps * .07); return; }
+    const l = v.body3?.linvel(); if (l) { S.set(l.x, l.y, l.z).applyQuaternion(F4.copy(v.group.quaternion).invert()); if (s.v && dt > 0) { const ax = max(-14, min(14, (S.x - s.v[0]) / dt)), az = max(-14, min(14, (S.z - s.v[1]) / dt)), k = min(1, dt * 7); s.vx += (-ax * .011 - s.x) * k; s.vz += (-az * .011 - s.z) * k; s.x = max(-.09, min(.09, s.x + s.vx * k)); s.z = max(-.12, min(.07, s.z + s.vz * k)); s.vx *= 1 - k * .8; s.vz *= 1 - k * .8; } s.v = [S.x, S.z]; }
+    s.rz += (min(.42, f.bumps * .13) - s.rz) * min(1, dt * 9); const h = seat[4] ?? seat[1] - .7; m.position.set(-seat[0] + s.x, h + .02 + s.rz * .12, seat[2] - .06 + s.z); m.rotation.set(-.08 - s.z * .8, .2 + f.bumps * .3, s.rz - s.x * .8);
   }
   // a free place on foot by a place on the map
   beside([x, z]) { const W = this.W, n = W.people.nav.near(x, z, 40, n => !n.off && !n.cross); return n ? [n.x, n.z] : [x, z]; }
@@ -273,4 +284,4 @@ export class Favors {
   // what E does near it
   uses(c) { const f = this.f, W = this.W; if (!f || f.kind !== 'realm' || f.got || !f.g?.visible) return; const p = f.g.position; c({ x: p.x, y: p.y + .52, z: p.z }, 'Take ' + this.their(f.what), () => { f.got = 1; W.store.give(f.item, [p.x, p.y + .5, p.z]); f.l.on = 0; f.side = null; W.creatures?.act && (W.creatures.act.t = min(W.creatures.act.t, W.t + 4)); }, .55, -.6); }
 }
-const S = new V3(), F = new V3(), R = new V3();
+const S = new V3(), F = new V3(), R = new V3(), F4 = new THREE.Quaternion();
