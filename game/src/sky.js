@@ -79,6 +79,7 @@ void main(){
   s=mix(uFogC,s,smoothstep(-.02,.05+uCld.w*.0,y)); if(uVoid>0.){ s=mix(s,vec3(.0025,.0035,.008),smoothstep(.01,-.24,y)); vec2 g=rd.xz/(abs(y)+.25)*70.,id=floor(g); float st=h(id+31.); s+=vec3(.8,.9,1.)*step(.985,st)*smoothstep(.22,.0,length(fract(g)-.5))*(st-.985)*9.*smoothstep(-.18,-.5,y); } gl_FragColor=vec4(min(s,vec3(60.))*(1.-${OUTDIM}*uIndoor*uDay),1.);
 }`;
 
+const NIGHT=new THREE.Vector3(.042,.056,.082);
 export class Daylight{
   constructor(R,scene,{low=false,post=null}={}){
     this.R=R;this.scene=scene;this.low=low;this.post=post;this.now=null;this.frame=0;this.wx={snow:0,rain:0,fog:0};
@@ -132,6 +133,7 @@ export class Daylight{
     // irradiance over pi for three facings, plus how much stronger it is towards the sun
     const f=1/Math.PI;U.uSkyU.value.set(up[0]*f,up[1]*f,up[2]*f);U.uSkyS.value.set((side[0]*f+gE[0]*.5),(side[1]*f+gE[1]*.5),(side[2]*f+gE[2]*.5));U.uGnd.value.set(...gE);
     const out=[0,1,2].map(q=>(up[q]+C[q]*Math.max(0,key.y)*.6)*f);U.uAmbIn.value.setRGB(...out.map((v,q)=>v*[.19,.182,.170][q]*(1-night)+v*[.050,.048,.045][q]*night+[.0035,.0037,.0044][q]*night));U.uWinC.value.set(...[0,1,2].map(q=>(side[q]*f*1.1+gE[q]*.5)*lerp(4.4,1.9,night)));
+    if(night>.5&&!rl)for(const[u,k]of[[U.uSkyU,1],[U.uSkyS,.85],[U.uGnd,.4]])u.value.addScaledVector(NIGHT,k*(1-.35*ov)); // an eye that is used to the dark sees more than the sky alone would light
     U.uAmb.value.setRGB(...[0,1,2].map(q=>(up[q]*f*.6+C[q]*f*.5)*.5+(rl?[.004,.005,.008]:[.014,.018,.026])[q]*night));
     // haze: colour of the air at the horizon
     const dsc=1+w.rain*16+w.snow*19+w.fog*w.fog*72;U.uFogD.value=n.d*(rl?1:night>.5?.35+w.fog*2.2+w.snow*1.2+w.rain*.8:dsc);const fg=rl?[.98,.85,.66]:night>.5?[.0026+w.snow*.012,.0033+w.snow*.019,.0048+w.snow*.029]:HZ.map((v,q)=>lerp(v,(up[q]*f*.75+C[q]*.03),cl(w.fog*.8)));U.uFogC.value.setRGB(...fg);U.uFogS.value.set(...C.map(v=>v*f*(.045+.04*cl(n.el/30)+.05*cl((24-n.el)/14))*(1-ov)));if(rl){U.uFogS.value.set(.10,.08,.05);this.su.uStar.value=0;}(this.amb0||(this.amb0=new THREE.Color())).copy(U.uAmbIn.value);

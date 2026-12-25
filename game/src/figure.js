@@ -88,7 +88,8 @@ void RE_People(const in IncidentLight dl,const in vec3 gp,const in vec3 gn,const
 #define RE_Direct RE_People
 `;
 // what the wet of the eye throws back of the light around it: a bright window above the middle, whatever the place is lit by
-export const FIN=`if(gHr>.5)reflectedLight.indirectDiffuse*=vec3(1.45,1.32,1.20); // light wanders from hair to hair, so hair in the shade is dark but not black
+export const FIN=`if(gIn<.5)reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.05,.055,.066)*(1.-uDay)*smoothstep(5.,1.5,length(vViewPosition))*saturate(dot(normal,normalize(vViewPosition))); // whoever stands close can be made out at night
+if(gHr>.5)reflectedLight.indirectDiffuse*=vec3(1.45,1.32,1.20); // light wanders from hair to hair, so hair in the shade is dark but not black
 if(gWet>0.)reflectedLight.directSpecular+=gWet*(reflectedLight.indirectDiffuse+reflectedLight.directDiffuse*.35)/max(diffuseColor.rgb,vec3(.02));`;
 export const NRM=`{ float zn=floor(vZ+.5),r1=.85,ns=1.,dist=length(vViewPosition),fine=smoothstep(7.,2.,dist),bump=0.;vec2 eb=vec2(0.);vec3 p=vR;float side=abs(p.x);
  vec4 pSkin=pt(${ROW})*vec4(.845,.92,.926,1.),pTop=pt(${ROW+1}),pBot=pt(${ROW+2}),pHair=pt(${ROW+3}),pHat=pt(${ROW+5}),pOut=pt(${ROW+7}),pEye=pt(${ROW+8});int has=int(pHat.w+.5);

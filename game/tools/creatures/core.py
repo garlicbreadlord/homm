@@ -81,8 +81,14 @@ class Body:
         g=coo_matrix((np.ones(len(I)*2),(np.r_[I[:,0],I[:,1]],np.r_[I[:,1],I[:,2]])),shape=(len(V),)*2);_,lab=connected_components(g,directed=False);cnt=np.bincount(lab);ok=cnt[lab[I[:,0]]]>max(60,.002*len(V));I=I[ok]
         import fast_simplification as fs
         ne=sum(len(e['T']) for e in s.ex);want=max(min(1500,tris),tris-ne)
+        # places that need more triangles than their size earns (focus: centre, radius, times larger) are blown up while the net is thinned out
+        def zoom(v,back=0):
+            v=np.array(v,dtype=np.float64)
+            for c,R0,k in (reversed(s.focus) if back else s.focus) if hasattr(s,'focus') else ():
+                d=v-A(*c);l=np.linalg.norm(d,axis=1)+1e-12;q=np.where(l<R0*k,l/k,l-R0*(k-1)) if back else np.where(l<R0,l*k,l+R0*(k-1));v=A(*c)+d*(q/l)[:,None]
+            return v
         def low(n,det):
-            v,f=fs.simplify(V.astype(np.float32),I.astype(np.int32),target_count=n,agg=5 if n>2000 else 7);v=np.ascontiguousarray(v,np.float32);f=np.asarray(f,np.int32);L.project(fp(v),len(v),F(vox*2),det);u,inv=np.unique(f,return_inverse=True);return v[u].copy(),inv.reshape(-1,3).astype(np.int32)
+            v,f=fs.simplify(zoom(V).astype(np.float32),I.astype(np.int32),target_count=n,agg=5 if n>2000 else 7);v=zoom(v,1);v=np.ascontiguousarray(v,np.float32);f=np.asarray(f,np.int32);L.project(fp(v),len(v),F(vox*2),det);u,inv=np.unique(f,return_inverse=True);return v[u].copy(),inv.reshape(-1,3).astype(np.int32)
         v,f=low(want,1);W=wd or s.h*.03
         def mesh(v,f,ex):
             n=np.zeros_like(v);L.normals(fp(v),len(v),F(s.h*.0025),0,fp(n));bi=np.zeros((len(v),4),np.int32);bw=np.zeros((len(v),4),np.float32);L.skin(fp(v),len(v),F(W),ip(bi),fp(bw))
@@ -141,7 +147,7 @@ class Body:
             if M.vein is not None:
                 a=PP*(26/s.h*1.6);vn_=1-np.abs(nz(a+q1[:,None]*.9,1.,1));vv=np.clip((vn_-.93)*16,0,1)*np.clip(.5+q1*2,0,1);c=c+(A(*M.vein)-c)*(vv*.55)[:,None]
             r=M.rough+stk*.3+q2*.22-M.wet*np.clip(.35+q1*1.6,0,1)*.45+cavn*.06;col+=c*wt[:,None];ro+=r*wt;gl+=M.glow*wt
-        s.paint(PP,ND,MT,ao,tt,ex,col,ro,gl,nz) if hasattr(s,'paint') else None
+        s.smooth=Nn;s.paint(PP,ND,MT,ao,tt,ex,col,ro,gl,nz) if hasattr(s,'paint') else None
         col*=(.30+.70*ao)[:,None]**.8
         # into the frame three.js builds from the picture's own slope
         e1=V1[fc[:,1]]-V1[fc[:,0]];e2=V1[fc[:,2]]-V1[fc[:,0]];s1=uv[fc[:,1]]-uv[fc[:,0]];s2=uv[fc[:,2]]-uv[fc[:,0]]
