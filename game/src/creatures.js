@@ -121,13 +121,13 @@ class Creature{
     if(this.burn){this.hp-=dt*this.K.hp/5.5;if(random()<dt*26){const b=this.caps?.[random()*this.caps.length|0];b&&W.fx.p(v1.copy(b.A).lerp(b.Z,random()),{x:R(-.3,.3),y:R(.6,1.7),z:R(-.3,.3)},{size:R(.06,.16),grow:2,life:R(.8,1.9),col:[.05,.045,.05],a:.7,g:-.3});}this.ash=min(.42,this.ash+dt*.07);if(this.hp<=0){this.die(null);return;}}
     this.voice-=dt;if(this.voice<0&&this.state!=='attack'){this.voice=R(6,17);if(this.dn<60&&W.t-(M.lastIdle||-9)>2.2){M.lastIdle=W.t;this.say('idle',.8);}}
     const dp=P?hypot(P.x-this.x,P.z-this.z):1e9,dy=P?P.y-this.y:0;this.dp=dp;
-    if(P&&(this.sight=(this.sight||0)-dt)<0){this.sight=.3+random()*.1;this.sees=dp<this.K.see&&(dp<7||M.los(this,P));if(this.sees||T.noise>.9&&dp<this.K.see*1.6){if(!this.passive&&(!this.alert||W.t-this.alert>14)){if(!this.pack||W.t-(this.pack.cry||-9)>2){if(this.pack)this.pack.cry=W.t;this.say('alert');}M.hint(this,dp);}this.alert=W.t;this.lx=P.x;this.lz=P.z;}}
-    if(this.passive&&P&&(dp<11||T.noise>.9&&dp<26))this.passive=0;const hunt=P&&!this.passive&&!(this.blind>W.t)&&!this.burn&&this.alert!=null&&W.t-this.alert<(M.on?30:14)&&!this.still;
+    if(P&&(this.sight=(this.sight||0)-dt)<0){this.sight=.3+random()*.1;this.sees=dp<(W.shade?.reach(this)??this.K.see)&&(dp<7||M.los(this,P));if(this.sees||T.noise>.9&&dp<this.K.see*1.6){if(!this.passive&&(!this.alert||W.t-this.alert>14)){if(!this.pack||W.t-(this.pack.cry||-9)>2){if(this.pack)this.pack.cry=W.t;this.say('alert');}M.hint(this,dp);}this.alert=W.t;this.lx=P.x;this.lz=P.z;}}
+    if(this.passive&&P&&(dp<11&&!W.shade?.hid||T.noise>.9&&dp<26))this.passive=0;const hunt=P&&!this.passive&&!(this.blind>W.t)&&!this.burn&&this.alert!=null&&W.t-this.alert<(M.on?30:14)&&!this.still&&!(W.shade?.hid&&!this.sees&&W.t-this.alert>2.5);
     if(this.state==='rise'){this.stop(dt,6);this.move(dt);if(this.st>this.dur('rise'))this.set('idle');return;}
     if(this.state==='hurt'){this.stop(dt,5);if(this.st>this.dur('hurt')*.9)this.set('idle');this.move(dt);return;}
     if(this.state==='attack'){this.struck(dt,P,dp,dy);return;}
     if(this.state==='power'){this.M.powers.go(this,dt,P,dp);return;}if(hunt&&this.M.powers.may(this,P,dp,dy,T,dt))return;
-    this[this.K.brain||this.kind](dt,hunt?P:null,dp,dy,T);if(this.gone)return;this.move(dt);this.gait(dt);}
+    this[this.K.brain||this.kind](dt,hunt?P:null,dp,dy,T);if(this.gone)return;if(W.shade?.burn(this,dt,T)){this.vx*=.8;this.vz*=.8;if(this.dead)return;}this.move(dt);this.gait(dt);}
   // stands there to be looked at, until somebody hurts it
   show(dt){const C=this.W.cam.position;this.age+=dt;this.st+=dt;this.dn=hypot(this.x-C.x,this.z-C.z);this.px=this.x;this.pz=this.z;this.py=this.y;this.pyaw=this.yaw;this.fly=!!this.L?.H.floats;this.play('idle',.3);}
   struck(dt,P,dp,dy){const h=this.hitAt,lunge=/hound|dragger|weaver/.test(this.kind);if(P&&this.st<h*1.05&&!this.wreck_)this.face(P,dt,this.K.m>2?2.4:6);

@@ -3,7 +3,7 @@
 // for the mirror image, and what stands in front hides it. From below the same surface shows the world above through a round
 // window. swim() keeps breath, bubbles and the dull sound under water; ripple(x,z,s) lets a ring run out from a point.
 import * as THREE from 'three';
-import {U,patch} from './shaders.js';
+import {U,patch,STARS} from './shaders.js';
 const {sin,cos,abs,min,max,PI,hypot,random,exp}=Math,cl=(v,a=0,b=1)=>min(b,max(a,v)),V3=THREE.Vector3;
 export const NRIP=14;
 // what the water takes away per metre (r,g,b), the colour it gives back, how high waves go, tree tops mirrored at the shore
@@ -27,6 +27,7 @@ const FS=`${UNI}
 uniform vec4 uRip[${NRIP}];uniform vec4 uLk;uniform vec2 uTop;uniform float uWave;uniform float uRain;uniform float uUnder;uniform vec4 uFoam;uniform vec3 uWind;uniform float uSnow;
 varying vec3 vWP;varying vec2 vFl;
 ${LIB}
+${STARS}
 float W1(vec2 p,float t,float k1,float k2){return vn(p*.55+t*.35)*.46*k2+vn(p*1.45-t*.62+3.7)*.24*k2+vn(p*4.1+vec2(t,-t)*1.05)*.052*k1+vn(p*11.-vec2(t,t*.7)*1.8)*.012*k1;}
 float HT(vec2 p,float t,float k1,float k2){
   #ifdef FLOW
@@ -42,7 +43,7 @@ vec3 waves(vec2 p,float fd,out float ring){
   if(uRain>.02&&fd<40.)for(int k=0;k<2;k++){vec2 u=p*(k==0?2.6:3.7)+float(k)*5.3,id=floor(u);float s=h1(id+float(k)*17.),a=fract(uTime*1.3+s),z=floor(uTime*1.3+s);vec2 c=vec2(h1(id+z),h1(id+z*1.7+4.))*.6+.2,d=fract(u)-c;float l=length(d),f=l-a*.42;g+=d/max(l,.02)*cos(f*60.)*exp(-f*f*900.)*(1.-a)*.38*uRain*(1.-smoothstep(15.,40.,fd));}
   return normalize(vec3(g.x,1.,g.y));}
 void main(){
-  vec3 SC=mix(uSca,vec3(dot(uSca,vec3(.33)))*vec3(.80,.96,1.),.72*uRealm.x)*(1.-.45*uRealm.x); // the other town's water has lost its colour
+  vec3 SC=uSca*(1.-.95*uRealm.x);
   vec2 uv=gl_FragCoord.xy/uRes;vec3 tv=vWP-uCam;float fd=length(tv);vec3 V=-tv/fd;float ring;vec3 n=waves(vWP.xz,fd,ring);
   float d0=texture2D(tDepth,uv).r;vec3 s0=(uCW*vec4(vpos(uv,d0),1.)).xyz;
   vec3 nv=mat3(transpose(uCW))*vec3(n.x,0.,n.z);vec3 L=lit();
@@ -59,12 +60,13 @@ void main(){
   vec3 R=reflect(-V,n);R.y=abs(R.y)+.004;R=normalize(R);float F=.02+.98*pow(1.-clamp(dot(V,n),0.,1.),5.);F*=1.-.25*smoothstep(30.,160.,fd);
   vec3 sky=skyR(R,.04+.10*uWave*smoothstep(10.,120.,fd));vec2 q=(vWP.xz-uLk.xy)/uLk.zw,dv=R.xz/uLk.zw;float A=dot(dv,dv),B=dot(q,dv),C=dot(q,q)-1.3,TT=C<0.?(-B+sqrt(max(0.,B*B-A*C)))/max(A,1e-5):8.;
   vec2 hp=vWP.xz+R.xz*TT;float top=uTop.x*(.72+.75*vn(hp*.07)+.4*vn(hp*.31)),y=R.y/max(length(R.xz),.05)*TT,tr=(1.-smoothstep(top-2.5,top+1.5,y))*mix(1.,smoothstep(.35,.6,vn(hp*.05+3.)+uTop.y-.5),step(uTop.y,.8));
-  vec3 leaf=mix(vec3(.026,.038,.014),vec3(.070,.092,.034),vn(vec2((hp.x+hp.y)*.4,y*.35)))*(uSkyU*.8+uSunC*.22+uAmb);leaf=mix(leaf,uFogC*.85,uRealm.x);vec3 env=mix(sky,leaf,tr*.96);float shut=tr;
+  vec3 leaf=mix(vec3(.026,.038,.014),vec3(.070,.092,.034),vn(vec2((hp.x+hp.y)*.4,y*.35)))*(uSkyU*.8+uSunC*.22+uAmb);vec3 env=mix(sky,leaf,tr*.96);float shut=tr;
   if(F>.03){vec3 p=(viewMatrix*vec4(vWP,1.)).xyz,r=mat3(viewMatrix)*R;float st=.10+.035*-p.z,t=st*(.7+.6*h1(gl_FragCoord.xy)),pt=0.;for(int i=0;i<26;i++){vec3 k=p+r*t;vec4 c4=uP*vec4(k,1.);vec2 w=c4.xy/c4.w*.5+.5;if(c4.w<=0.||w.x<0.||w.x>1.||w.y>1.||w.y<0.)break;float dd=texture2D(tDepth,w).r,z=vpos(w,dd).z;
       if(dd<1.&&z<-1.1&&k.z<z-.02&&k.z>z-max(1.4,st*2.8)){float lo=pt,hi=t;for(int j=0;j<5;j++){float m=(lo+hi)*.5;k=p+r*m;c4=uP*vec4(k,1.);w=c4.xy/c4.w*.5+.5;if(k.z<vpos(w,texture2D(tDepth,w).r).z)hi=m;else lo=m;}
         vec3 hw=(uCW*vec4(vpos(w,texture2D(tDepth,w).r),1.)).xyz;if(hw.y<vWP.y-.05)break;float e=smoothstep(0.,.07,min(w.x,1.-w.x))*smoothstep(0.,.08,1.-w.y);vec3 c=min(texture2D(tCol,w).rgb,vec3(7.));c=c*.5+min(texture2D(tCol,w+vec2(0.,2.5)/uRes).rgb,vec3(7.))*.25+min(texture2D(tCol,w-vec2(0.,2.5)/uRes).rgb,vec3(7.))*.25;env=mix(env,c,e);shut=mix(shut,1.,e);break;}
       pt=t;st*=1.23;t+=st;}}
   col=mix(col,env,F);
+  if(uRealm.x>0.)col=mix(col,mix(deep(vec3(R.x,R.y+.25,R.z)),env,F*.45*shut),uRealm.x*smoothstep(.0,.35,dp)); // the other town's water is one deep shadow: it mirrors a night that is not overhead
   float gl=pow(max(dot(R,uSunD),0.),mix(900.,140.,smoothstep(5.,120.,fd)));col+=uSunC*gl*mix(7.,1.6,smoothstep(5.,120.,fd))*(1.-shut)*step(.01,uSunD.y);
   // foam where the fall comes down, a thin bright rim at the shore, crests of splashes
   if(uFoam.z>0.){float l=length((vWP.xz-uFoam.xy)*vec2(1.,1.)),a=smoothstep(uFoam.z,uFoam.z*.15,l),f=vn(vWP.xz*7.+vec2(uTime*1.7,-uTime))*.55+vn(vWP.xz*17.-uTime*2.1)*.45;col=mix(col,L*.62,smoothstep(.62,.30,f+ (1.-a)*.62)*a*.9);}
