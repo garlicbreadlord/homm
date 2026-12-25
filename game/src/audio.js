@@ -831,14 +831,14 @@ export class Sfx {
   _store(name, i, d) {
     const m = this.meta.get(name); if (m && m.rec) return; const b = this.ctx.createBuffer(1, d.length, m.sr); b.copyToChannel(d, 0); this._keep(name, i, b); }
   _keep(name, i, b) {
-    const a = this.buf.get(name); this.asked.delete(name + i); if (!a || a[i]) return; a[i] = b; this.bytes += b.length * 4; if (!this.used.has(name)) this.used.set(name, this.ctx.currentTime);
+    const a = this.buf.get(name); this.asked.delete(name + i); if (!a || a[i]) return; a[i] = b; this.bytes += b.length * 4 * (b.numberOfChannels || 1); if (!this.used.has(name)) this.used.set(name, this.ctx.currentTime);
     if (this.bytes > this.budget) this._trim(name);
     const w = this._wait && this._wait.get(name); if (w) { this._wait.delete(name); w.forEach(f => f()); }
   }
   _trim(keep) {
     const busy = new Set([...this.loops].map(L => L.name)); for (const v of this.voices) busy.add(v.m.name);
     const old = [...this.used].filter(([n]) => !this.meta.get(n).core && n !== keep && !busy.has(n) && this.buf.get(n).some(Boolean)).sort((a, b) => a[1] - b[1]);
-    for (const [n] of old) { if (this.bytes < this.budget * .8) break; const a = this.buf.get(n); for (let i = 0; i < a.length; i++) if (a[i]) { this.bytes -= a[i].length * 4; a[i] = null; } this.used.delete(n); }
+    for (const [n] of old) { if (this.bytes < this.budget * .8) break; const a = this.buf.get(n); for (let i = 0; i < a.length; i++) if (a[i]) { this.bytes -= a[i].length * 4 * (a[i].numberOfChannels || 1); a[i] = null; } this.used.delete(n); }
   }
   // have the worker make a sound; without a worker make it now
   _need(name, i = 0) { const k = name + i; if (this.asked.has(k)) return; if (this.meta.get(name).rec) { if (this.pack) this._decode(name, i); return; } if (this.worker) { this.asked.add(k); this.worker.postMessage({ need: [[name, i]] }); } else this._store(name, i, this.synth.render(name, i, this.cap)); }
