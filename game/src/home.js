@@ -33,9 +33,10 @@ export class Home {
   }
   // the board in the front yard. Its words belong to the signs of the town, and fall with it
   sign(L, price, name, n) {
-    const l = L.l, W = this.W, out = (x, z) => [L.x + x * cos(L.yaw) + z * sin(L.yaw), L.z - x * sin(L.yaw) + z * cos(L.yaw)], side = (l.drv ?? 0) > l.front ? -1 : 1, depth = l.pz?.z1 != null ? l.pz.z1 - l.e.z1 : 7, [x, z] = out(l.front + side * 2.6, l.e.z1 + max(2, depth - 1.6));
+    const l = L.l, W = this.W, out = (x, z) => [L.x + x * cos(L.yaw) + z * sin(L.yaw), L.z - x * sin(L.yaw) + z * cos(L.yaw)], side = (l.drv ?? 0) > l.front ? -1 : 1, depth = l.pz?.z1 != null ? l.pz.z1 - l.e.z1 : 7, [x, z] = out(l.front + side * 4.4, l.e.z1 + max(2, depth - 1.3));
     const q = { L, price, name, rec: { x, y: W.ter.h(x, z), z, yaw: L.yaw, i: 'sale' + n } }, b = (m, c, s, p, e) => ({ k: 'box', m, c, s, p, snd: 'wood', hp: 30, b: .006, ...e });
     q.pieces = [b('painted_wood', '#f1ede2', [.09, 1.75, .09], [-.56, .875, 0], { hp: 60 }), b('painted_wood', '#f1ede2', [1.15, .06, .06], [0, 1.62, 0]), b('painted_wood', '#a8322a', [.92, .4, .035], [.03, 1.36, 0], { txt: 'FOR SALE', tc: '#fff6e4' }), b('painted_wood', '#f6f1e4', [.92, .26, .03], [.03, 1.02, 0], { txt: '$' + price, tc: '#2c2620' })];
+    for (const p of q.pieces) { p.s = p.s.map(v => v * .72); p.p = p.p.map(v => v * .72); } // small enough to leave the front door in view
     const at = new THREE.Matrix4().makeRotationY(L.yaw).setPosition(q.rec.x, q.rec.y, q.rec.z); q.pieces.forEach((p, i) => { if (p.txt) W.signs.add('P' + q.rec.i + ':' + i, p, at.clone().multiply(new THREE.Matrix4().makeTranslation(...p.p))); }); return q;
   }
   begin(api) {
@@ -123,7 +124,7 @@ export class Home {
   bed(B) { return B.bed_ ||= B.ps.filter(p => p.m === 'fabric' && /^(bed|cot)$/.test(p.fk) && p.s[2] > 1.8).map(p => B.world([p.p[0], p.p[1] + .2, p.p[2]])); }
   // what E does near all of it
   uses(c) {
-    if (!this.free) return; const W = this.W, P = W.player.p; for (const q of this.sales) { const r = q.rec; if (!r.B || r.B.dead?.[2] || hypot(r.x - P.x, r.z - P.z) > 4) continue; const p = this.cost(q); c({ x: r.x, y: r.y + 1.25, z: r.z }, `Buy this house${p ? ', $' + p : ''}`, () => this.buy(q), .6, -.4); }
+    if (!this.free) return; const W = this.W, P = W.player.p; for (const q of this.sales) { const r = q.rec; if (!r.B || r.B.dead?.[2] || hypot(r.x - P.x, r.z - P.z) > 4) continue; const p = this.cost(q); c({ x: r.x, y: r.y + .9, z: r.z }, `Buy this house${p ? ', $' + p : ''}`, () => this.buy(q), .6, -.4); }
     const B = this.lot?.B; if (!B || W.inB !== B || W.realm?.on) return; if (!B.dead) for (const b of this.bed(B)) c(b, 'Sleep until morning', () => { if (!this.nap) { this.nap = { t: 0 }; W.sfxRaw.play('cloth', { v: 2 }); } }, .7, .1);
     const S = this.rec?.B; if (!S) return; for (const i of this.items) c(S.world([i.x, i.y, D_ / 2]), ALL[i.k][1].split('.')[0], () => W.ui.toast(ALL[i.k][1], 5000), .11, -.5); c(S.world([0, H_ * 1.5, D_ / 2]), 'What is still missing', () => this.missing(), .8, .3);
   }
