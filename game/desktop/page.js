@@ -10,13 +10,34 @@ function graphics() { // the card the game really draws with
   return { name, soft: !g || /swiftshader|basic render|llvmpipe|software/i.test(s) };
 }
 
+// The app starts without a frame limit, so the pace is kept here: none while playing, 60 a second in menus and in the background
+// (nothing moves there that needs more, and the card stays cool), the screen's own rate while the limit is switched on.
+const pace = { limit: false, synced: true, hz: 60, waiting: () => 0 };
+{ const raf = window.requestAnimationFrame.bind(window), q = new Map(); let id = 0, on = false, last = 0;
+  const gap = () => { const W = window.W_; if (pace.synced) return 0; if (!W?.play || W.paused || W.ui?.menuOpen || !document.hasFocus()) return 1000 / 60; return pace.limit ? 1000 / pace.hz : 0; };
+  // Without the screen's rate nothing makes the game wait for the graphics card: on a slow one thousands of frames would queue up and every move
+  // would show seconds late. So at most two frames are on their way at any time.
+  const F = []; let g = null;
+  const mark = () => { g ||= window.W_?.R?.getContext(); const s = g?.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); if (s) { g.flush(); F.push([s, performance.now()]); } };
+  const full = () => { while (F.length && (g.isContextLost() || g.getSyncParameter(F[0][0], g.SYNC_STATUS) === g.SIGNALED || performance.now() - F[0][1] > 2000)) g.deleteSync(F.shift()[0]); return F.length > 1; };
+  const next = () => { on = true; raf(tick); };
+  function tick(t) { if (!pace.synced && full()) { setTimeout(next, 0); return; }
+    const w = gap(), left = last + w - t; if (w && left > .3) { if (left > 3) setTimeout(next, left - 2); else next(); return; }
+    last = w ? Math.max(last + w, t - w) : t; on = false; const run = [...q.values()]; q.clear(); for (const f of run) try { f(t); } catch (e) { reportError(e); } if (!pace.synced) mark(); }
+  pace.waiting = () => F.length; window.appPace = pace;
+  window.requestAnimationFrame = f => { q.set(++id, f); if (!on) next(); return id; }; window.cancelAnimationFrame = i => { q.delete(i); }; }
+
 function add() {
   const mm = at('.mm'), pause = at('[data-r=quit]'), set = at('section[data-p=settings]'), fr = at('section[data-mp=friends]'), frb = at('[data-pg=friends]'), G = graphics();
   mm.append(el('button', { textContent: 'Quit game', id: 'app-quit', onclick: () => D.quit() }));
   pause.after(el('button', { className: 'btn', textContent: 'Quit game', id: 'app-quit2', onclick: () => D.quit() }));
   const box = el('input', { type: 'checkbox', id: 'app-full', onchange: () => D.setFull(box.checked) }); box.setAttribute('role', 'switch');
   set.prepend(el('label', { className: 'row' }, el('span', { textContent: 'Full screen (F11)' }), box));
-  set.append(el('div', { className: 'row' }, el('span', { textContent: 'Graphics card' }), el('span', { id: 'app-gpu', textContent: G.name })));
+  const lim = el('input', { type: 'checkbox', id: 'app-limit', onchange: () => { pace.limit = lim.checked; D.setLimit(lim.checked); } }); lim.setAttribute('role', 'switch');
+  set.querySelector('label.row').after(el('label', { className: 'row' }, el('span', { textContent: 'Limit frame rate' }, el('small', { textContent: 'Turn on if the picture tears or the PC runs hot. Tearing stops the next time you open the game.', style: 'display:block;opacity:.7;font-size:13px' })), lim));
+  D.rate().then(r => { Object.assign(pace, r); lim.checked = r.limit; });
+  if (!at('[data-r=card]')) set.append(el('div', { className: 'row' }, el('span', { textContent: 'Graphics card' }), el('span', { textContent: G.name })));
+  else if (G.soft && W_.perf?.tell) { const tell = W_.perf.tell.bind(W_.perf); W_.perf.tell = () => { tell(); at('[data-r=card]').textContent = `No graphics card in use (${G.name}). Update the graphics driver, then open the game again.`; }; W_.perf.tell(); }
   D.isFull().then(v => { box.checked = v; }); D.onFull(v => { box.checked = v; });
   if (frb) frb.append(el('small', { textContent: 'Not in the app yet' }));
   if (fr) fr.replaceChildren(el('h2', { textContent: 'Play with friends' }), el('p', { textContent: 'This does not work in the Windows app yet. The app runs only on this PC and has no way to reach other players.' }), el('p', { textContent: 'Story and Free play work in full without it.' }));

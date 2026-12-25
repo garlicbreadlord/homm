@@ -1,5 +1,5 @@
 // The Windows app: one window that runs the built game from its own files. Nothing here talks to the internet.
-const { app, BrowserWindow, protocol, session, ipcMain, dialog, Menu } = require('electron');
+const { app, BrowserWindow, protocol, session, ipcMain, dialog, Menu, screen } = require('electron');
 const fs = require('node:fs'), path = require('node:path');
 
 const ROOT = path.join(__dirname, 'game'), HOME = 'game://town/index.html';
@@ -17,15 +17,18 @@ Menu.setApplicationMenu(null); // also drops Ctrl+W and Ctrl+R: Ctrl is crouch a
 protocol.registerSchemesAsPrivileged([{ scheme: 'game', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 
 const stateFile = () => path.join(app.getPath('userData'), 'window.json');
-let state = { full: true, width: 1280, height: 720 }, win = null, saveTimer = 0;
+let state = { full: true, limit: false, width: 1280, height: 720 }, win = null, saveTimer = 0;
 function loadState() {
   try {
     const s = JSON.parse(fs.readFileSync(stateFile(), 'utf8'));
-    if (typeof s.full === 'boolean') state.full = s.full;
+    for (const k of ['full', 'limit']) if (typeof s[k] === 'boolean') state[k] = s[k];
     for (const k of ['width', 'height']) if (s[k] >= 480 && s[k] <= 16000) state[k] = Math.round(s[k]);
   } catch { /* first start */ }
 }
 function saveState() { try { fs.writeFileSync(stateFile(), JSON.stringify(state)); } catch { /* the game still runs */ } }
+
+loadState(); // before the window: whether frames wait for the screen can only be chosen while Chromium starts
+const synced = state.limit; if (!synced) for (const s of ['disable-frame-rate-limit', 'disable-gpu-vsync']) app.commandLine.appendSwitch(s);
 
 function serve(req) {
   const u = new URL(req.url), f = path.normalize(path.join(ROOT, decodeURIComponent(u.pathname)));
@@ -64,14 +67,16 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(() => {
-    loadState(); const s = session.defaultSession; s.setSpellCheckerEnabled(false); s.setSpellCheckerLanguages([]); s.setSpellCheckerDictionaryDownloadURL('game://none/'); /* it would fetch a dictionary */ protocol.handle('game', serve);
+    const s = session.defaultSession; s.setSpellCheckerEnabled(false); s.setSpellCheckerLanguages([]); s.setSpellCheckerDictionaryDownloadURL('game://none/'); /* it would fetch a dictionary */ protocol.handle('game', serve);
     s.webRequest.onBeforeRequest((d, go) => go({ cancel: !/^(game|blob|data|devtools):/.test(d.url) }));
     const may = p => p === 'pointerLock' || p === 'fullscreen' || p === 'keyboardLock';
     s.setPermissionRequestHandler((w, p, go) => go(may(p))); s.setPermissionCheckHandler((w, p) => may(p));
     const mine = e => !!win && e.sender === win.webContents;
     ipcMain.on('quit', e => { if (mine(e)) app.quit(); });
     ipcMain.on('full', (e, on) => { if (mine(e)) setFull(!!on); });
+    ipcMain.on('limit', (e, on) => { if (mine(e)) { state.limit = !!on; saveState(); } });
     ipcMain.handle('is-full', () => !!win?.isFullScreen());
+    ipcMain.handle('rate', () => ({ limit: state.limit, synced, hz: (win && screen.getDisplayMatching(win.getBounds()).displayFrequency) || 60 }));
     open();
   });
   app.on('before-quit', () => session.defaultSession.flushStorageData());
