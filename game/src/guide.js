@@ -1,10 +1,10 @@
-// A first visit to free play: four small things to do, one after another, in the box where the story puts its goals. Each goes on when it is
+// A first visit to free play: a few small things to do, the best one first, one after another, in the box where the story puts its goals. Each goes on when it is
 // done, or by itself after a while, and never comes back once seen. Also says what a rift is to whoever comes near one.
 // W.guide = new Guide(W); update(dt)
 const STEPS = [
-  { t: 'Open the toolbox', h: 'Press Q. Cars, guns, furniture, people and monsters are all in there', done: W => W.ui.menuOpen },
+  { t: 'Break something', h: W => { const n = W.ui.slots.findIndex(q => /^(hammer|axe|crowbar)$/.test(q?.id)); return `${n < 0 ? 'Anything' : `Press ${n + 1} for the ${W.ui.slots[n].name.toLowerCase()} and hit anything. The fence`} will do. Every wall, window and tree in this town can come down`; }, done: (W, g) => g.broken > 2, wait: 100 },
   { t: 'Go for a drive', h: 'Walk up to any car and press E to get in', done: W => W.drive, wait: 150 },
-  { t: 'Try to break something', h: 'Every wall, window and tree in town can come down. An axe, a car or a grenade will do', done: (W, g) => g.broken > 2, wait: 60 },
+  { t: 'Open the toolbox', h: 'Press Q. Cars, guns, furniture, people and monsters are all in there', done: W => W.ui.menuOpen, wait: 45 },
   { t: 'Have a look at the black arch', h: 'It is a rift to the Shadow Realm. Walk in when you feel brave, and walk through another one to get back', done: W => W.realm?.on, wait: 45, arch: 1 },
   { t: 'Get a place of your own', h: 'The house with the sign is for sale. People pay for favors: walk up to anybody and press E. Shops buy what you find and hunt', wait: 40, done: W => W.home?.lot, sale: 1 },
   { t: 'The town is yours', h: 'J is your notebook, with everything there is to do. M is the map, K makes things, I shows your pockets', wait: 14 },
@@ -18,7 +18,7 @@ export class Guide {
     const W = this.W, u = W.ui; if (u.touch || W.story?.on || !u.playing) { if (W.story?.on) this.up = null; else this.hide(); return; }
     if (!W.realm?.on && W.play) { const r = W.realm?.nearest(W.player.p.x, W.player.p.z); if (r && r.d < 9 && !W.drive && u.tip('rift', [['Walk in', 'the arch leads to the Shadow Realm']])) this.t = 0; }
     if (W.favors?.f) { this.up = null; if (W.map.mark?.guide) W.map.mark = null; return; } // a favor has the box; go on afterwards
-    const i = this.at(), s = STEPS[i]; if (!s) return; if (this.up !== s) { this.up = s; u.setGoal(s.t, s.h);
+    const i = this.at(), s = STEPS[i]; if (!s) return; if (this.up !== s) { this.up = s; u.setGoal(s.t, typeof s.h === 'function' ? s.h(W) : s.h);
       if (s.sale) { const q = W.home?.sales[0]?.rec; if (q) W.map.mark = { x: q.x, z: q.z, story: 1, guide: 1 }; }
       if (s.arch) { const r = W.realm?.nearest(W.player.p.x, W.player.p.z)?.r; if (r) W.map.mark = { x: r.x, z: r.z, story: 1, guide: 1 }; } }
     this.t += dt; if (s.done?.(W, this) || s.wait && this.t > s.wait) { if (s.done && !W.ui.menuOpen) W.sfx.play('ui_place'); if (W.map.mark?.guide) W.map.mark = null; this.set(i + 1); }
