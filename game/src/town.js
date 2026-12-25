@@ -262,7 +262,7 @@ export const desertD=(x,z)=>{const dx=x-DESERT.x,dz=z-DESERT.z,q=hypot(dx,dz);if
 const dune=(x,z)=>{const u=x*.94+z*.34,v=z*.94-x*.34,f=(p,q)=>{const t=p-floor(p);return t<.68?sm(0,.68,t):1-sm(.68,1,t)};return 1.9*f(u/24+.16*sin(v/13)+.05*sin(v/5.3))*(.55+.45*sin(v/17+1))+.35*f(u/9.5+.2*sin(v/6)+.4)};
 export function heightAt(x,z){const b0=land(x,z);let h=b0+rough(x,z),n=1;const L=lg.get(cellOf(x,z)),br=bridgeAt(x,z,-.3),o=br?null:roadAt(x,z);if(br&&abs((x-br.x)*sin(br.yaw)+(z-br.z)*cos(br.yaw))>br.l/2-1.7)return deckAt(x,z)-.07;
   let nl=null,nq=1.1;if(L){for(const l of L){const q=rectD(l,l.e,x,z);if(q<nq){nq=q;nl=l}}if(nl)return nl.y;for(const l of L){const q=rectD(l,l.e,x,z);if(q<6.5){const w=1-sm(1.1,6.5,q),k=w/(1-w+1e-6);n+=k;h+=k*l.y}}}
-  let onRoad=0;if(o){const w=1-sm(.8,10,o.e);if(w>0){onRoad=w;const k=w>=.9999?1e6:w/(1-w)*1.6;n+=k;h+=k*(o.e<=0&&o.d<o.r.w?b0:land(o.x,o.z))}}
+  let onRoad=0;if(o){const w=1-sm(.8,10,o.e);if(w>0){onRoad=w;const k=w>=.9999?1e6:w/(1-w)*1.6;n+=k;const t=o.d>.01?max(0,o.d-o.e)/o.d:0;h+=k*(o.e<=0&&o.d<o.r.w?b0:land(o.x+(x-o.x)*t,o.z+(z-o.z)*t))}}
   const a=areaAt(x,z,6);if(a&&a.k!=='field'){const w=1-sm(0,6,rectD(a,a.e,x,z)),k=w>=.9999?40:w/(1-w)*1.5;n+=k;h+=k*b0}
   h/=n;if(onRoad>.98)return h;
   const ld=lakeD(x,z);if(ld<34){const w=1-sm(3,34,ld);h+=(max(LY+.35,min(h,LY+1.2+ld*.06))-h)*w;if(ld<3)h+=(LY+.45-1.0*sm(3,-1.5,ld)*1-2.6*sm(-1,-26,ld)-h)*sm(3,0,ld)}
