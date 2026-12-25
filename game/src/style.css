@@ -289,7 +289,7 @@
 .talk{position:absolute;left:50%;bottom:calc(56px + var(--sb));transform:translateX(-50%);width:min(720px,86vw);padding:18px 58px 20px 24px;background:rgba(10,12,14,.84);border-radius:3px;pointer-events:none;z-index:5}
 .talk b{font-weight:600;font-size:15px;color:#f0c987}.talk p{font-size:20px;line-height:1.42;min-height:2.84em;margin-top:3px}
 .talk i,.paper i{font-style:normal;font-size:13px;color:var(--dim)}.talk i{position:absolute;right:18px;bottom:16px;border:1px solid var(--line);padding:3px 8px;border-radius:2px;color:#fff}
-.talking .belt,.talking .prompt,.talking .dot{visibility:hidden}
+.talking .belt,.talking .tip,.talking .prompt,.talking .dot{visibility:hidden}
 .paper{position:absolute;inset:0;display:grid;place-items:center;background:rgba(3,4,5,.45);z-index:5}
 .paper div{width:min(470px,88vw);padding:42px 46px 30px;background:#ece3cb;color:#2b2620;box-shadow:0 20px 60px rgba(0,0,0,.6);transform:rotate(-.7deg);font-family:"Segoe Print","Bradley Hand","Comic Neue",Georgia,serif}
 .paper h3{font-size:21px;margin-bottom:12px}.paper p{font-size:18px;line-height:1.6;white-space:pre-line}.paper i{display:block;margin-top:24px;color:#6b604e;font-family:"Segoe UI",sans-serif}
