@@ -18,7 +18,7 @@ const NEAR=160;                            // side of the close-up map in metres
 // Colours shared by the ground and the blades, so grass has no visible ring where it ends.
 const GREEN=`
 float gvh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
-float gvn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gvh(i),gvh(i+vec2(1,0)),f.x),mix(gvh(i+vec2(0,1)),gvh(i+vec2(1,1)),f.x),f.y);}
+float gvn(vec2 p){vec2 i=floor(p),f=p-i;return textureLod(tVn,(i+f*f*(3.-2.*f)+vec2(37.5,91.5))*0.00390625,0.).r;} // read from a small picture of random numbers, not worked out
 float fleck(vec2 w,float c){ float f=gvn(w*2.3+11.)*.55+gvn(w*5.3)*.45; return smoothstep(.60,.76,f)*mix(.0,.62,smoothstep(.1,.5,c))*(1.-.35*smoothstep(.6,.9,c)); }
 vec3 lawnMix(vec2 p){ float w=gvn(p*.9+5.)*.15+gvn(p*3.3+41.)*.09; return vec3(smoothstep(.56,.66,gvn(p*.47+131.)*.78+w),smoothstep(.60,.76,gvn(p*.21+171.)*.78+w),smoothstep(.52,.72,gvn(p*.26+211.)*.78+w)); }
 vec3 grassCol(vec2 p,float mown,float wheat){
@@ -45,7 +45,8 @@ const TMAP=`
   // two samples at different scale and turn, swapped by a soft noise, so no layer shows its tiling
   float ab=smoothstep(.35,.65,vn(p*.33+20.)); mat2 rt=mat2(.829,.559,-.559,.829);
   float ts_=1.;
-  #define SMP(l,cc,nn) { float m_=mTile(l)*ts_; vec3 ua_=vec3(p/m_,l),ub_=vec3(rt*p/(m_*1.37)+.37,l); vec4 sa_=textureGrad(tC,ua_,gx/m_,gy/m_),sb_=textureGrad(tC,ub_,rt*gx/(m_*1.37),rt*gy/(m_*1.37)); cc=mix(sa_.rgb,sb_.rgb,ab); vec4 na_=textureGrad(tN,ua_,gx/m_,gy/m_),nb_=textureGrad(tN,ub_,rt*gx/(m_*1.37),rt*gy/(m_*1.37)); nb_.xy=(nb_.xy-.5)*rt+.5; nn=mix(na_,nb_,ab); }
+  bool lean_=uFast>.5; // slower cards take one sample
+  #define SMP(l,cc,nn) if(lean_){ float m_=mTile(l)*ts_; vec3 ua_=vec3(p/m_,l); cc=textureGrad(tC,ua_,gx/m_,gy/m_).rgb; nn=textureGrad(tN,ua_,gx/m_,gy/m_); } else { float m_=mTile(l)*ts_; vec3 ua_=vec3(p/m_,l),ub_=vec3(rt*p/(m_*1.37)+.37,l); vec4 sa_=textureGrad(tC,ua_,gx/m_,gy/m_),sb_=textureGrad(tC,ub_,rt*gx/(m_*1.37),rt*gy/(m_*1.37)); cc=mix(sa_.rgb,sb_.rgb,ab); vec4 na_=textureGrad(tN,ua_,gx/m_,gy/m_),nb_=textureGrad(tN,ub_,rt*gx/(m_*1.37),rt*gy/(m_*1.37)); nb_.xy=(nb_.xy-.5)*rt+.5; nn=mix(na_,nb_,ab); }
   vec3 C,cc; vec4 N_,nn; const vec3 LW=vec3(.2126,.7152,.0722);
   float mown=smoothstep(-.25,.25,(Z.r-.5)*8.+nz*.5),wheat=smoothstep(-.3,.3,(Z.g-.5)*8.+nz);
   ts_=mown>.5?.42:1.; SMP(float(L_GRASS),cc,nn) ts_=1.; vec3 gc=grassCol(p,mown,wheat); float gl=dot(cc,LW)/.062;
@@ -55,7 +56,7 @@ const TMAP=`
   if(wf>.001){ SMP(float(L_FOREST),cc,nn) cc=mix(cc*1.7,gc*.8,smoothstep(.45,.8,vn(p*.27+50.)*.7+n2*.3)*.5); C=mix(C,cc,wf); N_=mix(N_,nn,wf); }
   if(wd>.001){ SMP(float(L_DIRT),cc,nn) C=mix(C,cc*1.5,wd); N_=mix(N_,nn,wd); }
   // shores: pale sand at the clear lagoon, mud and leaves at the dark one, pebbles under the fall; wet and dark just above the water
-  for(int i=0;i<4;i++){ vec4 q=uLag[i]; vec2 g=p-q.xy; float R=abs(q.z); if(dot(g,g)>R*R)continue; float h=vWP.y-q.w+nz*.07,below=smoothstep(.02,-.10,h),k=wd*smoothstep(3.2,1.4,h); vec4 m3; vec3 sd;
+  if(wd>.001)for(int i=0;i<4;i++){ vec4 q=uLag[i]; vec2 g=p-q.xy; float R=abs(q.z); if(dot(g,g)>R*R)continue; float h=vWP.y-q.w+nz*.07,below=smoothstep(.02,-.10,h),k=wd*smoothstep(3.2,1.4,h); vec4 m3; vec3 sd;
     if(i==0){ SMP(float(L_DIRT),cc,nn) float gr_=vn(p*46.)*.5+vn(p*93.)*.5,rp=sin((p.x*.8+p.y*.5+vn(p*.9)*1.6)*9.)*.5+.5; sd=vec3(.46,.385,.270)*(.80+.22*n1+.20*(gr_-.5)*smoothstep(.012,.003,px)+.10*n3); sd*=mix(1.,.86+.22*rp,below*(1.-smoothstep(.02,.08,px))); sd=mix(sd,cc*1.6,.10+.25*smoothstep(.55,.8,n2)*(1.-below)); m3=mix(nn,vec4(.5,.5,.86,1.),.72); C=mix(C,sd,smoothstep(.25,.75,k)); N_=mix(N_,m3,k); }
     else if(i==1){ sd=mix(vec3(.060,.046,.030),vec3(.095,.070,.038),n2)*(.7+.6*n3); C=mix(C,sd,k*.8); }
     else if(i==2){ SMP(float(L_GRAVEL),cc,nn) cc=mix(cc,vec3(dot(cc,LW)),.45)*mix(vec3(1.),vec3(.62,.82,.42),smoothstep(.40,.68,vn(p*.8+14.)*.7+n3*.3)); k*=smoothstep(1.0,.35,h); C=mix(C,cc*1.15,k*.9); N_=mix(N_,nn,k); }
@@ -84,7 +85,7 @@ const TMAP=`
     { float jx=H.r-3.66-(vn(p*.45+7.)-.5)*.10-(n3-.5)*.02,jw=.018+.012*n2,q2=max(px,.004),jl=clamp((jw-abs(jx))/q2+.5,0.,1.)*min(1.,2.*jw/q2)*kerb*smoothstep(.36,.46,vn(p*.10+66.)); cc=mix(cc,vec3(.026,.026,.028),jl*.85); }
     float oil=smoothstep(.55,.85,vn(p*vec2(.9,.9)+70.)*.6+n2*.4)*smoothstep(1.3,1.9,H.r)*(1.-smoothstep(2.1,2.7,H.r)); cc*=1.-.28*oil;
     // weather cracks: a net of thin broken lines in worn stretches, some of them sealed with tar
-    if(dist<55.){ float wk=smoothstep(.50,.72,vn(p*.055+80.)*.75+n1*.25),fa=1.-smoothstep(28.,55.,dist); if(wk>.01){ vec2 cp=p*.42+vec2(vn(p*1.3),vn(p*1.3+40.))*.30+vec2(n3,vn(p*7.+9.))*.05; vec2 ce=crk(cp); float w_=(.0016+.0032*n2)*step(.32,ce.y+n2*.25),q_=px*.42;
+    if(dist<(lean_?14.:55.)){ float wk=smoothstep(.50,.72,vn(p*.055+80.)*.75+n1*.25),fa=1.-smoothstep(lean_?8.:28.,lean_?14.:55.,dist); if(wk>.01){ vec2 cp=p*.42+vec2(vn(p*1.3),vn(p*1.3+40.))*.30+vec2(n3,vn(p*7.+9.))*.05; vec2 ce=crk(cp); float w_=(.0016+.0032*n2)*step(.32,ce.y+n2*.25),q_=px*.42;
       float ln=clamp((w_-ce.x)/max(q_,.0006)+.5,0.,1.)*min(1.,2.4*w_/max(q_,.0006)); float tar=step(.80,ce.y); cc=mix(cc,cc*.30,ln*wk*fa*(1.-tar)); float tl=clamp((.011+.006*n3-ce.x)/max(q_,.0012)+.5,0.,1.)*min(1.,.035/max(q_,.0012)); cc=mix(cc,vec3(.030,.030,.032),tl*tar*wk*fa*.8); } }
     float dst=vn(p*.38+17.)*.6+vn(p*1.7+3.)*.4; cc*=mix(1.,.70,smoothstep(.55,.75,vn(p*.27+140.)*.7+n2*.3)); cc=mix(cc,vec3(.165,.142,.108)*(.75+.5*n3),smoothstep(.42,.80,dst)*.34*(1.-.5*trk)); float edge=smoothstep(.95,.0,rd)*(.45+.75*n2); cc=mix(cc,vec3(.150,.118,.075)*(.55+.75*n3),clamp(edge,0.,1.)*.72);
     float mos=smoothstep(.34,.02,rd)*smoothstep(.50,.72,vn(p*.7+200.)*.7+n3*.3); cc=mix(cc,vec3(.070,.090,.030)*(.7+.6*n3),mos*.75);
@@ -104,15 +105,15 @@ const TMAP=`
   gShade=max(gShade,smoothstep(.1,.85,texture2D(tCan,vSt).r)); // crowns overhead take away part of the sky
   { float cn_=texture2D(tCan,vSt).r,lm_=smoothstep(.46,.72,vn(p*.31+90.)*.7+n3*.32)*max(kerb*smoothstep(.75,.10,abs(H.r-.10))*step(-.03,H.r),(1.-kerb)*smoothstep(1.5+n2,.0,H.r)*step(-.6,H.r)*(.35+.65*smoothstep(.1,.5,cn_)))*max(wa,sho); lm_=max(lm_,wa*(1.-kerb)*smoothstep(.12,.5,cn_)*smoothstep(.42,.62,vn(p*.22+61.)*.55+vn(p*1.1+9.)*.3+n3*.2)*.9); lm_=max(lm_,wa*(1.-kerb)*(.30+.30*n2)); diffuseColor.rgb=C=mix(C,vec3(.088,.058,.028)*(.45+1.1*vn(p*31.)),lm_*.80); gSpec*=1.-lm_*.8; }
   // fallen leaves and grit, thickest in the gutter and along the foot of a kerb
-  if(dist<26.){ float near_=max(smoothstep(1.5,.05,abs(H.r-.12))*step(-.5,H.r),smoothstep(.6,.0,abs(H.b))*.7),cn_=texture2D(tCan,vSt).r; near_=max(near_,(1.-kerb)*smoothstep(1.7,.1,abs(H.r-.1))*.9); near_=max(near_,max(.12*hard,.85*smoothstep(.12,.6,cn_)));
+  if(dist<(lean_?16.:26.)){ float near_=max(smoothstep(1.5,.05,abs(H.r-.12))*step(-.5,H.r),smoothstep(.6,.0,abs(H.b))*.7),cn_=texture2D(tCan,vSt).r; near_=max(near_,(1.-kerb)*smoothstep(1.7,.1,abs(H.r-.1))*.9); near_=max(near_,max(.12*hard,.85*smoothstep(.12,.6,cn_)));
     #if NUM_SPOT_LIGHTS>0
     near_=max(near_,.55*uRealm.x);
     #endif
     float dr=smoothstep(.24,.62,vn(p*.31+90.)*.7+n2*.3)*near_; if(dr>.02)for(int k=0;k<2;k++){ vec2 u=(k==0?p:rt*p+7.3)/.115,id=floor(u); float a=gvh(id+3.),b=gvh(id+19.),c=gvh(id+41.); if(a>dr*.95+.05*near_)continue;
-      float t=b*6.283; vec2 q=fract(u)-.5-(vec2(b,c)-.5)*.35; q=mat2(cos(t),sin(t),-sin(t),cos(t))*q*mix(1.15,2.,c); float d=length(q*vec2(1.,1.7+1.2*abs(q.x)))*1.-.36+.05*sin(atan(q.y,q.x)*5.),w_=max(px/.115,.03),m=smoothstep(w_,-w_,d)*smoothstep(26.,14.,dist);
+      float t=b*6.283; vec2 q=fract(u)-.5-(vec2(b,c)-.5)*.35; q=mat2(cos(t),sin(t),-sin(t),cos(t))*q*mix(1.15,2.,c); float d=length(q*vec2(1.,1.7+1.2*abs(q.x)))*1.-.36+.05*sin(atan(q.y,q.x)*5.),w_=max(px/.115,.03),m=smoothstep(w_,-w_,d)*smoothstep(lean_?16.:26.,lean_?9.:14.,dist);
       vec3 lc=c<.4?vec3(.21,.125,.035):c<.7?vec3(.13,.075,.030):c<.9?vec3(.235,.17,.045):vec3(.10,.125,.030); C=mix(C,lc*(.75+.5*b)*(1.-.35*smoothstep(.04,.0,abs(q.y))),m*.92); N_=mix(N_,vec4(.5,.5,.8,1.),m); diffuseColor.rgb=C; gRough=N_.b; gNm*=1.-m; }
     // now and then a scrap of paper that the wind has left at the kerb in town: a receipt, a page, a flattened cup
-    if(kerb>.5&&H.r>-.5&&H.r<1.2){ vec2 u=p/.95,id=floor(u); float a=gvh(id+71.),b=gvh(id+83.),c=gvh(id+97.); if(a<.24*smoothstep(1.1,.1,abs(H.r-.18))){ float t=b*6.283; vec2 q=(fract(u)-.5-(vec2(b,c)-.5)*.6)*.95; q=mat2(cos(t),sin(t),-sin(t),cos(t))*q; q+=(vn(p*9.)-.5)*.025;
+    if(!lean_&&kerb>.5&&H.r>-.5&&H.r<1.2){ vec2 u=p/.95,id=floor(u); float a=gvh(id+71.),b=gvh(id+83.),c=gvh(id+97.); if(a<.24*smoothstep(1.1,.1,abs(H.r-.18))){ float t=b*6.283; vec2 q=(fract(u)-.5-(vec2(b,c)-.5)*.6)*.95; q=mat2(cos(t),sin(t),-sin(t),cos(t))*q; q+=(vn(p*9.)-.5)*.025;
       vec2 hs=c<.35?vec2(.030,.075):c<.75?vec2(.075,.105):vec2(.045,.055); vec2 e2=hs-abs(q); float e=min(e2.x,e2.y),w_=max(px,.002),m=smoothstep(-w_,w_,e)*smoothstep(26.,16.,dist); C*=1.-.45*smoothstep(-.022,.0,e)*(1.-m);
       vec3 pc=(c<.35?vec3(.50,.49,.45):c<.75?vec3(.40,.375,.31):vec3(.36,.25,.14))*(.62+.5*vn(q*34.+b*9.)); pc*=1.-.40*step(.35,c)*step(c,.75)*step(.5,fract(q.y*70.))*step(.3,vn(q*vec2(60.,190.)))*step(.012,e)*smoothstep(.010,.004,px); C=mix(C,pc,m); diffuseColor.rgb=C; gNm*=1.-m; } } }
   float pn_=vn(p*.45)*.65+vn(p*1.3)*.35,pw_=smoothstep(.25,.9,uWet); float pud=max(smoothstep(.50,.68,pn_+.05*smoothstep(.5,.0,abs(H.r-2.9))*kerb),smoothstep(.95,.15,H.r)*step(.0,H.r)*kerb*smoothstep(.36,.52,pn_))*hard*pw_;
@@ -259,13 +260,17 @@ export class Terrain{
   grass(scene,flora,q){
     const push=[0,1,2,3].map(()=>new THREE.Vector4(0,0,1,0));this.push=push;this.rings=[];
     const ring=(o,cell,rad,inner,wid)=>{
-      const src=flora.grassBlades({...o,h:1,spread:cell*.7,seed:7+o.blades}),g=new THREE.InstancedBufferGeometry();g.index=src.index;for(const k of['position','normal','uv'])g.setAttribute(k,src.attributes[k]);g.setAttribute('color2',src.attributes.color);g.setAttribute('aRoot',src.attributes.aRoot);g.setAttribute('aBend',src.attributes.aBend);
+      const src=flora.grassBlades({...o,h:1,spread:cell*.7,seed:7+o.blades}),g=new THREE.InstancedBufferGeometry();g.index=this.shuffle(src.index,o.blades);for(const k of['position','normal','uv'])g.setAttribute(k,src.attributes[k]);g.setAttribute('color2',src.attributes.color);g.setAttribute('aRoot',src.attributes.aRoot);g.setAttribute('aBend',src.attributes.aBend);
       const N=Math.ceil(rad/cell),cap=(2*N+1)**2,a=new THREE.InstancedBufferAttribute(new Int8Array(cap*4),4); /* 4 bytes each: Apple's chips cannot read 2 */a.gpuType=THREE.FloatType;a.setUsage(THREE.DynamicDrawUsage);g.setAttribute('aCell',a);g.instanceCount=0;
       const u={...this.uni,tHgt:{value:this.W.tH},uGrid:{value:new THREE.Vector4(0,0,cell,1)},uFade:{value:new THREE.Vector2(rad,inner)},uWid:{value:wid},uPush:{value:push}};
-      const m=new THREE.Mesh(g,patch(new THREE.MeshStandardMaterial({side:THREE.DoubleSide}),'grass',{TH:this.W.n+'.',LIFT_H:LIFT.toFixed(3),LIFT_W:LIFTW.toFixed(3)},u,{key:'v2',vp:HARD+GREEN+'uniform sampler2D tSpA;attribute vec2 aRoot;attribute vec2 aBend;uniform float uWid;varying float vWh;varying float vFl;uniform sampler2D tCan;uniform vec2 uCanO;\n',grass:VGR,fp:'varying float vWh;varying float vFl;\n',map:'gFleck=vFl;diffuseColor.rgb=vCol;gRough=mix(.5,.7,vWh);gAO=mix(.55,1.,vH);gUv=vWP.xz;'}));
-      m.frustumCulled=false;m.renderOrder=.5;m.receiveShadow=true;m.castShadow=false;scene.add(m);this.rings.push({m,g,a,u,cell,N,rad,inner});};
+      const m=new THREE.Mesh(g,patch(new THREE.MeshStandardMaterial({side:THREE.DoubleSide}),'grass',{TH:this.W.n+'.',LIFT_H:LIFT.toFixed(3),LIFT_W:LIFTW.toFixed(3)},u,{key:'v2',vp:'uniform sampler2D tVn;\n'+HARD+GREEN+'uniform sampler2D tSpA;attribute vec2 aRoot;attribute vec2 aBend;uniform float uWid;varying float vWh;varying float vFl;uniform sampler2D tCan;uniform vec2 uCanO;\n',grass:VGR,fp:'varying float vWh;varying float vFl;\n',map:'gFleck=vFl;diffuseColor.rgb=vCol;gRough=mix(.5,.7,vWh);gAO=mix(.55,1.,vH);gUv=vWP.xz;'}));
+      m.frustumCulled=false;m.renderOrder=.5;m.receiveShadow=true;m.castShadow=false;scene.add(m);this.rings.push({m,g,a,u,cell,N,rad,inner,blades:o.blades});};
     if(q.low){ring({blades:20,segs:2,w:.012},.5,9,0,.05);ring({blades:14,segs:1,w:.017},1,24,8,.05);}else{ring({blades:28,segs:3,w:.011},.42,12,0,.045);ring({blades:20,segs:2,w:.0145},.95,44,11,.038);}
   }
+  // Blades are made from the middle of a tuft outwards; mixed up, so that the first half of them still covers all of it
+  shuffle(x,n){const a=x.array,k=a.length/n,b=new a.constructor(a.length);for(let i=0;i<n;i++){const j=i*2<n?i*2:(i*2-n)|1;b.set(a.subarray(j*k,j*k+k),i*k);}x.array.set(b);return x;}
+  // For slower cards: fewer and wider blades in each tuft, not so far out
+  light(on){(this.rings||[]).forEach((r,i)=>{r.full=r.full||{rad:r.rad,wid:r.u.uWid.value,n:r.g.index.count};const F=r.full;r.rad=on?F.rad*(i?.72:.8):F.rad;r.inner=i?this.rings[0].rad-1:0;r.u.uFade.value.set(r.rad,r.inner);r.u.uWid.value=F.wid*(on?1.45:1);const b=on?.52:1;r.g.setDrawRange(0,b<1?Math.round(r.blades*b)*F.n/r.blades:Infinity);r.fx=r.fz=0;});}
   // Keep only the tufts in front of the camera, refresh the close-up map and pick chunk detail.
   update(cam,fx,fz,fov){
     const u=this.uni.uNear.value;if(!u.w||Math.max(Math.abs(cam.x-u.x),Math.abs(cam.z-u.y))>14){const s=NEAR/this.nN,x=Math.round(cam.x/s)*s,z=Math.round(cam.z/s)*s;this.draw(this.mH,this.rtN,x,z,NEAR);u.set(x,z,NEAR,1);}

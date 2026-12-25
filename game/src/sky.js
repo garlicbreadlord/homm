@@ -156,7 +156,7 @@ export class Daylight{
   // Each cascade is drawn again only when the view has moved away from where it was drawn, or when something that
   // throws a shadow into it moves (moving: 1 near, 2 wide) or changed (stale). At most one wide cascade a frame.
   // cast(i,cascade) is told before a cascade is drawn, so that every module can list what belongs in it.
-  cascades(cam){
+  cascades(cam){if(this.still)return;
     const S=U.uSunD.value,f=V();cam.getWorldDirection(f);f.y*=.3;f.normalize();const turned=!this.sd||this.sd.distanceToSquared(S)>1e-7;if(turned){this.sd=(this.sd||V()).copy(S);const rt=V(0,1,0).cross(S).normalize(),up=S.clone().cross(rt);for(const k of this.cas){k.rt.copy(rt);k.up.copy(up);k.turn=1;if(k.x<1e8){k.x=k.o.dot(rt);k.y=k.o.dot(up);}}}
     let near0=0,wide=0;this.cas.forEach((k,i)=>{k.age++;const busy=wide||(near0||this.late?.())&&k.age<k.every*(this.lazy?3:1)+4;const ce=cam.position.clone().addScaledVector(f,k.r*(i?.55:.62)),x=ce.dot(k.rt),y=ce.dot(k.up),off=Math.max(Math.abs(x-k.x),Math.abs(y-k.y)),lim=k.r*(i?.045:.05)*(this.lazy?2:1),every=k.every*(this.lazy?3:1);
       let due=this.jump||k.turn&&k.age>=every&&!busy||off>lim*3||!i&&off>lim||i&&off>lim&&k.age>=every&&!busy;if(!due&&this.moving>i&&k.age>=every&&!(i&&busy))due=1;if(!due&&k.stale&&k.age>[3,14,45][i]&&!busy)due=1;if(!due)return;if(i)wide=1;else near0=1;k.age=0;k.x=x;k.y=y;k.stale=k.turn=0;

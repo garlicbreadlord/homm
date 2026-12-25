@@ -66,6 +66,7 @@ export class Console{
       gravity:{a:'number',d:'1 is normal, 0.16 is the moon, 0 floats',o:()=>['1','0.16','0','2'],f:a=>{const v=num(a[0]);if(v===undefined)return{bad:'Give a number: 1 is normal, 0.16 is the moon'};W.grav=clamp(v>3?v/9.81:v,-1,5);W.phys.w.gravity={x:0,y:-9.81*W.grav,z:0};for(const d of W.des.live)d.body?.wakeUp();for(const c of W.cars)W.wakeCar(c);return`Gravity × ${+W.grav.toFixed(2)}`;}},
       slowmo:{a:'number',d:'Speed of time: 1 is normal, 0.2 is slow',o:()=>['1','0.5','0.2','0.05'],f:a=>{W.slow=clamp(num(a[0],W.slow<1?1:.25),.02,2);return`Time runs at ${Math.round(W.slow*100)}%`;}},
       bench:{d:'Half-minute test drive that measures the frame rate',f:()=>{if(!W.perf)return{bad:'Not here'};W.perf.bench();return'';}},
+      card:{d:'Stand still: shows what the graphics card spends its time on',f:()=>W.perf?.costs?W.perf.run?{bad:'The test drive is still running'}:W.perf.costs.start():{bad:'Not here'}},
       fps:{a:'on or off',d:'Frame counter (F3)',o:()=>['on','off'],f:(a,q)=>{if(onoff(q,W.perf.on)!==W.perf.on)W.perf.toggle();}},
       help:{d:'This list',f:help}};}
   tick(dt){this.tinker?.tick(dt);}
