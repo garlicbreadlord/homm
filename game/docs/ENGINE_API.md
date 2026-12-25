@@ -99,6 +99,7 @@ Ten kinds: walker, hound, wraith, lurker, weaver, warden, dragger, watcher, brut
 
 ## Scenery (scenery.js)
 - Sundials (`sundial`, `sundialf` broken) stand on open ground of the realm, turned to `REALM_SUN` (sky.js), 46 m or more apart. `Shade.at` counts the shadow of their blocks, and those of standing stones and arches, so it hides the player where one is seen. New models go into street.bin with `tools/add_scenery.mjs`; `tex` in `SHOW` names a repeating picture for near and far.
+- `src/dial.js`: `W.dial.turn(q)` (E on a whole sundial) moves `REALM_SUN` a quarter round in six seconds, turns every whole dial with it and, at the end, their colliders (`settle`). Creatures get `lull` and lose the player meanwhile. `at` counts the quarters and lasts until the page is closed; friends get it as event `z`. Test: `node tools/play.mjs dial`.
 `W.scenery` draws and places the Blender scenery: `recs` {k,x,y,z,yaw,s,solid,dark}; `dark` ones exist only in the realm (`realm(on)`, called by realm.js), swamp trees, cattails and the arch round each rift (`rift.yaw`) in both worlds. Within 36 m a solid one is a real prop (`stream.prop`, pieces in world.js `P`: deadtree, swamptree, standstone, bonepile, eggsacs, riftarch, cattails). Kinds with `own:1` in clutter.js `KIND` are drawn here, from the toolbox too. Shapes and pictures: tools/pack_street.*; play test `scenery`.
 Carrier (`apc`) and helicopter (`heli`) come from army.bin: tools/pack_army.mjs with the tank, jeep, truck, carrier and scout folders.
 
