@@ -30,7 +30,7 @@ export function step(c, dt) {
   if (dp > 90 && c.state === 'idle') { if ((c.id + (c.fr || 0)) % 4) return; }
   // how much of the player there is to notice: a slow or crouching one is let much closer
   if ((c.look_ = (c.look_ || 0) - dt) < 0) {
-    c.look_ = .22; const sp = W.player.sp || 0, k = W.creative?.spec ? 0 : D ? 1.5 : (W.in.crouch ? .32 : sp < .4 ? .5 : sp < 2.6 ? .85 : 1.3) * (c.head_ ? .8 : 1) * (/night/.test(W.time) ? .8 : 1), loud = W.player.noise > .9 && dp < 95, r = K.see * k;
+    c.look_ = .22; const sp = W.player.sp || 0, k = W.creative?.spec ? 0 : D ? 1.5 : (W.in.crouch ? .32 : sp < .4 ? .5 : sp < 2.6 ? .85 : 1.3) * (c.head_ ? .8 : 1) * (/night/.test(W.time) ? .8 : 1), loud = W.t - W.animals.bang < .4 && dp < 95, r = K.see * k;
     if (loud || dp < r * .55 || dp < 3.2 && k) { if (K.fights && !loud && dp < 7 && !D && !W.god) fight(c); else if (c.state !== 'flee' && c.state !== 'fight') flee(c, P); else if (c.state === 'flee') c.till = max(c.till, W.t + 2); }
     else if (dp < r && c.state !== 'flee' && c.state !== 'fight') { if (c.state !== 'alert') { c.set('alert'); c.wary = R(2.2, 5); for (const q of c.pack || []) if (q !== c && !q.dead && q.state === 'idle') { q.set('alert'); q.wary = R(1.5, 4); } } c.alert = W.t; }
   }
@@ -53,13 +53,15 @@ export function wounded(c) { const W = c.W, P = W.drive ? W.drive.pos : W.player
 
 // ---------- where they are
 export class Animals {
-  constructor(W) { this.W = W; this.list = []; this.t = 3; this.on = true; this.hold = 0; }
+  constructor(W) { this.bang = -9; this.W = W; this.list = []; this.t = 3; this.on = true; this.hold = 0; }
   get most() { const q = this.W.q; return q.low || q.lite ? 3 : 6; }
   fits(k, x, z) {
     if (abs(x) > SIZE / 2 - 30 || abs(z) > SIZE / 2 - 30 || desertD(x, z) < 12 || waterD(x, z) < 3 || lotAt(x, z, 4) || (roadsAt(x, z)[0]?.e ?? 99) < 4) return false; const f = forestAt(x, z); return ANIMALS[k].yard ? f > .15 || lawnAt(x, z) > .5 && random() < .5 : f > .22;
   }
   put(k, x, z, o = {}) { const c = this.W.creatures.spawn(k, x, z, { mine: 1, one: 1, ...o }); if (c) { c.wait = R(1, 9); c.eats = random() < .8; this.list.push(c); } return c; }
   update(dt) {
+    if (this.W.player.noise > .9) this.bang = this.W.t; // a shot fades faster than they listen
+   
     if ((this.t -= dt) > 0) return; this.t = .8; const W = this.W, M = W.creatures, L = this.list, P = W.drive ? W.drive.pos : W.player.p; if (!M) return;
     const off = !this.on || W.realm?.on || W.story?.on; for (let i = L.length - 1; i >= 0; i--) { const c = L[i]; if (c.gone || !M.list.includes(c)) L.splice(i, 1); else if (off || hypot(c.x - P.x, c.z - P.z) > (c.dead ? 170 : 125)) { M.remove(c); L.splice(i, 1); } }
     if (off || L.filter(c => !c.dead).length >= this.most || (this.hold -= .8) > 0) return;
