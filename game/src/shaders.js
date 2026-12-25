@@ -220,7 +220,7 @@ const FMAP=`
 {
   vec3 on=vON,an=abs(on); vec4 tnt=vec4(fT.rgb,fL.x); gIn=fL.y; gEm=fT.w;
   // Where two panels meet, a sample or two lands on the end of one of them, right at its front edge, and drew a dotted line along every joint: take the front's look there
-  float dz_=vOP.z-fO.z; if(fO.w<.0005&&an.z<.5&&vOS.z*.5-abs(dz_)<.002+2.5*fwidth(vOP.z)){gLip=dot(vViewPosition,fZ)<0.?-1.:1.;on=an=vec3(0.,0.,1.);on.z*=gLip;}
+  float dz_=vOP.z-fO.z; if(fO.w<.0005&&an.z<.5&&vOS.z<.6&&vOS.z*.5-abs(dz_)<.002+2.5*fwidth(vOP.z)){gLip=dot(vViewPosition,fZ)<0.?-1.:1.;on=an=vec3(0.,0.,1.);on.z*=gLip;}
   bool back=on.z<-.5&&fI.w>=0.;
   if(back){tnt=vec4(fI.rgb,fI.w);gIn=1.;}
   else if(fI.w>=0.&&an.z<.5&&vOP.z-fO.z<0.){gIn=1.;if(fO.w>.0005)tnt=vec4(fI.rgb,fI.w);} // the room half of a wall's end faces belongs to the room
