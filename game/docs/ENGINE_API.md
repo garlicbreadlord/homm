@@ -163,3 +163,7 @@ Carrier (`apc`) and helicopter (`heli`) come from army.bin: tools/pack_army.mjs 
 
 - `relic(W, id)` (`src/relics.js`) makes one of the things people have lost as a group that stands upright, looks along +z and has its true size: `candle mugs cards wrench watch notebook keys photo letters`, and for the story `note` and `pack`, which stand on the ground. All of them share one drawn picture and three materials, so throw them away with `free(group)` and never dispose the materials. Test: `relics`.
 - `new OldStone(W, group, { last })` (`src/oldstone.js`) is a standing stone with light in its cracks: `crack(0..1)` after a blow, `update(dt, t)` every frame, `shatter()`, `drop()`. Used by `story.js` and, small, by `stone.js`. Test: `oldstone`.
+
+## Witnesses
+
+`W.witness` (`src/witness.js`): people within 26 m say something about what the player has just done. It listens to `W.paper.note(kind)`, so a new kind of news is remarked on as soon as `SAW` has lines for it; a list of lines is a talk between two neighbors. `saw(kind, after)` for anything else. At most one remark in 11 s, never in the story or the Shadow Realm. Test: `witness`.
