@@ -86,7 +86,7 @@ for(const r of roads)for(const n of r.nodes)n.r=r;
 
 // ------------------------------------------------------------------ water
 const lake=MP?MP.lake:{x:-322,z:258,rx:128,rz:98};
-const lakeD=(x,z)=>{const dx=(x-lake.x)/lake.rx,dz=(z-lake.z)/lake.rz,q=hypot(dx,dz);if(q>1.7)return(q-1)*lake.rz;const a=atan2(dz,dx);return(q-(1+.1*sin(a*2+.6)+.07*sin(a*3+2)+.035*sin(a*7+1)))*lake.rz}; // metres, roughly
+const lakeD=MP?.coast?MP.coast(vn,HALF):(x,z)=>{const dx=(x-lake.x)/lake.rx,dz=(z-lake.z)/lake.rz,q=hypot(dx,dz);if(q>1.7)return(q-1)*lake.rz;const a=atan2(dz,dx);return(q-(1+.1*sin(a*2+.6)+.07*sin(a*3+2)+.035*sin(a*7+1)))*lake.rz}; // metres, roughly
 const creekPts=MP?MP.creeks.map(spline):[spline([[-700,-750],[-672,-640],[-700,-520],[-668,-400],[-690,-270],[-655,-150],[-668,-40],[-640,60],[-590,150],[-545,220],[-440,250]]),spline([[-250,300],[-205,350],[-160,440],[-120,470],[-20,492],[40,512],[170,560],[250,610],[330,690],[360,750]])];
 const cg=new Map();creekPts.forEach((p,c)=>{for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],m=26,vx=b[0]-a[0],vz=b[1]-a[1];gridAdd(cg,min(a[0],b[0])-m,max(a[0],b[0])+m,min(a[1],b[1])-m,max(a[1],b[1])+m,{c,i,ax:a[0],az:a[1],vx,vz,q:1/(vx*vx+vz*vz)})}});
 const creekW=(x,z)=>MP?.creekW?MP.creekW(x,z,vn):2.3+1.3*vn(x/31+5,z/31+8);
@@ -116,7 +116,7 @@ const RN=161,RD=new Float32Array(RN*RN).fill(400),RS=(SIZE+100)/(RN-1);
  for(let j=RN-1;j>=0;j--)for(let i=RN-1;i>=0;i--){const o=j*RN+i;if(i<RN-1)RD[o]=min(RD[o],RD[o+1]+RS);if(j<RN-1)RD[o]=min(RD[o],RD[o+RN]+RS,i<RN-1?RD[o+RN+1]+D2:400,i?RD[o+RN-1]+D2:400)}}
 const roadD=(x,z)=>{const f=min(RN-1.001,max(0,(x+HALF+50)/RS)),g=min(RN-1.001,max(0,(z+HALF+50)/RS)),i=floor(f),j=floor(g),u=f-i,v=g-j,o=j*RN+i;return(RD[o]*(1-u)+RD[o+1]*u)*(1-v)+(RD[o+RN]*(1-u)+RD[o+RN+1]*u)*v};
 const rough=(x,z)=>{const r=max(abs(x),abs(z))*.65+hypot(x,z)*.35,a=sm(600*KS,800*KS,r);if(MP?.rough)return MP.rough(x,z,{noise,sm,roadD,a});return(noise(x/38+40,z/38+2)-.5)*1.3+(a>0?a*34*(.35+noise(x/120+8,z/120+21))*(.04+.96*sm(8,115,roadD(x,z))):0)};
-let LY=1e9;for(let i=0;i<48;i++){const a=i/48*2*PI;LY=min(LY,land(lake.x+cos(a)*lake.rx*1.12,lake.z+sin(a)*lake.rz*1.12))}LY-=.35;
+let LY=1e9;for(let i=0;i<48;i++){const a=i/48*2*PI;LY=min(LY,land(lake.x+cos(a)*lake.rx*1.12,lake.z+sin(a)*lake.rz*1.12))}LY-=.35;if(MP?.lake.y!=null)LY=MP.lake.y;
 export const waterY=LY;
 // each lagoon lies a little under the lowest point of its rim; up: the way the land rises
 for(const l of lagoons){let m=1e9,b=-1e9;for(let i=0;i<48;i++){const a=i/48*2*PI,R=lgR(l,a)*1.2+2,h=land(l.x+cos(a)*R,l.z+sin(a)*R);m=min(m,h);if(h>b){b=h;l.up=a}}l.y=m-.35}
@@ -156,9 +156,9 @@ const R0=mul(20261223);
 // pick a plan that suits the street, unlike the houses next to it
 function choose(tag,recent,maxW=99){const L=plansFor(tag);let best=null,bs=-1;for(let i=0;i<9;i++){const k=L[floor(R0()*L.length)],P=PLANS[k],e=P.e;if(e.x1-e.x0>maxW)continue;const fam=(P.spec.style||P.spec.type)+'';const s=(P.w||1)*R0()/(1+(used[k]||0)*.35)*(recent.includes(k)?.02:1)*(recent.some(q=>PLANS[q].spec.style===fam)?.35:1);if(s>bs){bs=s;best=k}}return best||L[0]}
 function tryLot(r,s,side,plan,o){const P=PLANS[plan],p=along(r,s),nx=side*-p.dz,nz=side*p.dx,off=r.w/2+(r.walk&&o.set<20?0:0)+o.set+P.e.z1,gap=o.gap??3,back=o.back??9;
-  const l={plan,x:p.x+nx*off,z:p.z+nz*off,yaw:atan2(-nx,-nz),e:P.e,front:P.front||0,gar:P.gar,kind:P.spec.type,road:r.id,s,side,setback:o.set,tag:o.tag};
+  const l={plan,x:p.x+nx*off,z:p.z+nz*off,yaw:atan2(-nx,-nz),e:P.e,front:P.front||0,gar:P.gar,kind:P.spec.type,road:r.id,s,side,setback:o.set,tag:o.tag,...(o.sea?{sea:1}:{})};
   // the parcel: house, side yards, back yard and the front down to the pavement
-  l.pz={x0:P.e.x0-gap,x1:P.e.x1+gap,z0:P.e.z0-back,z1:P.e.z1+o.set-(r.walk?r.walk[0]+r.walk[1]:.8)};
+  l.pz={x0:P.e.x0-gap,x1:P.e.x1+gap,z0:P.e.z0-back,z1:o.front!=null?P.e.z1+o.front:P.e.z1+o.set-(r.walk?r.walk[0]+r.walk[1]:.8)};
   const C=cornersE(l,l.pz),B=boxOf(C);if(B[0]<-HALF+30||B[1]>HALF-30||B[2]<-HALF+30||B[3]>HALF-30)return null;
   for(let i=0;i<=6;i++)for(let j=0;j<=6;j++){const[x,z]=toW(l,l.pz.x0+(l.pz.x1-l.pz.x0)*i/6,l.pz.z0+(l.pz.z1-l.pz.z0)*j/6);const q=roadsAt(x,z)[0];if(q&&q.e<(q.r===r?-.4+(r.walk&&j===6?0:0):(q.r.walk?q.r.walk[0]+q.r.walk[1]-.3:.8)))return null;if(waterD(x,z)<(o.wd??5))return null;const a=areaAt(x,z,1);if(a&&a.k!==o.in)return null}
   // the building itself keeps its distance even on the inside of a bend
@@ -221,7 +221,7 @@ export const TARGET=MP?1e4:500;
 for(const[tag,plan]of[['firehouse','firestation'],['theater','cinema'],['post','postoffice']])for(const l of lots.filter(l=>l.tag===tag)){const near=[...lg].filter(([,a])=>a.includes(l));for(const[k,a]of near)lg.set(k,a.filter(o=>o!==l));let n=null;
   for(let k=0;k<25&&!n;k++)for(const[gap,back]of[[2,3],[.6,1],[.2,.2]])if(n=tryLot(byId[l.road],l.s+(k%2?1:-1)*Math.ceil(k/2)*.75,l.side,plan,{gap,back,set:l.setback,tag,dry:1}))break;
   if(n){const C=cornersE(n,n.pz),B=boxOf(C);Object.assign(l,n,{C});gridAdd(lg,B[0]-9,B[1]+9,B[2]-9,B[3]+9,l)}else for(const[k]of near)lg.get(k).push(l)}
-for(const l of lots){const p=along(byId[l.road],l.s);l.y=+(land(l.x,l.z)*.5+land(p.x,p.z)*.5+.1).toFixed(3)}
+for(const l of lots){const p=along(byId[l.road],l.s);l.y=+(land(l.x,l.z)*.5+land(p.x,p.z)*.5+.1).toFixed(3);if(l.sea)l.y=LY}
 // touching buildings share one floor level
 {const seen=new Set();for(const l of lots){if(seen.has(l))continue;const g=[l];seen.add(l);for(let i=0;i<g.length;i++){const A=cornersE(g[i],g[i].e,1.2),B=boxOf(A);for(let u=floor(B[0]/CELL);u<=floor(B[1]/CELL);u++)for(let v=floor(B[2]/CELL);v<=floor(B[3]/CELL);v++)for(const k of lg.get(key(u,v))||NONE)if(!seen.has(k)&&hit(A,cornersE(k,k.e,1.2))){seen.add(k);g.push(k)}}if(g.length>1){
     const y=g.reduce((a,k)=>a+k.y,0)/g.length;for(const k of g)k.y=g.length<5?+y.toFixed(3):+(k.y).toFixed(3)}}}
@@ -269,11 +269,11 @@ const dune=(x,z)=>{const u=x*.94+z*.34,v=z*.94-x*.34,f=(p,q)=>{const t=p-floor(p
 // a lake that is frozen over is level ground (maps/snow.js): its ice is drawn by ice.js
 const ICE=MP?.ice;
 export function heightAt(x,z){if(ICE&&lakeD(x,z)<-2.5)return LY;const b0=land(x,z);let h=b0+rough(x,z),n=1;const L=lg.get(cellOf(x,z)),br=bridgeAt(x,z,-.3),o=br?null:roadAt(x,z);if(br&&abs((x-br.x)*sin(br.yaw)+(z-br.z)*cos(br.yaw))>br.l/2-1.7)return deckAt(x,z)-.07;
-  let nl=null,nq=1.1;if(L){for(const l of L){const q=rectD(l,l.e,x,z);if(q<nq){nq=q;nl=l}}if(nl)return nl.y;for(const l of L){const q=rectD(l,l.e,x,z);if(q<6.5){const w=1-sm(1.1,6.5,q),k=w/(1-w+1e-6);n+=k;h+=k*l.y}}}
+  let nl=null,nq=1.1;if(L){for(const l of L){if(l.sea)continue;const q=rectD(l,l.e,x,z);if(q<nq){nq=q;nl=l}}if(nl)return nl.y;for(const l of L){if(l.sea)continue;const q=rectD(l,l.e,x,z);if(q<6.5){const w=1-sm(1.1,6.5,q),k=w/(1-w+1e-6);n+=k;h+=k*l.y}}}
   let onRoad=0;if(o){const w=1-sm(.8,10,o.e);if(w>0){onRoad=w;const k=w>=.9999?1e6:w/(1-w)*1.6;n+=k;const t=o.d>.01?max(0,o.d-o.e)/o.d:0;h+=k*(o.e<=0&&o.d<o.r.w?b0:land(o.x+(x-o.x)*t,o.z+(z-o.z)*t))}}
   const a=areaAt(x,z,6);if(a&&a.k!=='field'){const w=1-sm(0,6,rectD(a,a.e,x,z)),k=w>=.9999?40:w/(1-w)*1.5;n+=k;h+=k*b0}
   h/=n;if(onRoad>.98)return h;
-  const ld=lakeD(x,z);if(ld<34){const w=1-sm(3,34,ld);h+=(max(LY+.35,min(h,LY+1.2+ld*.06))-h)*w;if(ICE){if(ld<3)h=LY+max(0,h-LY)*sm(-2.5,3,ld)}else if(ld<3)h+=(LY+.45-1.0*sm(3,-1.5,ld)*1-2.6*sm(-1,-26,ld)-h)*sm(3,0,ld)}
+  const ld=lakeD(x,z),raw=h;if(ld<34){const w=1-sm(3,34,ld);h+=(max(LY+.35,min(h,LY+1.2+ld*.06))-h)*w;if(ICE){if(ld<3)h=LY+max(0,h-LY)*sm(-2.5,3,ld)}else if(ld<3)h+=(LY+.45-1.0*sm(3,-1.5,ld)*1-2.6*sm(-1,-26,ld)-h)*sm(3,0,ld);if(MP?.shore)h=MP.shore(x,z,ld,h,raw,LY,sm)}
   const g=ld>40?lagoonAt(x,z):null;if(g&&g.d<18)h=basin(g.l,g.d,x,z,h);
   const c=creekAt(x,z);if(c&&c.d<13&&ld>0){const y=creekLevel(c),bed=y-.75+.1*noise(x*.7,z*.7),bank=max(h,y+.25);const t=c.d<0?bed+(1+c.d/3>0?.35*max(0,1+c.d/2):0):bed+.35+(bank-bed-.35)*sm(0,min(13,3+max(0,bank-y)*2.2),c.d);h=onRoad>0?t+(h-t)*onRoad:t}
   const ds=desertD(x,z);if(ds<0)h+=dune(x,z)*sm(0,-17,ds);
@@ -493,7 +493,7 @@ export const lotsNear=near(of(LQ),px),propsNear=near(chunkProps,pp),lampsNear=ne
 export const exits=(MP?MP.exits:[['main',0],['main',1],['north',1],['mill',1]]).map(([id,e])=>{const r=byId[id],p=e?r.pts.at(-1):r.pts[0],q=e?r.pts.at(-5):r.pts[4],l=hypot(p[0]-q[0],p[1]-q[1]);return{w:r.w,mark:r.mark,x:p[0],z:p[1],dx:(p[0]-q[0])/l,dz:(p[1]-q[1])/l,bend:id==='mill'?-1:1}});
 // a point on the road d metres past the edge; the road curves away behind the trees
 export const beyond=(e,d)=>{const o=e.bend*90*(max(0,d-12)/150)**2;return[e.x+e.dx*d-e.dz*o,e.z+e.dz*d+e.dx*o]};
-export function outerTrees(){const out=[],r=mul(8181),add=(x,z)=>{if(max(abs(x),abs(z))<HALF+1.5)return;const c=r();out.push({k:c<.7?floor(c/.7*2.99):3+floor((c-.7)/.3*2.99),x:f3(x),z:f3(z),s:f3(.8+r()*.5),yaw:f3(r()*6.28),y:0})};
+export function outerTrees(){const out=[],r=mul(8181),add=(x,z)=>{if(max(abs(x),abs(z))<HALF+1.5||MP?.coast&&lakeD(x,z)<12)return;const c=r();out.push({k:c<.7?floor(c/.7*2.99):3+floor((c-.7)/.3*2.99),x:f3(x),z:f3(z),s:f3(.8+r()*.5),yaw:f3(r()*6.28),y:0})};
   for(let s=-HALF-36;s<HALF+36;s+=7.5)for(let d=4;d<34;d+=8)for(const k of[0,1,2,3]){const a=s+r()*6,b=HALF+d+r()*6,[x,z]=k===0?[a,-b]:k===1?[a,b]:k===2?[-b,a]:[b,a];if(exits.some(e=>hypot(e.x-x,e.z-z)<95))continue;add(x,z)}
   for(const e of exits)for(let d=3;d<172;d+=7.5)for(let o=-120;o<120;o+=7.5){const a=d+r()*6,b=o+r()*6,x=e.x+e.dx*a-e.dz*b,z=e.z+e.dz*a+e.dx*b;let m=99;for(let t=0;t<200;t+=8){const p=beyond(e,t);m=min(m,hypot(p[0]-x,p[1]-z))}if(m<e.w/2+3.5)continue;add(x,z)}return out}
 for(const e of exits){const h=(x,z)=>heightAt(min(HALF,max(-HALF,x)),min(HALF,max(-HALF,z))),yaw=atan2(e.dx,e.dz)+PI,at=(o,d)=>[e.x+e.dx*d-e.dz*o,e.z+e.dz*d+e.dx*o],put=(k,o,d,q={},t=0)=>{const[x,z]=at(o,d);props.push({k,p:[f3(x),f3(h(x,z)),f3(z)],yaw:f3(yaw+t),...q})};
