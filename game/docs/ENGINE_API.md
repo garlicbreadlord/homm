@@ -167,3 +167,10 @@ Carrier (`apc`) and helicopter (`heli`) come from army.bin: tools/pack_army.mjs 
 ## Witnesses
 
 `W.witness` (`src/witness.js`): people within 26 m say something about what the player has just done. It listens to `W.paper.note(kind)`, so a new kind of news is remarked on as soon as `SAW` has lines for it; a list of lines is a talk between two neighbors. `saw(kind, after)` for anything else. At most one remark in 11 s, never in the story or the Shadow Realm. Test: `witness`.
+
+## Battle royale: how the others live (src/royale.js)
+- A map may say where a match takes place: `TOWN.match = {x, z, r, high}`; later rings are scaled from `r`. `joined()` keeps only the pavements that hang together.
+- `LEFT` is how many should be alive after so many seconds. Fights among those far away (`far`) follow it; those with bodies miss more when too many are gone. The last five are never settled by dice, they hunt the player.
+- They pick up real things (`spot`, `grab`, `fetch`) and leave the worse gun, run for crates (`rush`), use bandages (`bind`) and fists (`fists`), cut through gardens (`cut`) and throw a grenade at whoever stays in a house (`flush`).
+- `GOALS`: one at a time, kept in `homm-royale-2`; each brings a parachute colour (`CHUTE`). A win is in the next Courier (`champ`).
+- Tests: `royale` (one match), `royale_life` (behaviour), `royale_bot` (a robot plays a match and says how it went).
