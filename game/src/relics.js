@@ -3,12 +3,13 @@
 // or written on them, so that a thing costs two or three draws.
 //   relic(W, id) -> Group    id: candle mugs cards wrench watch notebook keys photo letters    free(group)
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 const { PI, sin, cos, min } = Math, SIZE = 1024, SW = 32;
-const INK = ['#f4efe2', '#2f6f63', '#2b1a12', '#c9a24a', '#b9bcc0', '#8f2f28', '#4a2e1e', '#6b3a2a', '#efe9d8', '#3a3430', '#d8a23a', '#d98a7a', '#7d2f38', '#e8dfc8', '#1d5a50', '#8c8f94'];
-const ink = Object.fromEntries(['wax', 'mug', 'coffee', 'brass', 'steel', 'red', 'strap', 'house', 'page', 'dark', 'pencil', 'rubber', 'cover', 'paper', 'mugin', 'iron'].map((k, i) => [k, [i * SW + SW / 2, SW / 2, 0, 0]]));
-const at = { stripes: [0, 40, 128, 256], band: [140, 40, 512, 150], dial: [664, 40, 256, 256], queen: [0, 310, 250, 350], back: [260, 310, 250, 350], cover: [520, 310, 250, 350], tag: [780, 310, 160, 190], photo: [0, 670, 330, 340], note: [340, 670, 330, 340], letter: [680, 670, 340, 200] };
-let sheet = null, mats = null;
+const INK = ['#f4efe2', '#2f6f63', '#2b1a12', '#c9a24a', '#b9bcc0', '#8f2f28', '#4a2e1e', '#6b3a2a', '#efe9d8', '#3a3430', '#d8a23a', '#d98a7a', '#7d2f38', '#e8dfc8', '#1d5a50', '#8c8f94', '#6e3b1d', '#3d5a66', '#d8d2c0'];
+const ink = Object.fromEntries(['wax', 'mug', 'coffee', 'brass', 'steel', 'red', 'strap', 'house', 'page', 'dark', 'pencil', 'rubber', 'cover', 'paper', 'mugin', 'iron', 'leather', 'roll', 'cord'].map((k, i) => [k, [i * SW + SW / 2, SW / 2, 0, 0]]));
+const at = { stripes: [0, 40, 128, 256], band: [140, 40, 512, 150], dial: [664, 40, 256, 256], queen: [0, 310, 250, 350], back: [260, 310, 250, 350], cover: [520, 310, 250, 350], tag: [780, 310, 160, 190], photo: [0, 670, 330, 340], note: [340, 670, 330, 340], letter: [680, 670, 340, 200], sheet: [680, 880, 104, 136], canvas: [796, 880, 224, 136] };
+let sheet = null, mats = null, plain = null;
 
 function figure(c, x, y, h, top, legs, hair, o = {}) { // somebody far off in a photograph: no more than a shape and its clothes
   c.save(); c.globalAlpha = o.a ?? 1; c.fillStyle = legs; c.fillRect(x - h * .1, y - h * .48, h * .085, h * .48); c.fillRect(x + h * .015, y - h * .48, h * .085, h * .48);
@@ -38,6 +39,8 @@ function draw() {
     const [X, Y] = at.photo, soft = document.createElement('canvas'); soft.width = w; soft.height = h; const d = soft.getContext('2d'); d.filter = 'blur(1.6px) sepia(.42) saturate(.85)'; d.drawImage(e, X, Y, w, h, 0, 0, w, h); c.drawImage(soft, 0, 0); const v = c.createRadialGradient(w / 2, 140, 60, w / 2, 140, 210); v.addColorStop(0, 'rgba(255,226,170,.16)'); v.addColorStop(1, 'rgba(50,24,10,.42)'); c.fillStyle = v; c.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) fill(i % 2 ? 'rgba(255,240,210,.10)' : 'rgba(30,20,10,.10)', (i * 137.5) % w, (i * 71.3) % h, 2, 2); c.restore(); hand(27, 'all of us, in June', w / 2, h - 28, -.02); });
   box('note', (w, h) => { fill('#e9e2cf', 0, 0, w, h); hand(24, 'Left to right: everybody', w / 2, 120, -.04); hand(19, '(who is that by the tree?)', w / 2, 170, -.03, '#7a3a30'); });
   box('letter', (w, h) => { fill('#efe6cf', 0, 0, w, h); fill('#a8433a', w - 66, 16, 48, 58); fill('#efe6cf', w - 60, 22, 36, 46); fill('#5f8a4a', w - 57, 25, 30, 40); c.strokeStyle = 'rgba(40,40,60,.6)'; c.lineWidth = 2.5; c.beginPath(); c.arc(w - 88, 46, 25, 0, 7); c.stroke(); for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(w - 150, 30 + i * 10); c.bezierCurveTo(w - 120, 22 + i * 10, w - 110, 40 + i * 10, w - 70, 30 + i * 10); c.stroke(); } hand(22, 'To whoever', w / 2 - 18, 112, -.02); hand(22, 'lives there now', w / 2 - 4, 142, -.02); });
+  box('sheet', (w, h) => { fill('#efe8d4', 0, 0, w, h); c.strokeStyle = 'rgba(70,90,130,.25)'; c.lineWidth = 1; for (let y = 24; y < h; y += 11) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); } hand(12, 'Back by breakfast', w / 2, 21, 0); hand(10, 'I took the map and', w / 2, 44, 0); hand(10, 'left the wagon.', w / 2 - 6, 55, 0); hand(10, 'Do not follow me', w / 2 - 2, 77, 0); hand(10, 'before it is light.', w / 2, 88, 0); hand(15, 'Wren', w / 2 + 20, 118, -.08); });
+  box('canvas', (w, h) => { fill('#cf9429', 0, 0, w, h); for (let y = 0; y < h; y += 3) fill('rgba(90,50,5,.13)', 0, y, w, 1); for (let x = 0; x < w; x += 3) fill('rgba(255,225,150,.12)', x, 0, 1, h); const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(60,40,20,0)'); g.addColorStop(1, 'rgba(60,40,20,.45)'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(110,60,10,.55)'; c.setLineDash([5, 4]); c.lineWidth = 1.5; c.strokeRect(7, 7, w - 14, h - 14); });
   const t = new THREE.CanvasTexture(e); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
@@ -72,9 +75,19 @@ const MAKE = { // [what is dull, what is metal, what shines by itself]
   photo: () => [[put(box(.108, .1112, .0011), 'page'), put(sheetOf(.108, .1112), 'photo', [0, 0, .0007]), put(sheetOf(.108, .1112), 'note', [0, 0, -.0007], [0, PI, 0])], [], []],
   letters: () => [[...[0, 1, 2, 3].map(i => put(box(.19, .112, .0035), i % 2 ? 'paper' : 'page', [i * .001, i % 2 * .002, i * .0045 - .009], [0, 0, (i - 3) * .05])), put(sheetOf(.19, .112), 'letter', [.003, .002, .0064]), put(box(.0022, .119, .021), 'red', [-.052, 0, -.0022]), put(box(.198, .0022, .021), 'red', [0, .006, -.0022])], [], []]
 };
+// what the story lays down stands on the ground at 0 and shines no more than anything else in town
+Object.assign(MAKE, {
+  note: () => [[put(bend(new THREE.PlaneGeometry(.2, .27, 4, 10), .35), 'sheet', [0, .012, 0], [-H, 0, 0]), put(new THREE.DodecahedronGeometry(.032, 0).scale(1.2, .65, 1), 'iron', [-.05, .03, -.1], [0, .7, 0])], [], []],
+  pack: () => {
+    const soft = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 4, r), belt = (x, z) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[x, .37, z], [x * 1.1, .35, z - .05], [x * 1.25, .22, z - .075], [x * 1.2, .09, z - .04], [x * 1.1, .05, z + .01]].map(p => new THREE.Vector3(...p))), 18, .012, 6).scale(1, 1, 1);
+    return [[put(soft(.3, .38, .17, .06), 'canvas', [0, .19, 0]), put(soft(.23, .17, .08, .034), 'canvas', [0, .125, .092]), put(soft(.05, .19, .11, .024), 'canvas', [-.165, .125, 0]), put(soft(.05, .19, .11, .024), 'canvas', [.165, .125, 0]), put(soft(.315, .085, .2, .036), 'leather', [0, .368, .008], [.09, 0, 0]), put(soft(.29, .16, .022, .01), 'leather', [0, .305, .1], [-.07, 0, 0]), put(soft(.2, .055, .016, .007), 'leather', [0, .195, .131]), ...[-1, 1].flatMap(s => [put(box(.024, .2, .005), 'strap', [s * .075, .29, .117], [-.05, 0, 0]), put(box(.024, .1, .005), 'strap', [s * .055, .165, .141]), put(belt(s * .085, -.075), 'strap'), put(rod(.056, .012, 18), 'strap', [s * .09, .458, 0], [0, 0, H])]), put(rod(.053, .34, 20), 'roll', [0, .458, 0], [0, 0, H]), ...[-1, 1].map(s => put(ring(.026, .008, 18), 'cord', [s * .1705, .458, 0], [0, H, 0])), put(ring(.03, .006, 14, PI), 'strap', [0, .4, -.07])],
+      [...[-1, 1].flatMap(s => [put(slab([[-.017, -.013], [.017, -.013], [.017, .013], [-.017, .013]], .003, .001), 'brass', [s * .075, .225, .122]), put(slab([[-.015, -.011], [.015, -.011], [.015, .011], [-.015, .011]], .003, .001), 'brass', [s * .055, .172, .145])])], []];
+  }
+});
 export const RELICS = Object.keys(MAKE);
 export function relic(W, id) {
-  const T = sheet ||= draw(); mats ||= [[.62, 0, .5], [.3, .55, .42]].map(([r, m, k]) => W.patch(new THREE.MeshStandardMaterial({ map: T, emissiveMap: T, emissive: '#fff', emissiveIntensity: k, roughness: r, metalness: m }), { KEEP: 1 })).concat(new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 2.6, .8) }));
-  const g = new THREE.Group(); MAKE[id]().forEach((L, i) => { if (!L.length) return; const m = new THREE.Mesh(mergeGeometries(L), mats[i]); for (const q of L) q.dispose(); m.userData.keep = 1; /* the material is shared */ m.castShadow = i < 2; m.receiveShadow = i < 2; g.add(m); }); return g;
+  const T = sheet ||= draw(), dull = /note|pack/.test(id), mk = glow => [[.62, 0, .5], [.3, .55, .42]].map(([r, m, k]) => W.patch(new THREE.MeshStandardMaterial({ map: T, roughness: r, metalness: m, ...(glow ? { emissiveMap: T, emissive: '#fff', emissiveIntensity: k } : {}) }), glow ? { KEEP: 1 } : {})).concat(new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 2.6, .8) }));
+  const M = dull ? plain ||= mk(0) : mats ||= mk(1);
+  const g = new THREE.Group(); MAKE[id]().forEach((L, i) => { if (!L.length) return; const m = new THREE.Mesh(mergeGeometries(L), M[i]); for (const q of L) q.dispose(); m.userData.keep = 1; /* the material is shared */ m.castShadow = i < 2; m.receiveShadow = i < 2; g.add(m); }); return g;
 }
 export function free(g) { g.traverse(o => o.geometry?.dispose()); }

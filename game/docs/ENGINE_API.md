@@ -158,3 +158,8 @@ Carrier (`apc`) and helicopter (`heli`) come from army.bin: tools/pack_army.mjs 
 - `fight` leads the body with `state 'led'` and `q.led = {x, z, v, yaw}` (people.js) and lifts the arm with `q.arms = {arm, pitch, sw}` (net.js `arms`). A creature hit by a friend may turn on them: `c.rival`, `c.rivalT`; `creatures.target` and `strikePlayer` look at these, and it uses no powers meanwhile. After enough blows (`hurt >= .4`) the friend goes home. Nobody dies of it. Only kinds in `DARES` are fought, from the larger ones the friend hides behind the player.
 - Going to the Shadow Realm clears the town's people, so a friend waits as a note in `kept` and is made again at the arch. Test: `node tools/play.mjs company`.
 - A body that lies still eases the push of its joints (`ease` in hits.js `stepRag`). Without it an arm caught under the body spins for ever and the person never gets up.
+
+## Relics and old stones
+
+- `relic(W, id)` (`src/relics.js`) makes one of the things people have lost as a group that stands upright, looks along +z and has its true size: `candle mugs cards wrench watch notebook keys photo letters`, and for the story `note` and `pack`, which stand on the ground. All of them share one drawn picture and three materials, so throw them away with `free(group)` and never dispose the materials. Test: `relics`.
+- `new OldStone(W, group, { last })` (`src/oldstone.js`) is a standing stone with light in its cracks: `crack(0..1)` after a blow, `update(dt, t)` every frame, `shatter()`, `drop()`. Used by `story.js` and, small, by `stone.js`. Test: `oldstone`.
