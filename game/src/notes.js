@@ -11,7 +11,7 @@ const STANDS = { ride: 'Got where they were going, thanks to you', bring: 'You f
 export class Notes {
   constructor(W) {
     this.W = W; this.t = 9; this.seen = new Set(); let s = null; try { s = JSON.parse(localStorage.getItem(SAVE)); } catch { /* storage may be blocked */ } this.flags = { ...(s?.flags && typeof s.flags === 'object' ? s.flags : {}) }; if (Array.isArray(s?.seen)) this.seen = new Set(s.seen); else this.fresh = 1;
-    const L = W.log, push = L.push; L.push = (...a) => { for (const e of a) { const k = e?.[0] === 'dial' ? 'dial' : e?.[0] === 'creature' && e[1] === 'wormqueen' ? 'queen' : e?.[0] === 'thief caught' ? 'thief' : e?.[0] === 'law' && e[1] === 'broke' ? 'cell' : e?.[0] === 'film' && e[1] ? 'film' : null; if (k && this.free && !this.flags[k]) { this.flags[k] = 1; this.keep(); } } return push.apply(L, a); };
+    const L = W.log, push = L.push; L.push = (...a) => { for (const e of a) { const k = e?.[0] === 'dial' ? 'dial' : e?.[0] === 'creature' && e[1] === 'wormqueen' ? 'queen' : e?.[0] === 'thief caught' ? 'thief' : e?.[0] === 'law' && e[1] === 'broke' ? 'cell' : e?.[0] === 'company' && e[1] === 'won' ? 'company' : e?.[0] === 'film' && e[1] ? 'film' : null; if (k && this.free && !this.flags[k]) { this.flags[k] = 1; this.keep(); } } return push.apply(L, a); };
     const root = W.ui?.root; if (!root?.nodeType) return; const e = this.el = document.createElement('div'); e.className = 'courier'; e.hidden = true; e.onclick = () => this.close(); root.append(e);
   }
   keep() { try { localStorage.setItem(SAVE, JSON.stringify({ flags: this.flags, seen: [...this.seen] })); } catch { /* storage may be blocked */ } }
@@ -38,6 +38,7 @@ export class Notes {
       { id: 'ladder', t: 'Find out who has the ladder', done: !!W.ladder?.done, h: W.ladder?.hint || '' },
       { id: 'six', t: 'Do six favors', n: `${min(6, F?.save.n || 0)} of 6`, done: F?.save.n >= 6, h: 'People like that have been given a car' },
       { id: 'thief', t: 'Catch a thief', done: !!this.flags.thief, h: 'Now and then one runs out of a shop with the money' },
+      { id: 'company', t: 'Stand side by side with a friend', done: !!this.flags.company, h: 'Ask somebody you have helped to come with you. They ride along, and they do not run from monsters' },
       { id: 'cell', t: 'Leave a cell without waiting', done: !!this.flags.cell, h: 'Officer Hale has two. He does not care about walls, only about people and tills' },
       { id: 'film', t: 'See yourself in a film', done: !!this.flags.film, h: 'The Roxy shows the news. First be in it' },
       { id: 'queen', t: 'See what lives under Dry Wash', done: !!this.flags.queen, h: 'It is large. Bring more than an axe' },
