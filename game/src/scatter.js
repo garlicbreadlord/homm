@@ -49,11 +49,15 @@ const IMPF=`{ lodFade(); float tl=fract(ignz()*7.31+.37)<smoothstep(.15,.85,vTil
 
 // Smaller copies of a leaf picture that keep as much leaf as the full one, so crowns neither thin out nor turn solid with distance.
 const CUT=.42;
-export function leafMips(t){const im=t.image;if(!im?.data||t.mipmaps.length)return t;let w=im.width,h=im.height,d=im.data;const n=w*h,cov=(a,k)=>{let c=0;for(let i=3;i<a.length;i+=4)if(a[i]*k>CUT*255)c++;return c/(a.length/4);},want=cov(d,1);
+// ragged: for needles. Averaged, a spray of them has no gaps left and becomes one broad pale leaf. So each point of a smaller copy
+// takes one point of the full picture, needle or gap, and is darker where the dark between the needles would show.
+export function leafMips(t,ragged=0){const im=t.image;if(!im?.data||t.mipmaps.length)return t;let w=im.width,h=im.height,d=im.data;const n=w*h,cov=(a,k)=>{let c=0;for(let i=3;i<a.length;i+=4)if(a[i]*k>CUT*255)c++;return c/(a.length/4);},want=cov(d,1);
   // spread leaf colour under the clear parts, so edges never pick up a dark rim
   {let r=0,g=0,b=0,k=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>200){r+=d[i];g+=d[i+1];b+=d[i+2];k++;}k=k||1;for(let i=0;i<d.length;i+=4){const a=d[i+3]/255;if(a<.5){const q=a*2;d[i]=d[i]*q+r/k*(1-q);d[i+1]=d[i+1]*q+g/k*(1-q);d[i+2]=d[i+2]*q+b/k*(1-q);}}}
-  const out=[{data:d,width:w,height:h}];let raw=d;while(w>1||h>1){const W=Math.max(1,w>>1),H=Math.max(1,h>>1),o=new Uint8Array(W*H*4);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let q=[0,0,0],a=0;for(const[i,j]of[[0,0],[1,0],[0,1],[1,1]]){const k=(Math.min(h-1,y*2+j)*w+Math.min(w-1,x*2+i))*4,v=raw[k+3]+1;for(let c=0;c<3;c++)q[c]+=raw[k+c]*v;a+=v;}const k=(y*W+x)*4;for(let c=0;c<3;c++)o[k+c]=q[c]/a;o[k+3]=Math.max(0,a/4-1);}
-    raw=o;let lo=.3,hi=4;for(let i=0;i<12;i++){const m=(lo+hi)/2;cov(o,m)<want?lo=m:hi=m;}const f=W*H<17?1:hi,e=new Uint8Array(o);for(let i=3;i<e.length;i+=4)e[i]=Math.min(255,e[i]*f);out.push({data:e,width:W,height:H});w=W;h=H;}
+  const out=[{data:d,width:w,height:h}];let raw=d;while(w>1||h>1){const W=Math.max(1,w>>1),H=Math.max(1,h>>1);let o=new Uint8Array(W*H*4);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let q=[0,0,0],a=0;for(const[i,j]of[[0,0],[1,0],[0,1],[1,1]]){const k=(Math.min(h-1,y*2+j)*w+Math.min(w-1,x*2+i))*4,v=raw[k+3]+1;for(let c=0;c<3;c++)q[c]+=raw[k+c]*v;a+=v;}const k=(y*W+x)*4;for(let c=0;c<3;c++)o[k+c]=q[c]/a;o[k+3]=Math.max(0,a/4-1);}
+    raw=o;if(ragged){const u=new Uint8Array(o),z=im.width/W,zy=im.height/H;for(let i=0;i<u.length;i+=4){const x=(i>>2)%W,y=(i>>2)/W|0;let n=Math.sin(x*12.9898+y*78.233)*43758.5453;n-=Math.floor(n);
+      const m=(n*7919)%1,j=((y*zy+m*zy|0)*im.width+(x*z+n*z|0))*4,p=d[j+3],q=(1-ragged*.6*(1-u[i+3]/255))*(1-ragged*.3*Math.min(1,out.length/2)),e=p>108?ragged:0;for(let c=0;c<3;c++)u[i+c]=Math.min(255,(u[i+c]+(d[j+c]-u[i+c])*e)*q);u[i+3]+=(p-u[i+3])*ragged;}o=u;}
+    let lo=.3,hi=4;for(let i=0;i<12;i++){const m=(lo+hi)/2;cov(o,m)<want?lo=m:hi=m;}const f=W*H<17?1:hi,e=new Uint8Array(o);for(let i=3;i<e.length;i+=4)e[i]=Math.min(255,e[i]*f);out.push({data:e,width:W,height:H});w=W;h=H;}
   t.mipmaps=out;t.generateMipmaps=false;t.needsUpdate=true;return t;}
 
 // Cards of the simpler trees are two to three times larger. Their picture holds eight small sprays instead of one big one,
@@ -89,7 +93,7 @@ export class Scatter{
   bark(layer,tint,mossy,lod,key){const k='b'+layer+(tint||'')+mossy+key;let m=this.mats.get(k);if(!m){m=patch(new THREE.MeshStandardMaterial(),'layer',mossy?{MOSSY:mossy.toFixed(2)}:{},{uLayer:{value:LI[layer]??0},uTint:{value:new THREE.Color(tint||'#ffffff')},uLod:lod},{key:'lod',vp:VP,vert:VERT,fp:FP,nrm:'lodFade();\n'});this.mats.set(k,m);}return m;}
   leaf(name,tint,lod,key,inn=.08){const k='l'+name+(tint||'')+key;let m=this.mats.get(k);if(!m){m=patch(new THREE.MeshStandardMaterial({side:THREE.DoubleSide,alphaToCoverage:true}),'leaf',{CARD:1},{tLeaf:{value:this.tex[name]||this.tex.bush},uLayer:{value:inn},uTint:{value:new THREE.Color(tint||'#ffffff')},uLod:lod},{key:'lod',vp:VP,vert:VERT,fp:FP,map:'lodFade();\n'+LEAF});this.mats.set(k,m);}return m;}
   depth(name){this.dm=this.dm||{};return this.dm[name]||(this.dm[name]=new THREE.MeshDepthMaterial({map:this.tex[name]||this.tex.bush,alphaTest:.4,side:THREE.DoubleSide}));}
-  async load(fk,get){this.fk=fk;this.tex={};await Promise.all(LEAVES.map(async n=>{const t=await get(n);if(FARLEAF.has(n))this.tex[n+'_far']=leafMips(bunch(t,this.q.low?256:512));this.tex[n]=leafMips(t);}));return this;}
+  async load(fk,get){this.fk=fk;this.tex={};await Promise.all(LEAVES.map(async n=>{const t=await get(n);if(FARLEAF.has(n))this.tex[n+'_far']=leafMips(bunch(t,this.q.low?256:512));this.tex[n]=leafMips(t,/^(spruce|pine)/.test(n)?.95:0);}));return this;}
   mesh(geo,mat,cap,{cast=false,leaf=null,layers=0}={}){const m=new THREE.InstancedMesh(geo,mat,1);m.instanceMatrix=new THREE.InstancedBufferAttribute(new Float32Array(cap*16),16);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.count=0;m.frustumCulled=false;m.castShadow=cast;m.receiveShadow=true;m.cap=cap;if(layers)m.layers.mask=layers;if(cast&&leaf)m.customDepthMaterial=this.depth(leaf);
     this.scene.add(m);return m;}
   // ---- filling
