@@ -120,3 +120,4 @@ def main():
         open(os.path.join(OUT,'credits.txt'),'w').write('Sounds made from recordings by:\n'+'\n'.join(f'- {t}, {w}: {l}, {u}' for t,w,l,u,q in ns['CREDITS'])+'\nChanged: cut, pitched, filtered and layered. The finished clips are shared under CC BY-SA 3.0.\nLicences: https://creativecommons.org/licenses/by-sa/3.0/ https://creativecommons.org/licenses/by/3.0/ https://creativecommons.org/licenses/by/4.0/ https://creativecommons.org/publicdomain/zero/1.0/\n')
     print(len(REC),'sounds,',sum(len(v)//2 for v in REC.values()),'clips,',round(len(out)/1e6,2),'MB')
 main()
+subprocess.run(['node',os.path.join(HERE,'add_music.mjs')],check=True)
