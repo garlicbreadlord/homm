@@ -69,7 +69,7 @@ export class Realm{
     W.scenery?.realm(to);this.uSide.value=to?1:0;U.uRealm.value.x=this.k;
     if(W.people){W.people.clear();W.people.first=null;} // the town's people are there too, but only their shadows (people.js)
     this.h.mood();this.h.relight();if(to){for(const L of W.lights)this.tone(L);W.scape?.stop();if(W.shade)W.shade.heard=null;}
-    const v=W.post.volU;v.uHaze.value=to?.002:.02;v.uHazeIn.value=to?.002:.004;this.amb?.stop?.(.6);this.amb=null;W.creatures?.realm?.(to);if(!to)this.haunt.clear();W.log.push(['realm',to]);this.cool=2.5;W.ui?.root?.classList?.toggle('in-realm',to);}
+    const v=W.post.volU;v.uHaze.value=to?.002:.02;v.uHazeIn.value=to?.002:.004;this.amb?.stop?.(.6);this.amb=null;W.creatures?.realm?.(to);if(!to){this.haunt.clear();if(!W.story?.on&&this.tr)W.home?.first('realm');}W.log.push(['realm',to]);this.cool=2.5;W.ui?.root?.classList?.toggle('in-realm',to);}
   // A setting of the world menu changed while here: keep it for the way back
   keep(k,v){if(!this.on||!/^(time|weather|fog)$/.test(k))return false;this.back[k]=v;return true;}
   // No lamp burns there: the black sun and what the player brings are the only light

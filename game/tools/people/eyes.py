@@ -11,7 +11,7 @@ for i,f in enumerate(h['friends']):
     p=next(p for p in h['parts'] if p['k']==f'head_{i+1}' and p['q']);r=unstep(d[p['v']:p['v']+p['n']*S],S);t=unstep(d[p['x']:p['x']+p['i']*2],2).copy().view('<u2').reshape(-1,3)
     P=r[:,:6].copy().view('<i2').reshape(-1,3)/16000;T=r[:,6:10].copy().view('<i2').reshape(-1,2)/32000*[W,-H]+[0,H];eyes=[];col=[]
     for s in(-1,1):
-        q=P[t].mean(1);k=t[(q[:,0]*s>.01)&(q[:,0]*s<.055)&(abs(q[:,1]-1.64)<.03)&(q[:,2]<-.08)];X=[];Y=[];L=[];G=[]
+        q=P[t].mean(1);k=t[(q[:,0]*s>.01)&(q[:,0]*s<.055)&(abs(q[:,1]-1.64)<.03)&(q[:,2]<-.05)];X=[];Y=[];L=[];G=[]
         for a in k: # every texel of the triangles round the eye, with its place on the head
             u=T[a];lo=np.floor(u.min(0)).astype(int);hi=np.ceil(u.max(0)).astype(int);x,y=np.meshgrid(np.arange(lo[0],hi[0]+1)+.5,np.arange(lo[1],hi[1]+1)+.5);M=np.linalg.det(np.c_[u,np.ones(3)])
             if abs(M)<1e-6:continue

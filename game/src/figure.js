@@ -138,10 +138,10 @@ if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>(nw?.93:.79)||zn<.5&&((has&16)!=0&&(p.y<.78|
   float th=smoothstep(yb-.0006,yb,m.y)*smoothstep(.0175,.0155,abs(m.x));c=mix(c,vec3(.50,.45,.37)*(1.-.45*smoothstep(.42,.5,abs(fract(tx)-.5)))*(1.-.55*smoothstep(.006,.017,abs(m.x))),th);}}
  else if(zn<6.5){if(st.a<.42||(has&${BIT.sunhat|BIT.cap})!=0&&p.y>1.70)discard;float g=pow(st.r,1.5);c=pHair.rgb*(.22+1.7*g)*clamp((vZ-5.8)*2.5,0.,1.);r1=.95;gHr=1.;nm=vec2((st.r-.4)*.5,0.);if(!gl_FrontFacing)normal=-normal;}
  else if(zn>12.5){diffuseColor.a=clamp((st.a-.38)/max(fwidth(st.a),.02)+.5,0.,1.);if(diffuseColor.a<.1)discard;c=pHair.rgb*pow(st.r,2.)*1.25*clamp((vZ-12.8)*2.5,.15,1.);r1=.95;gHr=1.;nm=vec2((st.r-.4)*.4,0.);if(!gl_FrontFacing)normal=-normal;}
- else if(zn>11.5){c*=.5;r1=clamp(nt.z,.35,.95);gSk=smoothstep(.72,.58,nt.z);float nk=smoothstep(1.545,1.503,p.y)*smoothstep(-.085,-.06,p.z);if(nk>0.&&dist<9.){float lu=dot(pSkin.rgb,vec3(.33));c=mix(c,pSkin.rgb*vec3(1.07,.92,.87)*mix(vec3(.86,1.,1.10),vec3(1.),smoothstep(.05,.32,lu))*mix(vec3(.99,.98,.98),vec3(1.,.965,.955),smoothstep(.10,.5,lu)),nk);r1=mix(r1,.55,nk);gSk=mix(gSk,1.,nk);} // a head whose picture holds its own colours
+ else if(zn>11.5){r1=clamp(nt.z,.35,.95);gSk=smoothstep(.72,.58,nt.z);float nk=smoothstep(1.545,1.503,p.y)*smoothstep(-.085,-.06,p.z);if(nk>0.&&dist<9.){float lu=dot(pSkin.rgb,vec3(.33));c=mix(c,pSkin.rgb*vec3(1.07,.92,.87)*mix(vec3(.86,1.,1.10),vec3(1.),smoothstep(.05,.32,lu))*mix(vec3(.99,.98,.98),vec3(1.,.965,.955),smoothstep(.10,.5,lu)),nk);r1=mix(r1,.55,nk);gSk=mix(gSk,1.,nk);} // a head whose picture holds its own colours
   vec2 po=pores(p,dist,bump);bump*=gSk;float oil=smoothstep(.034,.010,side)*step(p.z,-.06)*smoothstep(1.57,1.60,p.y),lp=smoothstep(.36,.52,(c.r-c.g)/max(c.r,.01))*smoothstep(.034,.026,side)*smoothstep(1.525,1.535,p.y)*smoothstep(1.572,1.562,p.y)*step(p.z,-.07);
   r1=mix(r1,mix(r1-.03,.36,oil*.5)+po.x*.16-po.y*.05,gSk);c*=1.-po.x*.07*gSk;r1=mix(r1,.33,lp*.7);bump+=lp*smoothstep(1.8,.8,dist)*(vn(vec2(p.x*1500.,p.y*160.))-.5)*.00005;
-  vec4 E=pt(${EY});float ey=smoothstep(8.,4.5,dist);if(E.x!=0.&&ey>0.&&p.y>1.60&&p.z<-.07){ // the eyes, drawn anew over the painted ones
+  vec4 E=pt(${EY});float ey=smoothstep(8.,4.5,dist);if(E.x!=0.&&ey>0.&&p.y>1.60&&p.z<-.045){ // the eyes, drawn anew over the painted ones
    vec2 e=p.xy-(p.x<0.?E.xy:E.zw),g=e-pEye.xy;ey*=smoothstep(.42,.36,textureLod(pN,vT,1.5).z)*smoothstep(1.,.86,length(e/vec2(.0185,.0098)));float l=length(g),l0=length(e),px=length(fwidth(p.xy))*.6+.0001;vec3 ir=upk(floor(pTop.w/8.));float an=atan(g.y,g.x),fi=.62+.76*vn(vec2(an*11.,l*700.))*(.6+.8*vn(vec2(an*27.,2.)));
    vec3 w=vec3(.41,.37,.35)*mix(.45,1.,smoothstep(.0062,.0005,e.y))*mix(.62,1.,smoothstep(.0145,.0075,abs(e.x)));vec3 q=mix(mix(c,w,.6),w,smoothstep(.0085,.0068,l0));
    float il=smoothstep(.0059+px,.0059-px,l);ir*=fi*mix(1.5,.45,smoothstep(.0036,.0058,l))*mix(.55,1.,smoothstep(.0052,.0005,e.y));ir*=1.+.9*smoothstep(.001,-.004,g.y)*smoothstep(.0022,.0032,l);q=mix(q,ir,il);q=mix(q,vec3(.004),smoothstep(.0021+px,.0021-px,l));
@@ -163,6 +163,7 @@ if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>(nw?.93:.79)||zn<.5&&((has&16)!=0&&(p.y<.78|
    vec3 bl=mix(vec3(.030,.0055,.004),vec3(.105,.0045,.004),b.y)*(1.15-.5*core);c=mix(c,bl+c*.05*(1.-core),a*.95);r1=mix(r1,mix(.8,.24,b.y*(.45+.55*core)),a);ns*=1.-.5*a*b.y;}
   if(m.w>0.){float d=length(e)/m.w;if(d<4.){d*=.8+.4*vn((p.xy+p.zz)*900.);c=mix(c,c*.45,smoothstep(3.,1.,d)*.7);c=mix(c,vec3(.012,.004,.004),smoothstep(1.1,.8,d));}}}
  diffuseColor.rgb=c;gRough=r1;
+ if(zn>1.5&&zn<2.5)nm*=.5; // the neck
  nm*=ns*smoothstep(40.,12.,dist);normal=normalize(tbnOf(-vViewPosition,normal,vT)*vec3(nm,sqrt(max(.05,1.-dot(nm,nm)))));
  gNs=normalize(mix(normal,nonPerturbedNormal,.6));if(gHr>.5){vec3 up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);gHt=normalize(up-normal*dot(up,normal)+normal*(st.r-.45)*.22);}
  if(bump!=0.||eb!=vec2(0.)){vec3 dpx=dFdx(-vViewPosition),dpy=dFdy(-vViewPosition);float bxx=dFdx(bump)+eb.x,byy=dFdy(bump)+eb.y;vec3 R1=cross(dpy,normal),R2=cross(normal,dpx);float det=dot(dpx,R1);normal=normalize(abs(det)*normal-sign(det)*(bxx*R1+byy*R2));}

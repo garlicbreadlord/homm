@@ -43,7 +43,7 @@ export class UI {
     this.playing = false; this.menuOpen = false; this.paused = false; this.driving = false;
     this.items = []; this.slots = Array(9).fill(null); this.sel = 0; this.tab = 'weapons';
     this.settings = { quality: 'auto', volume: .8, sens: 1, invert: false, fov: 75, minimap: true, coords: true, bars: true, blood: true, creatures: true, fps: false, ...BLANK };
-    this.world = { time: 'day', weather: 'clear', fog: 0, slowmo: false };
+    this.world = { time: 'day', weather: 'clear', fog: 0, slowmo: false, passing: false };
     this.held = new Set(); this.keys = {}; this.move = [0, 0];
     this.load();
     root.classList.add('ui'); root.classList.toggle('is-touch', this.touch);
@@ -110,7 +110,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       <section data-p="world" class="form" hidden>
         <h3>Time</h3>${seg('time', 'world', [['day', 'Day'], ['morning', 'Morning'], ['dusk', 'Dusk'], ['night', 'Night'], ['dawn', 'Dawn']])}
         <h3>Weather</h3>${seg('weather', 'world', [['clear', 'Clear'], ['rain', 'Rain'], ['snow', 'Snow']])}
-        ${range('fog', 'world', 0, 1, .05, 'Fog')}${sw('slowmo', 'world', 'Slow motion')}
+        ${range('fog', 'world', 0, 1, .05, 'Fog')}${sw('passing', 'world', 'Time passes, day and night')}${sw('slowmo', 'world', 'Slow motion')}
         <div class="row"><span>Broken walls, doors and glass</span><button class="btn" data-r="repair">Repair town</button></div></section>
       <section data-p="graphics" class="form" hidden>
         <h3>Picture quality</h3>${seg('quality', 'settings', LEVELS)}<p class="gpu" data-r="card"></p>
