@@ -15,7 +15,7 @@ const EASE = { io: t => t * t * (3 - 2 * t), in: t => t * t * (.35 + .65 * t), o
 // ================================================================ arm meshes
 // The hands and arms come from handmodel.js: origin at the wrist, forearm along +z, fingers along -z, palm down.
 // s = 1 is the right hand (thumb at -x), s = -1 the left. BAR: the middle of the held rod in wrist space, and how thick a rod each hand was made for.
-const BAR = { x: -.004, y: -.02, z: -.06, r: { grip: .0165, trigger: .0185, support: .025 } }, FORE = .262, UPPER = .295;
+const BAR = { x: -.004, y: -.037, z: -.06, r: { grip: .0165, trigger: .0185, support: .025 } }, FORE = .262, UPPER = .295;
 // Smooth tube through pts with its own radius at each point and rounded ends
 function limb(k, b, pts, rs, o = {}) {
   const c = new THREE.CatmullRomCurve3(pts.map(p => V(...p)), false, 'centripetal'), n = o.n || 14, m = o.rs || 10, P = [], I = [], R = [];

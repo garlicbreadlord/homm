@@ -148,7 +148,7 @@ vec3 winGlow(vec3 p){ if(uRealm.x>0.||uDay>.5)return vec3(0.); float fl=floor(p.
 float h1(float n){return fract(sin(n*12.9898)*43758.5453);}
 float bnd(float x,float a,float b,float w){return smoothstep(a-w,a+w,x)*(1.-smoothstep(b-w,b+w,x));}
 float words(vec2 p,vec2 fw,float s){float r=floor(p.y),f=fract(p.y),o=h1(r+s);float k=step(h1(floor(p.x*(1.2+o)+o*9.)+r*13.+s),.76)*bnd(f,.28,.70,fw.y);return mix(k,.32,smoothstep(.3,.8,max(fw.x,fw.y)));}
-vec3 gCol;
+vec3 gCol; float gStain=0.;
 vec3 hueOf(float h){return h<.17?vec3(.55,.05,.04):h<.34?vec3(.04,.12,.38):h<.48?vec3(.80,.48,.05):h<.62?vec3(.05,.24,.10):h<.75?vec3(.80,.76,.64):h<.88?vec3(.60,.18,.03):vec3(.20,.07,.24);}
 void packet(vec2 q,vec2 fw,float s,inout vec3 c){ // front of a packet: name panel, picture, small print
   float l=dot(c,vec3(.3,.6,.1)),t=h1(s+2.3); vec3 a=l>.28?c*.16:vec3(.82,.79,.70),b=hueOf(h1(s+7.7)); vec3 o=c;
@@ -203,6 +203,12 @@ void deco(int lb,vec3 an){
   else if(k==10){ if(!top){ float x=(side?lp.z:lp.x)/.036+40.,i=floor(x),f=fract(x),w=d3.x/.036,h=.80+.2*h1(i*3.3+s); vec3 o=hueOf(h1(i*7.1+s))*(.45+.7*h1(i+s))+.02; o=mix(o,vec3(.74,.66,.42),.8*(bnd(q.y,.14,.17,fw.y)+bnd(q.y,.72,.75,fw.y))); o=mix(o,vec3(.78,.72,.56),step(.35,h1(i*5.+s))*bnd(q.y,.28,.62,fw.y)*bnd(f,.36,.62,.05+w)*step(.3,fract(q.y*17.+i*.3))); o*=.45+.55*bnd(f,.08,.92,.08+w); o*=step(q.y,h); gCol=mix(o,vec3(.12,.09,.07),smoothstep(.5,1.4,w)*.6); } }
   else if(k==13){ if(top){ vec2 p=lp.xz,e2=vOS.xz*.5-abs(p); float e=min(e2.x,e2.y); vec3 a=hueOf(h1(n+3.)),b=vec3(.62,.54,.40),o=c; o=mix(o,b,bnd(e,.07,.10,.006)); o=mix(o,a*.7,bnd(e,.12,.24,.006)); o=mix(o,b,bnd(e,.13,.23,.006)*(1.-smoothstep(.30,.36,abs(fract((e2.x<e2.y?p.y:p.x)/.14)-.5)+abs(e-.18)*4.))); o=mix(o,b*.9,bnd(e,.26,.28,.005));
       if(e>.3){ vec2 g=abs(fract(p/vec2(.34,.34)+.5)-.5); float z=g.x+g.y; o=mix(o,a*.8,1.-smoothstep(.20,.22,z)); o=mix(o,b,1.-smoothstep(.08,.10,z)); float M=length(p/vOS.xz); o=mix(o,a*.6,1.-smoothstep(.20,.21,M)); o=mix(o,b,bnd(M,.18,.2,.004)); } o=mix(vec3(dot(o,vec3(.3,.55,.15))),o,.46)*(.86+.3*vn(p*2.3+s))+.022; gCol=o*(.8+.35*vn(p*90.)*(1.-smoothstep(.004,.012,d3.x))); } }
+  else if(k==11){ if(an.z>.6){ // a church window: strips of ruby and blue, small diamonds, three roses, all held by lead
+    vec2 p=(q-.5)*m,e2=.5*m-abs(p); float e=min(e2.x,e2.y),aa=.0025+d3.y*.7,u=p.x/.13+p.y/.2,v=p.x/.13-p.y/.2,h=h1(floor(u)*7.1+floor(v)*3.3+n); vec3 o=mix(vec3(.95,.72,.34),vec3(.62,.78,.52),step(.45,h)); o=mix(o,vec3(.93,.88,.70),step(.7,h)); float ld=min(min(fract(u),1.-fract(u)),min(fract(v),1.-fract(v)))*.10;
+    float by=e2.x<e2.y?p.y:p.x,bi=floor(by/.17); if(e<.075){ o=mix(vec3(.72,.05,.06),vec3(.06,.16,.62),step(.5,fract(bi*.5+n*.25))); ld=min(abs(e-.075),min(fract(by/.17),1.-fract(by/.17))*.17); } else ld=min(ld,e-.075);
+    float cy=(floor((p.y+m.y*.5)/m.y*3.)+.5)/3.*m.y-m.y*.5; vec2 r2=p-vec2(0.,cy); float r=length(r2),R=min(m.x*.5-.10,m.y/6.-.04),t=atan(r2.y,r2.x)/6.28318+.5; if(r<R){ float pt=n<1.5?8.:12.,f=fract(t*pt),w=r*6.28/pt; vec3 A=mod(n+floor(cy*2.+9.),2.)<.5?vec3(.05,.14,.60):vec3(.70,.05,.07),B=vec3(.96,.66,.16);
+      float pe=R*(.60+.24*sin(f*3.14159)); o=r<R*.24?B:r<pe?mix(A,A.zyx,step(.5,fract(floor(t*pt)*.5))):r<R*.88?vec3(.90,.86,.72):B; ld=min(min(abs(r-R*.24),abs(r-pe)),min(abs(r-R*.88),abs(r-R))); if(r>R*.24&&r<pe)ld=min(ld,min(f,1.-f)*w); } else ld=min(ld,abs(r-R));
+    o*=.72+.5*vn(p*9.+n*4.)+.12*vn(p*41.); gCol=o*smoothstep(.0045,.0045+aa,ld); gStain=vON.z<0.?1.:2.; } }
   else if(k==15){ if(an.z>.6){ vec3 r=reflect(normalize(vWP-cameraPosition),normalize((vec4(fZ,0.)*viewMatrix).xyz)); float w=smoothstep(.10,.0,abs(fract(atan(r.z,r.x)*.8)-.5)-.16)*bnd(r.y,-.05,.34,.05); gCol=mix(mix(vec3(.13,.10,.07),vec3(.36,.35,.33),smoothstep(-.42,-.30,r.y)),vec3(.95,1.,1.),w*uDay*.8); gMetal=0.; gRough=.12; gNm=vec2(0.); } } // a mirror: a plain room with a window, seen the way it would turn
   else if(k==14){ if(an.z>.6){ float x=lp.x/.19+s,f=fract(x); gCol=mix(c,vec3(.84,.82,.74),bnd(f,.12,.52,.02+d3.x/.19)); gCol=mix(gCol,vec3(.5,.05,.04),bnd(f,.2,.42,.02)*bnd(q.y,.3,.7,.1)); } }
 }
@@ -624,6 +630,7 @@ export function patch(mat,mode,defs={},uni={},ext={}){
           vec3 fc=mix(vec3(.39,.375,.36),vec3(.55,.58,.60),fract(gh_*3.7)); if(fract(gh_*7.3)>.62)fc=vec3(.09,.14,.05)*(.6+.9*vn(vec2(ga*9.,el*30.))); else fc*=1.-.65*wnd; fc=mix(fc,vec3(.15,.155,.16),smoothstep(.02,-.06,el)); float fr_=a/1.6;
           sp=mix(max(sp,mix(uSkyS*1.15,vec3(dot(uSkyS,vec3(.4)))*1.5,smoothstep(.55,.0,el)*.6)*fr_*1.7),fc*(uSkyS*.95+uSunC*.036)*fr_*1.9,m*.92); sp*=mix(.22,1.,smoothstep(1.5,9.,length(vWP-cameraPosition))); float du=smoothstep(.45,.8,vn(vWP.xy*vec2(1.3,1.7)+vWP.z*1.3)*.7+vn(vWP.xy*9.+vWP.z*9.)*.3); sp+=(uSkyS*.5+uSunC*.012)*du*.016; }
         sp+=reflectedLight.directSpecular; a=min(1.,max(a,.10)); gl_FragColor=vec4(sp/a+reflectedLight.indirectDiffuse*.02,a);
+        if(gStain>.5)gl_FragColor=vec4(gStain<1.5?gCol*(uSkyS*.62+uSunC*.035)+reflectedLight.indirectDiffuse*.15:reflectedLight.indirectDiffuse*.35+sp,.93); // from inside the day shines through, from outside it is dark
         #if NUM_SPOT_LIGHTS>0
         if(uRealm.x>0.)gl_FragColor=vec4(deep(reflect(normalize(vWP-cameraPosition),normalize((vec4(nonPerturbedNormal,0.)*viewMatrix).xyz)))*1.2,mix(.78,.14,step(.25,gIn))); // a pane holds the night too
         #endif

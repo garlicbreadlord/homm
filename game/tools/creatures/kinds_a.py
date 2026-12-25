@@ -109,6 +109,7 @@ def walker():
         for S,s in(('R',1),('L',-1)):q['thigh'+S]=(1.15*a-1.1*b+.0,0,s*.12*a);q['shin'+S]=(-2.2*a+1.9*b,0,0);q['foot'+S]=(.12-.9*a,0,0);q['upperArm'+S]=(.12+.2*a+(1.6 if s>0 else .5)*b,0,s*(.25*a+.3*b));q['forearm'+S]=(.32+.3*a,0,0);curl(S,.4+.3*b,q)
         return q
     o.clip('idle',5,idle);o.clip('walk',1.55,gait(.42,.25,.35,.06,.025),stride=1.75);o.clip('run',.72,gait(.72,.7,.8,.5,.06),stride=2.9);o.clip('attack',1.25,attack,0,20,hitTime=.6);o.clip('hurt',.5,hurt,0,20);o.clip('die',2.1,die,0,18)
+    o.focus=[((0,2.37,-.13),.22,1.55)]
     o.meta=dict(eye=2.4,speed=1.15,runSpeed=4.1);return o,dict(tris=8600)
 SS=(('R',1),('L',-1))
 def ease(t,a,b):x=min(1,max(0,(t-a)/(b-a)));return x*x*(3-2*x)
@@ -116,6 +117,29 @@ def muscles(o,b,a,c,L_):
     # (where along, offset, width, share of the length, depth)
     a,c=A(*a),A(*c);d=c-a;l=np.linalg.norm(d);d/=l;x=math.asin(max(-1,min(1,d[2])));e=(-math.asin(max(-1,min(1,-d[2])))-0,0,math.asin(max(-1,min(1,-d[0]))))
     for t,of,w,sh,dp in L_:o.ell(b,a+(c-a)*t+A(*of),(w,l*sh,dp),(math.atan2(d[2],d[1]) if d[1]>0 else math.atan2(-d[2],-d[1]),0,-math.atan2(d[0],abs(d[1])) if d[1]>0 else math.atan2(d[0],abs(d[1]))),w*.7)
+# eyes with something in them: an iris with rays and a dark pupil that takes the glow away. at: middle of the right eye, r: its size, look: where the right one points
+def eyes(o,at,r,look,m=5,slit=.35,pup=.42,iris=(1,.3,.05),rim=(.10,.02,.01),pglow=.0,white=None):
+    # a round shell of its own over the ball in the body, which the far version keeps
+    for s in(-1,1):
+        c=A(s*at[0],at[1],at[2]);d=A(s*look[0],look[1],look[2]);d/=np.linalg.norm(d);u=np.cross(A(0,1,0),d);u/=np.linalg.norm(u);v=np.cross(d,u);n=9;V=[c+d*r*1.07];T=[]
+        for k,w in enumerate((.42,.86,1.32,1.75)):
+            V+=[c+(d*c_(w)+(u*c_(TAU*i/n+k*.35)+v*s_(TAU*i/n+k*.35))*s_(w))*r*1.07 for i in range(n)]
+            for i in range(n):
+                a,b=1+k*n+i,1+k*n+(i+1)%n
+                T+=[(0,a,b)] if k==0 else [(a-n,a,b),(a-n,b,b-n)]
+        o.ex.append(dict(V=np.array(V),T=np.array(T),b=[[('head',1)]]*len(V),m=m,t=np.zeros(len(V)),cloth=0,zoom=max(1.,.055/r)))
+    old=getattr(o,'paint',None)
+    def paint(P,N,MT,ao,tt,ex,col,ro,gl,nz):
+        if old:old(P,N,MT,ao,tt,ex,col,ro,gl,nz)
+        for s in(-1,1):
+            c=A(s*at[0],at[1],at[2]);q=P-c;l=np.linalg.norm(q,axis=1);on=(l<r*1.25)&(MT[:,m]>.45)
+            if not on.any():continue
+            d=A(s*look[0],look[1],look[2]);d/=np.linalg.norm(d);u=np.cross(A(0,1,0),d);u/=np.linalg.norm(u);v=np.cross(d,u);n=q[on]/l[on][:,None];f=n@d;x,y=n@u,n@v;a=np.arctan2(y,x);R_=np.where(f>0,np.hypot(x,y),1.5-f*.5);t=lambda e0,e1,w:np.clip((w-e0)/(e1-e0),0,1)
+            ry=nz(np.stack([np.cos(a)*3,np.sin(a)*3,R_*.6+s*7],1),1.6);k=A(*iris)*(1+ry*1.5)[:,None]*(.45+.75*t(.1,.6,R_))[:,None];e=t(.62,.80,R_+ry*.05)
+            out=A(*(white or rim))*(1+nz(P[on],6/r)*.5)[:,None];k=k*(1-e)[:,None]+out*e[:,None];b=t(.56,.66,R_)*(1-t(.70,.80,R_));k=k*(1-b*.75)[:,None];p=1-t(pup*.85,pup*1.1,np.hypot(x/slit,y)+ry*.03);k=k*(1-p)[:,None]+.004*p[:,None]
+            gl[(ex<0)&(l<r*2)]=0 # the ball under the shell stays dark: its light would run into its neighbours on the picture
+            col[on]=k;gl[on]*=np.clip((1-e*(.93 if white is None else .3))*(1-p*(1-pglow))*(1-b*.6)*(.55+ry*.8),0,1);ro[on]=.06
+    o.paint=paint
 def hound():
     o=Body('hound',1.3,[flesh((.105,.085,.085),(.045,.036,.042),.62,wet=.45,vein=(.12,.03,.035),edge=(.18,.14,.13),d=dict(crack=(.0007,70,7))),DARK(.6),MEAT(.6),BONE(.6),Mat((.40,.33,.19),(.24,.13,.06),.2,D()),Mat((1,.35,.1),(1,.2,.05),.1,D(),glow=1)],11)
     B=o.bone;B('root',None,(0,.93,.42));B('spine1','root',(0,.99,.14));B('chest','spine1',(0,.95,-.16));B('neck','chest',(0,1.0,-.42));B('neck2','neck',(0,1.10,-.58));B('head','neck2',(0,1.17,-.72));B('jawR','head',(.02,1.135,-.76));B('jawL','head',(-.02,1.135,-.76))
@@ -138,7 +162,7 @@ def hound():
     o.ell('head',(0,1.195,-.76),(.052,.052,.085),(.1,0,0),.03);o.path('head',[(0,1.205,-.80),(0,1.18,-.93),(0,1.155,-1.05)],[.040,.026,.019],.02);o.ell('head',(0,1.15,-1.05),(.022,.016,.022),(0,0,0),.012)
     for s in(-1,1):
         o.path('head',[(s*.03,1.225,-.83),(s*.052,1.205,-.79),(s*.054,1.175,-.735)],[.010,.013,.011],.012);o.path('head',[(s*.05,1.17,-.75),(s*.036,1.158,-.85),(s*.02,1.14,-1.03)],[.012,.012,.009],.012)
-        o.ell('head',(s*.040,1.196,-.832),(.016,.013,.019),(0,s*.3,0),.008,1,1);o.ell('head',(s*.036,1.194,-.832),(.0075,.0075,.0075),(0,0,0),.001,5,2);o.ell('head',(s*.010,1.165,-1.065),(.005,.006,.010),(0,0,0),.004,1,1)
+        o.ell('head',(s*.040,1.196,-.832),(.016,.013,.019),(0,s*.3,0),.008,1,1);o.ell('head',(s*.042,1.197,-.834),(.0082,.0082,.0082),(0,0,0),.001,5,2);o.ell('head',(s*.010,1.165,-1.065),(.005,.006,.010),(0,0,0),.004,1,1)
         # each side of the jaw on its own bone
         b='jawR' if s>0 else 'jawL';o.path(b,[(s*.045,1.15,-.745),(s*.036,1.095,-.80),(s*.022,1.092,-.92),(s*.012,1.10,-1.03)],[.013,.014,.011,.009],.012);o.path(b,[(s*.03,1.10,-.80),(s*.01,1.105,-.95)],[.010,.007],.008,2)
         z=np.linspace(-.83,-1.045,9);teeth(o,'head',[(s*(.030-.013*i/8),1.150-.002*i,q) for i,q in enumerate(z)],(s*.12,-1,.1),.034,.0048,4,.4);z=np.linspace(-.83,-1.02,8);teeth(o,b,[(s*(.030-.017*i/7),1.10,q) for i,q in enumerate(z)],(s*.15,1,.1),.030,.0045,4,.4)
@@ -186,6 +210,8 @@ def hound():
         for (S,s),k in zip(SS,(.8,1.2)):q['upper'+S]=(-.1+.5*b*k,0,-.1*b);q['fore'+S]=(.1+.7*a*k,0,0);q['paw'+S]=(-.9*b,0,0);q['thigh'+S]=(.3*a+.35*b*k,0,0);q['shin'+S]=(-.5*a-.4*b*k,0,0);q['hock'+S]=(.5*a,0,0)
         return q
     o.clip('idle',3.2,lambda t:base(t,.25,.12+.06*s_(TAU*2*t)));o.clip('walk',.95,walk,stride=1.15);o.clip('run',.44,run,stride=3.6,ground=.85);o.clip('attack',.85,attack,0,22,hitTime=.42,ground=.0);o.clip('hurt',.4,hurt,0,20);o.clip('die',1.5,die,0,18)
+    eyes(o,(.042,1.197,-.834),.0100,(.88,.12,-.45),slit=.46,pup=.66)
+    o.focus=[((0,1.165,-.89),.23,1.55)]+[((s*.043,1.197,-.834),.022,1.5) for s in(-1,1)]
     o.meta=dict(eye=1.15,speed=1.6,runSpeed=7.4,glow=[1,.32,.08],frame=dict(c=[0,.65,0],d=3.4,hd=.95));return o,dict(tris=8200,vox=.0052,wd=.045)
 
 def arm_(o,S,s,par,sh,el,wr,r,m=0,pre=''):
@@ -215,7 +241,7 @@ def dragger():
     o.path(['chest','neck','head'],[(0,.52,-.24),(0,.595,-.34),(0,.67,-.44)],[.062,.043,.045],.03)
     for s in(-1,1):o.path(['chest','neck','head'],[(s*.03,.50,-.28),(s*.04,.575,-.37),(s*.045,.65,-.455)],[.010,.010,.010],.010);o.path('chest',[(s*.02,.50,-.27),(s*.09,.545,-.25),(s*.165,.555,-.19)],[.011,.011,.016],.014)
     o.ell('head',(0,.735,-.485),(.073,.082,.095),(.1,0,0),.03);o.ell('head',(0,.685,-.535),(.052,.055,.05),(0,0,0),.03);o.path('head',[(0,.735,-.575),(0,.712,-.592)],[.009,.013],.012)
-    for s in(-1,1):o.path('head',[(s*.018,.752,-.575),(s*.045,.755,-.562),(s*.066,.74,-.525)],[.010,.011,.009],.012);o.path('head',[(s*.055,.70,-.545),(s*.066,.70,-.50)],[.014,.012],.016);o.ell('head',(s*.032,.730,-.572),(.022,.017,.026),(0,0,s*.15),.010,1,1);o.ell('head',(s*.031,.729,-.556),(.0135,.0135,.0135),(0,0,0),.001,5,2);o.ell('head',(s*.006,.700,-.603),(.004,.005,.009),(0,0,0),.003,1,1);o.ell('head',(s*.074,.71,-.47),(.008,.026,.016),(.2,0,0),.008)
+    for s in(-1,1):o.path('head',[(s*.018,.752,-.575),(s*.045,.755,-.562),(s*.066,.74,-.525)],[.010,.011,.009],.012);o.path('head',[(s*.055,.70,-.545),(s*.066,.70,-.50)],[.014,.012],.016);o.ell('head',(s*.032,.730,-.572),(.022,.017,.026),(0,0,s*.15),.010,1,1);o.ell('head',(s*.031,.729,-.556),(.0115,.0115,.0115),(0,0,0),.001,5,2);o.ell('head',(s*.006,.700,-.603),(.004,.005,.009),(0,0,0),.003,1,1);o.ell('head',(s*.074,.71,-.47),(.008,.026,.016),(.2,0,0),.008)
     # the mouth goes from ear to ear and hangs
     o.ell('head',(0,.655,-.555),(.058,.030,.085),(.2,0,0),.010,2,1)
     o.path('jaw',[(-.062,.665,-.475),(-.055,.612,-.525),(-.028,.590,-.575),(0,.586,-.588),(.028,.590,-.575),(.055,.612,-.525),(.062,.665,-.475)],[.014,.015,.013,.014,.013,.015,.014],.014);o.path('jaw',[(0,.600,-.50),(0,.612,-.56),(.01,.60,-.60),(.014,.56,-.612)],[.022,.018,.013,.006],.010,2,2,.55,(0,1,0))
@@ -257,6 +283,8 @@ def dragger():
         for S,s in SS:q['upperArm'+S]=(.05*a,s*.35*a,s*.42*a);q['forearm'+S]=(.25*a,0,s*.75*a);q['hand'+S]=(-.2*a,0,-s*.3*a)
         return q
     o.clip('idle',4,idle);o.clip('walk',1.3,pull(.75,.08,0),stride=.85);o.clip('run',.42,pull(1.15,.2,.25),stride=2.6);o.clip('attack',.9,attack,0,22,hitTime=.44,ground=0);o.clip('hurt',.4,hurt,0,20);o.clip('die',1.4,die,0,18,ground=0)
+    eyes(o,(.031,.729,-.556),.0135,(.12,.0,-1),slit=1,pup=.30,iris=(.52,.52,.46),white=(.66,.57,.48),pglow=.0)
+    o.focus=[((0,.69,-.525),.16,1.6)]
     o.meta=dict(eye=.72,speed=.8,runSpeed=6.6,glow=[.8,.85,.7],frame=dict(c=[0,.38,.05],d=2.6,hd=.62,hy=.03));return o,dict(tris=9000,vox=.0046,wd=.04)
 def fist(o,h,S,s,wr,r,d,m=1,claw=.06):
     # a broad hand hanging down, palm backwards; d is how far the fingers reach
@@ -318,6 +346,7 @@ def brute():
         for S,s in SS:q['thigh'+S]=(.12+1.0*a-.95*b,0,s*.1);q['shin'+S]=(-.2-1.8*a+1.6*b,0,0);q['foot'+S]=(.1-.8*a,0,0);q['upperArm'+S]=(.1+.4*a+1.1*b,0,s*(.1*a+.45*b));q['forearm'+S]=(.25+.5*a,0,0)
         return hands(q,.5)
     o.clip('idle',4,idle);o.clip('walk',1.5,gait(.36,.3,.3,.15),stride=1.3);o.clip('run',.66,gait(.62,.62,.6,.55),stride=2.6);o.clip('attack',1.4,attack,0,18,hitTime=.76);o.clip('hurt',.45,hurt,0,20);o.clip('die',2.4,die,0,16)
+    o.focus=[((0,2.10,-.42),.20,1.7),((0,1.18,-.22),.36,1.15)]
     o.meta=dict(eye=2.05,speed=1.2,runSpeed=6.2,glow=[1,.45,.1],frame=dict(hc=[0,1.35,-.2],hd=2.0,d=4.8));return o,dict(tris=9000,vox=.0092,wd=.11)
 
 def warden():

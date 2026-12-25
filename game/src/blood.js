@@ -11,18 +11,23 @@ const FP='uniform vec4 uB;varying vec2 vQ;varying vec4 vB;varying float vS;\nflo
 // vB: kind + seed, when it was made, how long it grows, rain that had fallen by then (-1 under a roof). vS: how much blood
 const NRM=`{vec2 p=vQ;float kd=floor(vB.x+.0001),sd=fract(vB.x)*91.,age=max(0.,uB.x-vB.y),r=length(p),g=vB.z>0.?1.-exp(-3.*age/vB.z):1.,a=0.,th=.6;vec2 dr=r>1e-4?p/r:vec2(1.,0.);
  float n1=vn(dr*1.6+sd),n2=vn(dr*5.5+sd*1.7),px=max(fwidth(p.x)+fwidth(p.y),.004);
- if(kd<.5){float q=.17+.20*n1+.45*pow(n2,3.);a=smoothstep(px,-px,r-q);th=1.-r/q*.6;
-  for(int k=0;k<2;k++){vec2 c=p*(k==0?4.5:8.)+sd,i=floor(c),f=fract(c)-.5;float h=h2_(i+3.),d=length(f-(vec2(h2_(i),h2_(i+7.))-.5)*.5),q=.36*h*h*smoothstep(1.02,.3,r);if(h>.35){float b=smoothstep(px*6.,-px*6.,d-q);if(b>a){a=b;th=.35;}}}}
- else if(kd<1.5){float q=.55+.14*n1+.22*pow(n2,3.);a=smoothstep(px,-px,r-q);th=1.-r*.7;}
+ // a splat: a thick uneven middle that throws thin spines, each with a bead at its end; a drop: round, with a scalloped rim and a few specks round it
+ float so=step(1.5,vS),S=vS-2.*so;
+ if(kd<1.5){bool sp=kd<.5;float ks=floor(sd*7.+.5),N=sp?14.:13.,fk=(atan(p.y,p.x)/6.28318+.5+.035*(n1-.5))*N,ci=floor(fk),hh=h1_(ci+ks),h3=h1_(ci*3.+ks+40.),q=sp?.13+.24*n1+.05*n2:.50+.07*n1+.035*n2;a=smoothstep(px,-px,r-q);th=smoothstep(q,q*.55,r)*.75+.2;
+  float lat=abs(fract(fk)-.5-(h3-.5)*.5)*6.28318/N*r,len=sp?q+.03+.66*hh*hh*hh:q+.05+.40*hh*hh,w=(sp?.022+.03*(1.-hh):.016)*(.4+h3)*(1.-smoothstep(q*.8,len,r));
+  if(sp||h3>.72){float b=smoothstep(px,-px,lat-w)*step(r,len);if(b>a){a=b;th=.45;}}
+  if(sp?h3>.35:h3<.5){float rr=len+(sp?.02+.12*h3*h3:.10*h3),bd=(sp?.008:.012)+.026*h3*h3,b=smoothstep(px,-px,length(vec2((r-rr)*(sp?.55:.85),lat))-bd)*step(rr,.98);if(b>a){a=b;th=.4;}}}
  else if(kd<2.5){float y=p.y*(1.+.1*n1),w=y<-.45?sqrt(max(0.,.09-(y+.45)*(y+.45))):.30*pow(max(0.,1.-(y+.45)/(1.2+.2*h1_(sd))),1.7);w*=.8+.5*vn(vec2(y*4.,sd));a=smoothstep(px,-px,abs(p.x+.05*sin(y*3.+sd))-w)*step(-.75,y);th=y<-.1?.7:.4;}
- else if(kd<3.5){float q=g*(.60+.34*n1+.05*n2);a=smoothstep(px*1.5+.012,-px,r-q);th=smoothstep(0.,.10,q-r)*.75+.25;}
- else if(kd<4.5){float n=vn(vec2(p.x*7.+sd,p.y*1.3+sd))*.65+vn(vec2(p.x*26.+sd,p.y*3.))*.35,e=(1.-p.x*p.x)*smoothstep(1.,.65,abs(p.y));a=smoothstep(.74-.42*vS,.9-.42*vS,n+e*.36-.18)*smoothstep(0.,.35,e);th=.25;}
- else if(kd<5.5){float s=h1_(sd)>.5?1.:-1.;vec2 q=vec2(p.x*s*2.35+.1*p.y,p.y);float a1=length((q-vec2(.05,.34))/vec2(.86,.60)),a2=length((q-vec2(-.02,-.62))/vec2(.62,.33)),d=min(a1,a2);float tr=step(.32,fract(p.y*8.5+q.x*.5));a=smoothstep(1.03,.9,d)*mix(1.,.25,tr*.8)*smoothstep(.95-vS,1.3-vS,vn(p*6.+sd)+.55);th=.2;}
+ else if(kd<3.5){float q=g*(.58+.32*n1+.03*n2+.012*vn(dr*17.+sd));a=smoothstep(px*1.5+.012,-px,r-q);th=smoothstep(0.,.10,q-r)*.75+.25;}
+ else if(kd<4.5){float n=vn(vec2(p.x*7.+sd,p.y*1.3+sd))*.65+vn(vec2(p.x*26.+sd,p.y*3.))*.35,e=(1.-p.x*p.x)*smoothstep(1.,.65,abs(p.y));a=smoothstep(.74-.42*S,.9-.42*S,n+e*.36-.18)*smoothstep(0.,.35,e);th=.25;}
+ else if(kd<5.5){float s=h1_(sd)>.5?1.:-1.;vec2 q=vec2(p.x*s*2.35+.1*p.y,p.y);float a1=length((q-vec2(.05,.34))/vec2(.86,.60)),a2=length((q-vec2(-.02,-.62))/vec2(.62,.33)),d=min(a1,a2);float tr=step(.32,fract(p.y*8.5+q.x*.5));a=smoothstep(1.03,.9,d)*mix(1.,.25,tr*.8)*smoothstep(.95-S,1.3-S,vn(p*6.+sd)+.55);th=.2;}
  else{float q=.13+.12*n1+.22*pow(n2,3.);vec2 c=p-vec2(0.,.62);float l=length(c);a=smoothstep(px,-px,l-q);th=.6;for(int k=0;k<5;k++){float f=float(k),x=(h1_(sd+f*3.1)-.5)*.46,len=(.25+1.35*h1_(sd+f*7.7))*g,w=.022+.02*h1_(sd+f),y=.62-p.y;float d=abs(p.x-x-.012*sin(p.y*9.+f))-w*(.75+.5*smoothstep(len-.12,len-.02,y));float b=smoothstep(px,-px,d)*step(0.,y)*smoothstep(len+.01,len-.01,y);if(b>a){a=b;th=.7;}}}
+ // grass and soil drink it: it breaks up among the blades and keeps no shine
+ if(so>.5){float gn=vn(vWP.xz*vec2(70.,150.))*.5+vn(vWP.xz*vec2(190.,80.)+7.)*.5;a*=smoothstep(.36,.66,gn+.42*(th-.5)+(kd>2.5&&kd<3.5?.10:.04))*.88;th*=.7;}
  if(a<.02)discard;bool big=kd>2.5&&kd<3.5;float dry=big?smoothstep(90.,420.,age+(1.-th)*150.):smoothstep(18.,95.,age+(1.-th)*30.);
  float wash=vB.w<0.?0.:clamp((uB.y-vB.w)/38.,0.,1.);{float w=vn(p*7.+sd)*.7;a*=1.-smoothstep(w,w+.3,wash);}
- vec3 fresh=mix(vec3(.17,.0075,.0055),vec3(.050,.0021,.0018),th),old=mix(vec3(.055,.013,.007),vec3(.020,.0062,.0042),th);
- diffuseColor=vec4(mix(fresh,old,dry),a*mix(.80,.97,th)*mix(1.,.55,wash)*min(1.,.45+vS));gRough=mix(mix(.22,.07,th),.86,dry);
+ vec3 fresh=mix(vec3(.120,.0060,.0036),vec3(.044,.0022,.0014),th),old=mix(vec3(.055,.013,.007),vec3(.020,.0062,.0042),th);
+ diffuseColor=vec4(mix(fresh,old,dry),a*mix(.80,.97,th)*mix(1.,.55,wash)*min(1.,.45+S));gRough=mix(mix(mix(.22,.07,th),.86,dry),.93,so*.85);
 }
 `;
 export class Blood{
@@ -41,7 +46,7 @@ export class Blood{
   put(kind,p,n,w,l,up,{own=null,grow=0,s=1}={}){if(!this.on)return-1;const big=kind===POOL,i=big?this.pi:this.mi;if(big)this.pi=(i+1)%this.pools;else this.mi=i+1>=this.N?this.pools:i+1;
     Y.copy(up||(abs(n.y)>.8?A.set(sin(this.r=random()*6.3),0,cos(this.r)):A.set(0,1,0)));Y.addScaledVector(n,-Y.dot(n));if(Y.lengthSq()<1e-6)Y.set(n.y,n.z,n.x).addScaledVector(n,-(n.y*n.x+n.z*n.y+n.x*n.z));Y.normalize();X.crossVectors(Y,n);const a=this.m.instanceMatrix.array,o=i*16,e=.003+(i%7)*.0004;
     a[o]=X.x*w;a[o+1]=X.y*w;a[o+2]=X.z*w;a[o+3]=0;a[o+4]=Y.x*l;a[o+5]=Y.y*l;a[o+6]=Y.z*l;a[o+7]=0;a[o+8]=n.x;a[o+9]=n.y;a[o+10]=n.z;a[o+11]=0;a[o+12]=p.x+n.x*e;a[o+13]=p.y+n.y*e;a[o+14]=p.z+n.z*e;a[o+15]=1;
-    this.aB.setXYZW(i,kind+random()*.98+.005,this.W.t,grow,lotAt(p.x,p.z,0)?-1:this.rain);this.aS.setX(i,s);this.own[i]=own;this.info[i]={k:kind,x:p.x,y:p.y,z:p.z,r:max(w,l)/2,t:this.W.t,grow};this.m.count=max(this.m.count,i+1);this.m.visible=true;for(const b of[this.aB,this.aS,this.m.instanceMatrix])b.needsUpdate=true;return i;}
+    this.aB.setXYZW(i,kind+random()*.98+.005,this.W.t,grow,lotAt(p.x,p.z,0)?-1:this.rain);this.aS.setX(i,!own&&n.y>.7&&/grass|dirt|soil|leaf|mud|sand/.test(this.W.ter.surface?.(p.x,p.z,this.W.snow)||'')&&!(this.W.people&&this.W.people.floor(p.x,p.z)>this.W.ter.h(p.x,p.z)+.06)?s+2:s);this.own[i]=own;this.info[i]={k:kind,x:p.x,y:p.y,z:p.z,r:max(w,l)/2,t:this.W.t,grow};this.m.count=max(this.m.count,i+1);this.m.visible=true;for(const b of[this.aB,this.aS,this.m.instanceMatrix])b.needsUpdate=true;return i;}
   // the ground or floor under a point: where, which way it faces, whose it is
   under(x,y,z,d=1.6,skip){const h=this.W.phys.ray(P0.set(x,y,z),DN,d,skip),M=this.W.people,g=M?M.floor(x,z)-.012:this.W.ter.h(x,z);if(h&&h.e?.t!=='ground'&&h.p.y>g+.03){return this.takes(h.e)&&h.n.y>.6?{p:h.p,n:h.n,own:h.e}:null;}
     if(y-g>d+.05||waterD(x,z)<0)return null;const k=.12,f=M?(a,b)=>M.floor(a,b):(a,b)=>this.W.ter.h(a,b),n=new V3(f(x-k,z)-f(x+k,z),2*k,f(x,z-k)-f(x,z+k)).normalize();return n.y<.75?null:{p:new V3(x,g+.004,z),n,own:null,g:1};}
