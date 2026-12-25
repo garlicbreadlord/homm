@@ -1,6 +1,6 @@
 # python3 -I tools/people/outfit.py private   The last step, after friends.py and eyes.py. Puts the realistic clothes and hands of
 # outfits/ (body_outfit_N as the makers send them) into people.bin, in place of the older ones of the same kind, and their pictures
-# in the lower half of a picture twice as high. A zone .2 above its number tells the shader that the picture is one of these.
+# in a picture twice as high, where the older clothes had theirs and below. A zone .2 above its number tells the shader that the picture is one of these.
 import sys,os,json,struct,numpy as np
 from PIL import Image
 o=sys.argv[1];here=os.path.join(os.path.dirname(os.path.abspath(__file__)),'outfits');S=32
@@ -10,8 +10,9 @@ if C.size[1]!=2048:sys.exit('the outfits are in already: run private.sh')
 TEE,JACKET,SWEATER,SHORTS,SHIRT,BLOUSE,TROUSERS=1,2,4,8,512,1<<20,1<<21
 #  outfit, where its picture goes, and its parts: name, zone, what shows it
 OUTFITS=[(1,(0,2048),[('shirt',0,SHIRT),('collar',0,SHIRT),('trousers',3,TROUSERS),('shoes',7,TROUSERS|SHORTS),('hands',2,SHIRT|JACKET|SWEATER)]),
- (2,(2048,2048),[('tee',0,TEE),('shorts',3,SHORTS),('arms',2,TEE),('legs',2,SHORTS)])]
-GONE={('shirt',SHIRT),('trousers',TROUSERS),('shoe',TROUSERS),('shoe',SHORTS|16),('tee',TEE),('tee',TEE|JACKET),('shorts',SHORTS),('arms',TEE|BLOUSE),('shins',SHORTS|16),('hands',0),('blouse',BLOUSE),('waist',BLOUSE),('skirt',16)}
+ (2,(2048,2048),[('tee',0,TEE),('shorts',3,SHORTS),('arms',2,TEE),('legs',2,SHORTS),('undertee',0,JACKET)]),
+ (3,(0,0),[('sweater',0,SWEATER),('jacket',8,JACKET),('jacketcollar',8.08,JACKET)])] # .28: the same cloth in the shade
+GONE={('shirt',SHIRT),('trousers',TROUSERS),('shoe',TROUSERS),('shoe',SHORTS|16),('tee',TEE),('tee',TEE|JACKET),('shorts',SHORTS),('arms',TEE|BLOUSE),('shins',SHORTS|16),('hands',0),('blouse',BLOUSE),('waist',BLOUSE),('skirt',16),('jacket',JACKET),('sweater',SWEATER),('under',JACKET)}
 def slope(P): # the shoulders of this body are high and square: they fall a little more from the neck, whatever is worn on them
     x=abs(P[:,0]);f=lambda a,b,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1));P=P.copy();w=f(1.20,1.40,P[:,1]);P[:,1]-=.026*f(.055,.19,x)*w;P[:,0]*=1-.045*f(.10,.20,x)*w;return P
 def unstep(b,s):a=np.frombuffer(b,np.uint8);k=len(a)//s;return np.stack([np.cumsum(a[i*k:(i+1)*k],dtype=np.uint8) for i in range(s)],1)
@@ -37,7 +38,7 @@ for num,(X,Y),L in OUTFITS:
             g=lambda a,c:np.array(m[a],float).reshape(-1,c);P=g('position',3);N=g('normal',3);N=np.clip(np.round(N/np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9)*127),-127,127).astype(np.int8).view(np.uint8);u=g('uv',2);u=np.stack([(X+u[:,0]*2048)/4096,1-(Y+u[:,1]*2048)/4096],1)
             put(np.concatenate([q(P,16000),q(u,32000),N,N,np.zeros((len(P),6),np.uint8),q(g('heavy',3),50000),g('boneA',1).astype(np.uint8),g('boneB',1).astype(np.uint8),np.round(g('weightB',1)*255).astype(np.uint8),np.full((len(P),1),200,np.uint8)],1),m['index'],k=name,q=near,z=z+.2,b=bit)
     for k in W:W[k].paste(Image.open(f'{here}/{num}/outfit_{num}_{k}.webp').convert('RGB'),(X,Y))
-js=json.dumps(dict(h,parts=parts,fine=SHIRT|TROUSERS|TEE|SHORTS),separators=(',',':')).encode();js+=b' '*(-len(js)%4);open(f'{o}/people.bin','wb').write(struct.pack('<I',len(js))+js+blob)
+js=json.dumps(dict(h,parts=parts,fine=SHIRT|TROUSERS|TEE|SHORTS|JACKET|SWEATER),separators=(',',':')).encode();js+=b' '*(-len(js)%4);open(f'{o}/people.bin','wb').write(struct.pack('<I',len(js))+js+blob)
 W['m']=W['m'].resize((2048,2048),Image.BOX)
 for k,v in(('c',93),('n',90),('m',86)):W[k].save(f'{o}/people_{k}.webp',quality=v,method=4)
 print(sum(p['n'] for p in parts if p['q']),'points near by;',{k:os.path.getsize(f'{o}/people_{k}.webp') for k in W})
