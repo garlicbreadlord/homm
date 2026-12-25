@@ -5,7 +5,7 @@
 // All 99 are always there. Those near the player have a body (people.js), see, aim and miss; the others are a point that walks the same
 // pavements, finds guns and meets others, and their fights are settled by dice. Coming near turns one into the other and back.
 import * as THREE from 'three';
-import { lotAt, waterD } from './town.js';
+import { lotAt, waterD, TOWN } from './town.js';
 import { GunRack } from './gunrack.js';
 import { loadPickups, pickup, loadCrate, crate } from './pickups.js';
 import { CHEST, HEAD, HAR } from './body.js';
@@ -13,9 +13,10 @@ import { lay } from './holdgun.js';
 import { Jumpers, canopy } from './jumpers.js';
 
 const { hypot, sin, cos, min, max, abs, PI, random, atan2, floor, sqrt, exp } = Math, V3 = THREE.Vector3, cl = (v, a = 0, b = 1) => min(b, max(a, v)), R = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.length)];
-const COUNT = 99, HIGH = 270, NEAR = 95, KEEP = 118, SIGHT = 300, SEE = 95, AGGRO = 3;
+const HERE = TOWN.match, FIT = HERE.r / 410; // each map says where the middle is, how wide the first ring and how high the jump (town.js, src/maps)
+const COUNT = 99, HIGH = HERE.high, NEAR = 95, KEEP = 118, SIGHT = 300, SEE = 95, AGGRO = 3;
 // the rings: [seconds of rest, seconds it closes, radius it closes to, health a second outside]
-const RINGS = [[70, 45, 235, .012], [45, 40, 135, .022], [38, 32, 70, .035], [28, 26, 30, .055], [20, 24, 9, .09], [15, 20, 0, .12]], R0 = 410;
+const RINGS = [[70, 45, 235, .012], [45, 40, 135, .022], [38, 32, 70, .035], [28, 26, 30, .055], [20, 24, 9, .09], [15, 20, 0, .12]].map(q => [q[0], q[1], q[2] * FIT, q[3]]), R0 = HERE.r;
 // how good each gun is in the hands of the others: [damage to the hip, reach, shots in a burst, seconds between bursts, two hands]
 const ARMS = { pistol: [24, 34, 3, 1.0, 0], revolver: [44, 38, 1, .75, 0], smg: [16, 32, 6, .9, 1], shotgun: [70, 17, 1, 1.15, 1], double: [84, 14, 2, 2.0, 1], magnum: [56, 40, 1, .8, 0], rifle: [76, 72, 1, 1.7, 1], lever: [62, 60, 1, 1.0, 1], assault: [28, 56, 4, .85, 1], lmg: [30, 52, 9, 1.4, 1], sniper: [96, 95, 1, 2.6, 1] };
 const TIERS = [['pistol', 'revolver', 'smg', 'shotgun', 'pistol', 'crowbar'], ['smg', 'shotgun', 'double', 'magnum', 'rifle', 'lever', 'axe'], ['assault', 'rifle', 'lever', 'bow', 'magnum', 'assault'], ['sniper', 'lmg', 'glauncher', 'assault']], RANK = { pistol: 1, revolver: 1, smg: 2, shotgun: 2, double: 2, magnum: 3, lever: 4, rifle: 4, assault: 6, lmg: 7, sniper: 7 };
@@ -39,10 +40,10 @@ export class Royale {
     Object.assign(this, { t: 0, kills: 0, down: 0, over: 0, vest: 0, place: 0, slow: 0, tick: 0, feed: [], ring: 0, crates: [], phase: 'air', shot: 0, said: 0, hurtBy: null }); W.player.hp = 1; W.player.tough = W.player.swift = 0;
     // the first ring lies round the middle of the town, each next one somewhere inside the last, its middle always on a pavement
     const N = this.nav = W.people.nav.N.filter(n => !n.off), a = random() * 6.3; this.seen = new Int32Array(W.people.nav.N.length); this.mark = 0;
-    this.zone = { x: cos(a) * 40, z: sin(a) * 40, r: R0 }; this.next = this.after(this.zone, RINGS[0][2]); this.left = RINGS[0][0] + 25; this.shrink = 0;
+    this.zone = { x: HERE.x + cos(a) * 40 * FIT, z: HERE.z + sin(a) * 40 * FIT, r: R0 }; this.next = this.after(this.zone, RINGS[0][2]); this.left = RINGS[0][0] + 25; this.shrink = 0;
     loadPickups().then(() => { this.models = 1; for (const l of this.loot) if (!this.api.GUNS[l.id]) this.lift(l); }).catch(e => console.error('pickups', e)); // what is already shown is made again with its model
     this.people(N); this.spread(N); this.look(); this.panel(true);
-    const b = random() * 6.3, x = this.zone.x + cos(b) * 150, z = this.zone.z + sin(b) * 150; this.api.teleport(x, z, atan2(x - this.zone.x, z - this.zone.z), HIGH); W.player.pitch = -.55; this.fall = { v: 4, open: 0, vx: 0, vz: 0 }; W.jumped = 1;
+    const b = random() * 6.3, x = this.zone.x + cos(b) * 150 * FIT, z = this.zone.z + sin(b) * 150 * FIT; this.api.teleport(x, z, atan2(x - this.zone.x, z - this.zone.z), HIGH); W.player.pitch = -.55; this.fall = { v: 4, open: 0, vx: 0, vz: 0 }; W.jumped = 1;
     W.log.push(['royale', 'start']); return true;
   }
   leave() {
@@ -90,6 +91,8 @@ export class Royale {
     for (const r of [...b.b.rooms].sort(() => random() - .5)) {
       if (n > 3 || /bath|cell|vestibule/.test(r.k)) continue; for (let i = 0; i < 6; i++) { const p = b.world([R(r.min[0] + .5, r.max[0] - .5), r.min[1] + 1.5, R(r.min[2] + .5, r.max[2] - .5)]), h = W.phys.ray(p, { x: 0, y: -1, z: 0 }, 1.9, null); if (!h || h.n.y < .9 || h.p.y > p.y - .5) continue; this.lay(this.what(random() * .85 + .15), h.p.x, h.p.y, h.p.z).in = 1; n++; break; }
     }
+    // a flat roof with a way up is worth the climb: something better lies there
+    if (L.l.kind === 'urban' && random() < .6) for (let i = 0; i < 8; i++) { const e = L.l.e, p = b.world([R(e.x0 + 2, e.x1 - 2), 60, R(e.z0 + 3, e.z1 - 3)]), h = W.phys.ray(p, { x: 0, y: -1, z: 0 }, 58, null); if (!h || h.n.y < .9 || h.p.y < p.y - 54) continue; const t = random() < .3 ? 3 : 2; this.lay({ id: pick(TIERS[t]), t }, h.p.x, h.p.y, h.p.z).in = 1; break; }
   }
   // the thing itself, made when the player comes near: it lies on a ring in the color of how rare it is
   show(l) {

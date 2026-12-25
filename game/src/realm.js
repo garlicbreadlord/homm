@@ -3,6 +3,7 @@
 //   W.realm = new Realm(W, scene, hooks); .on, .k (0..1, how far the growth has come), enter(), leave(), toggle(), rifts, nearest(x,z)
 // Light, fog and sky of the realm are the time of day called 'realm' (sky.js); what the surfaces look like is in shaders.js (realm, deep)
 // behind NUM_SPOT_LIGHTS, so daylight programs do not even contain it. 
+import {SPEC} from './maps/index.js';
 import * as THREE from 'three';
 import {soon} from './late.js';
 import {Haunt} from './haunt.js';
@@ -42,7 +43,7 @@ void main(){
   gl_FragColor=vec4(mix(uFogC*al,o*in_*uB+e*min(uB,2.6),f)*ed,al*ed); }`;
 
 // Where the rifts stand: [name, x, z] near a place; each moves to the first free spot around it
-const SPOTS=[['Maple arch',-176,-138],['Main Street arch',38,-19],['Forest arch',300,-330],['Lake arch',-186,262],['Farm arch',-600,130]];
+const SPOTS=SPEC?.rifts||[['Maple arch',-176,-138],['Main Street arch',38,-19],['Forest arch',300,-330],['Lake arch',-186,262],['Farm arch',-600,130]];
 
 export class Realm{
   constructor(W,scene,h){this.W=W;this.h=h;this.on=false;this.k=0;this.tr=null;this.rifts=[];this.t=0;this.cool=0;this.sp=new V3();

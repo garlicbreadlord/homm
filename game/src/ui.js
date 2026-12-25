@@ -1,5 +1,6 @@
 // HUD, title screen, creative menu and all input (keyboard, mouse, touch). No three.js here.
 // Everything the player does leaves through `hooks`; everything shown is set through the methods below.
+import { MAPS, MAP_ID, SPEC, chooseMap } from './maps/index.js';
 import { BLANK, CONTROLS, LEVELS } from './graphics.js';
 import './style.css';
 
@@ -134,10 +135,11 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
 <div class="title" data-r="title" hidden>
   <div class="tin"><h1>HŌMM <br>TOWN</h1>
     <nav class="mm" aria-label="Main menu"><button data-r="goon" hidden>Continue story<small data-r="goonT"></small></button>
-      <button data-pg="story">Story</button><button class="play" data-r="play">Free play</button><button data-r="royale">Battle royale</button><button data-r="flat">Flat world</button>${this.h.friends ? '<button data-pg="friends">Play with friends</button>' : ''}
+      ${SPEC ? '' : '<button data-pg="story">Story</button>'}<button class="play" data-r="play">Free play</button><button data-r="royale">Battle royale</button><button data-pg="maps">Map<small>${MAPS.find(m => m.id === MAP_ID).name}</small></button><button data-r="flat">Flat world</button>${this.h.friends ? '<button data-pg="friends">Play with friends</button>' : ''}
       <button data-r="topts">Settings</button><button data-pg="controls">Controls</button><button data-pg="credits">Credits</button></nav></div>
   <div class="mp" data-r="mp" hidden>
     <section data-mp="story" hidden><h2>The Other Town</h2><p>Wren went out before sunrise and never came back. The town is as sunny as ever, but somebody has been seeing a second one.</p><div class="chs" data-r="chs"></div></section>
+    <section data-mp="maps" hidden><h2>Pick a map</h2><p>For free play and the battle royale. Another map takes a moment to load.</p><div class="maps">${MAPS.map(m => `<button data-map="${m.id}"${m.id === MAP_ID ? ' class="on" aria-current="true"' : ''}><img src="${(globalThis.__EMBED && globalThis.__EMBED[`models/map_${m.id}.webp`]) || `models/map_${m.id}.webp`}" alt=""><b>${m.name}</b><small>${m.about}</small></button>`).join('')}</div></section>
     <section data-mp="friends" hidden><h2>Play with friends</h2><div data-r="friends"></div></section>
     <section data-mp="controls" hidden><h2>Controls</h2>${this.touch ? keyList(TOUCH) : keyPage()}</section>
     <section data-mp="credits" hidden><h2>Credits</h2><pre data-r="creds">Loading</pre></section>
@@ -167,6 +169,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     this.$.quit.onclick = () => this.toTitle();
     this.$.goon.onclick = () => this.start('story', this.story?.at);
     this.root.querySelectorAll('[data-pg]').forEach(b => { b.onclick = () => this.page(b.dataset.pg); });
+    this.root.querySelectorAll('[data-map]').forEach(b => { b.onclick = () => { if (b.dataset.map === MAP_ID) return this.page('maps'); if (!chooseMap(b.dataset.map)) return this.toast('This browser keeps nothing between visits, so the map cannot be changed here'); this.save?.(); location.reload(); }; });
   }
   // One page of the main menu beside its list; the same button again closes it
   page(n) {

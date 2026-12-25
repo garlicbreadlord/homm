@@ -2,6 +2,7 @@
 // not been done yet, with a word on how to begin. What is done is crossed out. It only looks things up; every line belongs to the part
 // of the game that it is about.
 //   W.notes = new Notes(W)   toggle()   people()   todo(): [{id, t, done, h, n}]   update(dt)
+import { SPEC } from './maps/index.js';
 import { NAMES, THINGS } from './lost.js';
 import { TOTAL } from './home.js';
 import { NEWS } from './paper.js';
@@ -43,7 +44,7 @@ export class Notes {
       { id: 'film', t: 'See yourself in a film', done: !!this.flags.film, h: 'The Roxy shows the news. First be in it' },
       { id: 'queen', t: 'See what lives under Dry Wash', done: !!this.flags.queen, h: 'It is large. Bring more than an axe' },
       { id: 'wall', t: 'Fill the wall at home', n: `${wall} of ${TOTAL}`, done: wall >= TOTAL, h: 'A present from everybody, and one of everything you meet out there' },
-    ];
+    ].filter(o => !SPEC || SPEC.todo.includes(o.id));
   }
 
   // ---------- opening it

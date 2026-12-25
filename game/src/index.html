@@ -12,6 +12,8 @@
 <canvas id="view"></canvas>
 <div id="ui" class="ui"><div class="load"><h1>HŌMM TOWN</h1><div class="lbar"><i></i></div><p>Loading</p></div></div>
 <script>
+// The map picked in the menu (src/maps/index.js). Another one means loading the page again
+try{window.__MAP=window.__MAP||localStorage.getItem('homm-map')||undefined}catch(e){}
 // Whatever goes wrong, say so in words instead of leaving a black page
 function __fail(t){if(document.getElementById('fail'))return;var d=document.createElement('div');d.id='fail';d.setAttribute('role','alert');d.innerHTML='<h1>The game stopped</h1><p></p><button>Start again</button><small>If this keeps happening, close other tabs and apps, then open the page again.</small>';d.querySelector('p').textContent=t;d.querySelector('button').onclick=function(){location.reload()};document.body.appendChild(d)}
 addEventListener('error',function(e){if(window.W_&&W_.ready)return;var g=document.createElement('canvas').getContext('webgl2');if(!g)__fail('This browser could not start 3D graphics (WebGL 2).');else if(e.target&&e.target.tagName==='SCRIPT')__fail('The game did not arrive. Check the connection.');else if(e.message)__fail('Something went wrong while starting: '+e.message)},true);
