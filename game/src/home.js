@@ -94,7 +94,8 @@ export class Home {
       for (let k = 0, n = max(0, Math.floor((a1 - a0) / .25)); k <= n && a1 >= a0; k++) {
         const u = (a0 + a1) / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .25, p = [0, r.min[1], 0]; p[along] = u; p[across] = face + s * .75; let t0 = null, ok = 1;
         for (const v of [-.49, -.25, 0, .25, .49].map(v => v * W_)) { for (const y of [1.24, 1.75, 2.26]) { const q = [...p]; q[along] += v; q[1] += y; const w = B.world(q); o.set(w.x, w.y, w.z); d.copy(dir(-nx, -nz)); const h = W.phys.ray(o, d, 1.1, null); if (!h || h.e?.t !== 'piece' || h.e.B !== B || h.e.p.sup !== 'wall' || h.e.p.g || (t0 ??= h.t) - h.t > rough || h.t - t0 > rough) { ok = 0; break; } } if (!ok) break; }
-        if (!ok) continue; const c = [...p]; c[across] -= s * t0; if (!this.bare(B, c, along, across, s, W_)) continue; const w = B.world([c[0], c[1] + 1.22, c[2]]), g = dir(nx, nz); return { x: w.x, y: w.y, z: w.z, yaw: Math.atan2(g.x, g.z), i: 'wall', w: W_ };
+        if (!ok) continue; const c = [...p]; c[across] -= s * t0; if (!this.bare(B, c, along, across, s, W_)) continue; const w = B.world([c[0], c[1] + 1.22, c[2]]), g = dir(nx, nz), S = this.rec; if (S && hypot(w.x - S.x, w.z - S.z) < (S.w + W_) / 2 + .08) continue; // not where the shelf is
+        return { x: w.x, y: w.y, z: w.z, yaw: Math.atan2(g.x, g.z), i: 'wall', w: W_ };
       }
     } return null;
   }
