@@ -498,7 +498,7 @@ async function boot(){
   ui.setProgress(.69,'Building the town');await nap();
   const S2=W.stream=W.phys.stream=new Stream(W,scene,lods,{door:makeDoor,light:makeLight,undoor,unlight});
   // lettering of the whole town is one mesh, so far signs stay readable
-  for(const L of S2.lots)for(const[i,p]of L.hd.sg)W.signs.add('L'+L.i+':'+i,p,pieceAt(L,p));for(const r of S2.props)for(const[i,p]of r.sh?.sg||[])W.signs.add('P'+r.i+':'+i,p,pieceAt(r,p));
+  W.pieceAt=pieceAt;for(const L of S2.lots)for(const[i,p]of L.hd.sg)W.signs.add('L'+L.i+':'+i,p,pieceAt(L,p));for(const r of S2.props)for(const[i,p]of r.sh?.sg||[])W.signs.add('P'+r.i+':'+i,p,pieceAt(r,p));
   for(const l of W.town.lamps){const on=l.on===0?0:1,L=new Light({x:l.p[0],y:l.p[1],z:l.p[2],c:l.c,i:l.i,r:l.r,kind:2,co:Math.cos(1.22),ci:Math.cos(.8),lamp:1,on:on&&dark()?1:0,on0:on,flick:l.on===2,d:{}});W.lamps.push(L);W.lights.push(L);const r=S2.props[l.B];if(r)(r.lamps||(r.lamps=[])).push(L);}
   let AM=null;try{AM=await loadModels('army.png');}catch(e){console.warn('army',e);}prepare(AM);W.army=new Army(W,{strike,RAPIER});
   W.fleet=new Cars(W,scene,W.town.vehicles.map(v=>({...v,y:v.y??T.h(v.x,v.z)+.12})),adopt,bodyOf,dropCar);if(W.models)(W.stand=new Stand(W,scene,W.models)).cars(W.fleet);{let k=0;for(const _ of W.fleet.warm())if(++k%2===0){ui.setProgress(Math.min(.82,.7+k*.004));await nap();}W.fleet.dent=wreckCar;W.fleet.bend();}
