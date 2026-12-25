@@ -36,6 +36,9 @@ const FOOD = { food: 1 }, SHOPS = {
   cinema: { top: '#7a2a2c', late: 1, hi: ['One for the matinee? Go right in, it is free.', 'It starts when you walk in. It is that kind of cinema.'], life: 'I have seen every ending four hundred times. Now we show the news. It has you in it, did you know?', sell: [it('soda', 2)] } };
 // What a shop somewhere sells is never worth more than half of what it costs there, or one could buy and sell for ever
 const CAP = {}; for (const S of Object.values(SHOPS)) for (const g of S.sell) if (g.id && g.p) CAP[g.id] = min(CAP[g.id] ?? 1e9, g.p / 2);
+// what they wear for it: an apron in this colour over a pale shirt, or a uniform
+const APRON = { grocery: '#2f6f4a', hardware: '#7c5a34', bakery: '#e8dcc4', cafe: '#4a3428', diner: '#b03028', bar: '#1f2226', barber: '#26303a', workshop: '#5a4a34' }, UNIFORM = { police: 'police', firestation: 'fire' };
+const wear = k => APRON[k] ? { work: 'apron', outer: APRON[k], top: pick(['#e9e6de', '#b9d0d8', '#8a8f94', '#c9b48a', '#5f7fa3']) } : UNIFORM[k] ? { work: UNIFORM[k] } : { top: SHOPS[k].top };
 const NEAR = 30, FAR = 42, THEFT = ['Hey! Hands out of my register!', 'I saw that! Put it back!'], ANGRY = ['You are not buying anything here today. Thief.', 'I count my money every night. I know what is missing.'], SHUT = ['We are closed. For you.', 'I have heard about you. Please leave.'];
 const hash = s => { let h = 7; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 
@@ -72,7 +75,7 @@ export class Shops {
     this.n = this.out.size;
   }
   hire(L, B, S, s) {
-    const W = this.W, h = hash(L.i), q = W.people.spawn(s.x, s.z, { still: 1, y: s.y, yaw: s.yaw, top: S.top, who: h % 8, sex: h & 8 ? 'woman' : 'man' }); if (!q) return; const o = { q, B, S, L, u: s.u, s }; Object.assign(q, { y0: s.y, y: s.y, fy: s.y, brave: 1, job: o, asked: 1, met: 1, gf: () => s.y }); W.people.place(q); this.out.set(L, o); return q;
+    const W = this.W, h = hash(L.i), q = W.people.spawn(s.x, s.z, { still: 1, y: s.y, yaw: s.yaw, ...wear(L.l.plan), who: h % 8, sex: h & 8 ? 'woman' : 'man' }); if (!q) return; const o = { q, B, S, L, u: s.u, s }; Object.assign(q, { y0: s.y, y: s.y, fy: s.y, brave: 1, job: o, asked: 1, met: 1, gf: () => s.y }); W.people.place(q); this.out.set(L, o); return q;
   }
   // back to the till after a shove, and no peeping over the counter while it is loud
   tend(o, dt) {

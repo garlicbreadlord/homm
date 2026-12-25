@@ -240,6 +240,7 @@ for(const l of lots){const at=x=>z=>toW(l,x,z),q=(x,z)=>toW(l,x,z),go=(x,z0,d)=>
   else if(l.kind==='barn')go(0,l.e.z1,{w:4,m:'dirt'});
   else if(l.setback<20)go(l.front,l.e.z1-.3,{w:home||l.kind==='row'?1.25:2.6,m:l.tag==='lake'?'gravel':'sidewalk',path:1})}
 for(const a of parking){if(a.rear){const f=a.z>0?-1:1,z=f*(a.d/2+3);addDrive({w:7,m:'asphalt',pts:[toW(a,-a.w/2,z),toW(a,a.w/2,z)]});for(const k of[-1,1]){let x=k*(a.w/2-2),n=0;const[u,v]=toW(a,x,-3);while(n++<60&&(roadsAt(...toW(a,x+k*n,-3))[0]?.e??9)>.1);if(n<60){let ok=1;for(let i=0;i<=n;i++){const q=toW(a,x+k*i,-3);if(lotAt(q[0],q[1],1.6)){ok=0;break}}if(ok)outTo(z=>toW(a,x+k*z,-3),0,n+4,{w:5,m:'asphalt'})}}continue}for(const x of[-a.w/2+4,a.w/2-4])outTo(z=>toW(a,x,z),a.d/2-1,9,{w:5.4,m:'asphalt'});addDrive({w:2.6,m:'sidewalk',path:1,pts:[toW(a,-a.w/2,-a.d/2-1.2),toW(a,a.w/2,-a.d/2-1.2)]})}
+{const a=areas.find(a=>a.k==='schoolyard');addDrive({w:14.6,m:'asphalt',pts:[toW(a,-44,-22.9),toW(a,-44,.9)]})} // the basketball court
 // paths across the green, the park and the cemetery
 const paths=(a,list,w=1.8,m='sidewalk')=>{for(const[p,q]of list)addDrive({w,m,path:1,pts:[toW(a,...p),toW(a,...q)]})};
 paths(green,[[[-54.6,-39],[-6,-4]],[[54.6,-39],[6,-4]],[[-54,40],[-6,4]],[[54,38.5],[6,4]],[[0,-43],[0,-6]],[[0,6],[0,40.6]]],2);
@@ -342,6 +343,8 @@ for(const[x,side,k]of[[-30,1,'phonebox'],[40,1,'postbox'],[-48,-1,'newsbox'],[52
  A(areas.find(a=>a.k==='playground'),[['playset',-4,0,0,{},4],['swing',6,3,PI/2,{},1.8],['seesaw',5,-4,.3,{},1.6],['bench',0,-7,0,{},.9],['sandbox',-6,-6,0,{},1.6]]);
  const pk=areas.find(a=>a.k==='park');A(pk,[['picnic',18,-10,.2],['picnic',22,4,1.1],['picnic',14,14,2],['bench',-2,-14,PI/2,{},.9],['bench',-4,22,PI/2,{},.9],['gazebo',14,38,0,{},4],['bin',10,-18,0,{},.4],['bin',12,24,0,{},.4],['townsign',33,-40,PI/2,{txt:'LAKESIDE PARK'},1.8]]);
  const bf=areas.find(a=>a.k==='ballfield'),hx=-bf.w/2+28,hz=-bf.d/2+28;A(bf,[['backstop',hx-23,hz,PI/2,{},4],['bleachers',hx-17,hz-17.5,PI*.25,{},4],['bleachers',hx-17,hz+17.5,PI*.75,{},4],['scoreboard',bf.w/2-8,bf.d/2-14,-PI*.7,{txt:'HOME 4  GUEST 2'},2]]);
+  // a hoop over some driveways, beside the garage door
+ for(const l of lots)if(l.kind==='house'&&l.gar?.side==='z1'&&l.seed%7===0){const[u,v]=toW(l,l.gar.x+l.gar.w/2+.35,l.gar.z+.75);if(!lotAt(u,v,.1)&&!busy(u,v,.5)){hold(u,v,.4);props.push(mk('hoop',u,v,l.yaw))}}
  const sy=areas.find(a=>a.k==='schoolyard');A(sy,[['flagpole',22,21,0,{},.5],['hoop',-44,-22,0,{},.8],['hoop',-44,0,PI,{},.8],['playset',38,-18,0,{},4],['swing',50,-16,0,{},1.8],['bikerack',14,18,0,{},1.2],['bike',13.4,18,PI/2,{c:'#2c4a6e'},.2],['bike',14.6,18.05,PI/2,{c:'#8a2a24'},.2],['bike',15,17.95,PI/2,{c:'#3a5a3c'},.2],['picnic',30,2,.4],['picnic',34,8,1.4]]);
  const ce=areas.find(a=>a.k==='cemetery');for(let i=0;i<13;i++)for(let j=0;j<8;j++){if(r0()<.22)continue;const x=-ce.w/2+7+i*6.1,z=-ce.d/2+6+j*7.2;if(abs(x)<2.4||abs(z)<2.4)continue;const[u,v]=toW(ce,x+r0()*.3,z);prop('grave',u,v,ce.yaw+r0()*.14-.07,{v:floor(r0()*4)},.6)}
  // iron fence round the graves, chain link behind the ball field
@@ -496,6 +499,11 @@ export function marks(){if(_marks)return _marks;const M=[];const Y=(x,z)=>f3(dec
     if(r.kind==='main')for(const c of crossings)if(c.r===r)for(const k of[-1,1])bar(r,c.s-k*2.5,k>0?.25:-r.w/2+.4,k>0?r.w/2-.4:-.25)}
   for(const{r,s}of crossings)for(let o=-r.w/2+.5;o<r.w/2-.2;o+=.95){const a=along(r,s-1.25),b=along(r,s+1.25),A=[a.x-a.dz*o,a.z+a.dx*o],B=[b.x-b.dz*o,b.z+b.dx*o];M.push({c:'white',w:.42,pts:[[f3(A[0]),Y(...A),f3(A[1])],[f3(B[0]),Y(...B),f3(B[1])]]})}
   for(const a of parking)for(const b of a.bays)for(const k of a.bays.some(q=>q[1]===b[1]&&abs(q[0]-b[0]-2.75)<.01)?[-1]:[-1,1]){const x=b[0]+k*1.375,z=b[1],A=toW(a,x,z-2.4),B=toW(a,x,z+2.4);M.push({c:'white',w:.1,pts:[[f3(A[0]),Y(...A),f3(A[1])],[f3(B[0]),Y(...B),f3(B[1])]]})}
+  const line=(a,w,P)=>M.push({c:'white',w,pts:P.map(([x,z])=>{const q=toW(a,x,z);return[f3(q[0]),Y(...q),f3(q[1])]})}),arc=(x,z,R,a,b)=>Array.from({length:17},(_,i)=>{const t=a+(b-a)*i/16;return[x+sin(t)*R,z+cos(t)*R]});
+  // the basketball court, and the bases of the ball field
+  {const a=areas.find(a=>a.k==='schoolyard'),cx=-44,cz=-11,X=6.4,Z=10.4;line(a,.06,[[cx-X,cz-Z],[cx+X,cz-Z],[cx+X,cz+Z],[cx-X,cz+Z],[cx-X,cz-Z]]);line(a,.06,[[cx-X,cz],[cx+X,cz]]);line(a,.06,arc(cx,cz,1.8,0,PI*2));
+   for(const s of[-1,1]){const z=cz+s*Z,q=s>0?PI:0;line(a,.06,[[cx-1.8,z],[cx-1.8,z-s*5],[cx+1.8,z-s*5],[cx+1.8,z]]);line(a,.06,arc(cx,z-s*5,1.8,q-PI/2,q+PI/2));line(a,.06,arc(cx,z-s*.5,5.9,q-PI/2,q+PI/2))}}
+  {const a=areas.find(a=>a.k==='ballfield'),x=-a.w/2+28,z=-a.d/2+28;for(const[u,v]of[[-19,0],[0,-19],[19,0],[0,19]])line(a,.44,[[x+u-.22,z+v],[x+u+.22,z+v]]);for(const s of[-1,1])line(a,.08,[[x-18.5,z+s*.5],[x-.6,z+s*18.4]])}
   return _marks=M}
 // stone kerbs: strips that follow the road edge round every corner. y is the road surface; drop:1 where a drive crosses
 export function kerbs(){for(const _ of kerbSteps());return _kerbs}

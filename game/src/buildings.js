@@ -157,7 +157,7 @@ class B{
   // The lower part of a room's walls: panels with a rail on top. st: strips this far apart. Doors and windows stay free
   panels(q,h,m,c,rail,st=0){this.inner(q);const y0=q.y0+.1,t=.02;for(const s of['x0','x1','z0','z1']){const al=s[0]==='z';let fr=[[al?q.i0:q.k0,al?q.i1:q.k1,h]];for(const o of q.ops)if(o.s===s){const m=o.door?.07:.13,top=o.door?0:Math.min(h,o.v0-.09);if(!o.door&&top>=h)continue;fr=fr.flatMap(([p,e,y])=>o.b+m<=p||o.a-m>=e?[[p,e,y]]:[[p,o.a-m,y],[Math.max(p,o.a-m),Math.min(e,o.b+m),top],[o.b+m,e,y]])}
       for(const[p,e,y]of fr){if(e-p<.06||y<.3)continue;const at=(a,b,u,v,d,mt,cl)=>{const o={in:1,sup:'trim',nocol:1,hp:14,b:.004};if(al){const z=s==='z0'?q.k0:q.k1-d;this.bb(mt,cl,a,b,u,v,z,z+d,o)}else{const x=s==='x0'?q.i0:q.i1-d;this.bb(mt,cl,x,x+d,u,v,a,b,o)}};
-        at(p,e,y0,q.y0+y,t*.6,m,c);at(p,e,q.y0+y,q.y0+y+.05,.034,m,rail);if(st){at(p,e,y0,y0+.09,t,m,rail);const n=Math.max(1,Math.round((e-p)/st));for(let i=0;i<=n;i++){const u=Math.min(e-.07,Math.max(p,p+(e-p)*i/n-.035));at(u,u+.07,y0+.09,q.y0+y,t,m,rail)}}}}}
+        at(p,e,y0,q.y0+y,.024,m,c);at(p,e,q.y0+y,q.y0+y+.05,.04,m,rail);if(st){at(p,e,y0,y0+.09,t,m,rail);const n=Math.max(1,Math.round((e-p)/st));for(let i=0;i<=n;i++){const u=Math.min(e-.07,Math.max(p,p+(e-p)*i/n-.035));at(u,u+.07,y0+.09,q.y0+y,t,m,rail)}}}}}
   // inside faces of a room
   inner(q){q.i0=q.x0+(q.e.x0?0:TI/2);q.i1=q.x1-(q.e.x1?0:TI/2);q.k0=q.z0+(q.e.z0?0:TI/2);q.k1=q.z1-(q.e.z1?0:TI/2);return q}
   // stairs climb towards -z from zb

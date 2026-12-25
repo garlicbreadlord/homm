@@ -14,7 +14,7 @@ export const CHAPTERS = ['An empty bed', 'Still water', 'What came through', 'Th
 const bits = (...n) => n.reduce((a, k) => a | (BIT[k] || 0), 0);
 export const LOOK = {
   Mae: { who: 3, sex: 'woman', old: true, skin: '#e8b596', hair: '#c9c6c0', top: '#b8574a', bottom: '#2a2a2c', pattern: 0, heavy: .35, tall: .92, bits: bits('head7', 'bob', 'skirt', 'blouse', 'glasses') },
-  Hale: { who: 5, sex: 'man', old: false, skin: '#87543a', hair: '#17120f', top: '#5f7fa3', bottom: '#1f2530', hat: '#24314a', shoe: '#1a1a1c', pattern: 0, tall: 1.03, heavy: .25, bits: bits('head1', 'beard', 'cap', 'shirt', 'trousers') },
+  Hale: { work: 'police', who: 5, sex: 'man', old: false, skin: '#87543a', hair: '#17120f', top: '#5f7fa3', bottom: '#1f2530', hat: '#24314a', shoe: '#1a1a1c', pattern: 0, tall: 1.03, heavy: .25, bits: bits('head1', 'beard', 'cap', 'shirt', 'trousers') },
   Wren: { who: 7, sex: 'woman', old: false, skin: '#d9a07e', hair: '#2a1c14', top: '#e9e6de', outer: '#d9a441', bottom: '#3a4a68', shoe: '#5a3b22', pattern: 0, tall: .95, heavy: 0, bits: bits('head6', 'bob', 'jacket', 'trousers') },
 };
 

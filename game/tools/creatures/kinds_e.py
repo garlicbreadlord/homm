@@ -23,7 +23,7 @@ def lerp0(a,b,t):return a+(b-a)*t
 def wood(P,ex,col,ro,N,nz,on,f=1.):
     x,y,z=P[on].T;q=np.stack([x*9,y*.9,z*9],1)*f;g=nz(q,3.);h=nz(q,14.);r=np.abs(np.modf((x*22+g*2.2)*f)[0]);c=A(.150,.068,.028)*(1+g*.5+h*.45)[:,None]*(1-.35*sm(.75,.98,r))[:,None];col[on]=c;ro[on]=.38+h*.15
 def mount(src,keep,c,w,h,z0,k,tris,name,brass=1):
-    o,_=src();ids={o.ix[n] for n in o.ix if n.startswith(keep)};L=[]
+    o,_=src();o.ex=[];ids={o.ix[n] for n in o.ix if n.startswith(keep)};L=[]
     for p in o.pr:
         if int(p[15]) in ids or int(p[16]) in ids:p[15]=0;p[16]=-1;L.append(p)
     o.pr=L;o.name=name;o.mats=o.mats+[WOOD(),Mat((.62,.42,.14),(.50,.33,.10),.28,D(),cav=(.05,.03,.01))];one(o,1,0);plaque(o,c,w,h,z0,z0-.034,5);old=o.paint
