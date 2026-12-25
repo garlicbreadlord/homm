@@ -9,7 +9,7 @@ const { hypot, sin, cos, min, max } = Math, SAVE = 'homm-stone-1', FROM = [37, 4
 export class Stone {
   constructor(W, scene) { this.W = W; this.scene = scene; this.t = 0; this.got = 0; try { this.got = localStorage.getItem(SAVE) === '1' ? 1 : 0; } catch { /* storage may be blocked */ } }
   get open() { return !!this.W.story?.save.done; }
-  get free() { const W = this.W; return !W.story?.on && !W.flat?.on; }
+  get free() { const W = this.W; return !W.story?.on && !W.flat?.on && !W.royale?.on; }
   // always the same place: a long throw from the lagoon, on open ground between trees
   at() {
     if (this.spot) return this.spot; const W = this.W, half = W.size / 2 - 30, trees = (x, z) => { let n = 0; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const t of W.solidGrid.get(((x >> 4) + i) + ',' + ((z >> 4) + j)) || []) { const d = hypot(t.x - x, t.z - z); if (d < 1.4) return 0; if (d < 12) n++; } return n; };

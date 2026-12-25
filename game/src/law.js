@@ -19,7 +19,7 @@ export class Law {
     const L = W.log, push = L.push; L.push = (...a) => { for (const e of a) if (e?.[0] === 'theft') this.theft = 1; else if (e?.[0] === 'thief kept') this.write('stole', 2); return push.apply(L, a); };
   }
   keep() { try { localStorage.setItem(SAVE, JSON.stringify(this.save)); } catch { /* storage may be blocked */ } }
-  get free() { const W = this.W; return !W.story?.on && !W.flat?.on && !W.net?.on && !W.creative?.on && !W.creative?.spec && !W.god && W.ui?.settings?.law !== false && !!W.people?.on && W.people.max !== 0; }
+  get free() { const W = this.W; return !W.story?.on && !W.flat?.on && !W.royale?.on && !W.net?.on && !W.creative?.on && !W.creative?.spec && !W.god && W.ui?.settings?.law !== false && !!W.people?.on && W.people.max !== 0; }
   get owed() { let n = 0; for (const k in FINE) n += this.save[k] * FINE[k]; return n && min(300, max(20, n)); }
   what() { const s = this.save, n = (k, a, b) => (s[k] ? [s[k] === 1 ? a : b.replace('#', s[k])] : []), L = [...n('dead', 'one person dead', '# people dead'), ...n('hurt', 'one person hurt', '# people hurt'), ...n('stole', 'something stolen', '# things stolen'), ...n('broke', 'one hole in my cell', '# holes in my cells')]; return L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L.at(-1) : L[0] || 'nothing at all'; }
 
@@ -91,7 +91,7 @@ export class Law {
   update(dt) {
     const W = this.W, e = this.on; if (this.theft) { this.theft = 0; this.write('stole', 2); } if (this.cars?.length && (this.tt = (this.tt || 0) - dt) < 0) { this.tt = 2; this.tidy(); }
     if (!e) { if (this.wait > 0 && this.free && !W.realm?.on && W.player.hp > 0 && !(this.down > W.t)) { this.wait -= dt; if (this.wait <= 0) { if (this.heat < 1) { this.wait = 0; return; } if (W.talk.q || W.cookout?.on || W.inB && this.lot()?.B === W.inB || !this.start()) this.wait = 3; } } else if (this.heat > 0) this.heat = max(0, this.heat - dt / 90); return; }
-    e.t += dt; const q = e.q; if (e.step === 'way') { if (W.story?.on || W.flat?.on || W.player.hp <= 0) this.end(); else this.way(dt); return; } if (e.step === 'cell') { if (!this.free || W.realm?.on || W.player.hp <= 0) { e.q = null; this.end(); } else this.cell(dt); return; }
+    e.t += dt; const q = e.q; if (e.step === 'way') { if (W.story?.on || W.flat?.on || W.royale?.on || W.player.hp <= 0) this.end(); else this.way(dt); return; } if (e.step === 'cell') { if (!this.free || W.realm?.on || W.player.hp <= 0) { e.q = null; this.end(); } else this.cell(dt); return; }
     if (W.realm?.on) { if (!q.gone) W.people.remove(q); this.clear(); this.end(); W.log.push(['law', 'arch']); W.delay.push([5, () => W.ui.toast(`Officer Hale looked at the arch for a while. Then he went home`, 6000)]); return; }
     if (!this.free || W.player.hp <= 0 || q.gone) { this.end(); return; }
     if (q.hp <= 0) { this.down = W.t + 240; this.heat = this.wait = 0; this.end('There is nobody left to arrest you. It is not a good feeling', 5500); return; }

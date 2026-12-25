@@ -26,7 +26,7 @@ export class Witness {
     const P = W.paper, note = P.note.bind(P); P.note = (k, d) => { note(k, d); if (SAW[k]) this.saw(k, k === 'razed' ? 2.6 : 1.6); };
     const L = W.log, push = L.push; L.push = (...a) => { for (const e of a) if (e?.[0] === 'realm' && !e[1]) this.saw('arch', 2.4); return push.apply(L, a); };
   }
-  get free() { const W = this.W; return W.play !== false && !W.story?.on && !W.flat?.on && !W.realm?.on; }
+  get free() { const W = this.W; return W.play !== false && !W.story?.on && !W.flat?.on && !W.royale?.on && !W.realm?.on; }
   // who could have seen it, the nearest first
   near(scared) {
     const W = this.W, P = W.drive ? W.drive.pos : W.player.p, L = []; for (const q of W.people.list) { if (q.me || q.net || q.rag || q.hp <= 0 || q.gone || q.law || q.tail || q.guest || q.state === 'chat' || W.talk.q === q || !scared && q.fear > 0) continue; const d = hypot(q.x - P.x, q.z - P.z); if (d < NEAR && Math.abs(q.y - P.y) < 5) L.push([d, q]); } return L.sort((a, b) => a[0] - b[0]).map(l => l[1]);

@@ -48,7 +48,7 @@ export class TownMap{
     f.querySelector('.tkey').innerHTML=Object.values(KIND).map(([a,b,n])=>`<div><i style="background:${a};border-color:${b}"></i>${n}</div>`).join('')+'<div><svg viewBox="0 0 14 26"><path d="M7 0Q14 13 7 26 0 13 7 0" fill="#8d3fb0"/></svg>Black arch</div><div><svg viewBox="0 0 20 18"><path d="M0 10 10 0l10 10h-3v8H3v-8z" fill="#a8322a"/></svg>House for sale</div>';this.bind();}
   mini(v){this.want=v;if(this.el)this.el.d.hidden=!v||!this.ready;this.sz=0;}
   me(){const W=this.W,v=W.drive;if(!v)return{x:W.player.p.x,z:W.player.p.z,yaw:W.player.yaw,sp:W.player.sp||0};const q=v.q,x=-2*(q.x*q.z+q.w*q.y),z=-(1-2*(q.x*q.x+q.y*q.y));return{x:v.pos.x,z:v.pos.z,yaw:Math.atan2(-x,-z),sp:Math.abs(v.fs||0)};}
-  people(f){for(const p of this.W.people?.list||[]){if(!p||p.dead||p.gone)continue;if(p.net)continue;const q=p.pos||p.p||p;if(q.x!=null&&q.z!=null)f(q.x,q.z,p);}}
+  people(f){if(this.W.royale?.on)return;/* where the others are is for the player to find out */for(const p of this.W.people?.list||[]){if(!p||p.dead||p.gone)continue;if(p.net)continue;const q=p.pos||p.p||p;if(q.x!=null&&q.z!=null)f(q.x,q.z,p);}}
   // friends, each in their own color
   friends(f){const N=this.W.net;if(N?.on)for(const p of N.peers.values())if(p.same&&p.x!=null)f(p.x,p.z,p);}
   // Where you are, in metres: X east, Y up, Z south, as the /tp command takes them
@@ -66,13 +66,14 @@ export class TownMap{
     for(const v of this.W.cars)if(v!==this.W.drive&&v.pos){dot(v.pos.x,v.pos.z,3,'#fff');dot(v.pos.x,v.pos.z,2.2,v.wreck?'#777':'#35659c');}
     for(const r of this.W.realm?.rifts||[]){if(r.shut)continue;dot(r.x,r.z,5.2,'#fff');dot(r.x,r.z,4.1,'#8d3fb0');dot(r.x,r.z,1.6,'#f6d9ff');}
     for(const[x,z,own]of this.W.home?.marks||[]){dot(x,z,5.4,'#fff');dot(x,z,4.3,own?'#2f7a4a':'#a8322a');}
+    if(this.W.royale?.on){g.save();this.W.royale.rings(g,(x,z)=>R+((x-m.x)*cs-(z-m.z)*sn)*k,(x,z)=>R+((x-m.x)*sn+(z-m.z)*cs)*k,k);g.restore();this.W.royale.things(dot);g.lineWidth=u;g.strokeStyle='#fff';}
     this.people((x,z)=>{dot(x,z,3.4,'#fff');dot(x,z,2.5,'#cf3f2e');});this.friends((x,z,p)=>{dot(x,z,5.2,'#fff');dot(x,z,4,p.col);});
     if(this.mark){let a=this.mark.x-m.x,b=this.mark.z-m.z,X=(a*cs-b*sn)*k,Y=(a*sn+b*cs)*k,l=Math.hypot(X,Y),e=R-9*u;if(l>e){X*=e/l;Y*=e/l;}g.beginPath();g.arc(R+X,R+Y,5*u,0,7);g.fillStyle='#d8322a';g.fill();g.lineWidth=1.8*u;g.stroke();}
     const nr=this.css/2-1;this.el.n.style.transform=`translate(${(-sn*0+Math.sin(m.yaw)*nr).toFixed(1)}px,${(-Math.cos(m.yaw)*nr).toFixed(1)}px)`;}
 
   // ---- the full map
   toggle(on=!this.on){if(!this.ready||on===this.on)return;const ui=this.W.ui;this.on=ui.mapOpen=on;this.el.f.hidden=!on;ui.releaseAll();ui.root.classList.toggle('in-map',on);this.W.sfxRaw?.play('book_touch');this.W.log.push(['map',on]);
-    if(on){if(document.pointerLockElement)document.exitPointerLock();this.size();const m=this.me();if(!this.seen){this.seen=1;this.v.k=this.fit();}this.v.x=m.x;this.v.z=m.z;this.el.tip.textContent=this.W.creative&&!this.W.story?.on?', double click to go there':'';this.hold();this.draw();}else ui.lock();}
+    if(on){if(document.pointerLockElement)document.exitPointerLock();this.size();const m=this.me();if(!this.seen){this.seen=1;this.v.k=this.fit();}this.v.x=m.x;this.v.z=m.z;this.el.tip.textContent=this.W.creative&&!this.W.story?.on&&!this.W.royale?.on?', double click to go there':'';this.hold();this.draw();}else ui.lock();}
   size(){const c=this.el.fc,r=Math.min(2,globalThis.devicePixelRatio||1);this.fw=innerWidth;this.fh=innerHeight;c.width=this.fw*r;c.height=this.fh*r;this.dpr=r;}
   fit(){return Math.min(this.fw,this.fh)/this.S*1.75;}
   hold(){const v=this.v,H=this.S/2;v.k=cl(v.k,Math.min(this.fw,this.fh)/this.S*.92,7);const ax=Math.max(0,H+50-this.fw/2/v.k),az=Math.max(0,H+50-this.fh/2/v.k);v.x=cl(v.x,-ax,ax);v.z=cl(v.z,-az,az);}
@@ -81,7 +82,7 @@ export class TownMap{
     c.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY,far:0,id:e.pointerId,b:e.button};try{c.setPointerCapture(e.pointerId);}catch{/* pointer gone */}});
     c.addEventListener('pointermove',e=>{const q=this.at(e);this.el.at.textContent=`X ${Math.round(q.x)}   Z ${Math.round(q.z)}`;if(!d||e.pointerId!==d.id)return;const x=e.clientX-d.x,y=e.clientY-d.y;d.far+=Math.abs(x)+Math.abs(y);if(d.far<5)return;d.x=e.clientX;d.y=e.clientY;this.v.x-=x/this.v.k;this.v.z-=y/this.v.k;this.hold();this.soon();c.style.cursor='grabbing';});
     c.addEventListener('pointerup',e=>{if(!d)return;const far=d.far,b=d.b;d=null;c.style.cursor='';if(far>=5)return;const p=this.at(e),t=performance.now();
-      if(this.W.story?.on)return;if(b===0&&t-last<340&&this.W.creative){last=0;this.mark=null;const H=this.S/2-12;this.o.teleport(cl(p.x,-H,H),cl(p.z,-H,H));this.W.jumped=1;this.toggle(false);return;}last=t;
+      if(this.W.story?.on||this.W.royale?.on)return;if(b===0&&t-last<340&&this.W.creative){last=0;this.mark=null;const H=this.S/2-12;this.o.teleport(cl(p.x,-H,H),cl(p.z,-H,H));this.W.jumped=1;this.toggle(false);return;}last=t;
       if(b||this.mark&&Math.hypot(this.mark.x-p.x,this.mark.z-p.z)*this.v.k<14&&!this.W.creative)this.mark=null;else this.mark=p;this.W.sfxRaw?.play('ui_tick');this.draw();});
     c.addEventListener('wheel',e=>{e.preventDefault();const a=this.at(e);this.v.k*=Math.exp(-cl(e.deltaY,-240,240)*.0016);this.hold();const b=this.at(e);this.v.x+=a.x-b.x;this.v.z+=a.z-b.z;this.hold();this.soon();},{passive:false});
     addEventListener('resize',()=>{this.sz=0;if(this.on){this.size();this.hold();this.draw();}});}
@@ -94,6 +95,7 @@ export class TownMap{
     for(const q of[...rf,...hm])used.push([q.a-q.w,q.c-q.h,q.a+q.w,q.c+q.h]);for(const q of hm)put(q,`600 13px ${SERIF}`);for(const q of rf)put(q,`italic 600 13px ${SERIF}`);
     this.names(g,X,Z,k,w,h,used);const say=(q,f,col)=>{if(!q.t)return;g.font=f;g.textAlign='center';g.textBaseline='middle';g.strokeStyle='rgba(250,245,230,.92)';g.lineWidth=3.4;g.strokeText(q.t,q.x,q.y);g.fillStyle=col;g.fillText(q.t,q.x,q.y);};
     for(const v of this.W.cars)if(k>1.3&&v.pos&&v!==this.W.drive){g.beginPath();g.arc(X(v.pos.x),Z(v.pos.z),3,0,7);g.fillStyle='#35659c';g.fill();}this.people((a,c)=>{g.beginPath();g.arc(X(a),Z(c),3.4,0,7);g.fillStyle='#cf3f2e';g.fill();g.strokeStyle='#fff';g.lineWidth=1.2;g.stroke();});this.friends((a,c,p)=>{g.beginPath();g.arc(X(a),Z(c),7,0,7);g.fillStyle=p.col;g.fill();g.strokeStyle='#1d2a33';g.lineWidth=2;g.stroke();g.font=`700 14px ${FONT}`;g.textAlign='center';g.strokeStyle='#fff';g.lineWidth=3.5;g.strokeText(p.name,X(a),Z(c)-13);g.fillStyle='#1d2a33';g.fillText(p.name,X(a),Z(c)-13);});
+    if(this.W.royale?.on)this.W.royale.rings(g,a=>X(a),(a,c)=>Z(c),k);
     for(const q of rf){const{a,c}=q;g.beginPath();g.moveTo(a,c-13);g.quadraticCurveTo(a+7,c,a,c+13);g.quadraticCurveTo(a-7,c,a,c-13);g.fillStyle='#8d3fb0';g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();say(q,`italic 600 13px ${SERIF}`,'#6b2a8a');}
     for(const q of hm){const{a,c}=q;g.beginPath();g.moveTo(a-10,c+1);g.lineTo(a,c-9);g.lineTo(a+10,c+1);g.lineTo(a+7,c+1);g.lineTo(a+7,c+9);g.lineTo(a-7,c+9);g.lineTo(a-7,c+1);g.closePath();g.fillStyle=q.own?'#2f7a4a':'#a8322a';g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();say(q,`600 13px ${SERIF}`,q.own?'#205a35':'#8a2820');}
     g.restore();g.strokeStyle='#6d5f43';g.lineWidth=2.5;g.strokeRect(X(-H),Z(-H),this.S*k,this.S*k);g.lineWidth=.8;g.strokeRect(X(-H)-6,Z(-H)-6,this.S*k+12,this.S*k+12);

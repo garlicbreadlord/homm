@@ -37,7 +37,7 @@ export class Guests {
     }
   }
   update(dt) {
-    if ((this.t -= dt) > 0) return; this.t = .5; const W = this.W, P = W.drive ? W.drive.pos : W.player.p, off = W.story?.on || W.realm?.on || W.flat?.on || !W.people?.on || W.people.max === 0;
+    if ((this.t -= dt) > 0) return; this.t = .5; const W = this.W, P = W.drive ? W.drive.pos : W.player.p, off = W.story?.on || W.realm?.on || W.flat?.on || W.royale?.on || !W.people?.on || W.people.max === 0;
     for (let i = this.list.length - 1; i >= 0; i--) {
       const o = this.list[i], q = o.q; if (q.gone || q.hp <= 0) { q.mine = false; this.list.splice(i, 1); this.had = o.L; continue; }
       if (off || o.L.B !== o.B || o.B.inner !== 2 || hypot(o.L.x - P.x, o.L.z - P.z) > FAR) { W.people.remove(q); this.list.splice(i, 1); this.had = null; } else if (q.state === 'sit' && o.B.isDead(o.s.i)) { q.state = 'stand'; q.guest = 0; } else if (q.state === 'sit' && q.anim.table) q.anim.table = this.table(o.s); // the chair is gone, or the table

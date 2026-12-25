@@ -24,7 +24,7 @@ export class Ball {
     if (vel) { b.setLinvel(vel, true); b.setAngvel({ x: (random() - .5) * 8, y: 0, z: (random() - .5) * 8 }, true); } this.ov = null; this.oy = y;
   }
   gone() { if (!this.b) return; this.W.phys.map.delete(this.h); this.W.phys.w.removeRigidBody(this.b); this.b = null; }
-  get free() { const W = this.W; return !W.story?.on && !W.realm?.on && !W.flat?.on; }
+  get free() { const W = this.W; return !W.story?.on && !W.realm?.on && !W.flat?.on && !W.royale?.on; }
   uses(c) { if (this.b && !this.held) c(this.b.translation(), 'Take the ball', () => this.take(), .3, -.2); }
   take() {
     const W = this.W; this.gone(); this.held = 1; this.ph = 0; W.ui.selectSlot?.(0, true); this.item = W.item; W.sfx.play('ball_bounce', { v: .3 }); W.log.push(['ball', 'take']);

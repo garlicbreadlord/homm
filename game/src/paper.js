@@ -53,7 +53,7 @@ export class Paper {
     if (!this.ed) this.print(true);
     const root = W.ui?.root; if (!root?.nodeType) return; const e = this.el = document.createElement('div'); e.className = 'courier'; e.hidden = true; e.onclick = () => this.close(); root.append(e);
   }
-  get free() { const W = this.W; return W.play !== false && !W.story?.on && !W.flat?.on; }
+  get free() { const W = this.W; return W.play !== false && !W.story?.on && !W.flat?.on && !W.royale?.on; }
 
   // ---------- what goes on during the day
   read(e) {

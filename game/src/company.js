@@ -15,7 +15,7 @@ const GO = ['Leave them alone!', 'Not on my street!', 'Get away from there!', 'I
 
 export class Company {
   constructor(W, scene) { this.W = W; this.scene = scene; this.list = []; this.kept = []; this.t = 0; }
-  get free() { const W = this.W; return !W.story?.on && !W.flat?.on && !W.net?.on; }
+  get free() { const W = this.W; return !W.story?.on && !W.flat?.on && !W.royale?.on && !W.net?.on; }
   friend(q) { const F_ = this.W.favors, k = F_?.key(q), w = k == null ? null : F_.save.who[k]; return !!w && w !== 'hurt' && !q.wronged; }
   of(q) { return this.list.find(o => o.q === q); }
 

@@ -47,5 +47,5 @@ export class Craft{
   // ---- what is left behind, sometimes
   drop(ids,p){for(const id of ids)this.W.store.toss(id,p,1.6);this.W.log.push(['drop',...ids]);}
   creature(c){if(R()<.5)this.drop(R()<.3?[pick(DROPS[c.kind]||['essence']),pick(DROPS[c.kind]||['essence'])]:[pick(DROPS[c.kind]||['essence'])],new V3(c.x,c.y+.7,c.z));}
-  person(p){if(p.net||p.me||R()>.4)return;this.drop(R()<.25?[pick(POCKET),pick(POCKET)]:[pick(POCKET)],new V3(p.pos.x,p.pos.y+.9,p.pos.z));}
+  person(p){if(p.net||p.me||p.fighter||R()>.4)return;this.drop(R()<.25?[pick(POCKET),pick(POCKET)]:[pick(POCKET)],new V3(p.pos.x,p.pos.y+.9,p.pos.z));}
 }

@@ -21,7 +21,7 @@ export class Fish {
     this.W = W; this.scene = scene; this.rod = null; this.on = null; this.t = 0; this.bend = 0; this.lift = 0; this.fm = {}; this.junk = {}; this.up = null; this.save = { n: 0, best: 0, kind: '', old: 0 }; try { const s = JSON.parse(localStorage.getItem(SAVE) || '{}'); for (const k of ['n', 'best', 'old']) if (s[k] > 0) this.save[k] = +s[k]; if (typeof s.kind === 'string') this.save.kind = s.kind; } catch { /* storage may be blocked */ }
     this.spots = (TOWN.props || []).filter(p => p.k === 'jetty').map(p => { const l = p.l / 2 - .45, w = p.w / 2 - .24, s = sin(p.yaw), c = cos(p.yaw), e = [1, -1].map(q => ({ x: p.p[0] + s * l * q + c * w, z: p.p[2] + c * l * q - s * w })).sort((a, b) => waterD(a.x, a.z) - waterD(b.x, b.z))[0]; return { ...e, y: p.p[1] + .02, yaw: p.yaw, g: null }; });
   }
-  get free() { const W = this.W; return !W.story?.on && !W.flat?.on; }
+  get free() { const W = this.W; return !W.story?.on && !W.flat?.on && !W.royale?.on; }
   get held() { const W = this.W; return !!this.rod && !W.drive && !W.player.swim && (!W.item || W.item.id === 'hands'); }
   keep() { try { localStorage.setItem(SAVE, JSON.stringify(this.save)); } catch { /* storage may be blocked */ } }
 

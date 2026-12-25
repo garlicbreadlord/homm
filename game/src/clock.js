@@ -13,7 +13,7 @@ const OUT = ['hound', 'hound', 'zombie', 'walker', 'watcher', 'dragger'], MOST =
 export class Clock {
   constructor(W, h) { this.W = W; this.h = h; this.i = -1; this.t = 0; this.next = null; this.out = []; this.wait = 20; this.ms = 0; }
   // the story, the realm, the flat world and other players have their own time
-  get on() { const W = this.W; return W.ui?.world?.passing !== false && !W.story?.on && !W.realm?.on && !W.flat?.on && !W.net?.on && !W.realm?.tr; }
+  get on() { const W = this.W; return W.ui?.world?.passing !== false && !W.story?.on && !W.realm?.on && !W.flat?.on && !W.royale?.on && !W.net?.on && !W.realm?.tr; }
   update(dt) {
     const W = this.W, D = W.dl, now = performance.now(), ms = now - (this.at || now); this.at = now; if (ms < 400) this.ms += (ms - this.ms) * .004; this.visitors(dt);
     if (!this.on) { if (this.next) { this.next = null; if (!W.realm?.on) D.set(W.time, W.weather); } return; }
@@ -31,7 +31,7 @@ export class Clock {
 
   // ---------- who comes out of the arches at night
   visitors(dt) {
-    const W = this.W, M = W.creatures; if (!M || (this.wait -= dt) > 0) return; this.wait = 2; this.out = this.out.filter(c => !c.gone && !c.dead); const night = W.time === 'night' && !W.story?.on && !W.flat?.on && !W.realm?.on;
+    const W = this.W, M = W.creatures; if (!M || (this.wait -= dt) > 0) return; this.wait = 2; this.out = this.out.filter(c => !c.gone && !c.dead); const night = W.time === 'night' && !W.story?.on && !W.flat?.on && !W.royale?.on && !W.realm?.on;
     if (!night) { for (const c of this.out) { if (!W.realm?.on) { M.ichor(c.pos, { x: 0, y: 1, z: 0 }, 1.5, c); W.sfx.play('cloth', { p: c.pos.clone(), v: 1 }); } M.remove(c); } this.out = []; return; }
     if (!this.on || !M.enabled || M.max === 0 || this.out.length >= MOST || W.creative?.on) return; const P = W.drive ? W.drive.pos : W.player.p, n = W.realm?.nearest(P.x, P.z); if (!n || n.d < 28 || n.d > 170) return; if (random() > .06) return;
     const r = n.r, a = (r.yaw || 0) + (random() < .5 ? 0 : PI), x = r.x + sin(a) * 2.4, z = r.z + cos(a) * 2.4; if (lotAt(x, z, .3)) return; const c = M.spawn(pick(OUT), x, z, { mine: 1, one: 1, yaw: a + PI }); if (!c) return; this.out.push(c); c.alert = W.t; const l = hypot(P.x - x, P.z - z), k = min(1, 25 / l); c.lx = P.x + (random() - .5) * 30 * (1 - k * .5); c.lz = P.z + (random() - .5) * 30 * (1 - k * .5);

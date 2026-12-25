@@ -53,7 +53,7 @@ export class Score {
   }
   // Nobody asked for music. It comes by itself after some quiet minutes, never twice in a row, and never while somebody talks
   mood(dt) {
-    const W = this.W, P = W.player, busy = this.on || this.danger() || this.sfx.quiet > LOUD || W.talk?.q || W.ui?.menuOpen || W.flat?.on;
+    const W = this.W, P = W.player, busy = this.on || this.danger() || this.sfx.quiet > LOUD || W.talk?.q || W.ui?.menuOpen || W.flat?.on || W.royale?.on;
     if (W.realm?.on) { this.calm = 0; this.still = !busy && W.shade?.hid && P.sp < .3 ? this.still + dt : 0; if (this.still > 5 && this.rest <= 0) { this.still = 0; this.play('wrong'); this.rest = 170; } return; }
     this.still = 0; if (W.story?.on) return; this.calm = busy ? 0 : this.calm + dt; this.next -= dt; if (this.next < 0 && this.calm > 18 && this.rest <= 0) { this.play(random() < .35 ? 'long' : 'tune'); this.next = 420 + random() * 300; }
   }

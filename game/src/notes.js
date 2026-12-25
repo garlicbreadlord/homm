@@ -15,7 +15,7 @@ export class Notes {
     const root = W.ui?.root; if (!root?.nodeType) return; const e = this.el = document.createElement('div'); e.className = 'courier'; e.hidden = true; e.onclick = () => this.close(); root.append(e);
   }
   keep() { try { localStorage.setItem(SAVE, JSON.stringify({ flags: this.flags, seen: [...this.seen] })); } catch { /* storage may be blocked */ } }
-  get free() { const W = this.W; return !W.story?.on && !W.flat?.on; }
+  get free() { const W = this.W; return !W.story?.on && !W.flat?.on && !W.royale?.on; }
 
   // ---------- what it says
   people() {

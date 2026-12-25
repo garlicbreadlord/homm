@@ -29,7 +29,7 @@ export class Lost {
   get n() { return NAMES.filter(k => this.save[k] === 2).length; }
   get found() { return NAMES.filter(k => this.save[k]).length; }
   get all() { return this.n === NAMES.length; }
-  get free() { const W = this.W; return !W.story?.on && !W.flat?.on; }
+  get free() { const W = this.W; return !W.story?.on && !W.flat?.on && !W.royale?.on; }
   // Always the same dials: the one nearest to the first arch, then each as far from the others as it can be
   place() {
     const W = this.W, r = W.realm.rifts[0], D = W.scenery.recs.filter(q => q.k === 'sundial').map(q => ({ q, at: this.spots(q) })).filter(d => d.at.length), out = [], far = d => min(...out.map(o => hypot(o.q.x - d.q.x, o.q.z - d.q.z)));

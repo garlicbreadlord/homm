@@ -169,7 +169,7 @@ export class Favors {
   gift() { const W = this.W, h = W.console.places().get('home')?.(); if (!h || this.car && W.fleet.recs.includes(this.car)) return; const k = kerbSide(W, h[0], h[1]); this.car = this.api.addCar('sport', '#c8921e', k.x, k.z, k.yaw)?.rec; }
 
   // ---------- what the player did to people. Forgiven in time
-  wrong(q, killed) {
+  wrong(q, killed) { if (this.W.royale?.on) return;
     const W = this.W; if (q.net || W.story?.on || q.thief && !killed || q.wronged && !killed || q.wrongDead) return; q.wronged = 1; if (killed) q.wrongDead = 1; this.save.rep = max(-10, this.save.rep - (killed ? 2 : 1)); const k = this.key(q); if (k != null) this.save.who[k] = 'hurt'; this.keep();
     if (this.f?.to_ === q && !(killed && q.hp <= 0)) this.fail(`${this.f.whom} is not hungry any more`);
     if (this.f && this.f.q === q && !(killed && q.hp <= 0)) this.fail(`${this.f.who} does not want your help any more`);
