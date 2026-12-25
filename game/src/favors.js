@@ -1,5 +1,6 @@
 // Favors: people of the town who need something, and a town that remembers. A favor uses what is there already: a ride in any
-// car, things out of drawers and trees, a creature in somebody's street, a house that has to go, something lost in the realm.
+// car, things out of drawers and trees, a creature in somebody's street, a house that has to go, something lost in the realm, a tree that
+// leans over a house, something hot that has to get across town, company while things come out of the dark.
 //   W.favors = new Favors(W, api)   update(dt)   drop()   uses(c)   wrong(person, killed)   offer(person)   take(person, favor)
 // One favor at a time, in the box where the story puts its goals. Whoever asked stays where they are and is put back there when
 // the player returns, since people far away are taken out of the world. talk.js asks opts() and say() for the lines to pick.
@@ -28,14 +29,17 @@ const BEASTS = [ // later ones are worse
   [['weaver', 1], 'There is a spider on a house down there. Do not say I should use a slipper. It is bigger than a car.'], [['walker', 2], 'They stand quite still when I look. When I do not look, they are closer.'], [['brute', 1], 'It walked through a fence as if the fence was not there. I would like it to be somebody else\'s problem.'],
 ];
 const THANKS = ['You are a lifesaver.', 'I owe you one. Here.', 'I knew I asked the right person.', 'Nobody else even stopped. Thank you.'], REMEMBER = {
-  ride: 'Thanks again for the ride. I can almost feel my legs.', bring: 'There you are! I still owe you for the other day.', beast: 'I slept all night. That was your doing.', wreck: 'That street looks better without that house. Everybody says so.', realm: 'You really went in there for me. I tell everybody about it.' };
+  ride: 'Thanks again for the ride. I can almost feel my legs.', bring: 'There you are! I still owe you for the other day.', beast: 'I slept all night. That was your doing.', wreck: 'That street looks better without that house. Everybody says so.', realm: 'You really went in there for me. I tell everybody about it.',
+  tree: 'No more branches on the window at night. I sleep like that tree now. Lying down.', pie: 'They loved that pie, you know. They asked who drove.', guard: 'I still look out of the window at that hour. Nothing. Thanks to you.' };
+const KINDS = ['ride', 'bring', 'tree', 'beast', 'pie', 'wreck', 'guard', 'realm'];
+const DISH = ['an apple pie', 'a lasagna', 'a pot of soup', 'a tuna casserole'], SPILL = ['Something slides across the back seat', 'That did not sound like it stayed in the dish', 'There is some of it on the window now', 'You can smell it. You can also hear it'];
 const BUMP = ['My neck!', 'That was a wall! That was a whole wall!', 'Is this your first time?', 'I can walk from here. Really.', 'You are paying for that, not me.'], FAST = ['There is no hurry!', 'I have a family!', 'Slower! Slower!'], CHAT = ['Nice car. Is it yours?', 'I used to drive this road with my eyes shut. Not as a driver.', 'Mind if I open a window?', 'You missed a mailbox back there. Good job.'];
-const PAY = { ride: 15, bring: 20, beast: 35, wreck: 25, realm: 45 }, GRUDGE = ['I saw what you did. Stay away from me.', 'Not you. Anybody but you.', 'I have nothing to say to you.'], MOST = 999;
+const PAY = { ride: 15, bring: 20, beast: 35, wreck: 25, realm: 45, tree: 30, pie: 30, guard: 40 }, GRUDGE = ['I saw what you did. Stay away from me.', 'Not you. Anybody but you.', 'I have nothing to say to you.'], MOST = 999;
 const road = (x, z) => { const o = roadsAt(x, z)[0]; return o?.r?.name || ''; };
 
 export class Favors {
   constructor(W, api) {
-    this.W = W; this.api = api; this.f = null; this.t = 0; this.hail = 25; this.missed = 0; this.bag = ['ride', 'bring', 'beast', 'wreck', 'realm']; this.last = null;
+    this.W = W; this.api = api; this.f = null; this.t = 0; this.hail = 25; this.missed = 0; this.bag = [...KINDS]; this.last = null;
     this.save = { n: 0, rep: 0, who: {} }; try { const s = JSON.parse(localStorage.getItem(SAVE) || '{}'); this.save = { n: max(0, s.n | 0), rep: max(-10, min(10, +s.rep || 0)), who: s.who && typeof s.who === 'object' ? s.who : {} }; } catch { /* storage may be blocked */ }
   }
   keep() { try { localStorage.setItem(SAVE, JSON.stringify(this.save)); } catch { /* storage may be blocked */ } }
@@ -47,12 +51,12 @@ export class Favors {
   // ---------- what talk.js asks for
   // the first words of somebody who has met the player before, or null
   greet(q) {
-    if (!this.free) return null; const m = this.save.who[this.key(q)], f = this.f; if (f && f.id === q.id) return f.ready?.(q) ? 'There you are! Did you get it?' : { ride: 'Shall we? I will follow you to a car.' }[f.kind] || 'Any luck?';
+    if (!this.free) return null; const m = this.save.who[this.key(q)], f = this.f; if (f && f.id === q.id) return f.ready?.(q) ? 'There you are! Did you get it?' : { ride: 'Shall we? I will follow you to a car.', guard: 'Do not go far. Please.', tree: 'Away from the house. The other way. Yes.' }[f.kind] || 'Any luck?';
     if (this.save.rep <= -3 && !f) return pick(GRUDGE); if (m === 'hurt') return 'You hurt me, you know. I have not forgotten.'; return m && !q.recalled ? (q.recalled = 1, REMEMBER[m]) : null;
   }
   shuns(q) { return this.save.rep <= -3 && !(this.f?.id === q.id); }
   opts(q) {
-    if (!this.free || q.net || q.guest) return []; const f = this.f; if (!f) return [[q.hailed ? 'What do you need?' : 'Need a hand with anything?', 'favor']];
+    if (!this.free || q.net || q.guest) return []; const f = this.f; if (f?.to_ && f.to_ === q) return [[`${up1(f.dish)}, from ${f.who}`, 'favor:give']]; if (!f) return [[q.hailed ? 'What do you need?' : 'Need a hand with anything?', 'favor']];
     if (f.id === q.id) return [...(f.ready?.(q) ? [['Here you go', 'favor:give']] : []), ['I can not do it after all', 'favor:quit']]; return [[`Forget about ${f.who}'s favor`, 'favor:quit']];
   }
   // true when the line was one of these
@@ -67,12 +71,16 @@ export class Favors {
   // ---------- making one up
   offer(q, kind) {
     if (this.f || !this.free) return null; if (!kind && !q.hailed && (q.asked || this.save.n && random() < .4)) return null;
-    if (!this.bag.length) this.bag = ['ride', 'bring', 'beast', 'wreck', 'realm'].sort(() => random() - .5); if (this.bag[0] === this.last) this.bag.push(this.bag.shift());
+    if (!this.bag.length) this.bag = [...KINDS].sort(() => random() - .5); if (this.bag[0] === this.last) this.bag.push(this.bag.shift());
     for (const k of kind ? [kind] : [...this.bag]) { const o = this['make_' + k](q); if (o) { o.kind = k; return o; } } return null;
   }
+  // named places to go to, near ones if there are any: [name, [x, z], distance]
+  places(q, a_, b) {
+    const L = []; for (const [n, g] of this.W.console.places()) { if (/ (st|rd|ave|ln|dr|ct|loop|way|track|trail|lane|road|sq)$|^(spawn|home|desert|dry wash|farm|barn)$/.test(n)) continue; const a = g(), d = hypot(a[0] - q.x, a[1] - q.z); if (d > a_ && d < b) L.push([n, a, d]); }
+    const near = L.filter(l => l[2] < 420); return near.length ? near : L;
+  }
   make_ride(q) {
-    const L = []; for (const [n, g] of this.W.console.places()) { if (/ (st|rd|ave|ln|dr|ct|loop|way|track|trail|lane|road|sq)$|^(spawn|home|desert|dry wash|farm|barn)$/.test(n)) continue; const a = g(), d = hypot(a[0] - q.x, a[1] - q.z); if (d > 130 && d < 700) L.push([n, a, d]); }
-    if (!L.length) return null; const near = L.filter(l => l[2] < 420), [n, a] = pick(near.length ? near : L), to = called(n);
+    const L = this.places(q, 130, 700); if (!L.length) return null; const [n, a] = pick(L), to = called(n);
     return { to, at: a, say: pick([`I have to be at ${to} and my car will not start. Could you drive me?`, `Are you going past ${to}? You are now, if you want to be nice.`, `My feet are killing me. Would you drive me to ${to}?`]), yes: 'Hop in, I will drive you' };
   }
   make_bring() { const w = pick(WANTS.filter(w => w[0] !== this.was)); return { item: w[0], n: w[1], what: w[2], say: w[3], where: w[4], yes: 'I will find some' }; }
@@ -85,6 +93,18 @@ export class Favors {
     const s = this.W.town.spawn, L = this.W.stream.lots.filter(L => { const d = hypot(L.x - q.x, L.z - q.z); return L.l.kind === 'house' && d > 45 && d < 190 && !L.sv.dead && !L.gone && hypot(L.x - s.x, L.z - s.z) > 45; }); if (!L.length) return null; const l = pick(L), st = road(l.x, l.z);
     return { lot: l, at: this.front(l), say: `The empty house${st ? ' on ' + st : ' down the road'} has to go, and the wrecking crew never came. Would you knock it down? Any way you like.`, yes: 'With pleasure' };
   }
+  // a tall tree so close to a house that it could hit it. Its trunk must be seen: no spruce, and no other tree right beside it
+  make_tree(q) {
+    const W = this.W, S = W.scat, s = W.town.spawn; if (!S?.T?.list || !W.chop) return null; const L = [], hs = W.stream.lots.filter(l => { const d = hypot(l.x - q.x, l.z - q.z); return l.l.kind === 'house' && d > 25 && d < 170 && !l.gone && !l.sv.dead; });
+    for (const l of hs) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const t of W.solidGrid.get(((l.x >> 4) + i) + ',' + ((l.z >> 4) + j)) || []) { if (t.tree === undefined) continue; const k = S.T.list[t.tree], h = S.fk.trees[k.k].h * k.s, e = l.l.e, dx = t.x - l.x, dz = t.z - l.z, u = dx * cos(l.yaw) - dz * sin(l.yaw), v = dx * sin(l.yaw) + dz * cos(l.yaw), far = hypot(max(e.x0 - u, 0, u - e.x1), max(e.z0 - v, 0, v - e.z1)); if (h > 8 && S.fk.trees[k.k].name !== 'spruce' && far > 1.6 && far < h * .55 && !W.chop.cuts.has(t) && !roadsAt(t.x, t.z).some(o => o.e < 1) && !this.crowded(t)) L.push([t, l, h]); }
+    if (!L.length) return null; const [t, l, h] = pick(L), st = road(l.x, l.z); return { tree: t, lot: l, h, at: [t.x, t.z], say: `There is a tall tree right beside a house${st ? ' on ' + st : ''}. One good storm and it is in somebody's bed. Could you bring it down? Away from the house, please. That is the hard part.`, yes: 'Away from the house. Got it' };
+  }
+  crowded(t) { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of this.W.solidGrid.get(((t.x >> 4) + i) + ',' + ((t.z >> 4) + j)) || []) if (o !== t && o.tree !== undefined && hypot(o.x - t.x, o.z - t.z) < 4.5) return true; return false; }
+  make_pie(q) {
+    const L = this.places(q, 220, 640); if (!L.length) return null; const [n, a, d] = pick(L), to = called(n), dish = pick(DISH), who = pick(NAMES.filter(m => m !== this.name(q)));
+    return { to, at: a, dish, whom: who, left: 50 + d / 6.5, say: `I made ${dish} for ${who}, who is at ${to}, and it has to get there hot. Would you drive it over? Quickly. But flat. It has to stay flat.`, yes: 'Quick and flat. All right' };
+  }
+  make_guard(q) { if (!this.W.creatures?.enabled) return null; const i = min(3, (this.save.n / 4 | 0) + random() * 2 | 0); return { level: i, say: 'It is always around this time. Scratching, and then breathing. Would you stand here with me until it is over? I will not talk much.', yes: 'I will stay with you' }; }
   front(L) { const d = (L.l.e?.z1 || 6) + 3; return [L.x + sin(L.yaw) * d, L.z + cos(L.yaw) * d]; }
   make_realm(q) {
     const W = this.W, r = W.realm?.nearest(q.x, q.z)?.r; if (!r || hypot(r.x - q.x, r.z - q.z) > 420) return null; const at = this.spot(r, 38, 75); if (!at) return null; const [item, what, why] = pick(LOST);
@@ -94,13 +114,20 @@ export class Favors {
   // ---------- taking it on
   take(q, o) {
     if (this.f || !o) return; const f = this.f = { ...o, id: q.id, who: this.name(q), q, face: this.key(q), home: { x: q.x, y: q.y, z: q.z, yaw: q.yaw, L: { ...q.L } }, step: 0, t: 0, bumps: 0 }; const i = this.bag.indexOf(f.kind); if (i >= 0) this.bag.splice(i, 1); this.last = f.kind; this.pin(q);
-    this.W.talk.tell(q, f.kind === 'ride' ? 'Lead the way.' : pick(['Thank you. I will wait here.', 'You are very kind. I will be right here.'])); this.W.log.push(['favor', f.kind]); this.play('ui_place');
+    this.W.talk.tell(q, f.kind === 'ride' ? 'Lead the way.' : f.kind === 'pie' ? 'Go, go, go! It is steaming!' : f.kind === 'guard' ? 'Thank you. I will stand right behind you, if that is all right.' : pick(['Thank you. I will wait here.', 'You are very kind. I will be right here.'])); this.W.log.push(['favor', f.kind]); this.play('ui_place');
     if (f.kind === 'ride') { q.still = false; this.goal(`Drive ${f.who} to ${f.to}`, 'Any car will do. The toolbox (Q) has some too', null); }
     if (f.kind === 'bring') { f.ready = () => (this.W.store.pocket.get(f.item) || 0) >= f.n; this.tellBring(); }
     if (f.kind === 'beast') { this.W.creatures.preload?.([f.beast]); this.goal('Get rid of what is in the street', `${f.who} saw it from here. Bring something heavier than your fists`, f.at); }
     if (f.kind === 'wreck') this.goal('Knock down the empty house', 'A sledgehammer, a car, grenades, a tank. Nobody is home', f.at);
+    if (f.kind === 'tree') { this.ribbon(f); this.goal('Bring down the tree with the red ribbon', 'It falls toward the side you cut. An axe is in the toolbox (Q)', f.at); }
+    if (f.kind === 'pie') { f.full = f.left; this.W.sfxRaw?.play('pickup', {}); this.let(q); f.q = null; this.goal(this.pieGoal(f), 'Drive fast, and do not hit anything', f.at); }
+    if (f.kind === 'guard') { this.W.creatures.preload?.(['zombie', 'hound', 'dragger']); f.wave = 0; f.next = 9; this.goal(`Stay with ${f.who}`, 'It is quiet. Get something ready', null); }
     if (f.kind === 'realm') { this.W.creatures?.preload?.(['hound', 'dragger']); f.ready = () => f.got; this.goal(`Find ${this.their(f.what)}`, 'Walk into the black arch. Keep to the shadows in there, they hide you', [f.rift.x, f.rift.z]); }
   }
+  pieGoal(f) { return `Take ${f.dish.replace(/^an? /, 'the ')} to ${f.whom} at ${f.to}`; }
+  // whoever asked goes their own way again
+  let(q) { if (!q || q.gone) return; q.mine = false; q.brave = 0; if (!q.rag && q.hp > 0) { q.tail = 0; q.still = false; q.state = 'walk'; q.go?.(null); } }
+  ribbon(f) { const W = this.W, t = f.tree, k = W.scat.T.list[t.tree], r = (W.scat.fk.trees[k.k].r || .2) * k.s, g = f.g = new THREE.Group(), m = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.12 + .02, r * 1.16 + .02, .13, 20, 1, true), W.patch(new THREE.MeshStandardMaterial({ color: '#c4201c', roughness: .8, side: THREE.DoubleSide }))); m.position.y = 1.75; g.add(m); g.position.set(t.x, W.ter.h(t.x, t.z), t.z); W.scene.add(g); }
   their(s) { return s.replace(/^my\b/, this.f.who + '\'s').replace(/^an? /, 'the '); }
   pin(q) { q.leave?.(); q.mine = true; q.still = true; q.brave = 1; q.tail = 0; q.fear = 0; q.state = 'stand'; } // a loud favor makes them duck, not run
   goal(t, h, at) { const W = this.W, f = this.f; W.ui.setGoal(t, h || ''); f.goal = [t, h]; f.mark = at || null; if (at) W.map.mark = { x: at[0], z: at[1], story: 1, favor: 1 }; else if (W.map.mark?.favor) W.map.mark = null; }
@@ -111,16 +138,16 @@ export class Favors {
   // ---------- the end of it, one way or another
   clear() {
     const W = this.W, f = this.f; this.f = null; if (!f) return; if (W.map.mark?.favor) W.map.mark = null; W.ui.setGoal(null); if (f.g) { W.scene.remove(f.g); f.g.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); } if (f.l) { f.l.on = 0; f.l.gone = 1; const i = W.lights.indexOf(f.l); if (i >= 0) W.lights.splice(i, 1); }
-    for (const c of f.foes || []) if (!c.gone && !c.dead) W.creatures.remove(c); const q = f.q; if (q && !q.gone) { if (q.pup?.car) this.out(q); q.mine = false; q.brave = 0; if (!q.rag && q.hp > 0) { q.tail = 0; q.still = false; q.state = 'walk'; q.go?.(null); } } return f;
+    for (const c of f.foes || []) if (!c.gone && !c.dead) W.creatures.remove(c); const q = f.q; if (q?.pup?.car) this.out(q); this.let(q); this.let(f.to_); return f;
   }
   drop() { this.clear(); this.hail = 60; }
   fail(t) { this.clear(); this.hail = 75; this.W.ui.toast(t, 5000); }
   done(q) {
     const f = this.f, W = this.W, S = this.save; if (!f) return; if (f.kind === 'bring') W.store.add(f.item, -f.n); if (f.kind === 'realm') W.store.add(f.item, -1);
-    const rough = f.kind === 'ride' && f.bumps > 2; this.clear(); S.n = min(MOST, S.n + 1); S.rep = min(10, S.rep + (rough ? 1 : 2)); if (f.face != null) S.who[f.face] = rough ? 'hurt' : f.kind; q.recalled = 1; this.was = f.item || this.was; this.keep(); this.hail = 45 + random() * 40; W.log.push(['favor done', f.kind]);
-    W.talk.close(); W.talk.tell(q, f.kind === 'ride' ? (rough ? 'We arrived. That is the best I can say about it.' : f.bumps ? 'A little rough, but here we are. Thank you.' : 'Smooth as butter. Thank you!') : pick(THANKS), 4200); q.greet = 3;
-    if (!rough) W.store.give(pick(f.kind === 'beast' || f.kind === 'realm' ? ['ammo_shotgun', 'ammo_rifle', 'ammo_pistol', 'bandage'] : ['pie', 'battery', 'bandage', 'ammo_pistol', 'pie']), [q.x, q.y + 1, q.z]);
-    const pay = rough ? 5 : PAY[f.kind]; W.store.cash += pay; W.sfxRaw?.coins?.(); this.later(() => W.ui.toast(`${f.who} paid you $${pay}. You have $${W.store.cash}`, 4500), 1.2); if (!rough) W.home?.present(f.who);
+    const rough = f.kind === 'ride' && f.bumps > 2, poor = f.kind === 'pie' && (f.bumps > 2 || f.left <= 0) || f.kind === 'tree' && f.hit; this.clear(); S.n = min(MOST, S.n + 1); S.rep = min(10, S.rep + (rough || poor ? 1 : 2)); if (f.face != null) S.who[f.face] = rough ? 'hurt' : f.kind; q.recalled = 1; this.was = f.item || this.was; this.keep(); this.hail = 45 + random() * 40; W.log.push(['favor done', f.kind]);
+    W.talk.close(); W.talk.tell(q, f.kind === 'ride' ? (rough ? 'We arrived. That is the best I can say about it.' : f.bumps ? 'A little rough, but here we are. Thank you.' : 'Smooth as butter. Thank you!') : f.kind === 'pie' ? (f.bumps > 2 ? `So this was ${f.dish}. I will need a spoon. And a towel.` : f.left <= 0 ? 'It is quite cold. I will say that it was hot. You say it, too.' : f.bumps ? 'Still hot! A bit to the left, but hot. Thank you!' : 'Hot, and flat! You drove like there was a baby in the car.') : f.kind === 'tree' ? (f.hit ? 'Well. It is down. So is some of the house. I will tell them it was a storm.' : 'Right between everything! Did you do this for a living?') : f.kind === 'guard' ? 'It is over. Listen. Nothing! I could kiss that silence.' : pick(THANKS), 4800); q.greet = 3;
+    if (!rough && !poor) W.store.give(pick(/beast|realm|guard/.test(f.kind) ? ['ammo_shotgun', 'ammo_rifle', 'ammo_pistol', 'bandage'] : ['pie', 'battery', 'bandage', 'ammo_pistol', 'pie']), [q.x, q.y + 1, q.z]);
+    const pay = rough ? 5 : poor ? 10 : PAY[f.kind]; W.store.cash += pay; W.sfxRaw?.coins?.(); this.later(() => W.ui.toast(`${f.kind === 'pie' ? f.whom : f.who} paid you $${pay}. You have $${W.store.cash}`, 4500), 1.2); if (!rough) W.home?.present(f.who);
     if (S.n === 3) this.later(() => W.ui.card('Three favors', 'People know your name', 5200)); if (S.n === 6) this.later(() => { W.ui.card('Six favors', 'They left a car at your house', 5200); this.gift(); }); if (S.n === 12) this.later(() => W.ui.card('Twelve favors', `The friend of ${W.town.name || 'the town'}`, 5200));
   }
   later(f, t = 4) { this.W.delay.push([t, () => { if (this.free) f(); }]); }
@@ -130,6 +157,7 @@ export class Favors {
   // ---------- what the player did to people. Forgiven in time
   wrong(q, killed) {
     const W = this.W; if (q.net || W.story?.on || q.thief && !killed || q.wronged && !killed || q.wrongDead) return; q.wronged = 1; if (killed) q.wrongDead = 1; this.save.rep = max(-10, this.save.rep - (killed ? 2 : 1)); const k = this.key(q); if (k != null) this.save.who[k] = 'hurt'; this.keep();
+    if (this.f?.to_ === q && !(killed && q.hp <= 0)) this.fail(`${this.f.whom} is not hungry any more`);
     if (this.f && this.f.q === q && !(killed && q.hp <= 0)) this.fail(`${this.f.who} does not want your help any more`);
   }
 
@@ -140,7 +168,7 @@ export class Favors {
     if (!this.gave && W.play && this.save.n >= 6 && !W.realm?.on) { this.gave = 1; this.gift(); }
     if (this.save.rep < 0 && (this.cool = (this.cool || 0) + dt) > 75) { this.cool = 0; this.save.rep = min(0, this.save.rep + 1); this.keep(); }
     if ((this.tick = (this.tick || 0) - dt) < 0) { this.tick = .5; if (!W.realm?.on) this.mind(); }
-    const f = this.f; if (!f) return; f.t += dt; this.hud(); if (!W.realm?.on && this.giver() === false) return; this['do_' + f.kind](f, dt);
+    const f = this.f; if (!f) return; f.t += dt; this.hud(); if (!W.realm?.on && f.kind !== 'pie' && this.giver() === false) return; this['do_' + f.kind](f, dt);
   }
   // Looked over twice a second: who calls out to the player, and who would rather not meet them
   mind() {
@@ -168,6 +196,29 @@ export class Favors {
   do_wreck(f) {
     if (f.step === 9 || (f.look = (f.look || 0) + 1) % 20) return; const L = f.lot, B = L.B?.ready ? L.B : null; if (!B?.ps) return; let n = 0, gone = 0; for (let i = 0; i < B.n; i++) if (B.ps[i].sup === 'wall') { n++; if (B.isDead(i)) gone++; }
     const k = n ? gone / n : 0, p = min(99, round(k / .6 * 100)); if (k >= .6 && !this.W.des.wave.length) { this.back('There is nothing left to knock down'); return; } if (p !== f.p) { f.p = p; if (p) this.goal('Knock down the empty house', `${p}% done`, f.at); }
+  }
+  // the tree is down when it does not stand in the list of trees any more; a house in its way counts the blows
+  do_tree(f) {
+    if (f.step === 9) return; const W = this.W, C = W.chop.done.find(c => c.t === f.tree); if (C) { f.g && (f.g.visible = false); if (C.wall) f.hit = 1; if (!C.still && (f.rest = (f.rest || 0) + 1) < 900) return; this.back(f.hit ? 'It hit the house. Go and tell them yourself' : 'It is down, and the house still stands'); return; }
+    // a tree with a notch in it is drawn by chop.js and already counts as gone from the woods
+    if (W.scat.gone.has(f.tree.tree) && !W.chop.cuts.has(f.tree)) { f.g && (f.g.visible = false); this.back('The tree is gone. Nobody asked how'); }
+  }
+  // hot, flat, and there in time
+  do_pie(f, dt) {
+    const W = this.W, v = W.drive, P = v ? v.pos : W.player.p, d = hypot(P.x - f.at[0], P.z - f.at[1]); f.left -= dt; const c = f.left > 0 ? 0 : 1; let q = f.to_;
+    const lv = v?.body3?.linvel(); if (lv) { const o = f.of === v ? f.lv : lv, j = hypot(lv.x - o.x, lv.y - o.y, lv.z - o.z); f.of = v; f.lv = { x: lv.x, y: lv.y, z: lv.z }; if (j > 3.2 && W.t - (f.log || 0) > 1.4) { f.log = W.t; f.bumps++; W.ui.subtitle?.(SPILL[min(SPILL.length, f.bumps) - 1], 2600); W.sfx.play('dish_stack', { v: .8 }); } } else f.of = null;
+    const s = max(0, Math.ceil(f.left)), k = s + '|' + f.bumps + '|' + (d < 30); if (k !== f.k) { f.k = k; const how = c ? 'It has gone cold. Bring it anyway' : `Hot for another ${s > 59 ? (s / 60 | 0) + ' min ' + (s % 60) + ' s' : s + ' s'}`, look = f.bumps > 2 ? 'mostly outside the dish' : f.bumps ? 'a little tilted' : 'still flat'; this.goal(this.pieGoal(f), d < 30 ? `${f.whom} is right there. Walk up and press E` : `${how}, ${look}`, q ? [q.x, q.z] : f.at); }
+    if (q?.hp <= 0) { this.fail(`${f.whom} will not be hungry again`); return; } if ((!q || q.gone) && d < 85 && W.people.max !== 0) { const i = NAMES.indexOf(f.whom), [x, z] = this.beside(f.at); q = f.to_ = W.people.spawn(x, z, { who: i, still: 1 }); if (q) { q.called = f.whom; q.asked = q.recalled = q.read = 1; this.pin(q); } }
+    if (q && d < 16 && !(q.greet > 0) && !f.waved) { f.waved = 1; q.state = 'greet'; q.face = atan2(-(P.x - q.x), -(P.z - q.z)); q.greet = 3; W.people.say(q, pick(['Is that for me?', 'Over here! I can smell it from here!'])); }
+  }
+  // a free place on foot by a place on the map
+  beside([x, z]) { const W = this.W, n = W.people.nav.near(x, z, 40, n => !n.off && !n.cross); return n ? [n.x, n.z] : [x, z]; }
+  // three times something comes, each time more, and the one who asked must live
+  do_guard(f, dt) {
+    if (f.step === 9) return; const W = this.W, P = W.player.p, h = f.home, d = hypot(P.x - h.x, P.z - h.z); f.foes ||= []; const left = f.foes.filter(c => !c.gone && (!c.dead || c.back)); if (d > 45 && (f.gone_ = (f.gone_ || 0) + dt) > 12) { this.fail(`You left ${f.who} alone with it`); return; } if (d < 45) f.gone_ = 0; f.next -= dt;
+    if (left.length) { const n = left.reduce((a, c) => hypot(c.x - h.x, c.z - h.z) < hypot(a.x - h.x, a.z - h.z) ? c : a); if (left.length !== f.had) { f.had = left.length; this.goal(`Stay with ${f.who}`, `${left.length === 1 ? 'One of them' : left.length + ' of them'} out there. ${n.K.hint || ''}`, [n.x, n.z]); } if (W.map.mark?.favor) { W.map.mark.x = f.mark[0] = n.x; W.map.mark.z = f.mark[1] = n.z; } f.next = max(f.next, 7); return; }
+    if (f.had) { f.had = 0; if (f.wave >= 3) { this.back('It is over. Say something'); return; } this.goal(`Stay with ${f.who}`, f.wave === 2 ? 'Quiet again. Once more, I think' : 'Quiet again. It never comes only once', null); }
+    if (f.next > 0) return; f.wave++; f.next = 7; const K = [['zombie', 'zombie', 'hound'], ['zombie', 'hound', 'hound'], ['hound', 'dragger', 'hound'], ['dragger', 'hound', 'dragger']][f.level], n = f.wave === 1 ? 1 : 2; for (let i = 0; i < n; i++) { const at = this.spot({ x: h.x, z: h.z }, 20, 34) || [h.x + 24, h.z + 6 * i]; const c = W.creatures.spawn(K[(f.wave + i) % 3], at[0], at[1], { mine: 1, one: 1 }); if (c) { c.alert = W.t; c.lx = P.x; c.lz = P.z; f.foes.push(c); } } this.play('rift_open', .3); if (!f.foes.some(c => !c.dead && !c.gone)) f.had = 1;
   }
   do_ride(f, dt) {
     const W = this.W, v = W.drive, q = f.q, d = hypot(q.x - f.at[0], q.z - f.at[1]), u = q.pup;

@@ -5,7 +5,7 @@
 import { NAMES, THINGS } from './lost.js';
 import { TOTAL } from './home.js';
 const { min } = Math, SAVE = 'homm-notes-1', FEW = 8;
-const STANDS = { ride: 'Got where they were going, thanks to you', bring: 'You found what they were out of', beast: 'Sleeps better since you dealt with that thing', wreck: 'Likes the street better without that house', realm: 'You went to the other side for them', hurt: 'Keeps a hand on the door when you come' };
+const STANDS = { ride: 'Got where they were going, thanks to you', bring: 'You found what they were out of', beast: 'Sleeps better since you dealt with that thing', wreck: 'Likes the street better without that house', realm: 'You went to the other side for them', tree: 'Has no tree over the bedroom any more', pie: 'You drove their cooking across town', guard: 'You stood by them when it came', hurt: 'Keeps a hand on the door when you come' };
 
 export class Notes {
   constructor(W) {
