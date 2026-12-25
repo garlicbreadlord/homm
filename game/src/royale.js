@@ -6,6 +6,7 @@
 // pavements, finds guns and meets others, and their fights are settled by dice. Coming near turns one into the other and back.
 import * as THREE from 'three';
 import { lotAt, waterD } from './town.js';
+import { loadPickups, pickup } from './pickups.js';
 import { CHEST, HEAD, HAR } from './body.js';
 
 const { hypot, sin, cos, min, max, abs, PI, random, atan2, floor, sqrt, exp } = Math, V3 = THREE.Vector3, cl = (v, a = 0, b = 1) => min(b, max(a, v)), R = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.length)];
@@ -15,7 +16,7 @@ const RINGS = [[70, 45, 235, .012], [45, 40, 135, .022], [38, 32, 70, .035], [28
 // how good each gun is in the hands of the others: [damage to the hip, reach, shots in a burst, seconds between bursts, two hands]
 const ARMS = { pistol: [24, 34, 3, 1.0, 0], revolver: [44, 38, 1, .75, 0], smg: [16, 32, 6, .9, 1], shotgun: [70, 17, 1, 1.15, 1], double: [84, 14, 2, 2.0, 1], magnum: [56, 40, 1, .8, 0], rifle: [76, 72, 1, 1.7, 1], lever: [62, 60, 1, 1.0, 1], assault: [28, 56, 4, .85, 1], lmg: [30, 52, 9, 1.4, 1], sniper: [96, 95, 1, 2.6, 1] };
 const TIERS = [['pistol', 'revolver', 'smg', 'shotgun', 'pistol', 'crowbar'], ['smg', 'shotgun', 'double', 'magnum', 'rifle', 'lever', 'axe'], ['assault', 'rifle', 'lever', 'bow', 'magnum', 'assault'], ['sniper', 'lmg', 'glauncher', 'assault']], RANK = { pistol: 1, revolver: 1, smg: 2, shotgun: 2, double: 2, magnum: 3, lever: 4, rifle: 4, assault: 6, lmg: 7, sniper: 7 };
-const COLOR = ['#e8e4d8', '#7fc27a', '#6aa9e6', '#e6b04a'], RELOAD = { sniper: 3, rifle: 2.6, lmg: 3.8 };
+const GEAR = ['#4d5138', '#5c4a35', '#2f3a46', '#6e6450', '#34383a', '#6a3b2e'], COLOR = ['#e8e4d8', '#7fc27a', '#6aa9e6', '#e6b04a'], RELOAD = { sniper: 3, rifle: 2.6, lmg: 3.8 };
 const FIRST = 'Quiet Lucky Rusty Sleepy Grumpy Dusty Salty Sneaky Tiny Uncle Aunt Captain Doctor Professor Barefoot Midnight Sunday Angry Polite Slippery Muddy Velvet Crooked Honest Hungry Wobbly Second Last'.split(' '),
   LAST = 'Badger Pickle Muffin Otter Waffle Gravel Turnip Falcon Biscuit Moss Lantern Pancake Magpie Bucket Walnut Ferret Noodle Thunder Cobbler Sparrow Button Radish Possum Kettle Mustard Beaver'.split(' ');
 const E = new THREE.Euler(), A = new V3(), B = new V3(), D = new V3(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), ONE = new V3(1, 1, 1), NIL = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -36,6 +37,7 @@ export class Royale {
     // the first ring lies round the middle of the town, each next one somewhere inside the last, its middle always on a pavement
     const N = this.nav = W.people.nav.N.filter(n => !n.off), a = random() * 6.3; this.seen = new Int32Array(W.people.nav.N.length); this.mark = 0;
     this.zone = { x: cos(a) * 40, z: sin(a) * 40, r: R0 }; this.next = this.after(this.zone, RINGS[0][2]); this.left = RINGS[0][0] + 25; this.shrink = 0;
+    loadPickups().then(() => { this.models = 1; for (const l of this.loot) if (!this.api.GUNS[l.id]) this.lift(l); }).catch(e => console.error('pickups', e)); // what is already shown is made again with its model
     this.people(N); this.spread(N); this.look(); this.panel(true);
     const b = random() * 6.3, x = this.zone.x + cos(b) * 150, z = this.zone.z + sin(b) * 150; this.api.teleport(x, z, atan2(x - this.zone.x, z - this.zone.z), HIGH); W.player.pitch = -.55; this.fall = { v: 4, open: 0, vx: 0, vz: 0 }; W.jumped = 1;
     W.log.push(['royale', 'start']); return true;
@@ -76,7 +78,7 @@ export class Royale {
   show(l) {
     const g = l.g = new THREE.Group(), T = this.gold ||= {}; let y = .06;
     if (this.api.GUNS[l.id]) { const m = this.arm(l.id); l.m = m; const w = new THREE.Group(); w.add(m.group); m.group.position.set(0, 0, .15); m.group.rotation.set(0, 0, 0); m.group.visible = true; w.rotation.set(0, 0, l.id === 'grenade' ? 0 : PI / 2); y = .05; w.position.y = y; g.add(w); }
-    else { const k = T[l.id] ||= box(this.W, l.id); g.add(new THREE.Mesh(k.g, k.m)); }
+    else if (this.models) g.add(pickup(l.id === 'bandage' ? 'medkit' : l.id, GEAR[floor(l.yaw * 7) % GEAR.length]));
     const R_ = T['r' + l.t] ||= { g: this.disc ||= new THREE.RingGeometry(.40, .46, 40).rotateX(-PI / 2), m: new THREE.MeshBasicMaterial({ color: COLOR[l.t], transparent: true, opacity: .75, depthWrite: false, toneMapped: false }) }, r = new THREE.Mesh(R_.g, R_.m); r.position.y = .03; r.renderOrder = 2; g.add(r);
     g.position.set(l.x, l.y, l.z); g.rotation.y = l.yaw; this.scene.add(g);
   }
@@ -84,12 +86,12 @@ export class Royale {
   arm(id) { const m = this.pool[id]?.pop() || this.api.makeWeapon(id); if (!m.mine) { m.mine = 1; this.api.adopt(m.group); } return m; }
   store(id, m) { m.group.removeFromParent(); (this.pool[id] ||= []).push(m); }
   uses(c) { if (!this.on || this.down || this.phase === 'air') return; for (const l of this.loot) if (l.g) c(A.set(l.x, l.y + .1, l.z).clone(), 'Take ' + this.called(l), () => this.take(l)); }
-  called(l) { return { ammo: 'ammunition', bandage: 'bandage', vest: 'armor vest' }[l.id] || (this.api.GUNS[l.id]?.n || l.id).toLowerCase(); }
+  called(l) { return { ammo: 'ammunition', bandage: 'medkit', vest: 'armor vest' }[l.id] || (this.api.GUNS[l.id]?.n || l.id).toLowerCase(); }
   take(l) {
     const W = this.W, u = W.ui, G = this.api.GUNS[l.id], i = this.loot.indexOf(l); if (i < 0) return; if (l.id === 'vest' && this.vest >= 100) { u.toast('Your vest is as good as new'); return; }
     if (l.id === 'ammo' && !u.slots.some(s => s && this.api.GUNS[s.id]?.mag)) { u.toast('Nothing to load it into yet'); return; }
     this.loot.splice(i, 1); this.lift(l); W.sfxRaw.play('pickup', { v: 1 }); W.log.push(['royale', 'took', l.id]);
-    if (l.id === 'vest') { this.vest = 100; u.toast('Armor vest: takes half of every hit'); } else if (l.id === 'bandage') W.store.add('bandage'), u.toast('Bandage, used when you are hurt');
+    if (l.id === 'vest') { this.vest = 100; u.toast('Armor vest: takes half of every hit'); } else if (l.id === 'bandage') W.store.add('bandage'), u.toast('Medkit: used by itself when you are badly hurt');
     else if (l.id === 'ammo') { for (const s of u.slots) { const g = s && this.api.GUNS[s.id]; if (g?.mag && W.am[s.id]) W.am[s.id].s += g.mag * (g.mag < 8 ? 3 : 2); } const a = W.am[W.item?.id]; if (a) u.setAmmo(a.c, a.s); u.toast('Ammunition for all your guns'); }
     else {
       const it = W.items.find(q => q.id === l.id), have = u.slots.findIndex(s => s?.id === l.id); if (have >= 0) { const a = W.am[l.id]; if (a) { a.s += (l.am?.c ?? G.mag) + (l.am?.s ?? G.mag); if (W.item?.id === l.id) u.setAmmo(a.c, a.s); } u.toast('More for your ' + it.name.toLowerCase()); return; }
@@ -147,10 +149,13 @@ export class Royale {
 
   // ---------- a body for those who are near
   dress(f) {
-    const W = this.W, M = W.people, q = M.spawn(f.x, f.z, { mine: true, still: 1 }); if (!q) return false; f.q = q; const me = this;
+    const W = this.W, M = W.people, q = M.spawn(f.x, f.z, { mine: true, still: 1, ...this.gear(f) }); if (!q) return false; f.q = q; const me = this;
     Object.assign(q, { keep: 1, brave: 1, asked: 1, met: 1, fighter: f, nick: f.name, hp: f.hp, state: 'led', led: { x: f.x, z: f.z, v: 0, yaw: random() * 6.3 }, wronged: 1 }); q.scare = () => {}; // who has come to fight does not run
     const hurt = q.hurt; q.hurt = function (d, p, dir, part, o = {}) { if (f.dead) return hurt.call(this, d, p, dir, part, o); f.by = o.by || 'me'; f.byT = W.t; const v = f.vest > 0 && part !== HEAD ? .6 : 1; if (v < 1) f.vest -= d * .4; hurt.call(this, d * v, p, dir, part, o); f.hit = W.t; if (!o.by) me.wake(f); }; M.place(q); return true;
   }
+  // what they wear shows what they found: a vest that still holds, a helmet with the good guns
+  gear(f) { return { vest: f.vest > 0 ? 1 : 0, pack: f.i % 5 < 3 ? 1 : 0, helmet: f.rank > 3 || f.i % 7 === 0 ? 1 : 0, gear: GEAR[f.i % GEAR.length] }; }
+  wear(f) { const L = f.q?.L, g = this.gear(f); if (!L || L.vest === g.vest && L.helmet === g.helmet) return; Object.assign(L, g); this.W.people.crowd.refit?.(f.q.slot, L); }
   wake(f) { f.foe = 'me'; f.seenT = this.W.t; f.on = (f.on || 0) + .3; }
   bare(f) { const q = f.q; if (f.held) this.drop(f); if (!q) return; if (!q.gone) { f.x = q.x; f.z = q.z; f.hp = max(1, q.hp); if (this.W.people.list.includes(q)) this.W.people.remove(q); } f.q = null; f.node = null; f.path = null; }
   drop(f) { this.store(f.held.id, f.held.m); f.held = null; }
@@ -206,7 +211,7 @@ export class Royale {
     for (const f of L) {
       if (f.dead || f.air) continue; if (f.foe === 'me') me++; if (!f.gun || f.rank < 4) if ((f.find -= dt) < 0) { f.find = R(18, 60); const k = random(), g = pick(TIERS[k < .5 ? 0 : k < .85 ? 1 : k < .97 ? 2 : 3].filter(i => ARMS[i])); if (g && RANK[g] > f.rank) { f.gun = g; f.rank = RANK[g]; } if (random() < .35) f.vest = 100; } if (f.hp < 100 && W.t - (f.hit || 0) > 8 && !f.q) f.hp = min(100, f.hp + dt * 4);
       if (hypot(f.x - Z.x, f.z - Z.z) > Z.r) { const d = RINGS[min(this.ring, RINGS.length - 1)][3] * 100 * dt * .6; if (f.q) { f.q.hp -= d; if (f.q.hp <= 0) { f.by = null; f.byT = W.t; f.q.fall({ x: 0, y: 0, z: 0 }, null, null, 0, { tone: .4 }); } } else { f.hp -= d; if (f.hp <= 0) { this.out(f, null); continue; } } }
-      if (f.q) continue; if (f.rest > 0) { f.rest -= dt; if (f.rest <= 0) f.path = null; } else if (f.path?.length) this.walk(f, this.shrink || hypot(f.x - this.next.x, f.z - this.next.z) > this.next.r ? 4.4 : 2.9, dt); else if ((this.paths = (this.paths || 0) + 1) < 7) this.aim(f);
+      if (f.q) { this.wear(f); continue; } if (f.rest > 0) { f.rest -= dt; if (f.rest <= 0) f.path = null; } else if (f.path?.length) this.walk(f, this.shrink || hypot(f.x - this.next.x, f.z - this.next.z) > this.next.r ? 4.4 : 2.9, dt); else if ((this.paths = (this.paths || 0) + 1) < 7) this.aim(f);
     }
     this.paths = 0; this.after_ = me;
     for (let i = 0; i < L.length; i++) { const f = L[i]; if (f.dead || f.air || f.q || !f.gun) continue; for (let j = 0; j < L.length; j++) { const o = L[j]; if (i === j || o.dead || o.air || o.q) continue; const d = hypot(o.x - f.x, o.z - f.z); if (d > 48 || d > ARMS[f.gun][1]) continue; f.rest = max(f.rest || 0, .6); if (random() < .34 * pace * dt * (.5 + f.skill) * (.6 + f.rank * .1)) this.wound(o, R(28, 75), f); if (!f.dead) this.noise(f); break; } }
@@ -266,9 +271,3 @@ function canopy() {
 }
 // Somebody hanging under one, seen from far away
 function rider() { const L = [new THREE.CapsuleGeometry(.2, .5, 3, 8).translate(0, -.35, 0), new THREE.SphereGeometry(.13, 8, 6).translate(0, .22, 0), new THREE.CapsuleGeometry(.08, .75, 3, 6).rotateX(.2).translate(-.11, -1.05, 0), new THREE.CapsuleGeometry(.08, .75, 3, 6).rotateX(-.15).translate(.11, -1.05, 0)], P = [], N = [], I = []; for (const g of L) { const o = P.length / 3; P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); for (const i of g.index.array) I.push(i + o); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return g; }
-// What is not a gun: a box of rounds, a white one with a cross, a vest
-function box(W, id) {
-  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), base = { ammo: '#4c5a3a', bandage: '#efece4', vest: '#2f363d' }[id]; g.fillStyle = base; g.fillRect(0, 0, 128, 128);
-  if (id === 'bandage') { g.fillStyle = '#c02a24'; g.fillRect(52, 28, 24, 72); g.fillRect(28, 52, 72, 24); } else if (id === 'ammo') { g.fillStyle = '#e0c070'; g.font = '700 30px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('AMMO', 64, 74); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 4; g.strokeRect(5, 5, 118, 118); } else { g.fillStyle = '#20262b'; for (let i = 0; i < 4; i++) g.fillRect(10, 16 + i * 27, 108, 15); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = { ammo: [.3, .17, .18], bandage: [.26, .11, .2], vest: [.44, .12, .5] }[id]; return { g: new THREE.BoxGeometry(...s).translate(0, s[1] / 2, 0), m: W.patch(new THREE.MeshStandardMaterial({ map: t, roughness: .75 }), {}) };
-}
