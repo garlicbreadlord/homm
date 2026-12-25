@@ -278,6 +278,7 @@ export function heightAt(x,z){if(ICE&&lakeD(x,z)<-2.5)return LY;const b0=land(x,
   const ld=lakeD(x,z),raw=h;if(ld<34){const w=1-sm(3,34,ld);h+=(max(LY+.35,min(h,LY+1.2+ld*.06))-h)*w;if(ICE){if(ld<3)h=LY+max(0,h-LY)*sm(-2.5,3,ld)}else if(ld<3)h+=(LY+.45-1.0*sm(3,-1.5,ld)*1-2.6*sm(-1,-26,ld)-h)*sm(3,0,ld);if(MP?.shore)h=MP.shore(x,z,ld,h,raw,LY,sm)}
   const g=ld>40?lagoonAt(x,z):null;if(g&&g.d<18)h=basin(g.l,g.d,x,z,h);
   const c=creekAt(x,z);if(c&&c.d<13&&ld>0){const y=creekLevel(c),bed=y-.75+.1*noise(x*.7,z*.7),bank=max(h,y+.25);const t=c.d<0?bed+(1+c.d/3>0?.35*max(0,1+c.d/2):0):bed+.35+(bank-bed-.35)*sm(0,min(13,3+max(0,bank-y)*2.2),c.d);h=onRoad>0?t+(h-t)*onRoad:t}
+  if(MP?.stands)for(const s of MP.stands)if(s.k==='subway'){const[u,v]=toL(s,x,z),e=max(abs(u)-3.5,abs(v)-4.7);if(e<2.5){const y=land(s.x,s.z);if(abs(u)<1.95&&abs(v)<3.15)return y-3.3;h=y+(h-y)*sm(0,2.5,e)}} // the way down; the paving is wide enough to cover the 1.5 m steps in which the ground is walked on
   const ds=desertD(x,z);if(ds<0)h+=dune(x,z)*sm(0,-17,ds);
   return h}
 // What the road surface is at: the deck on a bridge, the ground elsewhere
