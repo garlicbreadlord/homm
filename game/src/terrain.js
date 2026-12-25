@@ -145,7 +145,7 @@ const VGR=`
   transformed.xz+=wv*h2*hgt;
   for(int i=0;i<4;i++){vec2 dv=gp+transformed.xz-uPush[i].xy;float dl=length(dv);float k=smoothstep(uPush[i].z,0.,dl)*uPush[i].w;transformed.xz+=dv/max(dl,.05)*k*.35*vH*min(1.,hgt*3.);transformed.y*=1.-k*.65;
     if(i>0){vec4 cb=uCarB[i-1];vec2 r_=gp+transformed.xz-uPush[i].xy;r_=abs(vec2(r_.x*cb.x-r_.y*cb.y,r_.x*cb.y+r_.y*cb.x));if(r_.x<cb.z&&r_.y<cb.w)transformed.y=clamp(transformed.y,-.1,.13);}} // none of it comes up through the floor of a car
-  transformed.y*=(1.-uSnow*.45); transformed*=gs;
+  transformed.y*=(1.-uSnow*.66); transformed*=gs;
   vec2 wp=gp+transformed.xz; float gy=texture2D(tHgt,wp/uSize*(1.-1./TH)+.5).r; transformed.y+=gy-.012; transformed.xz=wp;
   transformed.y+=LIFT_H*step(.5,ZN.b)*clamp((HD.r+LIFT_W)/(LIFT_W-.15),0.,1.)*(1.-step(-.03,HD.r)); // the verge rises to the top of the kerb
   vec3 gc=grassCol(gp,mown,wheat); float br=color2.r,b2=color2.b;

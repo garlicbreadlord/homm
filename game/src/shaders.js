@@ -394,7 +394,7 @@ vec3 wN=normalize((vec4(normal,0.)*viewMatrix).xyz);
   #ifdef M_LEAF
   // lies on the outer boughs in lumps; the needles under them stay green. A far tree is one flat card: there the lumps go by height too
   #ifdef KN
-  { float lu=(vWP.x+vWP.z)*.8; sn=uSnow*.80*smoothstep(.47,.66,vn(vec2(lu*1.1,vWP.y*2.1))*.55+vn(vec2(lu*3.1+4.,vWP.y*5.3))*.45+(gAO-.6)*.25); }
+  { float lu=(vWP.x+vWP.z)*.8; sn=uSnow*.80*smoothstep(.47,.66,vn(vec2(lu*1.5+vWP.y*.5,vWP.y*1.5-lu*.4))*.55+vn(vec2(lu*3.9+4.,vWP.y*4.3))*.45+(gAO-.6)*.25); }
   #else
   sn*=.10+.80*smoothstep(.42,.64,vn(vQ*7.+vWP.xz*3.)*.6+vn(vWP.xz*2.3+vWP.y*1.7)*.4+(gAO-.6)*.3);
   #endif

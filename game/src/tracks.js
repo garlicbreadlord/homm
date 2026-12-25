@@ -2,7 +2,7 @@
 // afterwards. All of them are one instanced mesh with a fixed number of places; the oldest track gives way to the newest.
 import * as THREE from 'three';
 import {patch} from './shaders.js';
-const {hypot,atan2,sin,cos,min}=Math,N=2600,SEE=70,STEP=.74,RUT=1.5,UP=new THREE.Vector3(0,1,0);
+const {hypot,atan2,sin,cos,min}=Math,SOFT=/^(snow|ice)$/,N=2600,SEE=70,STEP=.74,RUT=1.5,UP=new THREE.Vector3(0,1,0);
 const Q=new THREE.Quaternion(),Q2=new THREE.Quaternion(),M=new THREE.Matrix4(),A=new THREE.Vector3(),B=new THREE.Vector3(),C=new THREE.Vector3();
 // left half: the sole of a boot; right half: a tyre's rut with its tread. Red is how deep, drawn dark; the pushed-up rim is lighter than the snow
 function picture(){const W=128,H=128,d=new Uint8Array(W*2*H*4),sm=(a,b,x)=>{x=Math.max(0,min(1,(x-a)/(b-a)));return x*x*(3-2*x);};
@@ -22,7 +22,7 @@ export class Tracks{
   put(x,z,yaw,w,l,k){const t=this.W.ter,e=.3,h=t.h(x,z);A.set(t.h(x-e,z)-t.h(x+e,z),2*e,t.h(x,z-e)-t.h(x,z+e)).normalize();Q.setFromUnitVectors(UP,A).multiply(Q2.setFromAxisAngle(UP,yaw));const i=this.i;this.i=(i+1)%N;
     this.m.setMatrixAt(i,M.compose(B.set(x,h+.012,z),Q,C.set(w,1,l)));this.k.setX(i,k);if(this.m.count<N)this.m.count=Math.max(this.m.count,i+1);this.m.instanceMatrix.needsUpdate=true;this.k.needsUpdate=true;}
   clear(){this.i=0;this.m.count=0;this.was=new WeakMap();}
-  soft(x,z,y){return this.W.ter.surface(x,z,this.W.snow)==='snow'&&!(this.W.phys&&y-this.W.ter.h(x,z)>.35);}
+  soft(x,z,y){return SOFT.test(this.W.ter.surface(x,z,this.W.snow))&&!(this.W.phys&&y-this.W.ter.h(x,z)>.35);}
   walk(o,x,y,z){let q=this.was.get(o);if(!q){this.was.set(o,{x,z,s:1});return;}const dx=x-q.x,dz=z-q.z,d=hypot(dx,dz);if(d<STEP)return;q.x=x;q.z=z;if(d>3)return;q.s=-q.s;
     const yaw=atan2(dx,dz);const px=x+cos(yaw)*.11*q.s,pz=z-sin(yaw)*.11*q.s;if(this.soft(px,pz,y))this.put(px,pz,yaw+q.s*.10,.26,.36,0);}
   roll(v){const w=v.wheelPos;if(!w?.length||v.own)return;let q=this.was.get(v);const c=v.group.matrixWorld.elements;let L=q||(this.was.set(v,q=[]),q);

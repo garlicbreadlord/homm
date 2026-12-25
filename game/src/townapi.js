@@ -5,6 +5,7 @@
 //   PROPS  [{x,y,z,yaw,...}] + propPieces(prop)          street furniture, pieces made on demand, same result every time
 //   town() {trees,under,lamps,wires,water,kerbs,vehicles,spawn} the rest; lamps[].B is an index into PROPS
 import * as world from './world.js';
+import {SPEC} from './maps/index.js';
 import * as synth from './synth.js';
 import {bridgeAt,deckAt} from './town.js';
 import {extras} from './clutterplan.js';
