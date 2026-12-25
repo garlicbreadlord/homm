@@ -439,7 +439,7 @@ function effects(n,fx){
   if(touch){U.uFast.value=n==='low'||fx>2?1:0;post.ao=n==='high'&&fx<1;post.samples=n==='high'?[4,4,2,0][fx]:n==='medium'?2:fx<3?2:0;return;}
   const g=W.gfx=picture(n,fx,W.ui?.settings),re=()=>{dl.jump=1;};
   dl.off=g.gShadow==='off';if(!dl.off)dl.detail(MAP[g.gShadow]);set1('shadow',g.gShadow,re);dl.lazy=g.gShadow==='off'||g.gShadow==='low';
-  post.samples=+g.gSmooth;post.ao=g.gShade==='on';post.bare=g.gGlow==='off';U.uFast.value=g.gFine==='off'?1:0;
+  post.samples=+g.gSmooth>1?+g.gSmooth:0;post.quick=g.gSmooth==='1';U.uCut.value=post.samples&&post.maxS?.03:.5;post.ao=g.gShade==='on';post.bare=g.gGlow==='off';U.uFast.value=g.gFine==='off'?1:0;
   set1('plants',g.gPlants,v=>{const on=v!=='high';W.scat?.light(on);W.ter?.light(on);if(W.ter?.rings?.[1])W.ter.rings[1].off=v==='min';if(W.fx)W.fx.low=v==='min';re();});sharp(g.gFine==='off'?2:8);
   set1('far',g.gFar,v=>{const on=v==='low';W.q.thin=on;W.stream?.light(on);W.prims.lean=on;if(W.worn)W.worn.lite=on;re();});
   set1('people',g.gPeople,v=>{const on=v==='low';W.q.lite=on;if(W.fleet)Object.assign(W.fleet,on?{R:36,far:130,mid:30}:{R:58,far:300,mid:95});if(W.des)W.des.max=on?50:88;re();});}
