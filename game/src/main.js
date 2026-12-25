@@ -1,4 +1,5 @@
 // Game loop: puts the town, lights, player, weapons, vehicles, weather and sound together.
+import {BLANK,MAP,picture} from './graphics.js';
 import './fast.js';
 import * as THREE from 'three';
 import {U,NL,GLX,patch} from './shaders.js';
@@ -118,7 +119,7 @@ function pool(dt,cp,fx,fz){
   cand.sort((a,b)=>a[0]-b[0]);for(let i=0;i<Math.min(NL,cand.length);i++)cand[i][1].want=1;
   for(let i=0;i<NL;i++){const l=slots[i];if(l){l.f=clamp(l.f+(l.want&&l.on?dt*(l.fast?30:3.4):-dt*(l.fast||!l.on?30:4.2)));if(l.f<=0||l.gone){l.slot=-1;l.f=0;slots[i]=null;}}}
   for(const[,l]of cand){if(!l.want||l.slot>=0)continue;const i=slots.indexOf(null);if(i<0)break;slots[i]=l;l.slot=i;l.f=l.fast?1:Math.max(l.f,.02);}
-  for(let i=0;i<NL;i++){const l=slots[i],a=U.uL0.value[i],b=U.uL1.value[i],c=U.uL2.value[i],e=U.uL3.value[i],g=U.uL4.value[i];if(!l){b.w=-1;continue;}
+  let top=0;for(let i=0;i<NL;i++)if(slots[i])top=i+1;U.uNL.value=top;for(let i=0;i<NL;i++){const l=slots[i],a=U.uL0.value[i],b=U.uL1.value[i],c=U.uL2.value[i],e=U.uL3.value[i],g=U.uL4.value[i];if(!l){b.w=-1;continue;}
     a.set(l.x,l.y,l.z,l.r);let k=l.i*l.f;if(l.flick)k*=.72+.28*Math.sin(W.t*31+l.x)*Math.sin(W.t*17.3+l.z)+.1*Math.random();if(l.tv)k*=.55+.45*Math.abs(Math.sin(W.t*2.1)*Math.sin(W.t*5.3+1));b.set(l.col.r*k,l.col.g*k,l.col.b*k,l.kind);
     if(l.kind===1){c.set(Math.cos(l.yaw),Math.sin(l.yaw),0,0);e.set(...l.bmin,0);g.set(...l.bmax,0);}else{c.set(l.dx||0,l.dy??-1,l.dz||0,l.co);e.w=l.ci;g.w=l.sh;}}
 }
@@ -426,14 +427,20 @@ let alT=0;function ambientLoops(dt){if((alT-=dt)>0)return;alT=.4;const l=W.sl;if
 function resize(){const w=innerWidth,h=innerHeight;if(!w||!h)return;const dpr=Math.min(devicePixelRatio||1,W.q.low?1.6:1.5)*(W.q.res||1);cam.aspect=w/h;cam.updateProjectionMatrix();if(!touch)return resizePC(w,h);const s=dpr*scale;R.setPixelRatio(1);R.setSize(Math.round(w*s),Math.round(h*s),false);post.size(Math.round(w*s),Math.round(h*s));}
 // On a PC the canvas always has every pixel of the window (up to 1440p) and only the picture inside it is drawn smaller or finer, so a change of scale never blanks the screen
 const winSize=[1,1];function resizePC(w,h){const d=devicePixelRatio||1,k=Math.min(d,1.5,Math.sqrt(3.7e6/(w*h))),cw=Math.round(w*k),ch=Math.round(h*k);if(winSize[0]!==cw||winSize[1]!==ch||canvas.width!==cw||canvas.height!==ch){winSize[0]=cw;winSize[1]=ch;R.setPixelRatio(1);R.setSize(cw,ch,false);}
-  let s=(W.q.res||1)*scale;if(W.auto)s=Math.min(s,Math.sqrt(2.2e6*scale*scale/(cw*ch)));post.size(Math.round(cw*s),Math.round(ch*s));}
-// The lightest picture, for a PC that cannot keep up: everything fine only close by, and no shade, glow or smoothing after the picture
-// thin: fewer triangles, for low and ultra low. Tiny triangles cost the card most of all, as each is worked out for four pixels at least
-function thin(on){if(W.q.thin===on||touch)return;W.q.thin=on;dl.lazy=on;W.scat?.light(on);W.stream?.light(on);W.ter?.light(on);W.prims.lean=on;if(W.worn)W.worn.lite=on;dl.jump=1;}
-function lite(on){if(W.q.lite===on||touch)return;W.q.lite=on;post.bare=on;if(W.ter?.rings?.[1])W.ter.rings[1].off=on;if(W.fx)W.fx.low=on;if(W.fleet)Object.assign(W.fleet,on?{R:36,far:130,mid:30}:{R:58,far:300,mid:95});if(W.des)W.des.max=on?50:88;dl.jump=1;}
-const effects=(n,fx)=>{lite(n==='min'||fx>3);thin(n==='min'||n==='low'||fx>2);U.uFast.value=n==='min'||n==='low'||fx>2?1:0;if(!touch){post.ao=n==='ultra'||n==='high'&&fx<2;post.samples=n==='min'||fx>3?0:n==='ultra'?4:n==='high'?[4,2,2,2][fx]:2;dl.detail(n==='ultra'?4096:n==='low'||n==='min'||fx>2?1024:2048);return;}post.ao=n==='high'&&fx<1;post.samples=n==='high'?[4,4,2,0][fx]:n==='medium'?2:touch&&fx<3?2:0;};
-const auto=W.adapt=new(touch?Adapt:Scaler)(q=>{scale=q.s;effects(W.qn,q.fx);resize();});
-function quality(n){W.auto=n==='auto';if(n==='auto')n=touch?'low':'high';W.qn=n;W.q.res=n==='min'?.5:n==='low'?(touch?.8:.7):n==='medium'?.85:n==='ultra'&&!touch?1.25:1;scale=1;effects(n,0);auto.reset();resize();W.perf?.tell();}
+  let s=(W.q.res||1)*scale;if(W.auto&&!ui.settings.gScale)s=Math.min(s,Math.sqrt(2.2e6*scale*scale/(cw*ch)));post.size(Math.round(cw*s),Math.round(ch*s));}
+// What each picture setting switches (graphics.js). Tiny triangles cost the card most of all, as each is worked out for four pixels at least
+const been={};function sharp(n){const e=R.extensions.get('EXT_texture_filter_anisotropic'),gl=R.getContext(),T=gl.TEXTURE_2D_ARRAY;if(!e||been.aniso===n)return;for(const t of[U.tC.value,U.tN.value]){const h=t&&R.properties.get(t).__webglTexture;if(!h)return;R.state.bindTexture(T,h);gl.texParameterf(T,e.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(n,R.capabilities.getMaxAnisotropy()));}been.aniso=n;} // surfaces seen at a slant
+function set1(k,v,f){if(been[k]!==v){been[k]=v;f(v);}}
+function effects(n,fx){
+  if(touch){U.uFast.value=n==='low'||fx>2?1:0;post.ao=n==='high'&&fx<1;post.samples=n==='high'?[4,4,2,0][fx]:n==='medium'?2:fx<3?2:0;return;}
+  const g=W.gfx=picture(n,fx,W.ui?.settings),re=()=>{dl.jump=1;};
+  dl.off=g.gShadow==='off';if(!dl.off)dl.detail(MAP[g.gShadow]);set1('shadow',g.gShadow,re);dl.lazy=g.gShadow==='off'||g.gShadow==='low';
+  post.samples=+g.gSmooth;post.ao=g.gShade==='on';post.bare=g.gGlow==='off';U.uFast.value=g.gFine==='off'?1:0;
+  set1('plants',g.gPlants,v=>{const on=v!=='high';W.scat?.light(on);W.ter?.light(on);if(W.ter?.rings?.[1])W.ter.rings[1].off=v==='min';if(W.fx)W.fx.low=v==='min';re();});sharp(g.gFine==='off'?2:8);
+  set1('far',g.gFar,v=>{const on=v==='low';W.q.thin=on;W.stream?.light(on);W.prims.lean=on;if(W.worn)W.worn.lite=on;re();});
+  set1('people',g.gPeople,v=>{const on=v==='low';W.q.lite=on;if(W.fleet)Object.assign(W.fleet,on?{R:36,far:130,mid:30}:{R:58,far:300,mid:95});if(W.des)W.des.max=on?50:88;re();});}
+const auto=W.adapt=new(touch?Adapt:Scaler)(q=>{scale=touch||!ui.settings.gScale?q.s:1;effects(W.qn,q.fx);resize();});
+function quality(n){W.auto=n==='auto';if(n==='auto')n=touch?'low':'high';W.qn=n;scale=1;effects(n,0);W.q.res=touch?(n==='low'?.8:n==='medium'?.85:1):W.gfx.gScale;auto.reset();resize();W.perf?.tell();W.ui?.syncControls();}
 function loop(t){requestAnimationFrame(loop);if(W.hold)return;const ms=t-last,dt=Math.min(.1,ms/1000||.016);last=t;if(document.hidden)return;const c0=performance.now();W.perf.fresh=0;frame(dt);const cpu=performance.now()-c0;W.perf.frame(ms,cpu);if(W.auto&&W.play&&!W.paused&&!ui.menuOpen&&!W.perf.costs.on)auto.frame(ms,cpu,W.perf.fresh);}
 
 // ------------------------------------------------------------------ getting every shader ready before play
@@ -465,7 +472,7 @@ let ui=null;
 function pieceAt(o,p){te.set(...(p.r||[0,0,0]),'YXZ');const m=new THREE.Matrix4().makeRotationFromEuler(te).setPosition(...p.p);return m.premultiply(tm.makeRotationY(o.yaw).setPosition(o.x,o.y,o.z));}
 async function boot(){
   ui=W.ui=new UI(document.getElementById('ui'),{canvas,touch,friends:!touch,onTitle(on){W.tour=on;if(on){W.tourT=0;const s=W.town?.spawn;if(W.toured&&s){teleport(s.x,s.z,s.yaw,s.y);dl.jump=1;}W.toured=1;}},onQuit(){W.flat?.leave();W.story?.stop();W.favors?.drop();W.net?.leave();W.play=false;W.paused=false;if(W.drive)exitCar();if(W.realm?.on)W.realm.die();W.trig=0;sfx.suspend?.();},onPlay(mode,arg){W.play=true;W.paused=false;W.player.hp=1;dl.jump=1;if(mode==='friends'){const q=W.town.spawn;teleport(q.x,q.z+.8+Math.random()*3.4,q.yaw);}/* not all on one spot */if(mode==='flat')W.flat.enter();if(mode==='story')W.story.start(arg||0).catch(e=>console.error('story',e));sfx.init().then(()=>{sfx.setVolume(ui.settings.volume);sfx.resume?.();}).catch(()=>{});},onPause(p){W.paused=p;if(p)sfx.suspend?.();else sfx.resume?.();},onMenu(o){sfx.play(o?'ui_open':'ui_close');},onKey:e=>W.story?.key(e)||W.talk?.key(e)||W.net?.key(e)||W.perf?.key(e)||W.console?.key(e)||W.creative?.key(e),onBtn:(n,d)=>W.creative?.btn(n,d),onWheel:e=>W.scope?.wheel(e)||W.creative?.wheel(e),onSelect(it){W.trig=0;setView(W.creative?.spec?null:it);W.creative?.select(it);sfx.play('ui_tick');},onSpawn:it=>W.creative?.held?W.creative.place():W.creative?.spawn(it),onWorld(k,v){setWorld(k,v);if(k==='time'||k==='weather'||k==='fog')W.net?.world(k,v);},
-    onSetting(k,v){if(k==='quality')quality(v);if(k==='volume')sfx.setVolume(v);if(k==='fov')W.fov=v;if(k==='minimap')W.map?.mini(v);if(k==='fps')W.perf?.show(v);if(k==='blood')W.blood?.set(v);if(k==='creatures')W.creatures?.set(v);},onMap(o){W.map?.toggle(o);},onPocket(){W.store?.list();},onCraft(o){if(!W.drive)W.craft?.toggle(o);},onMove(x,y){W.in.mx=x;W.in.my=y;if(ui.touch)W.in.sprint=Math.hypot(x,y)>.93;},onLook(x,y){const k=W.views?.sens()??1;W.in.lx-=x*k;W.in.ly-=y*k;},onZoom(s){W.views?.wheel(s);},
+    picture:()=>W.gfx||picture('high',0),onCosts:()=>W.perf?.costs.start(),onSetting(k,v){if(k==='quality'||k in BLANK)quality(ui.settings.quality);if(k==='volume')sfx.setVolume(v);if(k==='fov')W.fov=v;if(k==='minimap')W.map?.mini(v);if(k==='fps')W.perf?.show(v);if(k==='blood')W.blood?.set(v);if(k==='creatures')W.creatures?.set(v);},onMap(o){W.map?.toggle(o);},onPocket(){W.store?.list();},onCraft(o){if(!W.drive)W.craft?.toggle(o);},onMove(x,y){W.in.mx=x;W.in.my=y;if(ui.touch)W.in.sprint=Math.hypot(x,y)>.93;},onLook(x,y){const k=W.views?.sens()??1;W.in.lx-=x*k;W.in.ly-=y*k;},onZoom(s){W.views?.wheel(s);},
     onButton(n,d){const I=W.in;if(n==='use'){if(d){if(W.drive)exitCar();else(W.cand=findUse())?.act();}}else if(n==='fire'){W.trig=d||W.arms?.wait?1:0;W.held=d;}else if(n==='light'){if(d){if(W.drive){W.drive.on=!W.drive.on;sfx.play('light_switch');}else if(W.store.torch()){W.torch=!W.torch;sfx.play('flashlight');}}}else if(n==='reload'){if(d)reload();}else if(n==='horn'){const v=W.drive;if(v){if(d&&!v.hn)v.hn=sfx.loop('horn',{p:A(v.pos)});if(!d&&v.hn){v.hn.stop();v.hn=null;}}}else if(n==='camera'){if(d){if(W.drive)W.views.next();else W.third.next();}}else I[n]=d;}});
   const S=touch?256:512;early(['world_g.png','world_h.png','lod.png','models.png','street.png','sniper.png','hands.png','army.png','people.png']);ui.setProgress(.03,'Loading textures');const tex=loadArrays(R,S,p=>ui.setProgress(.03+p*.5));const[ta,w,lods]=await Promise.all([tex,loadWorld(),loadLods()]);U.tC.value=ta.tC;U.tN.value=ta.tN;W.missing=ta.missing;
   ui.setProgress(.56,'Starting physics');await Physics.init();ui.setProgress(.6,'Growing the forest');await nap();

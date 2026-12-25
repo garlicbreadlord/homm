@@ -17,6 +17,8 @@ const v4=n=>Array.from({length:n},()=>new THREE.Vector4());
 // One set of uniform objects, shared by reference between all programs.
 export const U={
   tC:{value:null},tN:{value:null},tVn:{value:tVn},
+  uNL:{value:NL}, // how many lamps may be lit
+  uShd:{value:1}, // 0: no sun shadows
   uFast:{value:0}, // 1: leave out what is only seen up close (quality low and ultra low)
   uL0:{value:v4(NL)}, // world position, range
   uL1:{value:v4(NL)}, // colour x intensity, kind: 0 point, 1 room, 2 spot, 3 drawn by three itself (halo only), -1 off
@@ -130,7 +132,7 @@ varying vec2 vSt; uniform sampler2D tSpA; uniform sampler2D tSpB;
 float gIn=0.; float gRough=.8; float gMetal=0.; vec2 gNm=vec2(0.); vec2 gUv=vec2(0.); float gEm=0.; float gAO=1.; float gShade=0.; float gSpec=1.; float gFleck=0.; float gLip=0.; float gWetA=0.; float gThin=0.; float gFlat=0.; vec3 gGlow=vec3(0.);
 float mTile(float l){return TILES;}
 mat3 tbnOf(vec3 p,vec3 N,vec2 uv){vec3 q0=dFdx(p),q1=dFdy(p);vec2 s0=dFdx(uv),s1=dFdy(uv);vec3 a=cross(q1,N),b=cross(N,q0);vec3 T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y;float d=max(dot(T,T),dot(B,B));float s=d<1e-18?0.:inversesqrt(d);return mat3(T*s,B*s,N);}
-uniform sampler2D tVn; uniform float uFast;
+uniform sampler2D tVn; uniform float uFast; uniform float uShd; uniform int uNL;
 float vn(vec2 p){vec2 i=floor(p),f=p-i;return textureLod(tVn,(i+f*f*(3.-2.*f)+.5)*0.00390625,0.).r;}
 #if NUM_SPOT_LIGHTS>0
 float vx(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1,0),vec2(127.1,311.7)),dot(i+vec2(0,1),vec2(127.1,311.7)),dot(i+vec2(1,1),vec2(127.1,311.7))))*43758.5453);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);} // the same worked out in full, for shapes that are measured from pixel to pixel
@@ -276,9 +278,11 @@ const FMAP=`
   float n1=vn(p*.21),n2=vn(p*1.9),n3=vn(p*7.);
   float nz=(n2*.5+n3*.5-.5);
   float wa=smoothstep(.38,.62,B.r+nz*.22),ws=smoothstep(.45,.55,B.g+nz*.03),wr=smoothstep(.3,.7,A.g+nz*.7),wd=smoothstep(.3,.75,A.r+nz*.7),wf=smoothstep(.25,.75,A.b+nz*.7);
-  #define GL(l,s) {vec2 u=p/mTile(l)*s; vec4 c=texture(tC,vec3(u,l)),n=texture(tN,vec3(u,l)); cc=c.rgb; nn=n;}
-  vec3 cc,C; vec4 nn,N_;
-  GL(float(L_GRASS),1.) C=cc*vec3(.75,.82,.6); N_=nn;
+  // with slopes worked out beforehand a card can really skip the layers that do not show; otherwise it reads them all
+  vec2 px_=dFdx(p),py_=dFdy(p);
+  #define GL(l,s) {float k_=s/mTile(l); vec2 u=p*k_; cc=textureGrad(tC,vec3(u,l),px_*k_,py_*k_).rgb; nn=textureGrad(tN,vec3(u,l),px_*k_,py_*k_);}
+  vec3 cc,C=vec3(0.); vec4 nn,N_=vec4(.5,.5,.8,1.);
+  if(max(max(wa,ws),max(wr,wd))<.999){GL(float(L_GRASS),1.) C=cc*vec3(.75,.82,.6); N_=nn;}
   if(wf>.001){GL(float(L_FOREST),1.) C=mix(C,cc,wf);N_=mix(N_,nn,wf);}
   if(wd>.001){GL(float(L_DIRT),1.) C=mix(C,cc,wd);N_=mix(N_,nn,wd);}
   if(wr>.001){GL(float(L_GRAVEL),1.) cc=mix(vec3(dot(cc,vec3(.333))),cc,.8)*vec3(.62,.56,.47)*(.6+.6*n1); nn.xy=mix(vec2(.5),nn.xy,.6); C=mix(C,cc,wr);N_=mix(N_,nn,wr);}
@@ -378,10 +382,10 @@ const FLIGHTS=`
 {
   vec3 wp=vWP; mat3 vm=mat3(viewMatrix); vec3 gN=normalize((vec4(nonPerturbedNormal,0.)*viewMatrix).xyz),of=gN*.1; // rooms are told apart a little in front of a surface, so light stays on its own side of a wall
   for(int i=0;i<NL;i++){
-    float kind=uL1[i].w; if(kind<-.5||kind>2.5)continue;
+    if(i>=uNL)break; float kind=uL1[i].w; if(kind<-.5||kind>2.5||kind>.5&&kind<1.5&&gIn<.25)continue;
     vec3 lv=uL0[i].xyz-wp; float d2=dot(lv,lv),rg=uL0[i].w; if(d2>rg*rg)continue;
     float d=sqrt(d2); vec3 l=lv/d; float at=1./max(d2,.04); float wn=1.-d2*d2/(rg*rg*rg*rg); at*=wn*wn*uLampK;
-    if(kind>.5&&kind<1.5){ if(gIn<.25)continue; at*=d2/(d2+.30)*1.06; // a shade or a tube is no point: no glare on the ceiling next to it
+    if(kind>.5&&kind<1.5){ at*=d2/(d2+.30)*1.06; // a shade or a tube is no point: no glare on the ceiling next to it
       vec2 cs=uL2[i].xy; vec3 q=of-lv; q=vec3(cs.x*q.x-cs.y*q.z,q.y,cs.y*q.x+cs.x*q.z);
       vec3 e=min(q-uL3[i].xyz,uL4[i].xyz-q); float in1=wn*smoothstep(-.10,-.03,min(e.x,min(e.y,e.z))); at*=in1/max(wn,1e-4);
       if(in1>0.){ vec3 b_=uL4[i].xyz-uL3[i].xyz; irradiance+=uL1[i].rgb*uLampK*in1*vec3(1.,.95,.88)*(mix(2.2,4.,uDay)/(b_.x*b_.y+b_.y*b_.z+b_.z*b_.x+12.)); } /* what walls and ceiling send on */ }
@@ -485,7 +489,13 @@ float s9(sampler2DShadow m,vec3 c,float N){ if(uFast>.5)return S4(m,c,1.15/N); v
   #define T9(U,W,Y,X) r+=(W)*(X)*texture(m,vec3(b+vec2(U,Y)/N,c.z));
   T9(u0.x,w0.x,u0.y,w0.y)T9(u1.x,w1.x,u0.y,w0.y)T9(u2.x,w2.x,u0.y,w0.y)T9(u0.x,w0.x,u1.y,w1.y)T9(u1.x,w1.x,u1.y,w1.y)T9(u2.x,w2.x,u1.y,w1.y)T9(u0.x,w0.x,u2.y,w2.y)T9(u1.x,w1.x,u2.y,w2.y)T9(u2.x,w2.x,u2.y,w2.y) return r/144.; }
 float edge(vec3 c){ vec2 a=abs(c.xy-.5); return smoothstep(.5,.43,max(a.x,a.y))*step(c.z,1.); }
-float sunSh(vec3 p,vec3 n){ float sl=1.-abs(dot(n,uSunD))*.75; float bz=.0002;
+float sunSh(vec3 p,vec3 n){ if(uShd<.5)return gIn>.25?0.:
+  #ifdef M_PLAIN
+  1.-uIndoor*step(distance(p,cameraPosition),7.)*.9;
+  #else
+  1.;
+  #endif
+  float sl=1.-abs(dot(n,uSunD))*.75; float bz=.0002;
   vec3 a=(uCsm[0]*vec4(p+n*uCsmR.x*(1.6+3.*sl),1.)).xyz; float ea=edge(a),r=1.;
   #ifdef LOWQ
   if(ea<1.){ vec3 b=(uCsm[1]*vec4(p+n*uCsmR.y*(1.2+1.5*sl),1.)).xyz; float eb=edge(b); if(eb>0.){b.z-=bz*2.;r=mix(1.,S4(directionalShadowMap[1],b,1./directionalLightShadows[1].shadowMapSize.x),eb);} }
@@ -502,7 +512,7 @@ float sunSh(vec3 p,vec3 n){ float sl=1.-abs(dot(n,uSunD))*.75; float bz=.0002;
 #else
 float sunSh(vec3 p,vec3 n){return 1.;}
 #endif
-float cloudSh(vec3 p){ if(uCsh<=0.)return 1.; vec2 q=(p.xz+uSunD.xz/max(uSunD.y,.12)*1500.)/9000.+uCld.xy; float a=textureLod(uNoiT,q,1.).r-(textureLod(uNoiT,q*3.7+.31,1.).g-.5)*.2; return 1.-uCsh*smoothstep(1.-uCld.z,1.-uCld.z+.2,a); }
+float cloudSh(vec3 p){ if(uCsh<=0.)return 1.; vec2 q=(p.xz+uSunD.xz/max(uSunD.y,.12)*1500.)/9000.+uCld.xy; float a=textureLod(uNoiT,q,1.).r; if(uFast<.5)a-=(textureLod(uNoiT,q*3.7+.31,1.).g-.5)*.2; return 1.-uCsh*smoothstep(1.-uCld.z,1.-uCld.z+.2,a); }
 vec3 skyR(vec3 d,float r){ vec4 s=textureLod(uSkyT,vec2(atan(d.z,d.x)*.15915494+.5,.5+.5*sign(d.y)*sqrt(abs(d.y))),r*4.5); return mix(s.rgb,uCldR,s.a); }
 `;
 const TILES=()=>{ // metres per tile, as a constant array lookup
