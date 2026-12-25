@@ -143,7 +143,8 @@ const VGR=`
   transformed=vec3(root.x,0.,root.y)+vec3(sd.x*wd,q0.y*hgt,sd.y*wd)+b*hgt*(mix(1.,.8,mown)+.75*wl*r2);
   vec2 wv=uWind.xy*uWind.z*(sin(uTime*1.6+gp.x*.35+gp.y*.27)*.5+.5+.35*sin(uTime*4.3+gp.x*1.9+r1*6.))*.55;
   transformed.xz+=wv*h2*hgt;
-  for(int i=0;i<4;i++){vec2 dv=gp+transformed.xz-uPush[i].xy;float dl=length(dv);float k=smoothstep(uPush[i].z,0.,dl)*uPush[i].w;transformed.xz+=dv/max(dl,.05)*k*.35*vH*min(1.,hgt*3.);transformed.y*=1.-k*.65;}
+  for(int i=0;i<4;i++){vec2 dv=gp+transformed.xz-uPush[i].xy;float dl=length(dv);float k=smoothstep(uPush[i].z,0.,dl)*uPush[i].w;transformed.xz+=dv/max(dl,.05)*k*.35*vH*min(1.,hgt*3.);transformed.y*=1.-k*.65;
+    if(i>0){vec4 cb=uCarB[i-1];vec2 r_=gp+transformed.xz-uPush[i].xy;r_=abs(vec2(r_.x*cb.x-r_.y*cb.y,r_.x*cb.y+r_.y*cb.x));if(r_.x<cb.z&&r_.y<cb.w)transformed.y=clamp(transformed.y,-.1,.13);}} // none of it comes up through the floor of a car
   transformed.y*=(1.-uSnow*.45); transformed*=gs;
   vec2 wp=gp+transformed.xz; float gy=texture2D(tHgt,wp/uSize*(1.-1./TH)+.5).r; transformed.y+=gy-.012; transformed.xz=wp;
   transformed.y+=LIFT_H*step(.5,ZN.b)*clamp((HD.r+LIFT_W)/(LIFT_W-.15),0.,1.)*(1.-step(-.03,HD.r)); // the verge rises to the top of the kerb
@@ -258,11 +259,11 @@ export class Terrain{
   walk(x,z){for(const s of this.grid.get(Math.floor(x/12)*4096+Math.floor(z/12))||[]){if(!s.a||s.j!==1)continue;const vx=s.b[0]-s.a[0],vz=s.b[1]-s.a[1],t=Math.min(1,Math.max(0,((x-s.a[0])*vx+(z-s.a[1])*vz)/(vx*vx+vz*vz||1)));if(Math.hypot(x-s.a[0]-vx*t,z-s.a[1]-vz*t)<=s.h+.2)return true;}return false;}
   // ---- grass: two rings of tufts, placed and shaped in the vertex shader
   grass(scene,flora,q){
-    const push=[0,1,2,3].map(()=>new THREE.Vector4(0,0,1,0));this.push=push;this.rings=[];
+    const push=[0,1,2,3].map(()=>new THREE.Vector4(0,0,1,0));this.push=push;this.carB=[0,1,2].map(()=>new THREE.Vector4(1,0,0,0));this.rings=[];
     const ring=(o,cell,rad,inner,wid)=>{
       const src=flora.grassBlades({...o,h:1,spread:cell*.7,seed:7+o.blades}),g=new THREE.InstancedBufferGeometry();g.index=this.shuffle(src.index,o.blades);for(const k of['position','normal','uv'])g.setAttribute(k,src.attributes[k]);g.setAttribute('color2',src.attributes.color);g.setAttribute('aRoot',src.attributes.aRoot);g.setAttribute('aBend',src.attributes.aBend);
       const N=Math.ceil(rad/cell),cap=(2*N+1)**2,a=new THREE.InstancedBufferAttribute(new Int8Array(cap*4),4); /* 4 bytes each: Apple's chips cannot read 2 */a.gpuType=THREE.FloatType;a.setUsage(THREE.DynamicDrawUsage);g.setAttribute('aCell',a);g.instanceCount=0;
-      const u={...this.uni,tHgt:{value:this.W.tH},uGrid:{value:new THREE.Vector4(0,0,cell,1)},uFade:{value:new THREE.Vector2(rad,inner)},uWid:{value:wid},uPush:{value:push}};
+      const u={...this.uni,tHgt:{value:this.W.tH},uGrid:{value:new THREE.Vector4(0,0,cell,1)},uFade:{value:new THREE.Vector2(rad,inner)},uWid:{value:wid},uPush:{value:push},uCarB:{value:this.carB}};
       const m=new THREE.Mesh(g,patch(new THREE.MeshStandardMaterial({side:THREE.DoubleSide}),'grass',{TH:this.W.n+'.',LIFT_H:LIFT.toFixed(3),LIFT_W:LIFTW.toFixed(3)},u,{key:'v2',vp:'uniform sampler2D tVn;\n'+HARD+GREEN+'uniform sampler2D tSpA;attribute vec2 aRoot;attribute vec2 aBend;uniform float uWid;varying float vWh;varying float vFl;uniform sampler2D tCan;uniform vec2 uCanO;\n',grass:VGR,fp:'varying float vWh;varying float vFl;\n',map:'gFleck=vFl;diffuseColor.rgb=vCol;gRough=mix(.5,.7,vWh);gAO=mix(.55,1.,vH);gUv=vWP.xz;'}));
       m.frustumCulled=false;m.renderOrder=.5;m.receiveShadow=true;m.castShadow=false;scene.add(m);this.rings.push({m,g,a,u,cell,N,rad,inner,blades:o.blades});};
     if(q.low){ring({blades:20,segs:2,w:.012},.5,9,0,.05);ring({blades:14,segs:1,w:.017},1,24,8,.05);}else{ring({blades:28,segs:3,w:.011},.42,12,0,.045);ring({blades:20,segs:2,w:.0145},.95,44,11,.038);}

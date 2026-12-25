@@ -6,6 +6,7 @@
 //   town() {trees,under,lamps,wires,water,kerbs,vehicles,spawn} the rest; lamps[].B is an index into PROPS
 import * as world from './world.js';
 import * as synth from './synth.js';
+import {bridgeAt,deckAt} from './town.js';
 import {extras} from './clutterplan.js';
 const PI=Math.PI,H2=PI/2;const T=world.TOWN,ok=(T?.lots?.length||0)>=200&&!!T.lots[0].plan;
 export const SYNTH=!ok;
@@ -26,6 +27,7 @@ export function propPieces(p){if(!ok)return synth.propPieces(p);const o=p.lamp?w
 // Everything the drawn map needs: the town as data
 export const DESERT=ok?world.DESERT:{x:0,z:0,r:0},desertD=ok?world.desertD:()=>99;
 export const MAP=ok?Object.assign(T,{camp:CAMP,desert:DESERT}):null;
+export const deckY=ok?(x,z)=>bridgeAt(x,z,-.3)?deckAt(x,z):-1e9:()=>-1e9; // the road over a creek, not the creek
 export const forestAt=ok?world.forestAt:()=>.5,waterD=ok?world.waterD:()=>99,waterY=ok?world.waterTop:()=>null,areaAt=ok?world.areaAt:()=>null,roadAt=ok?world.roadAt:()=>null,lotsNear=ok?world.lotsNear:()=>[];
 function*whole(){
   const trees=[],under=[],n=world.CHUNKS;for(let i=0;i<n;i++)for(let j=0;j<n;j++){trees.push(...world.chunkTrees(i,j));under.push(...world.chunkUnder(i,j),...world.chunkCorn(i,j));yield;}
