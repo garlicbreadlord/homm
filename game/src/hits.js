@@ -7,7 +7,8 @@ const {sin,cos,min,max,PI,hypot,atan2,random,abs,acos}=Math,V3=THREE.Vector3,Q=T
 // The push in N s (stronger than real, as in films) and how much it bleeds. Unknown weapons: by their damage
 export const FORCE={pistol:26,revolver:58,smg:19,rifle:125,sniper:200,shotgun:29,hammer:285,axe:150,crowbar:105,flashlight:38,fist:42,heavy:98,thrown:90};
 const BLEED={hammer:.55,crowbar:.4,flashlight:.12,fist:.05,heavy:.12,thrown:.25,axe:1.25,shotgun:.42,rifle:1.3,sniper:1.6,revolver:1.1,smg:.7},BLUNT=/hammer|crowbar|flashlight|fist|heavy|thrown/;
-const SHAPE=[[HIPS,-1,'cap',.05,.115,[0,0,0],10],[CHEST,HIPS,'cap',.09,.125,[0,.15,.004],23],[HEAD,CHEST,'ball',0,.098,[0,.17,-.02],5],[UAL,CHEST,'cap',.10,.045,[0,-.135,0],2.2],[UAR,CHEST,'cap',.10,.045,[0,-.135,0],2.2],[FAL,UAL,'cap',.14,.038,[0,-.19,-.005],1.8],[FAR,UAR,'cap',.14,.038,[0,-.19,-.005],1.8],[THL,HIPS,'cap',.15,.068,[0,-.21,0],8],[THR,HIPS,'cap',.15,.068,[0,-.21,0],8],[SHL,THL,'cap',.15,.048,[0,-.21,.006],4.4],[SHR,THR,'cap',.15,.048,[0,-.21,.006],4.4]];
+// the shin reaches down to the sole, or shoes sink into the road when the knees give way
+const SHAPE=[[HIPS,-1,'cap',.05,.115,[0,0,0],10],[CHEST,HIPS,'cap',.09,.125,[0,.15,.004],23],[HEAD,CHEST,'ball',0,.098,[0,.17,-.02],5],[UAL,CHEST,'cap',.10,.045,[0,-.135,0],2.2],[UAR,CHEST,'cap',.10,.045,[0,-.135,0],2.2],[FAL,UAL,'cap',.14,.038,[0,-.19,-.005],1.8],[FAR,UAR,'cap',.14,.038,[0,-.19,-.005],1.8],[THL,HIPS,'cap',.15,.068,[0,-.21,0],8],[THR,HIPS,'cap',.15,.068,[0,-.21,0],8],[SHL,THL,'cap',.186,.048,[0,-.246,.004],4.4],[SHR,THR,'cap',.186,.048,[0,-.246,.004],4.4]];
 // how far joints turn: middle of the range (about x), its width, and how far they twist about the bone
 const LIMIT={[CHEST]:[-.12,.3,.22],[HEAD]:[0,.42,.5],[UAL]:[.6,1.15,.6],[UAR]:[.6,1.15,.6],[THL]:[.45,.68,.25],[THR]:[.45,.68,.25]};
 // a dead weight, not a doll: flesh and tendons always hold back a little (HOLD), however limp

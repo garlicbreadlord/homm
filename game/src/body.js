@@ -54,6 +54,7 @@ export class Crowd{
     if(bd>1e8)return-1;const k=this.marks[i]++%MARKS,o=(i*TW+MK+k)*4;this.d[(i*TW+ROW+6)*4+3]=min(MARKS,this.marks[i]);this.d[o]=v4.x;this.d[o+1]=v4.y;this.d[o+2]=v4.z;this.d[o+3]=r;this.stain(i,k,0,1,0,Math.random()*50);return k;}
   // the blood round mark k: size, 1 fresh .. 0 dry, how far it ran down
   stain(i,k,r,wet,run,seed){if(i<0||k<0)return;const o=(i*TW+MK+MARKS+k)*4,d=this.d;d[o]=r;d[o+1]=wet;d[o+2]=run;if(seed!=null)d[o+3]=seed;}
+  inside(i,v){this.d[(i*TW+ROW+8)*4+2]=v;} // in a room or under the sky
   blink(i,v){this.d[(i*TW+ROW)*4+3]=v;}
   // the mouth 0..1 open, and where the eyes turn from straight ahead (radians)
   face(i,open,x=0,y=0){const o=(i*TW+ROW+7)*4;this.d[o+3]=open;this.d[o+4]=x*.0135;this.d[o+5]=y*.0135;}
@@ -70,7 +71,7 @@ export class Pose{ // where every part is: P joint positions, R rotations (rest 
   // One step of the animation. o: {x,y,z,yaw,s:scale,v:speed,look:[yaw,pitch] of the head relative to the body, sit, talk, wave, fear, ground:(x,z)=>y}
   animate(dt,o){const s=o.s,v=o.v/s;this.t+=dt;this.spd=damp(this.spd,abs(v),12,dt);const sp=this.spd,t=this.t,run=ss(2.0,2.9,sp),mv=ss(.04,.45,sp);
     const L=mixf(1.36*sqrt(max(.25,sp)/1.3),1.75+.26*sp,run),D=mixf(.62,.38,run);const p0=this.phase;this.phase=((p0+v*dt/L)%1+1)%1;const lm=this.limp=damp(this.limp,o.limp||0,5,dt),bad=o.limpL?0:1;this.crouch=damp(this.crouch,o.duck||0,o.duck?6:2.6,dt);{const h=min(dt,.03);this.dipV+=(-this.dip*90-this.dipV*13)*h;this.dip=max(0,this.dip+this.dipV*h);}this.step=(p0<.02&&this.phase>=.02||p0>this.phase&&this.phase>=.02)?1:p0<.52&&this.phase>=.52?2:0;
-    this.sit=damp(this.sit,o.sit?1:0,4.5,dt);this.slump=damp(this.slump||0,o.sit&&this.lap===2&&!o.talk&&!o.wave?1:0,2.2,dt);this.wave=damp(this.wave,o.wave?1:0,7,dt);this.talk=damp(this.talk,o.talk||0,4,dt);this.fear=damp(this.fear,o.fear||0,4,dt);this.look=damp(this.look,cl(o.look?.[0]||0,-1.25,1.25),5,dt);this.lookY=damp(this.lookY,cl(o.look?.[1]||0,-.5,.5),5,dt);this.lean=damp(this.lean,cl((o.v-(this.v0??o.v))/max(dt,.001)*.02,-.12,.16),5,dt);this.v0=o.v;this.turn=damp(this.turn,cl((o.turn||0)*.05*mv,-.12,.12),6,dt);
+    this.sit=damp(this.sit,o.sit?1:0,4.5,dt);this.slump=damp(this.slump||0,o.sit&&this.lap===2&&!o.talk&&!o.wave?1:0,2.2,dt);this.wave=damp(this.wave,o.wave?1:0,7,dt);this.talk=damp(this.talk,o.talk||0,4,dt);this.fear=damp(this.fear,o.fear||0,4,dt);this.look=damp(this.look,cl(o.look?.[0]||0,-1.25,1.25),5,dt);this.lookY=damp(this.lookY,cl(o.look?.[1]||0,-.5,.5),5,dt);this.lean=damp(this.lean,cl((o.v-(this.v0??o.v))/max(dt,.001)*.02,-.12,.16),5,dt);this.v0=o.v;this.turn=damp(this.turn,cl((o.turn||0)*.05*mv,-.03-.09*run,.03+.09*run),6,dt);
     const dk=exp(-6*dt);this.fx*=dk;this.fz*=dk;this.fr*=dk;const hk=exp(-7.5*dt);this.hx*=hk;this.hz*=hk;this.hr*=hk;
     const ph=this.phase*2*PI,sit=this.sit,idle=(1-mv)*(1-sit),sw=(sin(t*.23+this.style[2]*9)*.35+(this.lead=damp(this.lead??(this.style[2]<.5?-1:1),sin(t*.11+this.style[3]*20)>0?1:-1,1.6,dt))*1.15)*idle/* the weight rests on one leg */,P=this.P,R=this.R;
     // feet: on the ground they move back exactly as fast as the body goes forward, so they stand still on the pavement

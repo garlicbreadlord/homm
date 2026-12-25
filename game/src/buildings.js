@@ -349,7 +349,9 @@ class B{
       case'cell':{A('cot2',{corner:1});A('toilet');break}
     }}
   chairs(q,c,f,n,_,yaw=0){const r=this.r,P=this.P,w=f.w/2,d=f.d/2,L=n>=4?(f.w>1.3?[[-w*.48,d+.16,PI],[w*.48,d+.16,PI],[-w*.48,-d-.16,0],[w*.48,-d-.16,0]]:[[0,d+.16,PI],[0,-d-.16,0],[w+.16,0,-H2],[-w-.16,0,H2]]):[[0,d+.16,PI],[0,-d-.16,0]];const s=Math.sin(yaw),k=Math.cos(yaw);for(const[x,z,a]of L){const ch=F.chair(r,P),ya=a+yaw+r()*.24-.12,e=Math.sign(x)*(w+.4);/* a kitchen is walked through: no chair where it would close the way past the table */if(q.k==='kitchen'&&n>=4&&!z&&!this.free(q,c.x+Math.min(e,e+Math.sign(x)*.66),c.x+Math.max(e,e+Math.sign(x)*.66),c.z-.3,c.z+.3))continue;this.center(q,ch,c.x+x*k+z*s,c.z-x*s+z*k,ya,{m:-.2});}
-    // things on the table
+    // things on the table: a place of work or study has books, papers and a reading lamp, a home has plates
+    if(/library|townhall|school|police|firestation|clinic|bank/.test(this.kind)){place(this,F.readlamp(r,P),c.x,q.y0+f.h,c.z,yaw,q.i);
+      L.forEach(([x,z],i)=>{if(i&&q_()<.3)return;const m=f.w>1?.58:.45;place(this,F.studybook(q_,P,i%3===2),c.x+(x*k+z*s)*m,q.y0+f.h,c.z+(-x*s+z*k)*m,yaw+(z<0?PI:0)+(q_()-.5)*.3,q.i)});return}
     const T=kit(1,1,.1);T.h=.1;const g=F.candles(r,P);if(r()<.6)place(this,g,c.x,q.y0+f.h,c.z,0,q.i);else{const b=kit(.3,.3,.2);b.n('tile_white','#c4ccd0',.26,.08,0,0,0,{r:[PI,0,0]});b.s('plastic','#c8402c',.08,.08,.08,.03,.05,.02,{nocol:1});b.s('plastic','#d8a02c',.08,.08,.08,-.04,.05,-.02,{nocol:1});place(this,b,c.x,q.y0+f.h,c.z,0,q.i)}
     for(const[x,z]of L.slice(0,2)){const p=kit(.25,.25,.05);p.y('tile_white','#e4e0d4',.23,.014,0,0,0,{nocol:1});p.b('metal_brushed','#ccc',.014,.005,.17,.15,0,0,{nocol:1});const m=f.w>1?.62:.5;place(this,p,c.x+(x*k+z*s)*m,q.y0+f.h,c.z+(-x*s+z*k)*m,yaw,q.i)}}
 
@@ -686,7 +688,9 @@ Object.assign(B.prototype,{
   display(W,d,b){let s=0;for(const c of this.name)s=(s*31+c.charCodeAt(0))|0;const R=()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0),((s^s>>>14)>>>0)/4294967296),e={in:1,sup:'trim',nocol:1,hp:6},nm=this.name,z1=d-.2,y=b+.6,C=['#b8432f','#d8b04a','#3f6a58','#e2d8c0','#42597c','#8a5a38','#c98a5a'];
     const solid=this.pieces.filter(p=>p.in&&p.p[2]>d-1.3&&p.p[1]<2.4&&p.sup!=='floor'&&p.sup!=='wall'),free=(x0,x1)=>!solid.some(p=>{const q=Math.max(p.s[0],p.s[2])/2;return p.p[0]+q>x0&&p.p[0]-q<x1&&p.p[2]+q>d-.55&&p.p[1]+p.s[1]/2>b+.4});
     (this.shopW||[]).forEach((q,i)=>{const L=q.b-q.a,m=(q.a+q.b)/2;
-      if(free(q.a,q.b)){this.bb('wood_worn','#8a6a48',q.a+.02,q.b-.02,y-.03,y,z1-.36,z1-.006,{...e,in:0,hp:20});if(R()<.72)this.bb('painted_wood',['#e9e2d2','#dfe3dc','#e6d9c2','#cfd8d6'][R()*4|0],q.a+.02,q.b-.02,y,y+.52+R()*.2,z1-.385,z1-.36,{...e,in:0,hp:14});let x=q.a+.12+R()*.1;while(x<q.b-.3){const k=R(),c=C[R()*7|0],z=z1-.14-R()*.08;let w;
+      if(free(q.a,q.b)){this.bb('wood_worn','#8a6a48',q.a+.02,q.b-.02,y-.03,y,z1-.36,z1-.006,{...e,in:0,hp:20});if(R()<.72){const c=['#e9e2d2','#dfe3dc','#e6d9c2','#cfd8d6'][R()*4|0],t=y+.52+R()*.2;this.bb('painted_wood',c,q.a+.02,q.b-.02,y,t,z1-.375,z1-.36,{...e,in:0,hp:14});
+        // seen from the shop: boards in a frame, lit by the shop and not by the street
+        const o={...e,hp:14,b:.003},A=q.a+.012,E=q.b-.012,n=Math.max(2,Math.round((E-A)/.16));for(let i=0;i<n;i++)this.bb('wood_worn','#8a6a48',A+(E-A)*i/n+.002,A+(E-A)*(i+1)/n-.002,y-.03,t,z1-.391,z1-.376,o);for(const[u,v]of[[y-.035,y+.03],[t-.05,t+.012]])this.bb('wood_worn','#76583a',A,E,u,v,z1-.404,z1-.389,o)}let x=q.a+.12+R()*.1;while(x<q.b-.3){const k=R(),c=C[R()*7|0],z=z1-.14-R()*.08;let w;
           if(/Book/.test(nm)){w=.15+R()*.05;this.add('box','paper',c,w,.23+R()*.05,.03,x+w/2,y+.127,z,{...e,in:0,r:[-.22,0,0],lb:LB.packet})}
           else if(k<.4){w=.14+R()*.16;const h=.14+R()*.22;this.bb('cardboard',c,x,x+w,y,y+h,z-.09,z+.03,{...e,in:0,lb:LB.packet})}
           else if(k<.75){w=.1+R()*.05;const h=.14+R()*.14;this.add('cyl','plastic',c,w,h,w,x+w/2,y+h/2,z,{...e,in:0,lb:LB.jar})}

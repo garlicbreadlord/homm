@@ -421,7 +421,7 @@ def t_plastic():
     o = noise(1.6, 60, 240); gr = ss(.6, 2.5, noise(2, 5, 60)); c = cleanpaint(.5, .008, .004); save('plastic', c, o * .18 + noise(2.4, 4, 12) * .3, .4 + .05 * gr, .9, .1, True, con=1.)
 def t_cardboard():
     n = 64; fl = np.sin(X / S * 2 * np.pi * n); fb = noise(1, 20, 500, ax=.12); fl2 = noise(.7, 60, 512); cr = np.zeros((S, S), np.float32); f1, f2, _, _ = worley(5); cr = ss(3, .6, warp(f2 - f1, noise(2.4, 2, 30) * 20, noise(2.4, 2, 30) * 20)) * ss(.2, 1.2, noise(2.4, 1, 6))
-    c = ramp(.5 + .09 * fl2 + .06 * noise(2.2, 2, 90) + .03 * fl, [(0, '#9c7a52'), (.5, '#bd976a'), (1, '#d6b48a')]); st = ss(.9, 2.3, noise(2.4, 2, 40)); c = shade(c, 1 - .06 * st - .1 * cr); save('cardboard', c, fl * .5 + fb * .2 + fl2 * .2 - cr * 1. + noise(2.2, 4, 14) * .8, .9, .85, .3)
+    c = ramp(.5 + .09 * fl2 + .06 * noise(2.2, 2, 90) + .01 * fl, [(0, '#9c7a52'), (.5, '#bd976a'), (1, '#d6b48a')]); st = ss(.9, 2.3, noise(2.4, 2, 40)); c = shade(c, 1 - .06 * st - .1 * cr); save('cardboard', c, fl * .06 + fb * .2 + fl2 * .2 - cr * 1. + noise(2.2, 4, 14) * .8, .9, .85, .3)
 def t_broken_wood():
     f = T(noise(1.2, 3, 200, ax=20)); sp, i = f, None; H = np.zeros((S, S), np.float32); P = Pile(T(noise(2, 3, 120, ax=9)) * 5)
     for _ in range(1100):
