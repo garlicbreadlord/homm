@@ -47,6 +47,7 @@
 .rev{grid-column:1/-1;height:3px;background:rgba(238,241,243,.16)}.rev b{display:block;height:100%;background:var(--w);transform-origin:left;transform:scaleX(0)}
 .toasts{position:absolute;left:50%;bottom:calc(112px + var(--sb));transform:translateX(-50%);display:grid;gap:4px;justify-items:center;text-shadow:0 1px 4px #000,0 0 12px #000;text-align:center;width:min(90vw,460px);z-index:6}
 .toasts div{animation:rise .2s ease-out;transition:opacity .35s}.toasts .gone{opacity:0}@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+@media (max-height:640px){.toasts div:nth-last-child(n+3){display:none}} /* a third line would lie over what E does */
 .in-menu .toasts{bottom:auto!important;top:calc(72px + var(--st));background:#0c0f11}.in-menu .toasts:empty{display:none}
 .in-menu .hud,.in-menu .touch,.is-paused .hud,.is-paused .touch{visibility:hidden}
 

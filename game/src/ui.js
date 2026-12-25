@@ -233,9 +233,9 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     e.textContent = text; e.classList.add('on'); clearTimeout(this._subT); this._subT = setTimeout(() => e.classList.remove('on'), ms);
   }
   toast(text, ms = 2200) {
-    const e = document.createElement('div'); e.textContent = text; this.$.toasts.append(e);
-    while (this.$.toasts.children.length > 3) this.$.toasts.firstChild.remove();
-    setTimeout(() => { e.classList.add('gone'); setTimeout(() => e.remove(), 400); }, ms);
+    const T = this.$.toasts; let e = [...T.children].find(q => q.textContent === text && !q.classList.contains('gone')); // said again: the one that is up stays longer
+    if (!e) { e = document.createElement('div'); e.textContent = text; T.append(e); while (T.children.length > 3) T.firstChild.remove(); }
+    clearTimeout(e._t); e._t = setTimeout(() => { e.classList.add('gone'); setTimeout(() => e.remove(), 400); }, ms);
   }
 
   // ---------- items and slots
