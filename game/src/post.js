@@ -85,9 +85,12 @@ void main(){
     vec3 r_=vec3(.2126,.7152,.0722); float xe=mix(1.,texture2D(tE,vec2(.5)).r,uDay)*uExp; vec2 o=uPx*.5;
     #define TQ(q) sq(texture2D(tS,q).rgb,xe)
     vec3 m=sq(s,xe),a=TQ(V-o),b=TQ(V+vec2(o.x,-o.y)),c_=TQ(V+vec2(-o.x,o.y)),d=TQ(V+o); float lm=dot(m,r_),la=dot(a,r_),lb=dot(b,r_),lc=dot(c_,r_),ld=dot(d,r_),mn=min(lm,min(min(la,lb),min(lc,ld))),mx=max(lm,max(max(la,lb),max(lc,ld)));
-    if(mx-mn>max(.035,mx*.11)){ vec2 g=vec2((lc+ld)-(la+lb),(la+lc)-(lb+ld)); g=clamp(g/(min(abs(g.x),abs(g.y))+max((la+lb+lc+ld)*.03125,.0078)),-6.,6.)*uPx;
+    if(mx-mn>max(.045,mx*.15)){ vec2 g=vec2((lc+ld)-(la+lb),(la+lc)-(lb+ld)); g=clamp(g/(min(abs(g.x),abs(g.y))+max((la+lb+lc+ld)*.03125,.0078)),-6.,6.)*uPx;
       vec3 A=.5*(TQ(V-g*.16667)+TQ(V+g*.16667)),B=A*.5+.25*(TQ(V-g*.5)+TQ(V+g*.5)); float l=dot(B,r_); m=l<mn||l>mx?A:B; }
-    else m=clamp(m+(m-(a+b+c_+d)*.25)*.5,min(m,min(min(a,b),min(c_,d))),max(m,max(max(a,b),max(c_,d))));
+    else { // no edge here: the picture is drawn smaller than the screen, so it is stretched with a curve that keeps detail (not the soft built-in one), then sharpened
+      vec2 z=1./uPx,p=V*z,t0=floor(p-.5)+.5,f=p-t0,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),wc=w1+w2,pc=(t0+w2/wc)*uPx,p0=(t0-1.)*uPx,p3=(t0+2.)*uPx;
+      vec3 k=TQ(vec2(pc.x,p0.y))*wc.x*w0.y+TQ(vec2(p0.x,pc.y))*w0.x*wc.y+TQ(pc)*wc.x*wc.y+TQ(vec2(p3.x,pc.y))*w3.x*wc.y+TQ(vec2(pc.x,p3.y))*wc.x*w3.y; k/=wc.x*w0.y+w0.x*wc.y+wc.x*wc.y+w3.x*wc.y+wc.x*w3.y;
+      vec3 lo=min(m,min(min(a,b),min(c_,d))),hi=max(m,max(max(a,b),max(c_,d))),e=(hi-lo)*.35; m=clamp(k+(k-(a+b+c_+d)*.25)*.9,max(lo-e,vec3(0.)),min(hi+e,vec3(.999))); }
     s=m/max(1.-max(m.r,max(m.g,m.b)),.004)/xe; }
   else { // sharpen, held between the neighbours so edges don't ring
     vec3 n1=texture2D(tS,V+vec2(uPx.x,0)).rgb,n2=texture2D(tS,V-vec2(uPx.x,0)).rgb,n3=texture2D(tS,V+vec2(0,uPx.y)).rgb,n4=texture2D(tS,V-vec2(0,uPx.y)).rgb; vec3 mn=min(min(n1,n2),min(n3,n4)),mx=max(max(n1,n2),max(n3,n4)); s=clamp(s+(s-(n1+n2+n3+n4)*.25)*.22,min(mn,s),max(mx,s)); }

@@ -14,7 +14,7 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=(a,b,t)=>a+(b-a)*t,cl=(v,a=
 // height and direction of the black sun over the Shadow Realm; sundials are turned to it
 export const REALM_SUN=[21,-52];
 const T={
-  day:    {el:29,az:58,cover:.40,d:.0019,turb:1.55,key:.2,ex:.37,ad:.42,lo:.27,hi:.95,lamp:.10,moon:0,sat:1.0,tint:[1.045,1,.94],vig:0,grain:.006},
+  day:    {el:29,az:58,cover:.40,d:.0011,turb:1.55,key:.2,ex:.37,ad:.42,lo:.27,hi:.95,lamp:.10,moon:0,sat:1.0,tint:[1.045,1,.94],vig:0,grain:.006},
   morning:{el:14,az:-74,cover:.34,d:.0011,turb:1.9,key:.2,ex:.52,ad:.45,lo:.34,hi:1.25,lamp:.12,moon:0,sat:1.0,tint:[1.045,1,.925],vig:0,grain:.006},
   dusk:   {el:6.5,az:78,cover:.40,d:.0015,turb:1.8,key:.17,ex:1.15,ad:.6,lo:.5,hi:2.6,lamp:.7,moon:0,sat:1.02,tint:[1.045,1,.94],vig:.15,grain:.012},
   dawn:   {el:5,az:-82,cover:.30,d:.0019,turb:2.2,key:.19,ex:1.15,ad:.6,lo:.5,hi:2.6,lamp:.6,moon:0,sat:.96,tint:[1.01,1,1],vig:.12,grain:.012},
@@ -97,6 +97,8 @@ export class Daylight{
   async clouds(low){let im;try{im=low?await pixels(small('tex/lo_clouds.webp')?'tex/lo_clouds.webp':'tex/sky_clouds.webp',1280,448*3):await pixels('tex/sky_clouds.webp');}catch{return;}const w=im.width,h=im.height/6,d=im.data,A=new Uint8Array(w*h*4),B=new Uint8Array(w*h*4),pl=[[A,0],[A,1],[A,2],[A,3],[B,0],[B,1]];
     pl.forEach(([o,c],k)=>{for(let y=0;y<h;y++){let i=((k*h+h-1-y)*w)*4,j=(y*w)*4+c;for(let x=0;x<w;x++,i+=4,j+=4)o[j]=d[i];}});const C=this.cov=new Float32Array(NU*NV/2),bx=w/NU|0,by=h/(NV/2)|0;for(let j=0;j<NV/2;j++)for(let i=0;i<NU;i++){let v=0;const x0=i*w/NU|0,y0=j*by;for(let y=0;y<by;y+=2)for(let x=0;x<bx;x+=2)v+=A[((y0+y)*w+x0+x)*4];C[j*NU+i]=v/255/Math.ceil(by/2)/Math.ceil(bx/2);}
     const mk=a=>{const t=new THREE.DataTexture(a,w,h);t.wrapS=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;};this.su.tClA.value=mk(A);this.su.tClB.value=mk(B);this.dirty=1;}
+  // how much of the haze is left: a battle royale, where people shoot across the town, takes some away
+  clear=1;air_(k){this.clear=k;if(this.haze)U.uFogD.value=this.haze*k;}
   get isDay(){return this.now?this.now.moon<.5:true;}
   // Pass snap to jump there; otherwise it drifts over a few seconds.
   // Goes over to another time so slowly that nobody sees it move. One step takes a second: the air is worked out two rows a frame, and
@@ -136,7 +138,7 @@ export class Daylight{
     if(night>.5&&!rl)for(const[u,k]of[[U.uSkyU,1],[U.uSkyS,.85],[U.uGnd,.4]])u.value.addScaledVector(NIGHT,k*(1-.35*ov)); // an eye that is used to the dark sees more than the sky alone would light
     U.uAmb.value.setRGB(...[0,1,2].map(q=>(up[q]*f*.6+C[q]*f*.5)*.5+(rl?[.004,.005,.008]:[.014,.018,.026])[q]*night));
     // haze: colour of the air at the horizon
-    const dsc=1+w.rain*16+w.snow*19+w.fog*w.fog*72;U.uFogD.value=n.d*(rl?1:night>.5?.35+w.fog*2.2+w.snow*1.2+w.rain*.8:dsc);const fg=rl?[.98,.85,.66]:night>.5?[.0026+w.snow*.012,.0033+w.snow*.019,.0048+w.snow*.029]:HZ.map((v,q)=>lerp(v,(up[q]*f*.75+C[q]*.03),cl(w.fog*.8)));U.uFogC.value.setRGB(...fg);U.uFogS.value.set(...C.map(v=>v*f*(.045+.04*cl(n.el/30)+.05*cl((24-n.el)/14))*(1-ov)));if(rl){U.uFogS.value.set(.10,.08,.05);this.su.uStar.value=0;}(this.amb0||(this.amb0=new THREE.Color())).copy(U.uAmbIn.value);
+    const dsc=1+w.rain*16+w.snow*19+w.fog*w.fog*72;this.haze=n.d*(rl?1:night>.5?.35+w.fog*2.2+w.snow*1.2+w.rain*.8:dsc);U.uFogD.value=this.haze*(rl?1:this.clear);const fg=rl?[.98,.85,.66]:night>.5?[.0026+w.snow*.012,.0033+w.snow*.019,.0048+w.snow*.029]:HZ.map((v,q)=>lerp(v,(up[q]*f*.75+C[q]*.03),cl(w.fog*.8)));U.uFogC.value.setRGB(...fg);U.uFogS.value.set(...C.map(v=>v*f*(.045+.04*cl(n.el/30)+.05*cl((24-n.el)/14))*(1-ov)));if(rl){U.uFogS.value.set(.10,.08,.05);this.su.uStar.value=0;}(this.amb0||(this.amb0=new THREE.Color())).copy(U.uAmbIn.value);
     U.uCld.value.z=lerp(n.cover,1.75,ov)*.36+.33;U.uCld.value.w=night>.5?0:.9*cl(ov*1.6);this.su.uCb.value.x=(1-cl(ov*1.3))*(night>.5?.75:1);U.uCsh.value=night>.5?0:.35*(1-ov);
     this.su.uCldL.value.set(...C.map(v=>v*f*(night>.5?.5:.80)));this.su.uCldS.value.set(...[0,1,2].map(q=>(up[q]*f*.62+gE[q]*.5)*(1+.85*ov)));U.uCldR.value.copy(this.su.uCldS.value).addScaledVector(this.su.uCldL.value,.55);this.su.uStar.value=night>.5&&!rl?1-ov:0;this.su.uDisc.value=night>.5?0:1-ov;
     U.uLampK.value=U.uLampK.base=night>.5?1:lerp(n.lamp,.4,ov*(n.lamp<.4?1:0));U.uDay.value=1-night;

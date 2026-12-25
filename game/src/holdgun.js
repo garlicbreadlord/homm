@@ -1,7 +1,7 @@
 // How somebody seen from outside holds a gun: the stock in the shoulder, the cheek on it, both hands where they belong; with nobody to shoot
 // at, the muzzle points at the ground. For fighters, other players and one's own body in third person.
 //   stance(q, u)   after the body's own movement: true if u.gun is a gun that is held this way (then join the body again, then settle)
-//                  u: {gun: id, pitch, aim: 1 at the shoulder (as if left out), 0 carried low, kick: 1 down to 0 after a shot, sw: seconds left of a blow}
+//                  u: {gun: id, pitch, aim: 1 at the shoulder (as if left out), 0 carried low, kick: 1 down to 0 after a shot, load: 0 to 1 while loading, sw: seconds left of a blow}
 //   settle(q)      after the joints are in place: remembers where the gun lies in the right hand
 //   lay(q, group)  puts the gun there; false if this person holds nothing this way
 import * as THREE from 'three';
@@ -9,6 +9,7 @@ import { CHEST, HEAD, UAL, UAR, FAL, FAR, HAL, HAR } from './figure.js';
 const V = THREE.Vector3, QT = THREE.Quaternion, { min, max, exp, sqrt } = Math, X = new V(1, 0, 0), Y = new V(0, 1, 0), Z = new V(0, 0, 1);
 // long guns: how far the butt is behind the grip and below it, where the left hand goes, height of the sights (gunsmith.js, weapons.js)
 const LONG = { rifle: [.36, -.075, -.012, -.30, .066], lever: [.36, -.075, .02, -.25, .063], shotgun: [.375, -.075, -.012, -.38, .056], double: [.37, -.075, 0, -.23, .054], assault: [.28, -.03, .02, -.30, .097], lmg: [.30, -.03, .008, -.28, .094], sniper: [.345, -.05, -.012, -.30, .092], smg: [.265, -.02, -.045, -.135, .066], glauncher: [.25, -.02, -.02, -.272, .12] };
+const LOAD = { rifle: [0, .06, -.06], sniper: [0, -.06, -.12], lever: [.03, 0, -.10, 2], shotgun: [0, -.03, -.14, 3], double: [0, .05, -.12], assault: [0, -.14, -.12], lmg: [0, -.10, -.12], smg: [0, -.12, -.10], glauncher: [0, .03, -.12, 2], pistol: [0, -.12, .01] }; // where the left hand puts in what is loaded, and how often in one loading
 const SHORT = { pistol: .053, revolver: .066, magnum: .074 };
 // everything else in the hands: a swung tool, a bow, a tube on the shoulder, something fired from the hip
 const SWING = { axe: .22, hammer: .24, crowbar: 0, bat: .12, pan: 0 }, HIP = { minigun: [.100, -.15, .06], flamer: [-.012, -.34, .02] }, ONE = { flashlight: 1, grenade: 1 };
@@ -43,6 +44,10 @@ export function stance(q, u) {
   const i = L ? 1 : 2; hand(R[HAL], f0[i], n0[i], 1, gun);
   if (L) { const back = z => wl.set(0, L[2] - .012, z).addScaledVector(f0[1], -.072).addScaledVector(n0[1], -.030).applyQuaternion(gun).add(at); let z = L[3]; for (let j = 0; j < 7 && back(z).distanceTo(P[UAL]) > .505 * s && z < -.13; j++) z += .035; back(z); } // as far forward as the arm goes without being stretched
   else wl.set(-.030, -.055, -.012).addScaledVector(f0[2], -.074).addScaledVector(n0[2], -.012).applyQuaternion(gun).add(at);
+  if (u.load > 0 && u.load < 1) { // the left hand goes to the gun, to the belt for what is needed, back to the gun, and then where it was
+    const m = L ? LOAD[u.gun] || LOAD.rifle : LOAD.pistol, c = u.load * (m[3] || 1) % 1, on = g1.set(m[0], m[1], m[2]).addScaledVector(f0[2], -.074).applyQuaternion(gun).add(at), belt = T0.set(-.20, -.12, -.14).multiplyScalar(s).applyQuaternion(R[CHEST]).add(P[CHEST]), e = t => t * t * (3 - 2 * t);
+    if (c < .22) wl.lerp(on, e(c / .22)); else if (c < .45) wl.lerpVectors(on, belt, e((c - .22) / .23)); else if (c < .55) wl.copy(belt); else if (c < .80) wl.lerpVectors(belt, on, e((c - .55) / .25)); else { const k_ = e((c - .80) / .20); wl.lerpVectors(on, A.copy(wl), k_); }
+  }
   arm(P, R, s, UAL, wl, pole.set(-.35, -1, .12).applyQuaternion(YAW)); h.p.copy(at); h.w.copy(wr); h.r.copy(gun); return true;
 }
 // an axe, a bow, a rocket launcher ...: q.gunIn as above, k is unused
