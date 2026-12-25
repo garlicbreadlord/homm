@@ -37,9 +37,9 @@ export class Ball {
   throw() {
     if (!this.held) return false; const W = this.W, o = W.cam.getWorldPosition(v), d = W.cam.getWorldDirection(w), at = this.aim(o, d), l = hypot(d.x, d.z) || 1, dx = d.x / l, dz = d.z / l, x = o.x + dx * .4, y = o.y + .08, z = o.z + dz * .4; let s, up;
     if (at) { // thrown in a high arc that comes down at the ring; looking too high or too low makes it long or short
-      const D = max(.6, at.D - .4), H = at.h.y - y, e = max(LOFT, atan2(H, D) + .35), q = 2 * cos(e) ** 2 * (D * Math.tan(e) - H), k = sqrt(GRAV * D * D / max(.05, q)) * (1 + .7 * (Math.asin(max(-1, min(1, d.y))) - atan2(at.h.y - o.y, at.D))) * 1.004; s = k * cos(e); up = k * sin(e); this.from = at.D;
+      const D = max(.6, at.D - .4), H = at.h.y - y, e = max(LOFT, atan2(H, D) + .35), q = 2 * cos(e) ** 2 * (D * Math.tan(e) - H), k = sqrt(GRAV * D * D / max(.05, q)) * (1 + .7 * (Math.asin(max(-1, min(1, d.y))) - atan2(at.h.y - o.y, at.D))); s = k * cos(e); up = k * sin(e) + GRAV / 120; this.from = at.D;
     } else { s = 8.5 * l; up = 8.5 * d.y + 2.6; this.from = 0; }
-    this.held = 0; this.put(x, y, z, { x: dx * s, y: up, z: dz * s }); this.fly = this.from ? 1 : 0; this.air = 0; W.arms?.swing?.(false); W.sfx.play('swing', { v: .25 }); W.log.push(['ball', 'throw']); return true;
+    this.held = 0; this.put(x, y, z, { x: dx * s, y: up, z: dz * s }); this.b.setLinearDamping(0); this.fly = this.from ? 1 : 0; this.air = 0; W.arms?.swing?.(false); W.sfx.play('whoosh', { v: .2, rate: 1.5 }); W.log.push(['ball', 'throw']); return true;
   }
   push(d, k) { const b = this.b; if (b) b.applyImpulse({ x: d.x * k * .6, y: (max(.1, d.y) + .25) * k * .6, z: d.z * k * .6 }, true); }
   drop() { const P = this.W.player; this.held = 0; this.put(P.p.x - sin(P.yaw) * .5, P.p.y + .9, P.p.z - cos(P.yaw) * .5); }
@@ -50,7 +50,7 @@ export class Ball {
     }
     if (this.held) { if (W.drive || P.swim || W.item !== this.item) this.drop(); return; } const b = this.b; if (!b) return; const p = b.translation(), q = b.linvel(), a = this.ov;
     if (p.y < -60) { this.gone(); return; }
-    if (a) { const k = hypot(q.x - a.x, q.y - a.y + GRAV * dt, q.z - a.z); if (k > 1.1) W.sfx.play('ball_bounce', { p: [p.x, p.y, p.z], v: min(1, k / 7) }); } this.ov = { x: q.x, y: q.y, z: q.z };
+    if (a) { const k = hypot(q.x - a.x, q.y - a.y + GRAV * dt, q.z - a.z); if (k > 1.1) { b.setLinearDamping(.06); W.sfx.play('ball_bounce', { p: [p.x, p.y, p.z], v: min(1, k / 7) }); } } this.ov = { x: q.x, y: q.y, z: q.z };
     if (q.y < 0) for (const h of this.hoops) { // coming down through the height of a ring
       if (this.oy < h.y || p.y > h.y) continue; const d = hypot(p.x - h.x, p.z - h.z); if (d > RING + R) continue; const at = [h.x, h.y, h.z];
       if (d < RING - .05) { if (d > .09) W.sfx.play('rim', { p: at, v: .4 }); b.setLinvel({ x: q.x * .25 + (h.x - p.x) * 2, y: q.y * .6, z: q.z * .25 + (h.z - p.z) * 2 }, true); this.ov = null; this.score(h); } else { const nx = (p.x - h.x) / d, nz = (p.z - h.z) / d; W.sfx.play('rim', { p: at, v: .8 }); b.setTranslation({ x: p.x, y: h.y + .02, z: p.z }, true); b.setLinvel({ x: nx * 1.5 + q.x * .3, y: -q.y * .45, z: nz * 1.5 + q.z * .3 }, true); this.ov = null; }

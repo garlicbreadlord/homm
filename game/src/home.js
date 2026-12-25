@@ -15,7 +15,7 @@ const PRESENTS = {
   Casey: ['watch', 'A watch from Casey. It is four minutes fast'], Alex: ['notebook', 'A notebook from Alex. The first page says "Your turn"'], Lou: ['pie', 'A pie from Lou. It has been here a while'], Frankie: ['photo', 'A photograph from Frankie. You are in it, a little out of focus'] };
 // Trophies: the first of each. [thing, words, what is still out there, how much it is turned]
 const HUNT = {
-  deer: ['antler', 'Antlers from your first deer', 'a deer in the woods'], rabbit: ['hide', 'Your first rabbit. It nearly got away', 'a rabbit'], turkey: ['feather', 'Feathers of a wild turkey', 'a wild turkey'], boar: ['claw', 'A boar\'s tusk. You still have the bruise', 'a boar'],
+  deer: ['antler', 'Antlers from your first deer', 'a deer in the woods'], rabbit: ['hide', 'Your first rabbit. It nearly got away', 'a rabbit'], turkey: ['feather', 'Feathers of a wild turkey', 'a wild turkey'], fish: ['fish', 'Your first fish. It was bigger, of course', 'a fish'], boar: ['claw', 'A boar\'s tusk. You still have the bruise', 'a boar'],
   tree: ['wood', 'A log from the first tree you brought down', 'a tree brought down with an axe'], realm: ['essence', 'A piece of the other sky. It is still cold', 'the way back out of a black arch'] };
 const FOES = {
   zombie: ['shoes', 'Somebody\'s shoes. Nobody came back for them', 'whoever stands in the street at dawn'], hound: ['keys', 'The collar tag of a Hound. There is an address on it', 'a Hound'], dragger: ['rope', 'What the Dragger was dragging itself along with', 'something that drags itself'], weaver: ['silk', 'A spool of Weaver silk', 'something that climbs walls'],
