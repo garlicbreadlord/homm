@@ -97,7 +97,7 @@ export class People{
     this.alarm(p,75);}
   alarm(p,r,but){for(const q of this.list)if(q!==but&&!q.rag&&hypot(q.x-p.x,q.z-p.z)<r)(q.late||(q.late=[])).push([R(.05,.55),{x:p.x,z:p.z}]);}
   greet(e){const q=e.person;if(!q||q.rag||q.hp<=0)return;if(q.fear>0){this.say(q,pick(['Please, leave me alone!','Stay back!']));return;}q.greet=2.4;q.gt=this.W.t;const P=this.W.player.p;if(q.state!=='sit'&&q.state!=='chat'){q.state='greet';q.face=atan2(-(P.x-q.x),-(P.z-q.z));}this.say(q,pick(/day|morning/.test(this.W.time)?HELLO:EVENING));this.voice(q,'voice_hello',.8);}
-  say(q,text){if(this.W.realm?.on&&!q.mine||this.dist(q)>14)return;this.W.ui?.subtitle?.(text);this.W.log.push(['say',text]);}
+  say(q,text){if(q.fighter)return;/* who is in a battle royale does not chat */if(this.W.realm?.on&&!q.mine||this.dist(q)>14)return;this.W.ui?.subtitle?.(text);this.W.log.push(['say',text]);}
   voice(q,n,v=1){if(this.W.realm?.on&&!q.mine||this.W.t-(q.vt||-9)<.7||this.W.t-(this.lv||-9)<.12)return;q.vt=this.lv=this.W.t;this.W.sfx.play(q.L.f?n+'_f':n,{p:new V3(q.x,q.pos.y+1.5,q.z),v,rate:q.L.voice/(q.L.f?212:120)});}
   touch(e,d){const q=e.person;this.W.sfx.play('rustle',{p:q.pos,v:.8});if(q.rag){q.thaw();q.push(e.part,d,16);return;}q.vx+=d.x*1.1;q.vz+=d.z*1.1;q.pose.fx+=.1;if(!(q.fear>0)){q.greet=1.2;q.nudge=(q.nudge||0)+1;if(q.nudge%3===0){this.say(q,pick(ANGRY));this.voice(q,'voice_ouch',.5);}}}
   room(keep){const f=this.list.filter(p=>p.rag?.b&&p!==keep);if(f.length>=(this.W.q.low?2:7))f.sort((a,b)=>b.rag.t-a.rag.t)[0].freeze();}
