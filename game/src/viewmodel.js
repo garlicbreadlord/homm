@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Kit } from './vehicles.js';
 import { loft, weaponMaterial, makeWeapon, HAND_POSES, VIEW_POSES } from './weapons.js';
 import { Sleeve, Me, HANDS } from './handmodel.js';
+import { Bandage } from './bandage.js';
 import { SPEC, BOLT_S } from './gunsmith.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -122,10 +123,11 @@ const RELOAD = {
 const boltUp = t => at(t, [[0, 0], [.14, 0], [.22, 1], [.38, 1], [1.1, 1], [1.2, 1], [1.3, 0]]), boltBack = t => at(t, [[0, 0], [.22, 0], [.34, .072], [1.02, .072], [1.18, 0]]);
 
 // ================================================================ the view model
+const WRAP = euler(.18, -1.32, .1); // the left wrist while it is bandaged
 export class ViewModel {
   // o: cam, scene, adopt(group), fire hooks {impact(kind, reach, dmg) -> did it touch something, sound(name)}
   constructor(W, o) {
-    this.W = W; Object.assign(this, o); this.rig = new THREE.Group(); this.rig.name = 'arms'; this.cam.add(this.rig); this.R = new Arm(1, o.hands); this.L = new Arm(-1, o.hands); this.rig.add(this.R.g, this.L.g);
+    this.W = W; Object.assign(this, o); this.rig = new THREE.Group(); this.rig.name = 'arms'; this.cam.add(this.rig); this.R = new Arm(1, o.hands); this.L = new Arm(-1, o.hands); this.rig.add(this.R.g, this.L.g); if (this.L.sleeve) { const B = this.gauze = new Bandage(this.L.sleeve); this.L.g.add(B.wrap); this.rig.add(B.roll, B.link); for (const m of [B.wrap, B.roll, B.link]) this.adopt?.(m); }
     const k = new Kit(); k.rod('red', .0092, .0092, .05, [0, 0, 0], { n: 12 }); k.rod('brass', .0096, .0096, .013, [0, 0, .026], { n: 12 }); this.round = meshOf(k); this.rig.add(this.round); { const mk = f => { const k = new Kit(); f(k); const g = meshOf(k); g.visible = false; this.rig.add(g); return g; }; this.rounds = { brass: mk(k => { k.rod('brass', .0055, .0055, .036, [0, 0, .008], { n: 10 }); k.rod('brass', .0018, .0042, .018, [0, 0, -.019], { n: 10, color: '#c98a5a' }); }), nade: mk(k => { k.rod('brass', .019, .019, .045, [0, 0, .02], { n: 18 }); k.lathe('olive', [[0, .05], [.01, .047], [.0165, .036], [.019, .018], [.019, 0]].reverse(), { r: [-PI / 2, 0, 0], n: 18 }); }) }; } this.makeBody(); this.R.pose('relaxed'); this.L.pose('relaxed'); o.adopt(this.rig); o.adopt(this.body);
     this.wm = {}; this.id = 'none'; this.t = 0; this.shot = 9; this.gk = 0; this.side = 1; this.sx = this.sy = 0; this.c = V(); this.kp = this.kv = 0; this.aim = 0; this.run = 0; this.draw = 0; this.rel = -1; this.pk = 0; this.k = 1; this.gp = V(); this.gq = new Q(); this.air = 0;
   }
@@ -154,6 +156,15 @@ export class ViewModel {
     const e = x => x * x * (3 - 2 * x), reach = f < .38 ? e(f / .38) : f < .5 ? 1 : 1 - e((f - .5) / .5), out = f < .42 ? 0 : f < .78 ? e((f - .42) / .36) : 1 - e((f - .78) / .22), a = .35 + .65 * v;
     for (const h of [R, L]) { const s = h.s; h.pose('relaxed'); h.wp.lerp(t1.set(s * (.13 + .36 * out * a), -.30 + .10 * reach * a - .05 * out, -.34 - .32 * reach * a), k); h.wq.slerp(tq.setFromEuler(new THREE.Euler(.25 - .5 * out * a, -s * (.10 + .75 * out * a), -s * (.35 + .75 * out * a))), k); h.solve(); }
   }
+  // Winding a bandage round the left forearm, three times. What was held is put away meanwhile; the bandage stays on for a while
+  wrap(dt) {
+    const b = this.W.band, t = b?.on ? b.t : -1, k = this.wk = damp(this.wk || 0, t >= 0 ? 1 : 0, 10, dt), { L, R, gauze: B } = this, worn = t < 0 && b?.worn > this.W.t; if (!B) return;
+    if (k < .02) { B.set(worn ? 1 : 0); B.roll.visible = B.link.visible = false; if (worn) B.follow(); return; }
+    const u = t >= 0 ? clamp((t - .5) / 1.9) : worn ? 1 : 0, wind = t >= 0 && u < 1; if (this.cur) this.cur.g.visible = k < .35;
+    L.pose('fist'); L.wp.lerp(t1.set(.14, -.125 + Math.sin(u * PI) * .012, -.43), k); L.wq.slerp(tq.copy(WRAP), k); L.pole.lerp(t1.set(-1, -.15, .25), k); L.sh.lerp(t1.set(-.30, -.2, .03), k); L.solve(); B.set(u); B.follow(); B.roll.visible = wind; if (wind) B.place(.03); B.link.visible = wind && u > .01;
+    // the right hand goes round with the roll, and stays at the last turn for a moment to press it down
+    if (wind) (this.rp ||= V()).copy(B.roll.position); else if (!this.rp) return; const n = B.tip.n, q = euler(-.1 + .25 * n.y, .95, -.45 + .15 * n.z), o = t3.set(-.0345, -.0545, -.0925).applyQuaternion(q); R.pose(wind ? 'pinch' : 'relaxed'); R.wp.lerp(t1.copy(this.rp).sub(o), k); R.wq.slerp(q, k); R.sh.x = lerp(R.sh.x, .24, k); R.pole.lerp(t1.set(1, -.7, .2), k); R.solve();
+  }
   update(dt, i) { // i: P (player), aim, yaw/pitch, held, drive, zoom, eye, gun
     dt *= this.W?.animK || globalThis.W_?.animK || 1;
     this.dt = dt; const { R, L, rig } = this, P = i.P, T = this.t += dt, id = this.id, drv = i.drive; this.step(dt, i); if (this.shot < 9) this.shot += dt; if (this.rel >= 0 && (this.rel += dt) > this.relT) this.rel = -1;
@@ -162,11 +173,11 @@ export class ViewModel {
     // spring that shakes the view after contact
     { const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n; for (let j = 0; j < n; j++) { this.kv += (-this.kp * 420 - this.kv * 24) * h; this.kp += this.kv * h; } } this.c.set(0, 0, 0);
     this.W.vm = this.cur && !drv ? this.cur : null; if (this.cur) this.cur.g.visible = !drv; this.round.visible = this.rounds.brass.visible = this.rounds.nade.visible = false; rig.visible = (!drv || !!i.wheel && !!drv.steerM) && !this.W.creative?.spec;
-    this.k = drv ? 1 : i.kfov; if (drv) this.driver(i); else { if (rig.parent !== this.cam) { this.cam.add(rig); rig.position.set(0, 0, 0); rig.quaternion.identity(); } rig.scale.set(this.k, this.k, 1);
+    this.k = drv ? 1 : i.kfov; if (drv) { if (this.gauze) for (const m of [this.gauze.wrap, this.gauze.roll, this.gauze.link]) m.visible = false; this.driver(i); } else { if (rig.parent !== this.cam) { this.cam.add(rig); rig.position.set(0, 0, 0); rig.quaternion.identity(); } rig.scale.set(this.k, this.k, 1);
       const bs = Math.sin(P.bob), bc = Math.abs(Math.cos(P.bob)), sw = V(this.sx + bs * .009 * move * (1 + run), -.012 * bc * move * (1 + run) + Math.sin(T * 1.7) * .0028 - this.sy * .6 + this.air - this.draw * .34 - i.zoom * .12, 0).multiplyScalar(1 - aim * .75);
       const pt = -P.pitch, cp = Math.cos(pt), sp = Math.sin(pt), body = (x, y, z) => V(x, y * cp - z * sp, y * sp + z * cp); // the body does not nod with the head
       for (const a of [R, L]) { const w = this.cur ? .45 : 1, s = a.s, dn = clamp((-P.pitch - .7) / .6) * (this.cur ? 0 : 1); const q = -P.pitch * w, y = -.25, z = .05 + .09 * dn; a.sh.set(s * (.19 - .025 * dn), y * Math.cos(q) - z * Math.sin(q), y * Math.sin(q) + z * Math.cos(q)); a.pole.set(s * .55, -.85, .15); if (this.cur && !SWINGS[id] && s > 0) { const lg = id === 'rifle' || id === 'shotgun' || id === 'smg' || !!SPEC[id]?.long && id !== 'magnum'; a.pole.set(lg ? .9 : .5, lerp(-.8, -1.6, aim), .1); a.sh.z += .2; if (lg) a.sh.x += .1; } }
-      if (SWINGS[id]) this.tool(SWINGS[id], sw, run, body); else if (this.cur) this.gun(sw, run, aim, i, body); else this.fists(sw, run, body, i); R.solve(); L.solve(); }
+      if (SWINGS[id]) this.tool(SWINGS[id], sw, run, body); else if (this.cur) this.gun(sw, run, aim, i, body); else this.fists(sw, run, body, i); R.solve(); L.solve(); this.wrap(dt); }
     this.legsUpdate(i); this.c.x += this.kp * .06; return this.c; }
   relaxed(a, sw, run, body, k = 1) { // a hand that holds nothing
     const P = this.W.player, s = a.s, dn = clamp(-P.pitch / .9), ph = Math.sin(P.bob) * s, m = clamp(P.sp / 3), T = this.t; a.pose(run > .5 ? 'fist' : 'relaxed');

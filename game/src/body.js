@@ -47,6 +47,8 @@ export class Crowd{
   dress(i,L){const d=this.d,o=(i*TW+ROW)*4,put=(k,c,w)=>{_c.set(c);d[o+k*4]=_c.r;d[o+k*4+1]=_c.g;d[o+k*4+2]=_c.b;d[o+k*4+3]=w;};_c.set(L.eye||'#3a2414');_c.convertLinearToSRGB();const eye=Math.round(_c.r*63)+Math.round(_c.g*63)*64+Math.round(_c.b*63)*4096;
     put(0,L.skin,0);put(1,L.top,(L.pattern||0)+8*eye);put(2,L.bottom,(L.denim?1:0)+(L.pattern===4&&L.bottom===L.top?4:0)); // kinds of cloth
     put(3,L.hair,L.f?1:0);put(4,L.shoe,L.heavy||0);this.wear[i]=wears(L);put(5,gear(L)?L.gear||'#5a5a3c':L.hat,this.wear[i]&0xffffff);put(7,L.outer||'#3a3328',0);d[o+32]=d[o+33]=d[o+34]=0;d[o+35]=L.old?1:0;const g=L.face||[0,0,0,0];for(let k=0;k<3;k++)d[o+24+k]=g[k];d[o+27]=0;d.fill(0,(i*TW+MK)*4,(i*TW+TW)*4);(FRIENDS?.[(L.who||0)%FRIENDS.length].eyes||[0,0,0,0]).forEach((v,k)=>{d[(i*TW+EY)*4+k]=v;});this.marks[i]=0;}
+  // a bandage on the left forearm: k 0 none to 1 all of it
+  wrap(i,k){if(i<0)return;const o=(i*TW+ROW+8)*4+3,v=Math.floor(this.d[o]+.001);this.d[o]=v%2+2*Math.round(Math.min(1,Math.max(0,k))*8);}
   // hands that hold something are closed
   grip(i,on){if(i>=0&&FRIENDS)this.d[(i*TW+ROW+5)*4+3]=(this.wear[i]&0xffffff)|(on?CURL:0);}
   // somebody puts on or takes off a vest, a backpack or a helmet: change L.vest, L.pack, L.helmet, L.gear, then call this. Marks on them stay
@@ -153,7 +155,7 @@ export class Pose{ // where every part is: P joint positions, R rotations (rest 
     const c=cos(o.yaw),n=sin(o.yaw);q3.setFromAxisAngle(AY,o.yaw);for(let i=0;i<NB;i++){const p=P[i],x=p.x*s,z=p.z*s;p.set(o.x+x*c+z*n,o.y+p.y*s,o.z-x*n+z*c);R[i].premultiply(q3);}this.spd=0;this.step=0;}
   // into the crowd's texture: rest pose -> world
   // The friends' heads were modelled a little large: grown people are about seven heads tall, these were six and a half. Everything on a head goes with it
-  write(d,slot,z0){let o=slot*TW*4;const e=o+(ROW+8)*4+3;d[e]=(d[e]>=1?1:0)+this.fist; /* old or not, and how far the hands are closed */const hs=z0*(FRIENDS?.93:1);for(let i=0;i<NB;i++){const s=i===HEAD?hs:z0,q=this.R[i],p=this.P[i],j=JOINT[i],x=q.x,y=q.y,z=q.z,w=q.w;const a=(1-2*(y*y+z*z))*s,b=2*(x*y-z*w)*s,c=2*(x*z+y*w)*s,e=2*(x*y+z*w)*s,f=(1-2*(x*x+z*z))*s,g=2*(y*z-x*w)*s,h=2*(x*z-y*w)*s,k=2*(y*z+x*w)*s,l=(1-2*(x*x+y*y))*s;
+  write(d,slot,z0){let o=slot*TW*4;const e=o+(ROW+8)*4+3;d[e]=Math.floor(d[e]+.001)+this.fist; /* old or not, and how far the hands are closed */const hs=z0*(FRIENDS?.93:1);for(let i=0;i<NB;i++){const s=i===HEAD?hs:z0,q=this.R[i],p=this.P[i],j=JOINT[i],x=q.x,y=q.y,z=q.z,w=q.w;const a=(1-2*(y*y+z*z))*s,b=2*(x*y-z*w)*s,c=2*(x*z+y*w)*s,e=2*(x*y+z*w)*s,f=(1-2*(x*x+z*z))*s,g=2*(y*z-x*w)*s,h=2*(x*z-y*w)*s,k=2*(y*z+x*w)*s,l=(1-2*(x*x+y*y))*s;
       d[o]=a;d[o+1]=b;d[o+2]=c;d[o+3]=p.x-a*j[0]-b*j[1]-c*j[2];d[o+4]=e;d[o+5]=f;d[o+6]=g;d[o+7]=p.y-e*j[0]-f*j[1]-g*j[2];d[o+8]=h;d[o+9]=k;d[o+10]=l;d[o+11]=p.z-h*j[0]-k*j[1]-l*j[2];o+=12;}}
 }
 const BA=V(),BB=V();
