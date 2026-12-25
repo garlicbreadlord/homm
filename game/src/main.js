@@ -393,7 +393,7 @@ function fixed(dt){W.t+=dt;W.perf?.lead();for(const v of W.cars){v.pp.copy(v.pos
 // The arms and what they hold; returns how the view itself moves with a swing
 function hold(dt){const I=W.in;return W.arms.update(W.play&&!W.paused?dt*W.slow:0,{P:W.player,aim:I.aim,held:W.held,run:I.sprint&&I.my>.2,ammo:W.am?.[W.item?.id]?.c,drive:W.drive,wheel:W.camMode,turn:W.views.turn,zoom:W.views.k,kfov:W.views.kfov(),feet:W.player.ey,noBody:W.noBody});}
 // Behind the main menu: the street from a little above, drifting slowly
-function tour(dt){W.tourT=(W.tourT||0)+dt;const t=W.tourT,s=W.town.spawn,y=s.yaw+.35*Math.sin(t*.045)+.12,q=W.tourP||(W.tourP=[s.x,W.ter.h(s.x,s.z),s.z]);cam.position.set(q[0]+Math.cos(s.yaw)*Math.sin(t*.06)*1.6,q[1]+2.5+.35*Math.sin(t*.09),q[2]-Math.sin(s.yaw)*Math.sin(t*.06)*1.6);te.set(-.035+.02*Math.sin(t*.07),y,0,'YXZ');cam.quaternion.setFromEuler(te);W.views.lens(dt,58,3);}
+function tour(dt){W.tourT=(W.tourT||0)+dt;const t=W.tourT,s=W.town.spawn,y=s.yaw+.2*Math.sin(t*.045)+.44, /* the arch stands beside the title, not under it */q=W.tourP||(W.tourP=[s.x,W.ter.h(s.x,s.z),s.z]);cam.position.set(q[0]+Math.cos(s.yaw)*Math.sin(t*.06)*1.6,q[1]+2.5+.35*Math.sin(t*.09),q[2]-Math.sin(s.yaw)*Math.sin(t*.06)*1.6);te.set(-.035+.02*Math.sin(t*.07),y,0,'YXZ');cam.quaternion.setFromEuler(te);W.views.lens(dt,58,3);}
 function view(a,dt){const P=W.player,I=W.in;W.shakeV=Math.max(0,W.shakeV-dt*2.4);const k=W.shakeV*W.shakeV,sh=()=>(Math.random()-.5)*k;
   if(W.tour){tour(dt);hold(dt);W.arms.rig.visible=false;}else if(W.drive){W.views.car(dt,a);
   }else{P.yaw+=I.lx;P.pitch=clamp(P.pitch+I.ly,-1.52,1.52);I.lx=I.ly=0;P.dip=damp(P.dip,0,8,dt);const bob=P.gr?clamp(P.sp/3):0,bx=Math.sin(P.bob)*.018*bob,by=-Math.abs(Math.cos(P.bob))*.032*bob;
