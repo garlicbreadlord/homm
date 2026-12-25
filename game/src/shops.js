@@ -1,0 +1,104 @@
+// The people who work in the shops: one behind each till while the player is near. They sell what their shop is for and buy
+// what the player found, made or hunted, in the dollars that W.store.cash counts. A town that likes the player gives a
+// discount, a town that does not serves nobody, and a hand in the till is noticed.
+//   W.shops = new Shops(W)   update(dt)   hello(q)   opts(q)   say(q, k)   n: how many are out (people.js makes room for them)
+// Where they stand comes from the till: its drawer opens towards whoever works it. A place without a till has a use 'staff'.
+import * as THREE from 'three';
+import { WORTH } from './craft.js';
+import { NAME } from './storage.js';
+const { hypot, atan2, max, min, round, random } = Math, V3 = THREE.Vector3, pick = a => a[random() * a.length | 0], cap = s => s.replace(/^./, c => c.toUpperCase());
+// what one unit of a material is worth, and the few things that are worth more or less than what they are made of
+const MAT = { wood: 2, cloth: 1, metal: 1, paper: .5, glass: 1, plastic: .5, food: 2, chem: 1, fire: 1, bone: 6, silk: 9, essence: 15 }, VAL = { watch: 14, glasses: 3, photo: 0, keys: 0, bandage: 0, battery: 0 };
+const meal = (n, p, t) => ({ n, p, do: W => { W.player.hp = 1; W.sfxRaw.play('cloth', {}); return t; } }), it = (id, p, n) => ({ id, p, n }), gun = (g, n, p) => ({ g, n, p });
+const COFFEE = { n: 'Coffee', p: 2, do: W => { W.player.swift = max(W.player.swift || 0, W.t + 60); return 'Strong stuff. You will want to run a little.'; } };
+// hi: the first words. sell: what is on offer. buy: materials they pay for, k: how well. late: open at night
+const FOOD = { food: 1 }, SHOPS = {
+  grocery: { top: '#2f6f4a', late: 1, hi: ['Welcome to the market. The apples are good today.', 'Hello! Mind the crates.'], life: 'I stack the cans. People take the cans. I stack the cans.', sell: [it('apple', 1), it('milk', 3), it('eggs', 3), it('flour', 3), it('cheese', 4), it('matches', 1)], buy: FOOD },
+  hardware: { top: '#7c5a34', hi: ['Need something to build with, or something to break with?', 'Morning. If it is not on the shelf, it is behind the shelf.'], life: 'I have sold nine ladders this year. Eight of them came back without their owners. Joking.', sell: [gun('axe', 'Axe', 18), gun('crowbar', 'Crowbar', 15), gun('hammer', 'Sledgehammer', 30), it('nails', 3), it('rope', 5), it('ammo_shotgun', 12), it('ammo_rifle', 15)], buy: { wood: 1, metal: 1, fire: 1 } },
+  bakery: { top: '#e8dcc4', hi: ['Good timing, the pies just came out.', 'Hello, dear. Smell that?'], life: 'I get up at three so that you can have rolls at eight. You are welcome.', sell: [it('pie', 5), it('flour', 2), it('eggs', 3), it('butter', 2)], buy: FOOD },
+  cafe: { top: '#4a3428', hi: ['What can I get you?', 'Hi there. Sit anywhere, or stand, I do not judge.'], life: 'I know what everybody drinks. I know nobody\'s name.', sell: [COFFEE, it('pie', 6), meal('Toasted sandwich', 5, 'There you go. You look better already.'), it('soda', 2)], buy: FOOD, k: 1.2 },
+  diner: { top: '#b03028', late: 1, hi: ['Take a stool, hon. Kitchen is open.', 'Hey there. Hungry?'], life: 'Twenty years behind this counter. I have heard everything twice.', sell: [meal('Burger and fries', 6, 'Best in town. Also the only one in town.'), COFFEE, it('pie', 6), it('soda', 2)], buy: FOOD, k: 1.5 },
+  bar: { top: '#26303a', late: 1, hi: ['Evening. It is always evening in here.', 'What will it be?'], life: 'People tell me their secrets. I charge extra to forget them.', sell: [it('beer', 3, 'Cold beer'), it('soda', 2), meal('Bowl of stew', 5, 'Do not ask what is in it. It works.'), it('lighter', 2), it('cards', 3)], buy: { food: 1.2, fire: 1 } },
+  pharmacy: { top: '#e4e8e6', late: 1, hi: ['Hello. Is it for you, or for a friend?', 'Good day. What hurts?'], life: 'I count pills. Nobody interrupts me while I count. Eleven. No, twelve.', sell: [it('bandage', 6), it('pills', 4), it('soap', 2), it('cleaner', 3), it('battery', 4)], buy: { chem: 1.4, silk: 1 } },
+  clinic: { top: '#a8c8d0', late: 1, hi: ['Take a seat. Are you bleeding on my floor?', 'Hello. The doctor is me.'], life: 'Broken arms, mostly. Lately also bites. I would like to know from what.', sell: [{ n: 'Get patched up', p: 8, do: W => { W.player.hp = 1; W.sfxRaw.play('cloth', {}); return 'Good as new. Try to stay that way.'; } }, it('bandage', 6), it('pills', 4)], buy: { chem: 1.2, silk: 1.2 } },
+  gas: { top: '#a8281e', late: 1, hi: ['Pump two sticks. Kick it.', 'Hey. Just the gas?'], life: 'Cars come in, cars go out. Once a tank came in. I did not ask.', sell: [it('battery', 4), it('lighter', 2), it('soda', 2), it('tape', 3), it('ammo_pistol', 10)], buy: { fire: 1, chem: 1, metal: 1 } },
+  books: { top: '#3f5a54', hi: ['Oh! A customer. Come in, come in.', 'Hello. No, we do not sell phone cards.'], life: 'I read under the counter. Between us, I also buy odd things. Things from behind the arches.', sell: [it('book', 6), it('notebook', 3), it('cards', 3), it('candle', 2)], buy: { paper: 2, essence: 1.4 } },
+  thrift: { top: '#6a3f7a', hi: ['Everything here had a life before you.', 'Second chances, first prices.'], life: 'One day somebody will bring in a treasure. So far, lamps.', sell: [it('watch', 20), it('jeans', 6), it('shirt', 4), it('towel', 3), it('pan', 5), it('glasses', 4)], buy: { cloth: 1.5, glass: 1, plastic: 1, metal: .7, paper: .8, bone: 1, watch: 1 } },
+  barber: { top: '#d0d4d8', hi: ['Next! That is you.', 'Just a trim? They all say just a trim.'], life: 'Nobody lies in a barber\'s chair. You would be amazed.', sell: [it('soap', 2), it('towel', 3), it('toothpaste', 2)], buy: { cloth: 1 } },
+  laundry: { top: '#4a86a8', late: 1, hi: ['Machine four eats socks. You have been warned.', 'Hello. Colors left, whites right.'], life: 'I have three hundred single socks. Ask me anything.', sell: [it('socks', 1), it('soap', 2), it('cleaner', 3), it('towel', 3)], buy: { cloth: 1.3 } },
+  workshop: { top: '#3a4a5c', hi: ['If it still drives, it is not broken enough.', 'Watch the oil.'], life: 'You should see what people do to their cars. I think some of them do it on purpose.', sell: [it('wrench', 4), gun('crowbar', 'Crowbar', 14), it('scrap', 2), it('tape', 3), it('battery', 4)], buy: { metal: 1.6, plastic: 1 } },
+  police: { top: '#26344e', late: 1, hi: ['Afternoon. Staying out of trouble?', 'Can I help you?'], life: 'There is a bounty on whatever comes out of those arches. Bring me the claws. I pay, no questions.', sell: [it('ammo_pistol', 9), it('ammo_shotgun', 11), it('bandage', 6)], buy: { bone: 2 } },
+  library: { top: '#6a5a48', hi: ['Welcome. Quietly, please.', 'Shh. Hello.'], life: 'There is one book nobody ever returns. I think it is the book.', sell: [{ id: 'book', p: 0, once: 1 }], buy: { paper: 2 } },
+  bank: { top: '#2a2c34', hi: ['Good day. Do you have an account with us? No?', 'Welcome to the savings bank.'], life: 'I count other people\'s money. It is very calming.', sell: [] },
+  postoffice: { top: '#3a5a86', hi: ['Next window. I am joking, there is one window.'], life: 'Half the letters are for houses that you knocked down.', sell: [it('letters', 1), it('tape', 3)], buy: { paper: 1 } },
+  motel: { top: '#7a4a3a', late: 1, hi: ['Room or directions?'], life: 'Room six has a view. I will not say of what.', sell: [it('towel', 3), it('soap', 2)] },
+  cinema: { top: '#7a2a2c', late: 1, hi: ['One for the matinee?'], life: 'I have seen every ending four hundred times.', sell: [it('soda', 2)] } };
+const NEAR = 30, FAR = 42, THEFT = ['Hey! Hands out of my register!', 'I saw that! Put it back!'], ANGRY = ['You are not buying anything here today. Thief.', 'I count my money every night. I know what is missing.'], SHUT = ['We are closed. For you.', 'I have heard about you. Please leave.'];
+const hash = s => { let h = 7; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+
+export class Shops {
+  constructor(W) {
+    this.W = W; this.out = new Map(); this.shut = new Map(); this.t = 0; this.n = 0;
+    const S = W.store, tg = S.toggle.bind(S); S.toggle = (B, a) => { tg(B, a); if (a.kd === 'till' && B.sto?.get(a.k)?.to) this.theft(B); };
+  }
+  get most() { const q = this.W.q; return q.low || q.lite ? 2 : 4; }
+  open(S) { return S.late || !/night/.test(this.W.time); }
+  // where whoever works here stands, and which way they look: {x, y, z, yaw}
+  spot(B) {
+    for (const u of B.uses) {
+      if (u.dead || u.t !== 'register' && u.t !== 'staff') continue; let dx, dz, r = 0, y = u.wp.y - 1; if (u.t === 'register') { const f = B.ps.find(p => p.sk && p.st === 'till' && p.grp === u.grp); if (!f) continue; const w = B.world(f.p), l = hypot(w.x - u.wp.x, w.z - u.wp.z) || 1; dx = (w.x - u.wp.x) / l; dz = (w.z - u.wp.z) / l; r = .6; y = u.wp.y - 1.165; } else { const f = B.world([0, 0, 1]); dx = B.x - f.x; dz = B.z - f.z; }
+      return { x: u.wp.x + dx * r, y, z: u.wp.z + dz * r, yaw: atan2(dx, dz), u };
+    } return null;
+  }
+  update(dt) {
+    const W = this.W; for (const o of this.out.values()) this.tend(o, dt); if ((this.t -= dt) > 0) return; this.t = .5;
+    const P = W.drive ? W.drive.pos : W.player.p, off = W.story?.on || W.realm?.on || !W.people?.on || W.people.max === 0;
+    for (const [L, o] of this.out) { const q = o.q, d = hypot(L.x - P.x, L.z - P.z); if (q.hp <= 0) { this.shut.set(L, W.t + 300); this.out.delete(L); q.mine = false; } else if (q.gone) this.out.delete(L); else if (off || L.B !== o.B || o.B.inner !== 2 || d > FAR || !this.open(o.S) || o.u.dead && !q.rag && d > 14) { W.people.remove(q); this.out.delete(L); } }
+    if (!off) {
+      const near = []; for (const B of W.near || []) { const L = B.L, S = L && SHOPS[L.l.plan]; if (!S || B.inner !== 2 || this.out.has(L) || (this.shut.get(L) || 0) > W.t || !this.open(S)) continue; const d = hypot(L.x - P.x, L.z - P.z); if (d < NEAR) near.push([d, L, B, S]); }
+      near.sort((a, b) => a[0] - b[0]); for (const [d, L, B, S] of near.slice(0, 1)) {
+        if (this.out.size >= this.most) { // the nearest shops have somebody, not the first ones
+          let w = null, wd = d + 6; for (const [K, o] of this.out) { const e = hypot(K.x - P.x, K.z - P.z); if (e > wd && W.talk.q !== o.q && !o.q.rag) { wd = e; w = K; } } if (!w) break; W.people.remove(this.out.get(w).q); this.out.delete(w); }
+        const s = this.spot(B); if (!s) { this.shut.set(L, W.t + 60); continue; } this.hire(L, B, S, s); }
+    }
+    this.n = this.out.size;
+  }
+  hire(L, B, S, s) {
+    const W = this.W, h = hash(L.i), q = W.people.spawn(s.x, s.z, { still: 1, y: s.y, yaw: s.yaw, top: S.top, who: h % 8, sex: h & 8 ? 'woman' : 'man' }); if (!q) return; const o = { q, B, S, L, u: s.u, s }; Object.assign(q, { y0: s.y, y: s.y, fy: s.y, brave: 1, job: o, asked: 1, met: 1, gf: () => s.y }); W.people.place(q); this.out.set(L, o); return q;
+  }
+  // back to the till after a shove, and no peeping over the counter while it is loud
+  tend(o, dt) {
+    const q = o.q, s = o.s; if (q.gone || q.rag || q.hp <= 0 || q.fear > 0 || q.duck > 0) return; const dx = s.x - q.x, dz = s.z - q.z, d = hypot(dx, dz); if (d > .06 && q.state === 'stand') { const k = min(1, dt * .9 / d); q.x += dx * k; q.z += dz * k; }
+    if (o.angry > 0) o.angry -= dt; if (q.state === 'stand' && d < .1) q.yaw += Math.atan2(Math.sin(s.yaw - q.yaw), Math.cos(s.yaw - q.yaw)) * min(1, dt * 3);
+  }
+  theft(B) {
+    const W = this.W; for (const o of this.out.values()) { const q = o.q; if (o.B !== B || q.hp <= 0 || q.rag || q.gone) continue; o.angry = 240; q.wronged = 0; W.favors?.wrong(q); W.talk.close(); W.talk.tell(q, pick(THEFT)); q.state = 'greet'; q.face = atan2(-(W.player.p.x - q.x), -(W.player.p.z - q.z)); q.greet = 3; W.log.push(['theft']); }
+  }
+
+  // ---------- talking, called by talk.js
+  get loved() { return !!this.W.favors?.loved; }
+  price(g) { return g.p && max(1, round(g.p * (this.loved ? .8 : 1))); }
+  worth(S, id) { const w = WORTH[id], b = S.buy; if (!b) return 0; const v = VAL[id] ?? (w ? MAT[w[0]] * w[1] : 0); return v * (id in b ? b[id] : w && b[w[0]] || 0) * (S.k || 1); }
+  wares(S) { const W = this.W, f = W.favors?.f; return [...W.store.pocket].filter(([id]) => f?.item !== id).map(([id, n]) => [id, n, Math.floor(this.worth(S, id) * n)]).filter(l => l[2] > 0).sort((a, b) => b[2] - a[2]).slice(0, 7); }
+  hello(q) {
+    const W = this.W, T = W.talk, o = q.job, no = o.angry > 0 ? ANGRY : W.favors?.save.rep <= -3 ? SHUT : null; W.people.greet(q.ent(1)); T.tell(q, no ? pick(no) : pick(o.S.hi), 3200); if (no) T.close(); else T.open(q);
+  }
+  opts(q) { const S = q.job.S, L = []; if (S.sell.length) L.push(['What do you have?', 'shop:sell']); if (S.buy) L.push(['I have something to sell', 'shop:buy']); return [...L, ['How is work?', 'shop:life'], ['Seen anything strange lately?', 'odd'], ['How do I get to...', 'way'], ['Goodbye', 'bye']]; }
+  show(q, list) { const T = this.W.talk; T.q = q; T.list = [...list, ['Something else', 'back']]; T.draw(); }
+  menu(q) { this.show(q, q.job.S.sell.filter(g => !(g.once && q.job.had)).map(g => { const p = this.price(g); return [`${g.n || NAME(g.id)}, ${p ? '$' + p : 'free'}`, 'shop:get', g]; })); }
+  wants(q) { const L = this.wares(q.job.S); this.show(q, L.map(([id, n, v]) => [`${NAME(id)}${n > 1 ? ' ×' + n : ''}, $${v}`, 'shop:give', id])); return L.length; }
+  say(q, k, x) {
+    if (!q.job || typeof k !== 'string' || !k.startsWith('shop:')) return false; const W = this.W, T = W.talk, S = q.job.S, st = W.store, tell = (t, ms) => T.tell(q, t, ms);
+    if (k === 'shop:life') { tell(S.life, 4600); T.open(q); }
+    if (k === 'shop:sell') { tell(`${this.loved ? 'For you, a little less. ' : ''}You have $${st.cash}.`, 5000); this.menu(q); }
+    if (k === 'shop:buy') { const n = this.wants(q); tell(n ? 'Let me see. I can give you this much.' : `Nothing in your pockets for me. I pay for ${this.kinds(S)}.`, 4600); if (!n) T.open(q); }
+    if (k === 'shop:get') {
+      const p = this.price(x); if (st.cash < p) { tell(`That is $${p}. You are $${p - st.cash} short.`); return true; } st.cash -= p; W.sfx.play('register', { p: q.pos }); W.log.push(['buy', x.id || x.g || x.n, p]); if (x.once) q.job.had = 1;
+      let t = pick(['Thank you. Come again.', 'There you go.', 'Good choice.']); if (x.do) t = x.do(W) || t; else if (x.g) W.craft.api.gun(x.g); else st.give(x.id); tell(t); this.menu(q);
+    }
+    if (k === 'shop:give') { const n = st.pocket.get(x) || 0, v = Math.floor(this.worth(S, x) * n); if (n && v) { st.add(x, -n); st.cash += v; W.sfx.play('register', { p: q.pos }); W.log.push(['sell', x, n, v]); tell(`$${v}. Pleasure doing business.`); st.list(4); } if (!this.wants(q)) T.open(q); }
+    return true;
+  }
+  kinds(S) { const N = { bone: 'claws and bone', chem: 'medicine and chemicals', fire: 'matches and lighters', essence: 'things from behind the arches', silk: 'silk', watch: 'watches' }, L = Object.keys(S.buy).filter(k => k !== 'watch').map(k => N[k] || k); return L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L.at(-1) : L[0]; }
+}
+export { SHOPS };

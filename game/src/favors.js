@@ -142,7 +142,7 @@ export class Favors {
   }
   // Looked over twice a second: who calls out to the player, and who would rather not meet them
   mind() {
-    const W = this.W, P = W.player.p; if (W.drive || W.paused) return; const near = W.people.list.filter(q => !q.net && !q.me && !q.rag && !q.pup && q.hp > 0 && hypot(q.x - P.x, q.z - P.z) < 9); if (this.save.rep <= -3) { for (const q of near) if (this.f?.q !== q && !(q.fear > 0) && random() < .2) { q.scare({ x: P.x, z: P.z }, 6); if (random() < .4) W.people.say(q, pick(GRUDGE)); } return; }
+    const W = this.W, P = W.player.p; if (W.drive || W.paused) return; const near = W.people.list.filter(q => !q.net && !q.me && !q.job && !q.rag && !q.pup && q.hp > 0 && hypot(q.x - P.x, q.z - P.z) < 9); if (this.save.rep <= -3) { for (const q of near) if (this.f?.q !== q && !(q.fear > 0) && random() < .2) { q.scare({ x: P.x, z: P.z }, 6); if (random() < .4) W.people.say(q, pick(GRUDGE)); } return; }
     if (this.f || W.talk.q || W.guide?.up || (W.ui.seen?.guide | 0) < 5 && !W.ui.touch || W.creatures?.list.some(c => !c.dead && c.dn < 40)) return; if ((this.hail -= .5) > 0) return;
     for (const q of near) { const d = hypot(q.x - P.x, q.z - P.z); if (q.fear > 0 || q.asked || q.hailed || q.state === 'chat' || ((q.x - P.x) * W.fx_ + (q.z - P.z) * W.fz_) / d < .55) continue; q.hailed = 1; q.ask = this.offer(q); if (!q.ask) { q.hailed = 0; q.asked = 1; continue; }
       this.missed++; this.hail = 50 * this.missed; q.leave(); q.state = 'greet'; q.face = atan2(-(P.x - q.x), -(P.z - q.z)); q.greet = 6; W.talk.tell(q, pick(['Excuse me! Do you have a minute?', 'Hey, you! Could you help me with something?', 'Sorry, are you busy? I need a hand.']), 4200); q.greet = 6; return; }

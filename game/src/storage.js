@@ -86,7 +86,7 @@ const I={
  essence:{n:'Shadow essence',s:[.07,.12,.07],snd:'glass',g:()=>[['sph','plastic','#6a3ad0',.068,.075,.068,0,0,0,{e:2.4}],['cyl','plastic','#2a2230',.026,.034,.026,0,.068,0],['cyl','wood_grain','#6a4a2c',.022,.016,.022,0,.1,0]]},
  book:{n:'Book',s:[.14,.03,.2],snd:'paper',g:r=>[box('paper','#ece6d4',.13,.024,.192,.003,.003,0,{b:0}),...[0,.0265].map(y=>box('leather',I.book.c=y?I.book.c:pick(r,CLOTH),.14,.003,.2,0,y,0,{b:.001})),box('leather',I.book.c,.004,.0295,.2,-.069,0,0)]}
 };
-const NAME=id=>I[id].n;
+export const NAME=id=>I[id].n;
 // What each piece of furniture holds: likeliest first, a number is its weight. sh: shelves, n: how many things
 const AMMO={ammo_pistol:2.2,ammo_shotgun:1.4,ammo_rifle:.9,ammo_revolver:.9},JUNK={battery:2.4,keys:1,coins:1,matches:1.2,lighter:.7,cash:.8,pens:1,cards:.7,candle:.6,letters:.8,...AMMO};
 const HOLD={
