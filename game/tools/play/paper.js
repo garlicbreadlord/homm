@@ -1,0 +1,14 @@
+// The morning paper: what gets in, how it is told, where it lies, what people say about it
+const o={bad:[],out:[]},ok=(t,c,x)=>{if(!c)o.bad.push(t+(x!==undefined?' '+JSON.stringify(x):''));},N=W.paper;W.animals.hold=1e9;W.creatures.max=0;W.people.max=0;W.play=true;
+ok('there is one from the start',N.no===1&&N.ed.news.length===3&&N.ed.ads.length===3,N.ed);ok('a house in the ads',/\$150/.test(N.ed.ads[0]),N.ed.ads);
+const S=W.town.spawn;await GAME.go(S.x,S.z,S.yaw);step(60);ok('lies on the path',N.rec?.B);const uses=()=>{const l=[];N.uses((p,label,act)=>l.push({p,label,act}));return l;};ok('can be read',uses().some(u=>/Read/.test(u.label)));ok('nothing on top of it',N.rec&&Math.abs(W.ter.h(N.rec.x,N.rec.z)-N.rec.y)<.01);
+const bx=W.stream.props.filter(p=>p.p.src?.k==='newsbox');ok('boxes in town',bx.length>0,bx.length);await GAME.go(bx[0].x+1,bx[0].z,0);step(40);ok('box can be read',uses().length===1);ok('the one at home is put away',!N.rec);
+// every kind of news reads well with one and with many
+for(const[k,D]of[['queen',['']],['bought',['The log cabin']],['razed',['the house on Maple Street','the diner']],['own',['the house']],['hole',['the bank']],['killed',['']],['beast',['zombie','weaver']],['visitor',['']],['realm',['']],['favor',['ride','realm']],['wreck',['']],['fell',['']],['hunt',['deer','doe']],['theft',['']],['died',['']]])for(const d of D)for(const n of[1,2,5,30]){N.day={};N.best=1e9;for(let i=0;i<n;i++)N.note(k,d);N.print();const a=N.ed.news[0];ok(k+' '+n,a.length===3&&a.every(t=>t&&!/undefined|NaN|null|—|  /.test(t))&&a[0]===a[0].toUpperCase(),a);if(n<3)o.out.push(a.join(' | '));}
+// through the real events
+N.day={};W.log.push(['creature','hound']);W.log.push(['hunt','deer','meat']);W.log.push(['fell','oak']);W.log.push(['favor done','ride']);W.log.push(['realm',false]);ok('events are noted',['beast','hunt','fell','favor','realm'].every(k=>N.day[k]?.n===1),N.day);
+{const L=W.stream.lots.filter(l=>l.l.kind==='house').sort((a,b)=>hyp(a.x-S.x,a.z-S.z)-hyp(b.x-S.x,b.z-S.z))[1],B=await visit(L,0,12);for(let i=0;i<9;i++){W.des.blast(P.p.clone().set(L.x+(i%3-1)*4,L.y+1.5,L.z+((i/3|0)-1)*4),7,2);for(let j=0;j<60;j++){step(1);if(j%10===0)await sleep(1);}}ok('a house in ruins',N.day.razed||N.day.hole,[N.day,B&&1]);ok('counted once',!(N.day.razed&&N.day.hole)&&(N.day.razed||N.day.hole)?.n===1,N.day);}
+const no=N.no;N.since=300;W.log.push(['hour','morning']);step(40);ok('printed in the morning',N.no===no+1&&!Object.keys(N.day).length,[N.no,no]);o.out.push(N.ed);
+ok('street in words',/ (Avenue|Street|Road|Lane|Drive|Court|Way|Loop)\b/.test(N.ed.news[0][1]),N.ed.news[0]);N.since=5;W.log.push(['hour','morning']);step(40);ok('not twice',N.no===no+1);let g=0;for(let i=0;i<60;i++)if(N.gossip())g++;ok('each said once',g===N.ed.news.length,g);
+N.day={};W.story.on=true;W.log.push(['fell','oak']);ok('not in the story',!N.day.fell);W.story.on=false;
+return o;

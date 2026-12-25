@@ -121,3 +121,8 @@ Carrier (`apc`) and helicopter (`heli`) come from army.bin: tools/pack_army.mjs 
 - Night shaders are prepared at dusk through `nightReady`, and night waits for them. `quality()` asks for them again when Low is switched on or off.
 - On Low at night the nearest lamp throws no shadow and at most `LOW_LAMPS` are lit. If night still runs much slower than dusk, the clock shortens it to a dusk that turns into dawn.
 - `visitors()` lets at most two creatures out of the nearest arch at night and takes them back at dawn. Test: `clock`.
+
+## The morning paper
+- `src/paper.js`: `W.paper` listens to `W.log`, walls lost per lot, burnt cars and people hurt, and prints an edition when the morning comes (or every 20 minutes when time stands still). `NEWS[kind] = {w(n): how much it matters, t(n, detail): [headline, story, what people say]}`. A new kind needs an entry there and a `note(kind, detail)`.
+- The most important event so far is photographed: `due` makes the next frame call `shoot(canvas)`, at most once in 40 s. The picture is turned into dots when it is printed and kept in localStorage `homm-paper-1`.
+- It lies by `W.town.spawn` and can be read at every `newsbox`. While it is open, `ui.sheet` holds it: anything with `close()` can use that. Test: `paper`.
