@@ -17,6 +17,12 @@ const bits = (...n) => n.reduce((a, k) => a | (BIT[k] || 0), 0), LOOK = {
   Wren: { who: 7, sex: 'woman', old: false, skin: '#d9a07e', hair: '#2a1c14', top: '#e9e6de', outer: '#d9a441', bottom: '#3a4a68', shoe: '#5a3b22', pattern: 0, tall: .95, heavy: 0, bits: bits('head6', 'bob', 'jacket', 'trousers') },
 };
 
+// A free place for a car at the side of the road by x, z
+export function kerbSide(W, px, pz) {
+  const o = roadsAt(px, pz)[0]; let x = px + 6, z = pz + 2, yaw = 0; if (o?.x === undefined) return { x, z, yaw }; const dx = px - o.x, dz = pz - o.z, l = hypot(dx, dz) || 1, X = o.x + dx / l * 1.6, Z = o.z + dz / l * 1.6; yaw = atan2(dx, dz) + PI / 2;
+  for (const t of [0, 5, -5, 10, -10, 15, -15, 20, -20]) { x = X + dz / l * t; z = Z - dx / l * t; if (!W.fleet.recs.some(r => { const p = r.v?.pos || r; return hypot(p.x - x, p.z - z) < 6.2; })) break; } return { x, z, yaw };
+}
+
 export class Story {
   constructor(W, scene, api) {
     this.W = W; this.scene = scene; this.api = api; this.on = false; this.things = []; this.folk = {}; this.foes = []; this.lines = null; this.t = 0;
@@ -186,8 +192,7 @@ export class Story {
   }
   // the red wagon at the side of the road by a place, clear of every other car
   wagon(q) {
-    if (this.car) return; this.carAt = q; const o = roadsAt(q[0], q[1])[0]; let x = q[0] + 6, z = q[1] + 2, yaw = 0; if (o?.x !== undefined) { const dx = q[0] - o.x, dz = q[1] - o.z, l = hypot(dx, dz) || 1, X = o.x + dx / l * 1.6, Z = o.z + dz / l * 1.6; yaw = atan2(dx, dz) + PI / 2;
-      for (const t of [0, 5, -5, 10, -10, 15, -15, 20, -20]) { x = X + dz / l * t; z = Z - dx / l * t; if (!this.W.fleet.recs.some(r => { const p = r.v?.pos || r; return hypot(p.x - x, p.z - z) < 6.2; })) break; } }
+    if (this.car) return; this.carAt = q; const { x, z, yaw } = kerbSide(this.W, q[0], q[1]);
     this.car = this.api.addCar('wagon', '#7a2620', x, z, yaw)?.rec;
   }
   home() { const r = this.W.realm.rifts[0]; if (r) r.shut = 1; }

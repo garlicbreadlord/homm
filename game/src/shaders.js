@@ -9,10 +9,15 @@ export const OUTDIM='.2';
 // Set by main.js: phones whose driver cannot take flat values from the first corner get smooth ones, which are the same here
 // (every corner holds the same value) and much faster on Apple's chips.
 export const GLX={smooth:0};
+// Smooth noise is read from a small picture of random numbers, one look instead of four sines: walls and ground ask for it dozens of times a pixel.
+// The place between two numbers is eased before the look, so the card's own blending does the rest.
+const VN=256,tVn=(()=>{const d=new Uint16Array(VN*VN);let a=0x2545F491;for(let i=0;i<d.length;i++){a^=a<<13;a^=a>>>17;a^=a<<5;d[i]=THREE.DataUtils.toHalfFloat((a>>>0)/4294967296);}
+  const t=new THREE.DataTexture(d,VN,VN,THREE.RedFormat,THREE.HalfFloatType);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;})();
 const v4=n=>Array.from({length:n},()=>new THREE.Vector4());
 // One set of uniform objects, shared by reference between all programs.
 export const U={
-  tC:{value:null},tN:{value:null},
+  tC:{value:null},tN:{value:null},tVn:{value:tVn},
+  uFast:{value:0}, // 1: leave out what is only seen up close (quality low and ultra low)
   uL0:{value:v4(NL)}, // world position, range
   uL1:{value:v4(NL)}, // colour x intensity, kind: 0 point, 1 room, 2 spot, 3 drawn by three itself (halo only), -1 off
   uL2:{value:v4(NL)}, // spot direction + cos outer, or room: cos yaw, sin yaw
@@ -125,7 +130,11 @@ varying vec2 vSt; uniform sampler2D tSpA; uniform sampler2D tSpB;
 float gIn=0.; float gRough=.8; float gMetal=0.; vec2 gNm=vec2(0.); vec2 gUv=vec2(0.); float gEm=0.; float gAO=1.; float gShade=0.; float gSpec=1.; float gFleck=0.; float gLip=0.; float gWetA=0.; float gThin=0.; float gFlat=0.; vec3 gGlow=vec3(0.);
 float mTile(float l){return TILES;}
 mat3 tbnOf(vec3 p,vec3 N,vec2 uv){vec3 q0=dFdx(p),q1=dFdy(p);vec2 s0=dFdx(uv),s1=dFdy(uv);vec3 a=cross(q1,N),b=cross(N,q0);vec3 T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y;float d=max(dot(T,T),dot(B,B));float s=d<1e-18?0.:inversesqrt(d);return mat3(T*s,B*s,N);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1,0),vec2(127.1,311.7)),dot(i+vec2(0,1),vec2(127.1,311.7)),dot(i+vec2(1,1),vec2(127.1,311.7))))*43758.5453);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
+uniform sampler2D tVn; uniform float uFast;
+float vn(vec2 p){vec2 i=floor(p),f=p-i;return textureLod(tVn,(i+f*f*(3.-2.*f)+.5)*0.00390625,0.).r;}
+#if NUM_SPOT_LIGHTS>0
+float vx(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1,0),vec2(127.1,311.7)),dot(i+vec2(0,1),vec2(127.1,311.7)),dot(i+vec2(1,1),vec2(127.1,311.7))))*43758.5453);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);} // the same worked out in full, for shapes that are measured from pixel to pixel
+#endif
 #if NUM_SPOT_LIGHTS>0
 // Lamps on behind curtains at night, where the rooms themselves are too far away to be lit. The place decides, so a window stays the same up close and far off
 vec3 winGlow(vec3 p){ if(uRealm.x>0.||uDay>.5)return vec3(0.); float fl=floor(p.y/2.7),k=smoothstep(.50,.60,vn(p.xz*.21+fl*17.3)); if(k<.01)return vec3(0.);
@@ -219,24 +228,25 @@ const FMAP=`
   if(lay==float(L_BRICK))tnt.rgb=mix(vec3(.88)*(.35+.65*dot(tnt.rgb,vec3(.3,.59,.11))),tnt.rgb,smoothstep(.015,.07,c.r-c.b)); // paint the bricks, not the mortar
   diffuseColor.rgb=c.rgb*tnt.rgb*(lay==float(L_BROKEN)?1.:1.18); gNm=n.xy*2.-1.; gRough=n.b;
   if(hall_){ if(wood_){ float l_=dot(c.rgb,vec3(.3,.6,.1)); diffuseColor.rgb=mix(diffuseColor.rgb,tnt.rgb*mix(vec3(l_),textureLod(tC,vec3(gUv,lay),9.).rgb,.8)*1.18,.45); gNm*=.55; gRough=mix(gRough,.42,.6); } else if(lay==float(L_PLASTIC))gNm*=.35;
-    if((lay==float(L_FABRIC)||lay==float(L_LEATHER)||lay==float(L_LINEN))&&fO.w>.018){ vec2 w_=q+fO.zx*3.1,e_=vec2(.012,0.); float a_=vn(w_*5.)*.7+vn(w_*vec2(11.,8.))*.3; vec2 g_=vec2(vn((w_+e_)*5.)*.7+vn((w_+e_)*vec2(11.,8.))*.3,vn((w_+e_.yx)*5.)*.7+vn((w_+e_.yx)*vec2(11.,8.))*.3)-a_; gNm-=clamp(g_*2.2,-.26,.26); diffuseColor.rgb*=.90+.2*a_; } } // cloth is never flat
+    if(uFast<.5&&(lay==float(L_FABRIC)||lay==float(L_LEATHER)||lay==float(L_LINEN))&&fO.w>.018){ vec2 w_=q+fO.zx*3.1,e_=vec2(.012,0.); float a_=vn(w_*5.)*.7+vn(w_*vec2(11.,8.))*.3; vec2 g_=vec2(vn((w_+e_)*5.)*.7+vn((w_+e_)*vec2(11.,8.))*.3,vn((w_+e_.yx)*5.)*.7+vn((w_+e_.yx)*vec2(11.,8.))*.3)-a_; gNm-=clamp(g_*2.2,-.26,.26); diffuseColor.rgb*=.90+.2*a_; } } // cloth is never flat
   if(lay==float(L_TILE)&&gIn>.5)diffuseColor.rgb=mix(diffuseColor.rgb,tnt.rgb*.80,.35);
   if(lay==float(L_WPAPER))diffuseColor.rgb=mix(diffuseColor.rgb,tnt.rgb*textureLod(tC,vec3(gUv,lay),9.).rgb*1.18,.42);
   if(lay==float(L_BRUSH))gMetal=.75; if(lay==float(L_CORR)||lay==float(L_RMET))gMetal=.35; if(lay==float(L_PAINT))gMetal=.12;
   if(fL.w>.5){gCol=diffuseColor.rgb;deco(int(fL.w+.5),an);diffuseColor.rgb=gCol;}
-  if(lay==float(L_BRICK)&&gIn<.5){ float mj=1.-smoothstep(.015,.07,c.r-c.b),nr_=smoothstep(26.,5.,length(vWP-cameraPosition)); // joints lie back in their own shade, no two bricks fired alike, chips and pits
+  if(lay==float(L_BRICK)&&gIn<.5&&uFast<.5){ float mj=1.-smoothstep(.015,.07,c.r-c.b),nr_=smoothstep(26.,5.,length(vWP-cameraPosition)); // joints lie back in their own shade, no two bricks fired alike, chips and pits
     vec2 bq=q*vec2(4.4,13.3); float bv=vn(floor(bq)*3.7+.5)*.6+vn(q*vec2(9.,27.)+13.)*.4,pit=smoothstep(.70,.84,vn(q*57.)*.55+vn(q*131.)*.45); diffuseColor.rgb*=mix(1.,.70+.62*bv,1.-mj); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,.62,.62),(1.-mj)*smoothstep(.62,.80,vn((floor(bq)+.5)*vec2(.83,.71)+90.)));
     diffuseColor.rgb*=1.-nr_*(mj*(.34+.22*vn(q*21.))+pit*(1.-mj)*.45); gNm*=1.+.9*nr_; gNm=clamp(gNm,-.92,.92); gNm+=nr_*(1.-mj)*(vec2(vn(q*83.),vn(q*83.+40.))-.5)*.42; gRough=mix(gRough,.93,.6); }
   // Dirt: broad stains outside, next to nothing in a home, splash-back near the ground outside.
   float st=vn(q*.7+fO.xz*.13)*.6+vn(q*2.7)*.4;
   // cloth left out for years: bleached on top, streaked by rain, a dark hem, specks of dirt
-  if(gIn<.25&&lay==float(L_FABRIC)&&fO.w>.0005){ vec2 w_=an.y>.35?vOP.xz:vOP.xy; float rn=vn(vec2(w_.x*7.3+fO.x,w_.y*.8))*.6+vn(vec2(w_.x*23.,w_.y*1.7))*.4,bl=vn(vOP.xz*.8+fO.xy)*.6+vn(vOP.xz*3.7)*.4; float L_=dot(diffuseColor.rgb,vec3(.3,.6,.1));
+  if(uFast<.5&&gIn<.25&&lay==float(L_FABRIC)&&fO.w>.0005){ vec2 w_=an.y>.35?vOP.xz:vOP.xy; float rn=vn(vec2(w_.x*7.3+fO.x,w_.y*.8))*.6+vn(vec2(w_.x*23.,w_.y*1.7))*.4,bl=vn(vOP.xz*.8+fO.xy)*.6+vn(vOP.xz*3.7)*.4; float L_=dot(diffuseColor.rgb,vec3(.3,.6,.1));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(L_*1.25+.035)*vec3(1.04,1.,.92),.26+.26*bl*smoothstep(.2,.8,on.y)); diffuseColor.rgb*=1.-.46*smoothstep(.45,.80,rn); diffuseColor.rgb*=mix(1.,.62,smoothstep(.50,.74,vn(vOP.xz*1.7+vOP.y*2.+31.)*.7+bl*.3)); if(an.z>.6)diffuseColor.rgb*=.62+.38*smoothstep(-.11,-.03,vOP.y-fO.y); }
   // trim and boards low on a front catch splashes and scuffs
-  if(gIn<.25&&fO.w>.0005&&an.y<.6&&lay==float(L_PWOOD)){ float lo=smoothstep(1.0,.05,vOP.y+(st-.5)*.9),k_=smoothstep(.42,.70,vn(vWP.xz*vec2(5.,5.)+vOP.y*3.)*.5+st*.5); diffuseColor.rgb*=mix(vec3(1.),vec3(.52,.47,.39),lo*.75); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.175,.145),k_*lo*.45); }
+  if(uFast<.5&&gIn<.25&&fO.w>.0005&&an.y<.6&&lay==float(L_PWOOD)){ float lo=smoothstep(1.0,.05,vOP.y+(st-.5)*.9),k_=smoothstep(.42,.70,vn(vWP.xz*vec2(5.,5.)+vOP.y*3.)*.5+st*.5); diffuseColor.rgb*=mix(vec3(1.),vec3(.52,.47,.39),lo*.75); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.175,.145),k_*lo*.45); }
   diffuseColor.rgb*=mix(1.,.62+.55*st,gIn>.25?.10:fO.w<.0005?.75:.35);
   if(gIn<.5&&fO.w<.0005){float g=smoothstep(1.1,.0,vOP.y+st*.5);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.42,.38,.3),g*.8);
-    if(an.y<.5){ float u_=an.x>an.z?vOP.z:vOP.x,rn=smoothstep(.52,.86,vn(vec2(u_*5.3,vOP.y*.28+fO.x*.1))*.7+vn(vec2(u_*17.,vOP.y*.9))*.3),sb=smoothstep(.50,.74,vn(vec2(u_,vOP.y)*.37+40.)*.65+vn(vec2(u_,vOP.y)*1.9)*.35); // rain runs down, sun bleaches: years of weather on brick and paint
+    if(an.y<.5&&uFast>.5)diffuseColor.rgb*=1.-(lay==float(L_BRICK)?.07:.24)*smoothstep(.45,.85,vn(vec2((an.x>an.z?vOP.z:vOP.x)*5.3,vOP.y*.28+fO.x*.1)));
+    else if(an.y<.5){ float u_=an.x>an.z?vOP.z:vOP.x,rn=smoothstep(.52,.86,vn(vec2(u_*5.3,vOP.y*.28+fO.x*.1))*.7+vn(vec2(u_*17.,vOP.y*.9))*.3),sb=smoothstep(.50,.74,vn(vec2(u_,vOP.y)*.37+40.)*.65+vn(vec2(u_,vOP.y)*1.9)*.35); // rain runs down, sun bleaches: years of weather on brick and paint
       diffuseColor.rgb*=1.-(lay==float(L_BRICK)?.13:.34)*rn; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1)))*1.12,sb*.24);
       vec2 w_=vec2(u_,vOP.y); float hs=smoothstep(.35,.75,vn(vWP.xz*.021+5.)),n6=vn(w_*vec2(6.3,9.1)+3.)*.6+vn(w_*23.)*.4,fall=smoothstep(3.4,.2,vOP.y); bool lapw=lay==float(L_CLAP)||lay==float(L_BATTEN)||lay==float(L_PWOOD)||lay==float(L_SHW);
       if(lapw){ float fk=smoothstep(.665,.690,vn(w_*vec2(1.1,1.7)+9.)*.40+n6*.32+vn(w_*vec2(38.,61.))*.12+.10*fall-.10+.15*hs); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.235,.205,.170)*(.65+.6*vn(w_*vec2(3.,60.))),fk*.85); gRough=mix(gRough,.9,fk); } // paint has come off in flakes, grey wood below
@@ -276,7 +286,7 @@ const FMAP=`
   if(ws>.001){GL(float(L_WALK),1.) C=mix(C,cc*(.8+.3*n1),ws);N_=mix(N_,nn,ws);}
   C*=.72+.5*n1;
   diffuseColor.rgb=C; gNm=N_.xy*2.-1.; gRough=N_.b; gUv=p;
-  float hard=max(wa,ws); gShade=wf; float pud=smoothstep(.62,.78,vn(p*.45)*.65+vn(p*1.3)*.35)*hard*smoothstep(.25,.9,uWet);
+  float hard=max(wa,ws); gShade=wf; float pud=0.; if(uWet>.25)pud=smoothstep(.62,.78,vn(p*.45)*.65+vn(p*1.3)*.35)*hard*smoothstep(.25,.9,uWet);
   gRough=mix(gRough,.06,pud); gNm*=1.-pud*.92; diffuseColor.rgb*=1.-pud*.55;
 }
 #endif
@@ -293,7 +303,7 @@ const REALM_P=`
 float rh1(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 // One root to a lane S wide, winding along q.y, thin at both ends. Gives the distance to its middle as a share of its width (0 on its back, 1 at its side) and the width
 vec2 strand(vec2 q,float S,float W,float se,float few){ float id=floor(q.x/S),r=rh1(vec2(id,se)),L=S*(3.2+3.*r),v=q.y/L+r*7.,sg=floor(v),t=fract(v),r2=rh1(vec2(id*3.+sg,se+5.));
-  float x=q.x-(id+.5+(r2-.5)*.24)*S-S*(.42*(vn(vec2(q.y*1.15/S,id*7.+se))-.5)+.13*(vn(vec2(q.y*4.3/S,id*3.+se))-.5)); float w=W*(.35+.9*r2)*pow(max(0.,4.*t*(1.-t)),.55)*(.75+.5*vn(vec2(q.y*3.1/S,id+se)))*step(few,r2)*smoothstep(few,.75,vn(vec2(id*5.+se,q.y*.23/S))+.25); return vec2(abs(x)/max(w,.0004),w); }
+  float x=q.x-(id+.5+(r2-.5)*.24)*S-S*(.42*(vx(vec2(q.y*1.15/S,id*7.+se))-.5)+.13*(vx(vec2(q.y*4.3/S,id*3.+se))-.5)); float w=W*(.35+.9*r2)*pow(max(0.,4.*t*(1.-t)),.55)*(.75+.5*vx(vec2(q.y*3.1/S,id+se)))*step(few,r2)*smoothstep(few,.75,vx(vec2(id*5.+se,q.y*.23/S))+.25); return vec2(abs(x)/max(w,.0004),w); }
 float rootH(vec2 q,out float a){ vec2 A=strand(q,1.55,.085,3.,.22),B=strand(mat2(.80,.60,-.60,.80)*q,.66,.032,19.,.42),C=strand(mat2(.72,-.69,.69,.72)*q,.31,.013,37.,.58); a=min(A.x,min(B.x,C.x)); float h=sqrt(max(0.,1.-A.x*A.x))*A.y; h=max(h,sqrt(max(0.,1.-B.x*B.x))*B.y); return max(h,sqrt(max(0.,1.-C.x*C.x))*C.y); }
 // dry ground breaks into plates: distance to the nearest crack, and a number for the plate
 vec2 plate(vec2 p){ vec2 n=floor(p),f=p-n; float a=8.,b=8.,id=0.; for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ vec2 g=vec2(i,j),c=n+g; vec2 r=g+vec2(rh1(c),rh1(c+31.))-f; float d=dot(r,r); if(d<a){b=a;a=d;id=rh1(c+7.);}else b=min(b,d); } return vec2(sqrt(b)-sqrt(a),id); }
@@ -377,7 +387,7 @@ vec3 wN=normalize((vec4(normal,0.)*viewMatrix).xyz);
   #ifndef M_GRASS
   float w=uWet*outd*(.35+.65*clamp(wN.y,0.,1.)); diffuseColor.rgb*=1.-.42*w; gRough=mix(gRough,gRough*.42,w);
   #endif
-  float sn=uSnow*outd*smoothstep(.25,.75,wN.y+(vn(vWP.xz*1.7+vWP.y)*.5+vn(vWP.xz*9.)*.2-.35)*(1.6-uSnow));
+  if(uSnow>0.){ float sn=uSnow*outd*smoothstep(.25,.75,wN.y+(vn(vWP.xz*1.7+vWP.y)*.5+vn(vWP.xz*9.)*.2-.35)*(1.6-uSnow));
   #ifdef M_GRASS
   sn=uSnow*smoothstep(.1,.9,vH)*.8; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.21,.15),uSnow*.8);
   #endif
@@ -387,7 +397,7 @@ vec3 wN=normalize((vec4(normal,0.)*viewMatrix).xyz);
   #ifdef M_TERRAIN
   { sn*=1.-.75*smoothstep(.4,.7,(gSpec-.1)/.9)*smoothstep(.3,.7,vn(vWP.xz*.9)); }
   #endif
-  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.86),sn); gRough=mix(gRough,.72,sn); gMetal*=1.-sn;
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.86),sn); gRough=mix(gRough,.72,sn); gMetal*=1.-sn; }
 }
 `+REALM;
 const SHADE=`
@@ -396,7 +406,7 @@ float cnr(vec3 q,vec3 lo,vec3 hi,vec3 n){ vec3 m=max(min(q-lo,hi-q),0.),o=(.30*e
 // Furniture keeps light from the floor below it and the wall behind it
 float under(vec3 p,vec3 n){ float r=1.;
   #ifndef LOWQ
-  bool up=n.y>.6; if(!up&&abs(n.y)>.4)return 1.;
+  if(uFast>.5)return 1.; bool up=n.y>.6; if(!up&&abs(n.y)>.4)return 1.;
   for(int i=0;i<16;i++){ vec4 a=uF0[i],b=uF1[i]; if(a.w<=0.)break; float h=p.y-a.y; if(h<-.08||h>(up?.10:b.w+.3))continue; vec2 v=p.xz-a.xz; float R=b.x+b.y+.5; if(dot(v,v)>R*R)continue;
     float c=cos(b.z),s=sin(b.z); v=vec2(c*v.x-s*v.y,s*v.x+c*v.y); vec2 e=abs(v)-b.xy; float d=length(max(e,0.))+min(max(e.x,e.y),0.);
     if(up)r*=1.-a.w*(1.-smoothstep(-.16,.30,d)); else if(d>.008)r*=1.-.5*a.w*(1.-smoothstep(.0,.26,d))*(1.-smoothstep(b.w-.30,b.w+.22,h)); }
@@ -416,7 +426,7 @@ const FLIGHTS=`
     if(kind>.5&&kind<1.5){ if(gIn<.25)continue; at*=d2/(d2+.30)*1.06; // a shade or a tube is no point: no glare on the ceiling next to it
       vec2 cs=uL2[i].xy; vec3 q=of-lv; q=vec3(cs.x*q.x-cs.y*q.z,q.y,cs.y*q.x+cs.x*q.z);
       vec3 e=min(q-uL3[i].xyz,uL4[i].xyz-q); float in1=wn*smoothstep(-.10,-.03,min(e.x,min(e.y,e.z))); at*=in1/max(wn,1e-4);
-      if(in1>0.){ vec3 b_=uL4[i].xyz-uL3[i].xyz; irradiance+=uL1[i].rgb*uLampK*in1*vec3(1.,.95,.88)*(mix(2.2,8.,uDay)/(b_.x*b_.y+b_.y*b_.z+b_.z*b_.x+12.)); } /* what walls and ceiling send on */ }
+      if(in1>0.){ vec3 b_=uL4[i].xyz-uL3[i].xyz; irradiance+=uL1[i].rgb*uLampK*in1*vec3(1.,.95,.88)*(mix(2.2,4.,uDay)/(b_.x*b_.y+b_.y*b_.z+b_.z*b_.x+12.)); } /* what walls and ceiling send on */ }
     else { at*=(1.-smoothstep(.2,.9,gIn));
       if(kind>1.5)at*=smoothstep(uL2[i].w,uL3[i].w,dot(-l,uL2[i].xyz)); }
     if(at<=.00001)continue;
@@ -489,7 +499,7 @@ const FLIGHTS=`
     #if defined(M_GRASS)||defined(M_LEAF)
     irradiance+=mix(uSkyU,uSkyS,.4)*vec3(.9,1.,.5)*.5;
     #endif
-    #ifndef M_GRASS
+    #if !defined(M_GRASS)&&!defined(M_LEAF)
     vec3 r_=reflect(-V_,wN); float rr=gRough*gRough; vec3 F=mix(vec3(.04),diffuseColor.rgb,gMetal); F+=(max(vec3(1.-gRough),F)-F)*fr;
     // things round about hide the sky near the horizon
     vec3 sr=skyR(normalize(r_+vec3(0.,gRough*.15,0.)),sqrt(gRough))*mix(
@@ -513,7 +523,7 @@ const LOW=NL<10;
 const SHADOW=`
 #if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>1
 #define S4(m,c,t) (texture(m,vec3(c.xy+vec2(-.75,-.35)*t,c.z))+texture(m,vec3(c.xy+vec2(.35,-.75)*t,c.z))+texture(m,vec3(c.xy+vec2(.75,.35)*t,c.z))+texture(m,vec3(c.xy+vec2(-.35,.75)*t,c.z)))*.25
-float s9(sampler2DShadow m,vec3 c,float N){ vec2 q=c.xy*N,b=floor(q+.5)-.5,f=q-b; vec2 w0=4.-3.*f,w1=vec2(7.),w2=1.+3.*f; vec2 u0=(3.-2.*f)/w0-2.,u1=(3.+f)/w1,u2=f/w2+2.; b/=N; float r=0.;
+float s9(sampler2DShadow m,vec3 c,float N){ if(uFast>.5)return S4(m,c,1.15/N); vec2 q=c.xy*N,b=floor(q+.5)-.5,f=q-b; vec2 w0=4.-3.*f,w1=vec2(7.),w2=1.+3.*f; vec2 u0=(3.-2.*f)/w0-2.,u1=(3.+f)/w1,u2=f/w2+2.; b/=N; float r=0.;
   #define T9(U,W,Y,X) r+=(W)*(X)*texture(m,vec3(b+vec2(U,Y)/N,c.z));
   T9(u0.x,w0.x,u0.y,w0.y)T9(u1.x,w1.x,u0.y,w0.y)T9(u2.x,w2.x,u0.y,w0.y)T9(u0.x,w0.x,u1.y,w1.y)T9(u1.x,w1.x,u1.y,w1.y)T9(u2.x,w2.x,u1.y,w1.y)T9(u0.x,w0.x,u2.y,w2.y)T9(u1.x,w1.x,u2.y,w2.y)T9(u2.x,w2.x,u2.y,w2.y) return r/144.; }
 float edge(vec3 c){ vec2 a=abs(c.xy-.5); return smoothstep(.5,.43,max(a.x,a.y))*step(c.z,1.); }
@@ -542,7 +552,11 @@ const TILES=()=>{ // metres per tile, as a constant array lookup
 };
 import {LAYERS} from './texlist.js';
 const CH=THREE.ShaderChunk,SV0=CH.shadowmap_pars_vertex.replaceAll('NUM_DIR_LIGHT_SHADOWS > 0','0 > 1'),SV1=CH.shadowmap_vertex.replace('#if NUM_DIR_LIGHT_SHADOWS > 0','#if 0 > 1'),
-  SF=CH.shadowmap_pars_fragment.replace('varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];',''),LB=CH.lights_fragment_begin.replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )','#if 0 > 1');
+  SF=CH.shadowmap_pars_fragment.replace('varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];',''),LB=`#if defined(M_GRASS)||defined(M_LEAF)
+#undef RE_Direct
+#define RE_Direct(L,a,N,b,c,M,R) R.directDiffuse+=L.color*(saturate(dot(N,L.direction))*.3056)*M.diffuseContribution
+#endif
+`+CH.lights_fragment_begin.replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )','#if 0 > 1');
 const HEAD=`
 #define NL ${NL}
 #define NW ${NW}

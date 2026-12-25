@@ -98,10 +98,13 @@ export class Prims{
     if(x1<x0){b.r=-1;return;}b.x=(x0+x1)/2;b.y=(y0+y1)/2;b.z=(z0+z1)/2;b.r=Math.hypot(x1-x0,y1-y0,z1-z0)/2;}
   split(b,cx,cy,cz){const q=b.q,n=b.n,o=b.o,two=!this.low&&/box|cyl|cone|sph|soft|drape/.test(b.k);let N=0,M=0;for(let i=0;i<n;i++){const p=i*5,D=q[p+4];if(D<0)continue;const x=q[p]-cx,y=q[p+1]-cy,z=q[p+2]-cz,d=x*x+y*y+z*z;if(d>D*D)continue;const nd=q[p+3];if(two&&d>nd*nd)TF[M++]=o+i;else TN[N++]=o+i;if(N>=TN.length||M>=TF.length){TN=grow2(TN);TF=grow2(TF);}}
     if(N===b.near.length&&M===b.far.length&&same(b.near,TN,N)&&same(b.far,TF,M)){b.cx=cx;b.cy=cy;b.cz=cz;return;}b.near=N?TN.slice(0,N):NONE;b.far=M?TF.slice(0,M):NONE;b.id=(this.ids=this.ids+1|0);b.cx=cx;b.cy=cy;b.cz=cz;}
+  // What stands in front is drawn first and hides the rest before the card has worked it out: outsides from near to far, then what is in rooms
+  sort(p){if(!this.fresh&&!this.mix&&this.sp&&p.distanceToSquared(this.sp)<9)return;this.mix=0;(this.sp||(this.sp=p.clone())).copy(p);const L=this.shown;for(const b of L){if(!b.q){this.mix=1;b.sd=0;continue;}b.sd=Math.max(0,Math.hypot(b.x-p.x,b.z-p.z)-b.r)+(b.g===2?16:0);}
+    L.sort((a,b)=>a.sd-b.sd);for(let i=0;i<L.length;i++)L[i].at=i;}
   // Each frame: upload what changed, then list what the camera sees. near: metres around the camera to keep whatever way it looks
   flush(cam,near=0){
     const D=this.dirty;if(D.length){D.sort((a,b)=>a[0]-b[0]);const t=this.tex;let[o,n]=D[0],up=0;const put=()=>{n=Math.min(n,this.cap-o);up+=n;while(n>0){const c=Math.min(n,ROW-(o&127));t.addUpdateRange(o*F,c*F);o+=c;n-=c;}};for(let i=1;i<D.length;i++){const[a,c]=D[i];if(a<=o+n+4)n=Math.max(n,a+c-o);else{put();o=a;n=c;}}put();t.needsUpdate=true;this.up=up;D.length=0;}else this.up=0;
-    if(!cam)return;const p=cam.position,S=this.sets,step=this.step||.75;let left=5000;
+    if(!cam)return;const p=cam.position,S=this.sets;this.sort(p);const step=this.step||.75;let left=5000;
     FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));for(const k in S)if(!S[k].m.layers.test(L123))S[k].begin();
     for(const b of this.shown){if(!b.q||b.cx===1e9){if(!b.q)this.measure(b);if(b.r>=0)this.split(b,p.x,p.y,p.z);}else if(left>0&&b.r>=0){const x=p.x-b.cx,y=p.y-b.cy,z=p.z-b.cz,m=x*x+y*y+z*z;if(m>step*step){const dx=b.x-p.x,dy=b.y-p.y,dz=b.z-p.z,dd=Math.sqrt(dx*dx+dy*dy+dz*dz)-b.r,t=dd<b.nd?step:Math.max(3,dd*.15);if(m>t*t){left-=b.n;this.split(b,p.x,p.y,p.z);}}}
       if(b.r<0)continue;SP.center.set(b.x,b.y,b.z);SP.radius=b.r;if(!FR.intersectsSphere(SP)&&!(near&&Math.hypot(b.x-p.x,b.z-p.z)<near+b.r))continue;
@@ -109,7 +112,7 @@ export class Prims{
     for(const k in S)if(!S[k].m.layers.test(L123))S[k].end();}
   // Pieces that throw a shadow into sun cascade i. c.hit(x,y,z,r) tells whether a ball does. inB: the building the player is in
   cascade(i,c,inB){const V=this.views[i];for(const k in V)V[k].begin();
-    for(const b of this.shown){if(b.k==='glass'||!b.q||b.r<0)continue;const B=b.site;if(i===1&&b.g===2&&B!==inB)continue;if(i===2&&!(B&&!B.isProp&&B.dead&&b.g===0))continue;if(!c.hit(b.x,b.y,b.z,b.r))continue;const L=V[/box|soft|drape/.test(b.k)?'panel':b.k];L.add(b.near,b.id);L.add(b.far,b.id);}
+    for(const b of this.shown){if(b.k==='glass'||!b.q||b.r<0)continue;const B=b.site;if((i===1||this.lean&&!i)&&b.g===2&&B!==inB)continue;if(i===2&&!(B&&!B.isProp&&B.dead&&b.g===0))continue;if(!c.hit(b.x,b.y,b.z,b.r))continue;const L=V[/box|soft|drape/.test(b.k)?'panel':b.k];L.add(b.near,b.id);L.add(b.far,b.id);}
     for(const k in V)V[k].end();}
   stats(){return{slots:this.n,shown:this.live,uploaded:this.up};}
 }
