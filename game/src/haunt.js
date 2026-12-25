@@ -2,7 +2,7 @@
 // steps in the next room. Everything ends with the realm. Used by realm.js: new Haunt(W,scene); update(dt); clear().
 import * as THREE from 'three';
 const {random,sin,cos,PI,min,max,hypot,atan2}=Math,V3=THREE.Vector3,R=(a,b)=>a+random()*(b-a),pick=a=>a[random()*a.length|0];
-const SAY=['IT STANDS STILL\nWHEN YOU LOOK','THEY HEAR YOU','#','WE NEVER LEFT','DO NOT GO\nNEAR THE WATER','#','NOT MY HOUSE','BEHIND YOU'];
+const SAY=['IT STANDS STILL\nWHEN YOU LOOK','STAND IN\nTHE SHADE','#','WE NEVER LEFT','DO NOT GO\nNEAR THE WATER','#','NOT MY\nSHADOW','BEHIND YOU'];
 // letters as strokes on a grid of 4 x 6
 const ABC={A:'062046 1434',B:'0006 00203122030 03334536160'.replace('00203122030','0020312203').replace('03334536160','0333453606'),D:'0006 0020424426 2606',E:'0006 0040 0333 0646',F:'0006 0040 0333',G:'4120000626464323',H:'0006 4046 0343',I:'2026',K:'0006 4003 0346',L:'0006 0646',M:'0600234046',N:'06004640',O:'2002042646442220',R:'0006 0040430303 1346',S:'4010020343451606',T:'0040 2026',U:'000516364540',V:'002640',W:'0016233640',Y:'0023 4023 2326'};
 function sheet(){const C=document.createElement('canvas');C.width=C.height=1024;const g=C.getContext?.('2d');if(!g?.fillText)return C;g.lineCap='round';

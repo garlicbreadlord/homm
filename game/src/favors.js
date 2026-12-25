@@ -99,7 +99,7 @@ export class Favors {
     if (f.kind === 'bring') { f.ready = () => (this.W.store.pocket.get(f.item) || 0) >= f.n; this.tellBring(); }
     if (f.kind === 'beast') { this.W.creatures.preload?.([f.beast]); this.goal('Get rid of what is in the street', `${f.who} saw it from here. Bring something heavier than your fists`, f.at); }
     if (f.kind === 'wreck') this.goal('Knock down the empty house', 'A sledgehammer, a car, grenades, a tank. Nobody is home', f.at);
-    if (f.kind === 'realm') { this.W.creatures?.preload?.(['hound', 'dragger']); f.ready = () => f.got; this.goal(`Find ${this.their(f.what)}`, 'Walk into the black arch. Bring a flashlight and something to fight with', [f.rift.x, f.rift.z]); }
+    if (f.kind === 'realm') { this.W.creatures?.preload?.(['hound', 'dragger']); f.ready = () => f.got; this.goal(`Find ${this.their(f.what)}`, 'Walk into the black arch. Keep to the shadows in there, they hide you', [f.rift.x, f.rift.z]); }
   }
   their(s) { return s.replace(/^my\b/, this.f.who + '\'s').replace(/^an? /, 'the '); }
   pin(q) { q.leave?.(); q.mine = true; q.still = true; q.brave = 1; q.tail = 0; q.fear = 0; q.state = 'stand'; } // a loud favor makes them duck, not run
@@ -194,13 +194,13 @@ export class Favors {
   }
   do_realm(f) {
     const W = this.W, P = W.player.p; if (f.got) { if (!W.realm.on && f.side !== 2) { f.side = 2; this.goal(`Take it back to ${f.who}`, 'Walk up and press E', [f.home.x, f.home.z]); } else if (W.realm.on) { const r = W.realm.nearest(P.x, P.z)?.r; if (r && f.side !== r) { f.side = r; this.goal('Get out through an arch', 'It is easier to come out than it was to go in', [r.x, r.z]); } } if (f.g) f.g.visible = false; return; }
-    if (!W.realm.on) { if (f.side) { f.side = 0; this.goal(`Find ${this.their(f.what)}`, 'Walk into the black arch. Bring a flashlight and something to fight with', [f.rift.x, f.rift.z]); } if (f.g) { f.g.visible = false; f.l.on = 0; } return; }
-    if (f.side !== 1) { f.side = 1; this.lay(f); this.goal(`Find ${this.their(f.what)}`, 'It gives off a little light. F turns the flashlight on', f.at); } f.g.visible = true; f.l.on = 1; f.l.i = 7 + sin(W.t * 2.3) * 1.5;
+    if (!W.realm.on) { if (f.side) { f.side = 0; this.goal(`Find ${this.their(f.what)}`, 'Walk into the black arch. Keep to the shadows in there, they hide you', [f.rift.x, f.rift.z]); } if (f.g) { f.g.visible = false; f.l.on = 0; } return; }
+    if (f.side !== 1) { f.side = 1; this.lay(f); this.goal(`Find ${this.their(f.what)}`, 'It does not belong there, so it still has its color', f.at); } f.g.visible = true; f.l.on = 1; f.l.i = 7 + sin(W.t * 2.3) * 1.5;
     if (!f.foes && hypot(P.x - f.at[0], P.z - f.at[1]) < 26) { f.foes = []; if (W.creatures?.enabled) { const a = random() * 6.28, c = W.creatures.spawn(pick(['hound', 'dragger']), f.at[0] + sin(a) * 9, f.at[1] + cos(a) * 9, { mine: 1, one: 1 }); if (c) f.foes.push(c); } }
   }
-  // the lost thing on a flat stone, with a light of its own
+  // the lost thing on a chair, with a light of its own. Like the player it does not belong there, so it keeps its colour (KEEP)
   lay(f) {
-    if (f.g) return; const W = this.W, [x, z] = f.at, y = W.people.floor(x, z), g = f.g = new THREE.Group(), M = (c, r, m = 0) => W.patch(new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m })), add = (geo, mat, px, py, pz, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; g.add(m); };
+    if (f.g) return; const W = this.W, [x, z] = f.at, y = W.people.floor(x, z), g = f.g = new THREE.Group(), M = (c, r, m = 0) => W.patch(new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m }), { KEEP: 1 }), add = (geo, mat, px, py, pz, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; g.add(m); };
     const h = .468, wood = M('#5b3d28', .8), bar = (w, hh, d, x, y0, z0, rx = 0) => add(new THREE.BoxGeometry(w, hh, d).rotateX(rx), wood, x, y0, z0);
     // a kitchen chair in the middle of the road, as if somebody has just got up from it
     bar(.44, .035, .42, 0, .44, 0); for (const k of [-1, 1]) { bar(.036, .43, .036, k * .19, .215, -.18); bar(.036, .43, .036, k * .19, .215, .18); bar(.034, .5, .03, k * .19, .7, .21, .09); bar(.024, .024, .34, k * .19, .17, 0); bar(.028, .4, .014, k * .07, .67, .208, .09); } bar(.42, .085, .026, 0, .93, .235, .09); bar(.36, .024, .024, 0, .25, -.18);

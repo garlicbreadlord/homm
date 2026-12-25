@@ -299,12 +299,14 @@ const FMAP=`
 `;
 // The Shadow Realm on every surface. Only programs of the night know it (they are the ones with a flashlight), so the day pays nothing.
 // What the black sun or a flashlight reaches is bleached like paper. What it does not reach is not dark but deep: a window full of stars.
-const REALM_P=`
-#if NUM_SPOT_LIGHTS>0
-float rh1(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+// the starry night behind every shadow of the realm, by the direction of the look; also what its water mirrors. Needs vn() and uRealm
+export const STARS=`float rh1(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float star(vec2 g,float few){ vec2 i=floor(g); float r=rh1(i); vec2 o=fract(g)-.5-(vec2(rh1(i+7.),rh1(i+19.))-.5)*.5; return step(few,r)*smoothstep(.15,.05,length(o))*(.35+.65*fract(r*91.7))*(.8+.2*sin(uRealm.w*(1.+2.*fract(r*37.))+r*90.)); }
 // the night that lies behind every shadow, by direction, so it stays where it is while the shadow moves over it
-vec3 deep(vec3 d){ vec2 p=d.xz/(1.+abs(d.y)); float b=vn(p*2.3+3.)*.65+vn(p*6.1)*.35,m=smoothstep(.42,.80,b); return vec3(.020,.011,.046)+vec3(.085,.030,.135)*m*m+vec3(.012,.050,.075)*smoothstep(.55,.9,vn(p*3.1+17.))+vec3(1.,.90,.70)*star(p*46.,.90)*2.2+vec3(.80,.86,1.)*star(p*103.+31.,.91)*1.1*(1.+2.*m); }
+vec3 deep(vec3 d){ vec2 p=d.xz/(1.+abs(d.y)); float b=vn(p*2.3+3.)*.65+vn(p*6.1)*.35,m=smoothstep(.42,.80,b); return vec3(.020,.011,.046)+vec3(.085,.030,.135)*m*m+vec3(.012,.050,.075)*smoothstep(.55,.9,vn(p*3.1+17.))+vec3(1.,.90,.70)*star(p*46.,.90)*2.2+vec3(.80,.86,1.)*star(p*103.+31.,.91)*1.1*(1.+2.*m); }`;
+const REALM_P=`
+#if NUM_SPOT_LIGHTS>0
+${STARS}
 vec3 realm(vec3 col,vec3 alb,vec3 sun,vec3 n,float inn){ vec3 d=normalize(vWP-cameraPosition); float L=dot(alb,vec3(.3,.6,.1));
   #ifdef CREATURE
   // shadows with nobody to throw them
@@ -617,7 +619,9 @@ export function patch(mat,mode,defs={},uni={},ext={}){
       if(uRealm.x>0.&&uRealm.z>.01){ vec3 d=normalize(vWP-cameraPosition),q=(vec4(normalize(vNormal),0.)*viewMatrix).xyz; float f=pow(1.-clamp(abs(dot(d,q)),0.,1.),2.5); gl_FragColor.rgb=mix(gl_FragColor.rgb,deep(d)+vec3(.55,.36,.80)*f*.5+gl_FragColor.rgb*.18,uRealm.z*.9); }
       #endif
       #if NUM_SPOT_LIGHTS>0&&!defined(VIEWMODEL)&&!defined(IS_GLASS)&&!defined(PEOPLE)
+      #ifndef KEEP
       if(uRealm.x>0.)gl_FragColor.rgb=mix(gl_FragColor.rgb,realm(gl_FragColor.rgb,diffuseColor.rgb,reflectedLight.directDiffuse,wN,step(.25,gIn)),uRealm.x);
+      #endif
       #endif
 gl_FragColor.rgb=mix(uFogC+uFogS*fs,min(gl_FragColor.rgb,vec3(48.)),ff);
       #ifndef VIEWMODEL
