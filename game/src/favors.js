@@ -1,0 +1,211 @@
+// Favors: people of the town who need something, and a town that remembers. A favor uses what is there already: a ride in any
+// car, things out of drawers and trees, a creature in somebody's street, a house that has to go, something lost in the realm.
+//   W.favors = new Favors(W, api)   update(dt)   drop()   uses(c)   wrong(person, killed)   offer(person)   take(person, favor)
+// One favor at a time, in the box where the story puts its goals. Whoever asked stays where they are and is put back there when
+// the player returns, since people far away are taken out of the world. talk.js asks opts() and say() for the lines to pick.
+import * as THREE from 'three';
+import { FRIENDS } from './figure.js';
+import { seats } from './rider.js';
+import { kerbSide } from './story.js';
+import { lotAt, roadsAt } from './town.js';
+import { waterD } from './townapi.js';
+const V3 = THREE.Vector3, { hypot, sin, cos, atan2, max, min, abs, round, PI, random } = Math, SAVE = 'homm-favors-1', pick = a => a[random() * a.length | 0], up1 = s => s.replace(/^./, c => c.toUpperCase());
+// Every face has a name, so the town can remember one
+const NAMES = ['Robin', 'Jules', 'Sam', 'Marty', 'Casey', 'Alex', 'Lou', 'Frankie'];
+const THE = /^(diner|library|police|bank|church|bar|clinic|cafe|school|workshop|pharmacy|laundry|grocery|barber|bookshop|bakery|post office|hardware|town hall|gas station|motel|barn|farm|lake|fire station|thrift|toy shop)$/;
+const called = n => ({ police: 'the police station', hardware: 'the hardware store', thrift: 'the thrift store', grocery: 'the grocery store', bar: 'the bar', barber: 'the barber' }[n] || (THE.test(n) ? 'the ' + n : up1(n)));
+// what somebody may be short of: [thing, how many, in words, what for, where to look]
+const WANTS = [
+  ['wood', 3, 'three logs', 'The stove is cold and my back is worse. Could you bring me three logs?', 'Chop down a tree with an axe'], ['battery', 1, 'batteries', 'My radio died in the middle of the ball game. Do you have any batteries?', 'Drawers and desks, or craft them with K'],
+  ['milk', 1, 'milk', 'I have coffee and no milk. It is not a day, it is a punishment. Can you find some?', 'Look in fridges'], ['eggs', 1, 'eggs', 'I promised somebody a cake. I did not mention that I have no eggs.', 'Look in fridges'],
+  ['book', 1, 'a book', 'I have read everything I own, twice. Would you bring me a book? Any book.', 'TV cabinets and lockers'], ['candle', 1, 'a candle', 'It is a birthday today and nobody has a candle. One is enough.', 'Drawers and sideboards'],
+  ['nails', 1, 'a box of nails', 'The porch step is loose again. Do you know where I can get some nails?', 'Tool chests, in garages and workshops'], ['towel', 2, 'two towels', 'The washing machine won. I need two towels, quickly.', 'Bathroom cupboards and wardrobes'],
+];
+const LOST = [['watch', 'my father\'s watch', 'It still ran when I dropped it. It ran backwards.'], ['photo', 'a photograph', 'It is the only one I have of all of us.'], ['keys', 'my keys', 'I have been climbing in through the window for a week.'], ['letters', 'a bundle of letters', 'Do not read them. Well. Read one.']];
+const BEASTS = [ // later ones are worse
+  [['zombie', 2], 'Two people have been standing in the street since dawn. I do not think they are people any more.'], [['hound', 2], 'Something is going through the trash, and it is not raccoons. I saw two of them.'], [['dragger', 1], 'I heard something being dragged along the pavement. Then I saw that it was dragging itself.'],
+  [['weaver', 1], 'There is a spider on a house down there. Do not say I should use a slipper. It is bigger than a car.'], [['walker', 2], 'They stand quite still when I look. When I do not look, they are closer.'], [['brute', 1], 'It walked through a fence as if the fence was not there. I would like it to be somebody else\'s problem.'],
+];
+const THANKS = ['You are a lifesaver.', 'I owe you one. Here.', 'I knew I asked the right person.', 'Nobody else even stopped. Thank you.'], REMEMBER = {
+  ride: 'Thanks again for the ride. I can almost feel my legs.', bring: 'There you are! I still owe you for the other day.', beast: 'I slept all night. That was your doing.', wreck: 'That street looks better without that house. Everybody says so.', realm: 'You really went in there for me. I tell everybody about it.' };
+const BUMP = ['My neck!', 'That was a wall! That was a whole wall!', 'Is this your first time?', 'I can walk from here. Really.', 'You are paying for that, not me.'], FAST = ['There is no hurry!', 'I have a family!', 'Slower! Slower!'], CHAT = ['Nice car. Is it yours?', 'I used to drive this road with my eyes shut. Not as a driver.', 'Mind if I open a window?', 'You missed a mailbox back there. Good job.'];
+const GRUDGE = ['I saw what you did. Stay away from me.', 'Not you. Anybody but you.', 'I have nothing to say to you.'], MOST = 999;
+const road = (x, z) => { const o = roadsAt(x, z)[0]; return o?.r?.name || ''; };
+
+export class Favors {
+  constructor(W, api) {
+    this.W = W; this.api = api; this.f = null; this.t = 0; this.hail = 25; this.missed = 0; this.bag = ['ride', 'bring', 'beast', 'wreck', 'realm']; this.last = null;
+    this.save = { n: 0, rep: 0, who: {} }; try { const s = JSON.parse(localStorage.getItem(SAVE) || '{}'); this.save = { n: max(0, s.n | 0), rep: max(-10, min(10, +s.rep || 0)), who: s.who && typeof s.who === 'object' ? s.who : {} }; } catch { /* storage may be blocked */ }
+  }
+  keep() { try { localStorage.setItem(SAVE, JSON.stringify(this.save)); } catch { /* storage may be blocked */ } }
+  name(q) { return q.called ||= NAMES[FRIENDS ? q.L.who % 8 : q.id % 8]; }
+  key(q) { return FRIENDS ? q.L.who % 8 : null; } // without the eight faces nobody can be told apart
+  get free() { const W = this.W; return !W.story?.on && !W.realm?.on && W.people?.on; }
+  get loved() { return this.save.n >= 3 && this.save.rep >= 0; }
+
+  // ---------- what talk.js asks for
+  // the first words of somebody who has met the player before, or null
+  greet(q) {
+    if (!this.free) return null; const m = this.save.who[this.key(q)], f = this.f; if (f && f.id === q.id) return f.ready?.(q) ? 'There you are! Did you get it?' : { ride: 'Shall we? I will follow you to a car.' }[f.kind] || 'Any luck?';
+    if (this.save.rep <= -3 && !f) return pick(GRUDGE); if (m === 'hurt') return 'You hurt me, you know. I have not forgotten.'; return m && !q.recalled ? (q.recalled = 1, REMEMBER[m]) : null;
+  }
+  shuns(q) { return this.save.rep <= -3 && !(this.f?.id === q.id); }
+  opts(q) {
+    if (!this.free || q.net) return []; const f = this.f; if (!f) return [[q.hailed ? 'What do you need?' : 'Need a hand with anything?', 'favor']];
+    if (f.id === q.id) return [...(f.ready?.(q) ? [['Here you go', 'favor:give']] : []), ['I can not do it after all', 'favor:quit']]; return [[`Forget about ${f.who}'s favor`, 'favor:quit']];
+  }
+  // true when the line was one of these
+  say(q, k) {
+    const T = this.W.talk; if (typeof k !== 'string' || !k.startsWith('favor')) return false; this.missed = 0;
+    if (k === 'favor:give') { this.done(q); return true; } if (k === 'favor:quit') { const mine = this.f?.id === q.id; this.drop(); T.tell(q, mine ? 'Oh. Well, thanks for telling me.' : 'Your secret is safe with me.'); T.open(q); return true; }
+    if (k === 'favor:yes') { const o = q.ask; q.ask = null; T.close(); if (o) this.take(q, o); return true; } if (k === 'favor:no') { q.ask = null; q.asked = 1; T.tell(q, 'No harm in asking.'); T.open(q); return true; }
+    const o = q.ask ||= this.offer(q); if (!o) { q.asked = 1; T.tell(q, pick(['Not today, but thank you for asking.', 'I am all right. Try somebody else.', 'No, everything still stands. For now.'])); T.open(q); return true; }
+    q.hailed = 0; T.tell(q, o.say, 4500 + o.say.length * 70); T.list = [[o.yes || 'I will do it', 'favor:yes'], ['Not right now', 'favor:no']]; T.draw(); return true;
+  }
+
+  // ---------- making one up
+  offer(q, kind) {
+    if (this.f || !this.free) return null; if (!kind && !q.hailed && (q.asked || this.save.n && random() < .4)) return null;
+    if (!this.bag.length) this.bag = ['ride', 'bring', 'beast', 'wreck', 'realm'].sort(() => random() - .5); if (this.bag[0] === this.last) this.bag.push(this.bag.shift());
+    for (const k of kind ? [kind] : [...this.bag]) { const o = this['make_' + k](q); if (o) { o.kind = k; return o; } } return null;
+  }
+  make_ride(q) {
+    const L = []; for (const [n, g] of this.W.console.places()) { if (/ (st|rd|ave|ln|dr|ct|loop|way|track|trail|lane|road|sq)$|^(spawn|home|desert|dry wash|farm|barn)$/.test(n)) continue; const a = g(), d = hypot(a[0] - q.x, a[1] - q.z); if (d > 130 && d < 700) L.push([n, a, d]); }
+    if (!L.length) return null; const near = L.filter(l => l[2] < 420), [n, a] = pick(near.length ? near : L), to = called(n);
+    return { to, at: a, say: pick([`I have to be at ${to} and my car will not start. Could you drive me?`, `Are you going past ${to}? You are now, if you want to be nice.`, `My feet are killing me. Would you drive me to ${to}?`]), yes: 'Hop in, I will drive you' };
+  }
+  make_bring() { const w = pick(WANTS.filter(w => w[0] !== this.was)); return { item: w[0], n: w[1], what: w[2], say: w[3], where: w[4], yes: 'I will find some' }; }
+  // a place in the street some way off, where nobody stands in the walls
+  spot(q, a, b) {
+    for (let i = 0; i < 60; i++) { const an = random() * 2 * PI, d = a + random() * (b - a), x0 = q.x + sin(an) * d, z0 = q.z + cos(an) * d, o = roadsAt(x0, z0)[0]; if (o?.x === undefined || hypot(o.x - q.x, o.z - q.z) < a * .8) continue; if (lotAt(o.x, o.z, 2) || waterD(o.x, o.z) < 6) continue; return [o.x, o.z]; } return null;
+  }
+  make_beast(q) { if (!this.W.creatures?.enabled) return null; const at = this.spot(q, 70, 130); if (!at) return null; const i = min(BEASTS.length - 1, (this.save.n / 3 | 0) + random() * 3 | 0), [[k, n], say] = BEASTS[i]; return { beast: k, n, at, say, yes: 'I will take care of it' }; }
+  make_wreck(q) {
+    const s = this.W.town.spawn, L = this.W.stream.lots.filter(L => { const d = hypot(L.x - q.x, L.z - q.z); return L.l.kind === 'house' && d > 45 && d < 190 && !L.sv.dead && !L.gone && hypot(L.x - s.x, L.z - s.z) > 45; }); if (!L.length) return null; const l = pick(L), st = road(l.x, l.z);
+    return { lot: l, at: this.front(l), say: `The empty house${st ? ' on ' + st : ' down the road'} has to go, and the wrecking crew never came. Would you knock it down? Any way you like.`, yes: 'With pleasure' };
+  }
+  front(L) { const d = (L.l.e?.z1 || 6) + 3; return [L.x + sin(L.yaw) * d, L.z + cos(L.yaw) * d]; }
+  make_realm(q) {
+    const W = this.W, r = W.realm?.nearest(q.x, q.z)?.r; if (!r || hypot(r.x - q.x, r.z - q.z) > 420) return null; const at = this.spot(r, 38, 75); if (!at) return null; const [item, what, why] = pick(LOST);
+    return { rift: r, at, item, what, say: `I walked into that black arch once. Only once. I lost ${what} in there. ${why} Would you go and look?`, yes: 'I will go in' };
+  }
+
+  // ---------- taking it on
+  take(q, o) {
+    if (this.f || !o) return; const f = this.f = { ...o, id: q.id, who: this.name(q), q, face: this.key(q), home: { x: q.x, y: q.y, z: q.z, yaw: q.yaw, L: { ...q.L } }, step: 0, t: 0, bumps: 0 }; const i = this.bag.indexOf(f.kind); if (i >= 0) this.bag.splice(i, 1); this.last = f.kind; this.pin(q);
+    this.W.talk.tell(q, f.kind === 'ride' ? 'Lead the way.' : pick(['Thank you. I will wait here.', 'You are very kind. I will be right here.'])); this.W.log.push(['favor', f.kind]); this.play('ui_place');
+    if (f.kind === 'ride') { q.still = false; this.goal(`Drive ${f.who} to ${f.to}`, 'Any car will do. The toolbox (Q) has some too', null); }
+    if (f.kind === 'bring') { f.ready = () => (this.W.store.pocket.get(f.item) || 0) >= f.n; this.tellBring(); }
+    if (f.kind === 'beast') { this.W.creatures.preload?.([f.beast]); this.goal('Get rid of what is in the street', `${f.who} saw it from here. Bring something heavier than your fists`, f.at); }
+    if (f.kind === 'wreck') this.goal('Knock down the empty house', 'A sledgehammer, a car, grenades, a tank. Nobody is home', f.at);
+    if (f.kind === 'realm') { this.W.creatures?.preload?.(['hound', 'dragger']); f.ready = () => f.got; this.goal(`Find ${this.their(f.what)}`, 'Walk into the black arch. Bring a flashlight and something to fight with', [f.rift.x, f.rift.z]); }
+  }
+  their(s) { return s.replace(/^my\b/, this.f.who + '\'s').replace(/^an? /, 'the '); }
+  pin(q) { q.leave?.(); q.mine = true; q.still = true; q.tail = 0; q.fear = 0; q.state = 'stand'; }
+  goal(t, h, at) { const W = this.W, f = this.f; W.ui.setGoal(t, h || ''); f.goal = [t, h]; f.mark = at || null; if (at) W.map.mark = { x: at[0], z: at[1], story: 1, favor: 1 }; else if (W.map.mark?.favor) W.map.mark = null; }
+  tellBring() { const f = this.f, n = min(f.n, this.W.store.pocket.get(f.item) || 0), ok = n >= f.n; f.had = n; this.goal(ok ? `Take it back to ${f.who}` : `Find ${f.what} for ${f.who}`, ok ? 'Walk up and press E' : f.where + (f.n > 1 ? `. You have ${n} of ${f.n}` : ''), ok ? [f.home.x, f.home.z] : null); }
+  back(why) { const f = this.f; f.step = 9; this.goal(`Go back to ${f.who}`, why, [f.home.x, f.home.z]); f.ready = () => true; this.play('ui_place'); }
+  play(n, v = 1) { this.W.sfx.play(n, { v }); }
+
+  // ---------- the end of it, one way or another
+  clear() {
+    const W = this.W, f = this.f; this.f = null; if (!f) return; if (W.map.mark?.favor) W.map.mark = null; W.ui.setGoal(null); if (f.g) { W.scene.remove(f.g); f.g.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); } if (f.l) { f.l.on = 0; f.l.gone = 1; const i = W.lights.indexOf(f.l); if (i >= 0) W.lights.splice(i, 1); }
+    for (const c of f.foes || []) if (!c.gone && !c.dead) W.creatures.remove(c); const q = f.q; if (q && !q.gone) { if (q.pup?.car) this.out(q); q.mine = false; if (!q.rag && q.hp > 0) { q.tail = 0; q.still = false; q.state = 'walk'; q.go?.(null); } } return f;
+  }
+  drop() { this.clear(); this.hail = 60; }
+  fail(t) { this.clear(); this.hail = 75; this.W.ui.toast(t, 5000); }
+  done(q) {
+    const f = this.f, W = this.W, S = this.save; if (!f) return; if (f.kind === 'bring') W.store.add(f.item, -f.n); if (f.kind === 'realm') W.store.add(f.item, -1);
+    const rough = f.kind === 'ride' && f.bumps > 2; this.clear(); S.n = min(MOST, S.n + 1); S.rep = min(10, S.rep + (rough ? 1 : 2)); if (f.face != null) S.who[f.face] = rough ? 'hurt' : f.kind; q.recalled = 1; this.was = f.item || this.was; this.keep(); this.hail = 45 + random() * 40; W.log.push(['favor done', f.kind]);
+    W.talk.close(); W.talk.tell(q, f.kind === 'ride' ? (rough ? 'We arrived. That is the best I can say about it.' : f.bumps ? 'A little rough, but here we are. Thank you.' : 'Smooth as butter. Thank you!') : pick(THANKS), 4200); q.greet = 3;
+    if (!rough) W.store.give(pick(f.kind === 'beast' || f.kind === 'realm' ? ['ammo_shotgun', 'ammo_rifle', 'ammo_pistol', 'bandage'] : ['pie', 'battery', 'bandage', 'ammo_pistol', 'pie']), [q.x, q.y + 1, q.z]);
+    if (S.n === 3) this.later(() => W.ui.card('Three favors', 'People know your name', 5200)); if (S.n === 6) this.later(() => { W.ui.card('Six favors', 'They left a car at your house', 5200); this.gift(); }); if (S.n === 12) this.later(() => W.ui.card('Twelve favors', `The friend of ${W.town.name || 'the town'}`, 5200));
+  }
+  later(f) { this.W.delay.push([4, () => { if (this.free) f(); }]); }
+  // the thank-you car stands at the kerb by the player's house, in every visit from then on
+  gift() { const W = this.W, h = W.console.places().get('home')?.(); if (!h || this.car && W.fleet.recs.includes(this.car)) return; const k = kerbSide(W, h[0], h[1]); this.car = this.api.addCar('sport', '#c8921e', k.x, k.z, k.yaw)?.rec; }
+
+  // ---------- what the player did to people. Forgiven in time
+  wrong(q, killed) {
+    const W = this.W; if (q.net || W.story?.on || q.wronged && !killed || q.wrongDead) return; q.wronged = 1; if (killed) q.wrongDead = 1; this.save.rep = max(-10, this.save.rep - (killed ? 2 : 1)); const k = this.key(q); if (k != null) this.save.who[k] = 'hurt'; this.keep();
+    if (this.f && this.f.q === q && !(killed && q.hp <= 0)) this.fail(`${this.f.who} does not want your help any more`);
+  }
+
+  // ---------- every frame
+  hud() { const f = this.f, W = this.W; if (!f?.goal) return; if (W.ui.$?.goal?.hidden) W.ui.setGoal(...f.goal); if (f.mark && !W.map.mark) W.map.mark = { x: f.mark[0], z: f.mark[1], story: 1, favor: 1 }; }
+  update(dt) {
+    const W = this.W; if (W.story?.on) { if (this.f) { this.clear(); if (W.story.step) W.story.goal(W.story.step); } return; } this.t += dt;
+    if (!this.gave && W.play && this.save.n >= 6 && !W.realm?.on) { this.gave = 1; this.gift(); }
+    if (this.save.rep < 0 && (this.cool = (this.cool || 0) + dt) > 75) { this.cool = 0; this.save.rep = min(0, this.save.rep + 1); this.keep(); }
+    if ((this.tick = (this.tick || 0) - dt) < 0) { this.tick = .5; if (!W.realm?.on) this.mind(); }
+    const f = this.f; if (!f) return; f.t += dt; this.hud(); if (!W.realm?.on && this.giver() === false) return; this['do_' + f.kind](f, dt);
+  }
+  // Looked over twice a second: who calls out to the player, and who would rather not meet them
+  mind() {
+    const W = this.W, P = W.player.p; if (W.drive || W.paused) return; const near = W.people.list.filter(q => !q.net && !q.me && !q.rag && !q.pup && q.hp > 0 && hypot(q.x - P.x, q.z - P.z) < 9); if (this.save.rep <= -3) { for (const q of near) if (this.f?.q !== q && !(q.fear > 0) && random() < .2) { q.scare({ x: P.x, z: P.z }, 6); if (random() < .4) W.people.say(q, pick(GRUDGE)); } return; }
+    if (this.f || W.talk.q || W.guide?.up || (W.ui.seen?.guide | 0) < 5 && !W.ui.touch || W.creatures?.list.some(c => !c.dead && c.dn < 40)) return; if ((this.hail -= .5) > 0) return;
+    for (const q of near) { const d = hypot(q.x - P.x, q.z - P.z); if (q.fear > 0 || q.asked || q.hailed || q.state === 'chat' || ((q.x - P.x) * W.fx_ + (q.z - P.z) * W.fz_) / d < .55) continue; q.hailed = 1; q.ask = this.offer(q); if (!q.ask) { q.hailed = 0; q.asked = 1; continue; }
+      this.missed++; this.hail = 50 * this.missed; q.leave(); q.state = 'greet'; q.face = atan2(-(P.x - q.x), -(P.z - q.z)); q.greet = 6; W.talk.tell(q, pick(['Excuse me! Do you have a minute?', 'Hey, you! Could you help me with something?', 'Sorry, are you busy? I need a hand.']), 4200); q.greet = 6; return; }
+  }
+  // Whoever asked: still there, gone with the distance, or past helping. False when the favor ended here
+  giver() {
+    const W = this.W, f = this.f, P = W.drive ? W.drive.pos : W.player.p; let q = f.q;
+    if (q && (q.hp <= 0)) { this.fail(`${f.who} is dead. Nobody will thank you now`); return false; }
+    if (!q || q.gone) { const h = f.home; if (f.kind === 'ride') { this.fail(`You lost ${f.who} on the way`); return false; } f.q = null; if (hypot(P.x - h.x, P.z - h.z) > 85) return null; const on = W.people.on; if (W.people.max === 0) return null; q = W.people.spawn(h.x, h.z, { ...h.L, still: 1, yaw: h.yaw }); W.people.on = on; if (!q) return null; f.q = q; f.id = q.id; q.met = 1; q.recalled = 1; q.called = f.who; this.pin(q); }
+    return q;
+  }
+  do_bring(f) { const n = min(f.n, this.W.store.pocket.get(f.item) || 0); if (n !== f.had) this.tellBring(); }
+  do_beast(f) {
+    const W = this.W, P = W.drive ? W.drive.pos : W.player.p; if (f.step === 9) return; const d = hypot(P.x - f.at[0], P.z - f.at[1]);
+    if (!f.foes) { if (d > 62) return; f.foes = []; for (let i = 0; i < f.n; i++) { const c = W.creatures.spawn(f.beast, f.at[0] + i * 2.2, f.at[1] + i * 1.4, { mine: 1, one: 1 }); if (c) f.foes.push(c); } if (!f.foes.length) this.back('It is gone, for now'); f.left = -1; return; }
+    let left = 0, n = null, b = 1e9; for (const c of f.foes) { if (c.gone || c.dead && !c.back) continue; left++; const e = hypot(c.x - P.x, c.z - P.z); if (e < b) { b = e; n = c; } }
+    if (left !== f.left) { f.left = left; if (left) this.goal(left > 1 ? 'Get rid of them' : 'Get rid of it', n.K.hint || '', [n.x, n.z]); } if (n && W.map.mark?.favor) { W.map.mark.x = f.mark[0] = n.x; W.map.mark.z = f.mark[1] = n.z; } if (!left && (f.calm = (f.calm || 0) + 1) > 50) this.back('Tell them the street is quiet again'); else if (left) f.calm = 0;
+  }
+  do_wreck(f) {
+    if (f.step === 9 || (f.look = (f.look || 0) + 1) % 20) return; const L = f.lot, B = L.B?.ready ? L.B : null; if (!B?.ps) return; let n = 0, gone = 0; for (let i = 0; i < B.n; i++) if (B.ps[i].sup === 'wall') { n++; if (B.isDead(i)) gone++; }
+    const k = n ? gone / n : 0, p = min(99, round(k / .6 * 100)); if (k >= .6 && !this.W.des.wave.length) { this.back('There is nothing left to knock down'); return; } if (p !== f.p) { f.p = p; if (p) this.goal('Knock down the empty house', `${p}% done`, f.at); }
+  }
+  do_ride(f, dt) {
+    const W = this.W, v = W.drive, q = f.q, d = hypot(q.x - f.at[0], q.z - f.at[1]), u = q.pup;
+    if (q.rag) { if (u) { q.pup = null; f.bumps++; f.step = 0; } return; }
+    if (!u?.car) { // on foot: comes along until there is a car to get into
+      const P = v ? v.pos : W.player.p, l = hypot(P.x - q.x, P.z - q.z); if (q.state === 'rise' || q.state === 'crawl') return; if (q.fear > 0) q.fear = 0;
+      if (d < 14 && !v) { this.done(q); return; }
+      if (l < 44 && q.state !== 'greet' && !q.tail) { q.tail = 1; q.leave?.(); q.state = 'tail'; } if (l > 60 && !f.far) { f.far = 1; this.goal(`Go back for ${f.who}`, 'They can not run that fast', [q.x, q.z]); } if (l < 40 && f.far) { f.far = 0; this.goal(`Drive ${f.who} to ${f.to}`, 'Any car will do. The toolbox (Q) has some too', null); }
+      if (!v || l > 14 || abs(v.fs || 0) > 1.6) { f.wait = 0; return; } if (!seats(v) || abs(v.seat[0]) < .2) { if (f.no !== v) { f.no = v; W.talk.tell(q, 'There is only one seat in that.'); } return; }
+      f.wait = (f.wait || 0) + dt; if (l > 3.4 && f.wait < 5 || f.wait < .8) return; q.tail = 0; q.leave?.(); q.state = 'stand'; q.pup = { x: q.x, y: q.y, z: q.z, yaw: q.yaw, v: 0, car: v, side: 1 }; f.car = v; this.play('cardoor_open', .8); W.delay.push([.45, () => this.play('cardoor_close', .9)]); f.log = W.t; f.said = W.t + 9; v.nudge = 0; this.goal(`Drive ${f.who} to ${f.to}`, 'In one piece, if you can', f.at); return;
+    }
+    const c = u.car, g = c.group; S.fromArray(c.seat); S.x *= -1; S.applyMatrix4(g.matrixWorld); F.set(0, 0, -1).applyQuaternion(g.quaternion); u.x = S.x; u.y = S.y - 1.2; u.z = S.z; u.yaw = atan2(-F.x, -F.z); u.v = 0;
+    if (c.wreck || !W.fleet.recs.some(r => r.v === c)) { this.out(q); f.bumps += 3; f.wait = 0; this.goal(`Drive ${f.who} to ${f.to}`, 'You need another car', null); return; }
+    if (v !== c) { if (abs(c.fs || 0) < 2) { this.out(q); f.wait = 0; if (d < 26) { this.done(q); return; } this.goal(`Drive ${f.who} to ${f.to}`, 'Any car will do. The toolbox (Q) has some too', null); } return; }
+    // what the passenger thinks of it
+    const lv = c.body3?.linvel(); if (lv) { const o = f.lv || lv, j = hypot(lv.x - o.x, lv.y - o.y, lv.z - o.z); f.lv = { x: lv.x, y: lv.y, z: lv.z }; if (j > 3.2 && W.t - f.log > 1.6) { f.log = W.t; f.bumps++; f.said = W.t + 6; W.people.voice(q, 'voice_ouch', .8); this.line(q, BUMP); } }
+    if (W.t > f.said) { f.said = W.t + 16 + random() * 14; this.line(q, abs(c.fs || 0) > 24 ? FAST : CHAT); }
+    const e = hypot(c.pos.x - f.at[0], c.pos.z - f.at[1]); if (e < 26 && !f.here) { f.here = 1; this.goal(`Stop at ${f.to}`, 'Slow down and they will get out', f.at); } else if (e > 45 && f.here) { f.here = 0; this.goal(`Drive ${f.who} to ${f.to}`, '', f.at); } if (e < 26 && abs(c.fs || 0) < 1.2) { this.out(q); this.done(q); }
+  }
+  line(q, L) { const f = this.f, l = L.filter(s => s !== f.sl), t = f.sl = pick(l); this.W.ui.subtitle(t, 2600); this.W.log.push(['say', t]); q.anim.talk = 1; }
+  // out of the car on the passenger's side, or on the other when a wall is there
+  out(q) {
+    const c = q.pup?.car; q.pup = null; if (!c) return; if (q.slot >= 0) { q.nohead = 0; (this.W.people.crowd.cut || [])[q.slot] = 0; } R.set(1, 0, 0).applyQuaternion(c.group.quaternion); const w = c.size[0] / 2 + .6; let k = 1; if (lotAt(c.pos.x + R.x * w, c.pos.z + R.z * w, .3)) k = -1;
+    q.x = c.pos.x + R.x * w * k; q.z = c.pos.z + R.z * w * k; q.y = q.fy = this.W.people.floor(q.x, q.z); q.vx = q.vz = q.v = 0; q.yaw = atan2(-R.x * k, -R.z * k); q.state = 'stand'; q.still = false; q.px = q.x; q.pz = q.z; this.W.people.place(q); this.play('cardoor_open', .8); this.W.delay.push([.5, () => this.play('cardoor_close', .9)]);
+  }
+  do_realm(f) {
+    const W = this.W, P = W.player.p; if (f.got) { if (!W.realm.on && f.side !== 2) { f.side = 2; this.goal(`Take it back to ${f.who}`, 'Walk up and press E', [f.home.x, f.home.z]); } else if (W.realm.on) { const r = W.realm.nearest(P.x, P.z)?.r; if (r && f.side !== r) { f.side = r; this.goal('Get out through an arch', 'It is easier to come out than it was to go in', [r.x, r.z]); } } if (f.g) f.g.visible = false; return; }
+    if (!W.realm.on) { if (f.side) { f.side = 0; this.goal(`Find ${this.their(f.what)}`, 'Walk into the black arch. Bring a flashlight and something to fight with', [f.rift.x, f.rift.z]); } if (f.g) { f.g.visible = false; f.l.on = 0; } return; }
+    if (f.side !== 1) { f.side = 1; this.lay(f); this.goal(`Find ${this.their(f.what)}`, 'It gives off a little light. F turns the flashlight on', f.at); } f.g.visible = true; f.l.on = 1; f.l.i = 7 + sin(W.t * 2.3) * 1.5;
+    if (!f.foes && hypot(P.x - f.at[0], P.z - f.at[1]) < 26) { f.foes = []; if (W.creatures?.enabled) { const a = random() * 6.28, c = W.creatures.spawn(pick(['hound', 'dragger']), f.at[0] + sin(a) * 9, f.at[1] + cos(a) * 9, { mine: 1, one: 1 }); if (c) f.foes.push(c); } }
+  }
+  // the lost thing on a flat stone, with a light of its own
+  lay(f) {
+    if (f.g) return; const W = this.W, [x, z] = f.at, y = W.people.floor(x, z), g = f.g = new THREE.Group(), M = (c, r, m = 0) => W.patch(new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m })), add = (geo, mat, px, py, pz, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; g.add(m); };
+    const h = .468, wood = M('#5b3d28', .8), bar = (w, hh, d, x, y0, z0, rx = 0) => add(new THREE.BoxGeometry(w, hh, d).rotateX(rx), wood, x, y0, z0);
+    // a kitchen chair in the middle of the road, as if somebody has just got up from it
+    bar(.44, .035, .42, 0, .44, 0); for (const k of [-1, 1]) { bar(.036, .43, .036, k * .19, .215, -.18); bar(.036, .43, .036, k * .19, .215, .18); bar(.034, .5, .03, k * .19, .7, .21, .09); bar(.024, .024, .34, k * .19, .17, 0); bar(.028, .4, .014, k * .07, .67, .208, .09); } bar(.42, .085, .026, 0, .93, .235, .09); bar(.36, .024, .024, 0, .25, -.18);
+    if (f.item === 'watch') { add(new THREE.CylinderGeometry(.045, .045, .014, 20), M('#c9a24a', .3, .9), 0, h, 0); add(new THREE.CylinderGeometry(.037, .037, .016, 20), M('#f1ead8', .5), 0, h, 0); add(new THREE.BoxGeometry(.24, .006, .026), M('#4a2e1e', .8), 0, h - .004, 0); }
+    else if (f.item === 'photo') { add(new THREE.BoxGeometry(.2, .014, .15), M('#4a3222', .6), 0, h, 0, .3); add(new THREE.BoxGeometry(.165, .016, .115), M('#d9cdb0', .5), 0, h + .001, 0, .3); } else if (f.item === 'keys') { add(new THREE.TorusGeometry(.03, .004, 6, 18).rotateX(PI / 2), M('#b8b8b4', .3, .9), 0, h, 0); for (const a of [.4, 1.3, 2.3]) add(new THREE.BoxGeometry(.075, .004, .014).translate(.065, 0, 0), M('#c8a850', .35, .9), 0, h, 0, a); }
+    else for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(.2, .008, .13), M('#e6dcc2', .85), 0, h + i * .009, 0, i * .09); g.position.set(x, y, z); g.rotation.y = x * 7 % PI; W.scene.add(g); f.l = this.api.light({ x, y: y + 1, z, r: 9, i: 7, kind: 0, c: '#ffcf8a', prio: 5, on: 1 });
+  }
+  // what E does near it
+  uses(c) { const f = this.f, W = this.W; if (!f || f.kind !== 'realm' || f.got || !f.g?.visible) return; const p = f.g.position; c({ x: p.x, y: p.y + .52, z: p.z }, 'Take ' + this.their(f.what), () => { f.got = 1; W.store.give(f.item, [p.x, p.y + .5, p.z]); f.l.on = 0; f.side = null; W.creatures?.act && (W.creatures.act.t = min(W.creatures.act.t, W.t + 4)); }, .55, -.6); }
+}
+const S = new V3(), F = new V3(), R = new V3();
