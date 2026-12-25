@@ -75,7 +75,7 @@ export const F={
  booth(r,P){const f=kit(1.25,.62,1.1),c='#8f2a24';f.b('painted_wood','#d8d0bc',1.22,.3,.56,0,0,0);f.b('leather',c,1.2,.13,.5,0,.3,.05,{b:.04});f.b('leather',c,1.2,.62,.13,0,.44,-.22,{b:.045,r:[-.08,0,0]});f.b('metal_brushed','#bbb',1.24,.025,.1,0,1.07,-.27,{nocol:1});return f},
  // ---- tables
  table(r,P,w=1.5,d=.85,m='wood_worn'){const f=kit(w,d,.76);f.b(m,P.wood,w,.04,d,0,.72,0,{b:.01});f.b('wood_grain',P.wood,w-.16,.09,.025,0,.63,d/2-.07);f.b('wood_grain',P.wood,w-.16,.09,.025,0,.63,-d/2+.07);legs(f,'wood_grain',P.wood,w-.02,d-.02,.72,.065);return f},
- round(r,P,D=.9,c=P.wood){const f=kit(D,D,.75);f.y('wood_grain',c,D,.04,0,.71,0);f.y('wood_grain',P.dark,.09,.67,0,.04,0);f.y('wood_grain',P.dark,.5,.04,0,0,0);return f},
+ round(r,P,D=.9,c=P.wood){const f=kit(D,D,.75);f.y('wood_grain',c,D,.04,0,.71,0);f.y('wood_grain',P.dark,.08,.69,0,.02,0);f.y('wood_grain',P.dark,.36,.022,0,0,0);return f},
  coffee(r,P){const f=kit(1.1,.6,.42);f.b('wood_worn',P.wood,1.1,.04,.6,0,.38,0,{b:.012});legs(f,'wood_grain',P.wood,1.08,.58,.38,.06);f.b('wood_worn',P.wood,.96,.025,.46,0,.14,0);
   f.b('paper',pick(r,BOOKC),.22,.025,.29,-.3,.42,.04,{r:[0,.3,0]});f.b('books',pick(r,BOOKC),.18,.03,.25,-.29,.446,.03,{r:[0,-.2,0]});mug(f,.22,.42,.1,pick(r,GOODC));if(r()<.5)candle(f,.4,.42,-.12);sit(f,F.reading(q_,P),-.02,.42,-.12);return f},
  side(r,P){const f=kit(.46,.42,.56);f.b('wood_grain',P.wood,.46,.03,.42,0,.53,0);f.b('wood_grain',P.wood,.4,.14,.36,0,.38,0);f.b('wood_grain',P.dark,.34,.1,.012,0,.4,.184,FR('d'));knob(f,0,.435,.2,undefined,PT('d'));legs(f,'wood_grain',P.wood,.44,.4,.39,.035);f.use.push({p:[0,.45,.2],r:.6,t:'drawer',label:'Drawer'});return f},

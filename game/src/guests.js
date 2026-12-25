@@ -28,17 +28,19 @@ export class Guests {
   }
   // nothing where the chest and the head would be
   free(s) { const W = this.W, d = new V3(-sin(s.yaw), 0, -cos(s.yaw)), o = new V3(); for (const y of [.95, 1.2]) { o.set(s.x - d.x * .45, s.y + y, s.z - d.z * .45); const h = W.phys.ray(o, d, .42, null); if (h) return false; } return !W.people.list.some(q => hypot(q.x - s.x, q.z - s.z) < .7); }
+  // how high the table is where the wrists would lie, or 0: no table, or something stands there
+  table(s) { const W = this.W, d = new V3(0, -1, 0), o = new V3(), c = cos(s.yaw), n = sin(s.yaw); let y = 9, t = 0; for (const x of [-.14, .14]) for (const z of [.25, .13]) { o.set(s.x + x * c + z * n, s.y + 1.05, s.z - x * n + z * c); const h = W.phys.ray(o, d, .5, null); if (!h) return 0; y = min(y, h.p.y); t = Math.max(t, h.p.y); } return t - y > .05 ? 0 : t - s.y; }
   bring(L, B) {
     const W = this.W, S = this.seats(B); let n = 0; for (let k = 0; k < 24 && S.length && n < this.most; k++) {
       const s = S.splice(random() * S.length | 0, 1)[0]; if (!this.free(s)) continue; const q = W.people.spawn(s.x, s.z, { still: 1, y: s.y, yaw: s.yaw, sex: random() < .5 ? 'woman' : 'man' }); if (!q) return; if (q.L.bits & 16) { W.people.remove(q); S.push(s); continue; } // skirts do not fold well
-      Object.assign(q, { y0: s.y, y: s.y, fy: s.y, brave: 1, guest: 1, state: 'sit', sy: s.yaw, sx: s.x, sz: s.z, till: 1e9, gf: () => s.y }); q.about = pick(SAY[L.l.plan]); q.pose.sit = 1; W.people.place(q); this.list.push({ q, B, L, s }); n++;
+      Object.assign(q, { y0: s.y, y: s.y, fy: s.y, brave: 1, guest: 1, state: 'sit', sy: s.yaw, sx: s.x, sz: s.z, till: 1e9, gf: () => s.y }); q.anim.table = this.table(s); q.about = pick(SAY[L.l.plan]); q.pose.sit = 1; W.people.place(q); this.list.push({ q, B, L, s }); n++;
     }
   }
   update(dt) {
     if ((this.t -= dt) > 0) return; this.t = .5; const W = this.W, P = W.drive ? W.drive.pos : W.player.p, off = W.story?.on || W.realm?.on || W.flat?.on || !W.people?.on || W.people.max === 0;
     for (let i = this.list.length - 1; i >= 0; i--) {
       const o = this.list[i], q = o.q; if (q.gone || q.hp <= 0) { q.mine = false; this.list.splice(i, 1); this.had = o.L; continue; }
-      if (off || o.L.B !== o.B || o.B.inner !== 2 || hypot(o.L.x - P.x, o.L.z - P.z) > FAR) { W.people.remove(q); this.list.splice(i, 1); this.had = null; } else if (q.state === 'sit' && o.B.isDead(o.s.i)) { q.state = 'stand'; q.guest = 0; } // the chair is gone
+      if (off || o.L.B !== o.B || o.B.inner !== 2 || hypot(o.L.x - P.x, o.L.z - P.z) > FAR) { W.people.remove(q); this.list.splice(i, 1); this.had = null; } else if (q.state === 'sit' && o.B.isDead(o.s.i)) { q.state = 'stand'; q.guest = 0; } else if (q.state === 'sit' && q.anim.table) q.anim.table = this.table(o.s); // the chair is gone, or the table
     }
     // the nearest shop has them, and not the first one
     if (off) return; const now = this.list[0]?.L; let b = null, bd = now ? min(NEAR, hypot(now.x - P.x, now.z - P.z) - 6) : NEAR;

@@ -308,7 +308,11 @@ class B{
         else if(/Bank/.test(nm)){lamps(3,q.k0+2,'#b8a060',1.6);pics(5);ads(2,1)}
         else if(/Post/.test(nm)){signs(['STAMPS & PARCELS'],q.k0+1.9,'#23406a');ads(6,1)}
         else{pics(3);ads(3,1)}break}
-      case'back':W('poster',0,.4,.55,1);W('hooks',0,3);break;
+      case'back':{ // what each shop keeps in the back, along the walls and with room to walk; then a table for the break if it fits
+        const t=this.name||'',food=/Diner|Caf|Baker|Bar$/i.test(t),care=/linic|Pharm/i.test(t),k0=this.pieces.length;
+        for(const[n,...a]of food?[['fridge'],['stove'],['sink'],['counter',1.2],['fridge'],['metalshelf',1.6],['lockers',3],['crate']]:care?[['lockers',3],['cabinet'],['sink'],['metalshelf'],['watercooler'],['filecab']]:[['lockers',3],['metalshelf',1.6],['watercooler'],['crate'],['cabinet'],['boxes'],['metalshelf']]){if(q.occ.length>22)break;this.along(q,F[n](q_,P,...a),{clr:.8})}
+        const T=this.seek(q,F.round(q_,P,.8),0,{m:.75});if(T)for(const[x,z,y]of[[-.62,0,H2],[.62,0,-H2]])this.center(q,F.chair(q_,P),T.x+x,T.z+z,y,{force:1});
+        kept=this.pieces.slice(k0).map(p=>[p,p.nocol]);W('board');W('clock');W('poster',0,.4,.55,1);W('hooks',0,3);pics(1);break}
       case'garage':case'shop':W('rail',0,1.4);W('poster',0,.5,.7);W('rail',0,.9);break;
       case'kitchen':{ // a long kitchen without a table gets a dresser on its bare wall and a runner
         const lx=q.i1-q.i0,lz=q.k1-q.k0,L=Math.max(lx,lz);if(!q.tbl&&L>3.6){const k0=this.pieces.length;if(this.along(q,F.hutch(q_,P),{clr:.8})&&L>5.5)this.along(q,F.cabinet(q_,P),{clr:.8});kept=this.pieces.slice(k0).map(p=>[p,p.nocol]);
