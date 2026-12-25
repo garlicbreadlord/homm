@@ -12,7 +12,7 @@ export const snow={
   noJetties:1,noReeds:1,
   match:{x:0,z:10,r:400,high:270},
   rifts:[['Church arch',-108,-52],['Lodge arch',150,-128],['Lake arch',150,196],['Farm arch',330,150],['Ridge arch',-250,-250]],
-  homes:[[/log_cabin|cab_low/,180,'The log cabin'],[/cape/,260,'The house on the shore'],[/farm_gable/,420,'The farmhouse']],
+  homes:[[/log_cabin|cab_loft/,180,'The log cabin'],[/farm_classic/,260,'The house on the shore'],[/farm_gable/,420,'The farmhouse']],
   todo:['favor','home','hunt','paper','realm','dinner','six','thief','company','cell','wall'],
   kinds:{main:{w:10.5,walk:[0,2.6],mark:'double',kerb:1},lane:{w:5.8,mark:'none'},road:{w:7.2,mark:'none'}},
   lampEvery:{main:34,lane:92,road:92},
