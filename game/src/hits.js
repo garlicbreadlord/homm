@@ -49,7 +49,7 @@ export const HitMethods={
 
   // ---- falling: every part becomes a body, joined at the joints, and keeps the motion it had
   // vel: m/s for the whole; o.at(i,p,out): m/s to add for one part; o.push N s at part and point; tone: how much the muscles still hold
-  fall(vel={x:0,y:0,z:0},part,point,kick=0,o={}){if(this.rag)return;const M=this.M,P=this.pose;this.leave();this.y=min(this.y,M.floor(this.x,this.z)+.6);if(this.slot<0)return;
+  fall(vel={x:0,y:0,z:0},part,point,kick=0,o={}){if(this.rag)return;const M=this.M,P=this.pose;this.leave();if(!this.fighter?.up)this.y=min(this.y,M.floor(this.x,this.z)+.6);if(this.slot<0)return;
     const P0=P.P.map(p=>p.clone()),R0=P.R.map(q=>q.clone()),n=this.anim,h=1/60;let mo=null;if(!this.from_&&this.state!=='crawl'){Object.assign(n,{x:this.x+this.vx*h,z:this.z+this.vz*h,y:this.y,yaw:this.yaw,v:this.v});P.animate(h,n);let j=0;for(let i=0;i<NB;i++)j=max(j,P.P[i].distanceTo(P0[i]));if(j<.12)mo=[P0,R0];else{P.P.forEach((p,i)=>p.copy(P0[i]));P.R.forEach((q,i)=>q.copy(R0[i]));}}
     this.state='down';P.sit=0;this.from_=null;this.build(vel,mo,o);if(part!=null&&(o.push||kick))this.push(part,o.dir||a.set(vel.x,vel.y,vel.z).normalize().clone(),o.push||kick*20,point);},
   build(vel,mo,o={}){const M=this.M,W=M.W,w=W.phys.w,S=this.s,P=this.pose;M.room(this);W.phys.ground?.([{x:this.x,z:this.z}],1);W.hot.push({x:this.x,y:this.y,z:this.z,r:3.5,till:W.t+8});const G0=this.rag={b:[],j:[],T:[],t:0,still:0,tone:o.tone??.6,y0:this.y};
