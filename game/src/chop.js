@@ -82,7 +82,7 @@ export class Chop{
     if(!C.broke&&C.lean>.45){C.broke=1;const p=v1.copy(C.mid).setY(C.at.y);W.sfxRaw.play('branch_snap',{p:A(p),v:1.6,rate:.65});W.fx.splinters(p,12,[.62,.46,.28],.5,3.5,C.dir);}
     // whatever is in the way takes the blow, and slows the trunk; if it holds, the tree stays leaning on it
     if(C.lean>.35)for(const u of[.35,.55,.75,.92]){const s=C.lean;C.lean=a0;const a=this.along(C,u*C.h,v2).clone();C.lean=s;const b=this.along(C,u*C.h,v3),d=b.sub(a),l=d.length();if(l<1e-4)continue;d.multiplyScalar(1/l);const h=W.phys.ray(a,d,l+C.r*.6,null),q=h?.e;if(!q||q.t!=='piece'&&q.t!=='car')continue;const f=C.va*C.h*u;
-      if((C.next||0)>W.t){C.lean=a0;C.va=Math.min(C.va,.25);break;}C.next=W.t+.12;C.blows=(C.blows||0)+1;if(f>1.2){if(q.t==='piece')W.des.hit(q,60+f*18,h.p,{x:d.x,y:d.y,z:d.z},2.2);else W.hurtCar(q.v,30+f*6,h.p,{x:d.x,y:d.y,z:d.z});W.sfx.play('crash_tree',{p:A(h.p),v:.7});W.fx.splinters(h.p,8,[.42,.3,.18],.6,3,C.dir);}
+      if((C.next||0)>W.t){C.lean=a0;C.va=Math.min(C.va,.25);break;}C.next=W.t+.12;C.blows=(C.blows||0)+1;if(q.t==='piece'&&!q.B.isProp)C.wall=1;if(f>1.2){if(q.t==='piece')W.des.hit(q,60+f*18,h.p,{x:d.x,y:d.y,z:d.z},2.2);else W.hurtCar(q.v,30+f*6,h.p,{x:d.x,y:d.y,z:d.z});W.sfx.play('crash_tree',{p:A(h.p),v:.7});W.fx.splinters(h.p,8,[.42,.3,.18],.6,3,C.dir);}
       C.lean=a0;C.va*=.55;if(C.blows>6&&C.va<.3){this.rest(C);return;}break;}
     const g=this.along(C,C.h*.8,v2),y=W.ter.h(g.x,g.z)+C.r*.6+.12;if(C.lean>1&&g.y<=y||C.lean>1.9)this.land(C);}
   land(C){const W=this.W;C.falls=0;C.slide=0;C.end=C.lean;const at=(u,o)=>{const p=this.along(C,u,o);return p.setY(W.ter.h(p.x,p.z)+.2);};W.sfx.play('crash_tree',{p:A(at(C.h*.4,v1)),v:1.2});W.shake(cl(C.h*.035,.1,.6),at(C.h*.4,v1));
