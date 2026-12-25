@@ -162,9 +162,12 @@ class B{
   inner(q){q.i0=q.x0+(q.e.x0?0:TI/2);q.i1=q.x1-(q.e.x1?0:TI/2);q.k0=q.z0+(q.e.z0?0:TI/2);q.k1=q.z1-(q.e.z1?0:TI/2);return q}
   // stairs climb towards -z from zb
   holeOf(s,F){const n=Math.ceil(F/.2),run=(n-1)*.255;return{x0:s.x,x1:s.x+s.w,z0:s.zb-run,z1:s.zb-.255,open:s.open}}
-  stair(s,y0,F,rooms){const n=Math.ceil(F/.2),rise=F/n,run=.255,o={in:1,sup:'floor',hp:60,b:.004},Lz=(n-1)*run;
-    for(let i=0;i<n-1;i++){const z=s.zb-run*(i+1),y=y0+rise*(i+1);this.bb('floor_wood','#9a7048',s.x-.0,s.x+s.w,y-.035,y,z,z+run+.025,o);this.bb('painted_wood','#d8d4c6',s.x+.012,s.x+s.w-.012,Math.max(y0,y-rise*(i>5?6:i+1)),y-.036,z+.001,z+run,o)}
-    const sl=Math.atan2(rise,run),L=Math.hypot(F,Lz+run);this.solidRamps.push({p:[s.x+s.w/2,y0+F/2-.05*Math.cos(sl)+.0,s.zb-(Lz)/2+run/2-.05*Math.sin(sl)],s:[s.w,.1,L],r:[sl,0,0]});
+  stair(s,y0,F,rooms){const n=Math.ceil(F/.2),rise=F/n,run=.255,o={in:1,sup:'floor',hp:60,b:.004},Lz=(n-1)*run,k0=y0>2?2:6; // the first k0 steps stand on the floor, the others are open below
+    for(let i=0;i<n-1;i++){const z=s.zb-run*(i+1),y=y0+rise*(i+1);this.bb('floor_wood','#9a7048',s.x-.0,s.x+s.w,y-.035,y,z,z+run+.025,o);this.bb('painted_wood','#d8d4c6',s.x+.012,s.x+s.w-.012,i<k0?y0:y-.3,y-.036,z+.001,z+run,o)}
+    const sl=Math.atan2(rise,run),L=Math.hypot(F,Lz+run);
+    if(n>k0+3){const c=Math.cos(sl),q=Math.sin(sl),h=rise*c+.015,za=s.zb-run*k0,zb=s.zb-Lz,ya=y0+rise*k0-.3,yb=y0+rise*(n-1)-.3; // smooth from below
+      this.add('box','painted_wood','#d8d4c6',s.w-.016,h,Math.hypot(za-zb,yb-ya),s.x+s.w/2,(ya+yb)/2+c*(h/2-.015),(za+zb)/2+q*(h/2-.015),{r:[sl,0,0],...o});}
+    this.solidRamps.push({p:[s.x+s.w/2,y0+F/2-.05*Math.cos(sl)+.0,s.zb-(Lz)/2+run/2-.05*Math.sin(sl)],s:[s.w,.1,L],r:[sl,0,0]});
     this.stairs.push({min:[s.x,y0,s.zb-Lz],max:[s.x+s.w,y0+F,s.zb],dir:[0,0,-1]});
     // handrail on the open side
     const x=s.open<0?s.x+.03:s.x+s.w-.03;for(let i=0;i<n-1;i+=2)this.bb('painted_wood','#d8d4c6',x-.016,x+.016,y0+rise*(i+1),y0+rise*(i+1)+.86,s.zb-run*(i+.6),s.zb-run*(i+.6)+.032,{in:1,hp:12,nocol:1,sup:'trim'});
