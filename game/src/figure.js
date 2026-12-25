@@ -43,7 +43,7 @@ export function buildFigure(q){ // q: 1 near by, 0 far off
 
 // ------------------------------------------------------------------ drawing
 // A person's row in the table: NB x 3 texels of pose, then skin+blink, top+pattern, bottom+kind, hair+womanly, shoe+stout, hat+bits, face+number of marks, jacket+open mouth, where the eyes look (metres)+eye colour+age, marks (place, size of the hole), 4 stains (size, how fresh, how far it ran, seed), where the irises of a painted head are
-export const ROW=NB*3,MARKS=6,MK=ROW+9,EY=MK+MARKS*2,TW=EY+1;
+export const ROW=NB*3,MARKS=6,MK=ROW+9,EY=MK+MARKS*2,HR=EY+1,TW=HR+1; // HR: how far the hair of a head is behind (hair.js)
 const PT='uniform highp sampler2D tP;\n';
 export const VDEF=PT+`attribute vec4 aS;attribute float aV;attribute vec3 aF;attribute vec3 aH;attribute vec3 aM;attribute float aId;
 vec4 pt(int x){return texelFetch(tP,ivec2(x,int(aId+.5)),0);}
@@ -55,7 +55,7 @@ vec3 q_=position,no_=normal;float y_=position.y;
 if(aS.w>.9&&aS.w<1.1||aS.w>9.5&&aS.w<10.5){ // a head near by: lids and jaw move, and every face is a little different
  q_+=aF*pt(${ROW}).w+aH*pt(${ROW+7}).w;float lo=smoothstep(1.625,1.560,y_)*smoothstep(1.485,1.535,y_);q_.x*=1.+f_.x*lo;q_.y+=f_.z*(y_-1.625)*lo;
  q_.z-=f_.y*exp(-pow(q_.x/.016,2.)-pow((y_-1.602)/.020,2.))*step(q_.z,-.11);
-}else{q_+=aF*wm_+aH*hv_;no_=normalize(mix(normal,aM,wm_));
+}else{q_+=aF*wm_+aH*hv_;no_=normalize(mix(normal,aM,wm_));if(aS.w>12.5){vec4 h_=pt(${HR});vec3 e_=q_-vec3(0.,1.64,-.01);float l_=clamp((length(e_)-.105)*9.,0.,1.)*smoothstep(1.86,1.66,y_);q_+=l_*(h_.xyz+h_.w*vec3(e_.z,0.,-e_.x));}
  if(aS.w>2.5&&aS.w<3.5&&(has&16)==0&&!(aS.w>3.1&&(has&512)!=0))q_.xz*=1.-.05*smoothstep(.76,.83,y_); // the waistband stays under the shirt
  if(aS.w<.5&&(has&16)!=0)q_.xz*=1.-.05*smoothstep(1.03,.99,y_);
  if(aS.w<.5&&(has&2)!=0)q_.xz*=1.-.05*smoothstep(1.34,1.28,y_);}

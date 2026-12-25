@@ -349,7 +349,7 @@ function trunks(P,ah){const cx=P.x>>4,cz=P.z>>4,a0=ah[0],k0=cx+','+cz+(a0?'|'+(a
 
 // ------------------------------------------------------------------ weather and time of day
 function mood(dt,snap){const k=snap?1:1-Math.exp(-dt*.7),sn=W.weather==='snow'?1:0,ra=W.weather==='rain'?1:0;W.snow=lerp(W.snow,sn,snap?1:k*.35);W.rain=lerp(W.rain,ra,k);
-  if(dl.time!==W.time||snap)dl.set(W.time,W.weather,snap);U.uSnow.value=W.snow;U.uWet.value=lerp(U.uWet.value,ra?1:(W.time==='realm'?.62:W.time==='night'?.24:.02)*(1-W.snow),k);U.uWind.value.z=lerp(U.uWind.value.z,.3+W.rain*.6+W.snow*.3,k);
+  if(dl.time!==W.time||snap)dl.set(W.time,W.weather,snap);U.uSnow.value=W.snow;U.uWet.value=lerp(U.uWet.value,ra?1:(W.time==='realm'?.62:W.time==='night'?.24:.02)*(1-W.snow),k);U.uWind.value.z=lerp(U.uWind.value.z,.3+W.rain*.6+W.snow*.3,k);{const g=U.uWind.value,q=(W.air||(W.air=[0,0,0])),s=(1-(W.indoor||0))*g.z*(3.2+2.6*Math.sin(W.t*.7)+1.8*Math.sin(W.t*2.3+1));q[0]=g.x*s;q[2]=g.y*s;} /* the air that moves hair */
   W.ter.setSun(U.uSunD.value);dl.update(dt,cam,W.inB,W.buildings.filter(B=>!B.isProp&&B.gI.vis),{snow:W.snow,rain:W.rain,fog:W.fog});
   const w=W.fx.wm,on=W.weather!=='clear';const ash=W.realm?.on;w.visible=!!ash||on&&(W.snow>.02||W.rain>.05);W.fx.wu.uRain.value=ra;w.geometry.instanceCount=ash?W.fx.wn*.62*W.realm.k|0:w.visible?W.fx.wn*(ra?1:.55)*clamp(Math.max(W.snow,W.rain)*2)|0:0;}
 // What is near enough to hear. Looked up twice a second.
