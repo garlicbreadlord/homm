@@ -1,5 +1,6 @@
 // People who live in the town: where they walk, whom they meet, what frightens them, and how they fall over.
 // W.people.spawn(x,z,{sex,top,...,still}) puts one there, clear() sends all away, max limits the number (null: the town decides).
+import {ride,seen} from './rider.js';
 import * as THREE from 'three';
 import {TOWN,along,roadsAt,lotAt,waterD,bridgeAt,deckAt} from './town.js';
 import {Crowd,Pose,lookOf,HITS,JOINT,PART,PARENT,NB,TW,HIPS,CHEST,HEAD,UAL,UAR,FAL,FAR,HAL,HAR,THL,THR,SHL,SHR,FTL,FTR} from './body.js';
@@ -171,9 +172,9 @@ export class People{
     const o=q.anim;let ly=0,lp=0;const at=(x,z,y=1.6)=>{ly=wrap(atan2(-(x-q.x),-(z-q.z))-q.yaw);lp=atan2(y+(0)-1.6,1);};if(dp<4.2&&(q.lt=(q.lt||0)-D)<0){q.lm=!q.lm&&random()<.55;q.lt=q.lm?R(.9,2.4):R(1.8,5);} /* people glance at whoever is near, they do not stare */
     if(q.greet>0||q.lm&&dp<4.2&&!W.drive&&q.state!=='run'&&q.state!=='chat'){at(P.x,P.z);if(abs(ly)>1.75)ly=0;lp=cl(((W.player.p.y||0)-q.y)*.4,-.4,.4);}else if(q.state==='chat'&&q.mate)at(q.mate.x,q.mate.z);else{q.gz=(q.gz||0)-D;if(q.gz<0){q.gz=R(1.2,5);q.gy=random()<.45?R(-.8,.8):0;q.gp=R(-.12,.06);}ly=q.gy||0;lp=q.gp||0;}
     q.look[0]=ly;q.look[1]=lp;o.x=q.x;o.y=q.y;o.z=q.z;o.yaw=q.yaw;o.v=q.v;o.turn=dy;o.sit=q.state==='sit'?1:0;o.wave=q.greet>.5&&q.state!=='chat'?1:0;o.fear=q.fear>0?1:0;o.limp=q.limp||0;o.limpL=q.limpL;o.arm=q.arm;o.duck=q.duck>0||q.state==='cower'?1:q.state==='rise'&&q.from_&&q.from_.t<.55?1:0;o.hold=q.hold>0&&q.at&&q.state!=='run'?q.at:null;if(q.hold>0){q.hold-=D;if(o.hold&&q.at.k==null){const l=q.at.part;q.at.k=l===UAL||l===FAL?1:l===UAR||l===FAR?0:q.arm?.[1]?0:q.arm?.[0]?1:random()<.6?1:0;if(l>=SHL)q.at.k=l%2?0:1;}}if(q.state!=='chat'&&!q.pup)o.talk=0;o.ground=dc<18?q.gf||(q.gf=(a,b)=>this.floor(a,b)):null;
-    if(q.state==='crawl')q.pose.crawl(D,o);else q.pose.animate(D,o);if(q.pup?.arm)W.net?.arms(q);
+    if(q.state==='crawl')q.pose.crawl(D,o);else if(q.pup?.car){q.pose.t+=D;q.pose.look=0;ride(q,q.pup.car,q.pup.turn||0);}else q.pose.animate(D,o);if(q.pup?.arm)W.net?.arms(q);
     if(q.from_){const f=q.from_,k=f.t*f.t*(3-2*f.t);for(let i=0;i<NB;i++){q.pose.P[i].lerpVectors(f.P[i],q.pose.P[i],k);q0.copy(q.pose.R[i]);q.pose.R[i].copy(f.R[i]).slerp(q0,k);}this.join(q);}
-    if(vis||dc<20)q.pose.write(this.crowd.d,q.slot,q.s);
+    if(q.pup?.car)seen(q,this.crowd,q.nohead);else if(vis||dc<20)q.pose.write(this.crowd.d,q.slot,q.s);
     if(dc<16){q.blinkT-=D;if(q.blinkT<-.17)q.blinkT=random()<.15?.12:R(1.8,6);this.crowd.blink(q.slot,q.blinkT<0?1-abs(q.blinkT+.07)/.10*.95:abs(ly-q.pose.look)>.5?.35:0);
       // the eyes get there before the head does, and never quite rest; the jaw follows the voice
       if((q.et=(q.et||0)-D)<0){q.et=R(.25,1.4);q.ex=R(-.07,.07);q.ey=R(-.05,.03);}const tk=max(o.talk||0,q.greet>.5&&q.state!=='chat'?.7:0),t=W.t*1.0+q.id*3.1;q.jaw=(q.jaw||0)+((tk>.2?tk*max(0,sin(t*17)*.5+sin(t*11.3)*.4+.12)*.34:0)-(q.jaw||0))*(1-exp(-22*D));this.crowd.face(q.slot,q.jaw,cl(ly-q.pose.look+q.ex,-.42,.42),cl(lp-q.pose.lookY+q.ey-.02,-.22,.2));if(q.pose.step&&q.v>.35)W.sfxRaw.step?.(this.under(q.x,q.z),{p:[q.x,q.y,q.z],run:q.v>2.4,self:false});if(dc<30&&q.pose.step&&q.v>.2&&W.blood?.on)W.blood.tread(q,q.x,q.y,q.z,q.yaw,q.pose.step===2?1:-1);}}

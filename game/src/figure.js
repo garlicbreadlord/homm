@@ -90,7 +90,7 @@ void RE_People(const in IncidentLight dl,const in vec3 gp,const in vec3 gn,const
 // what the wet of the eye throws back of the light around it: a bright window above the middle, whatever the place is lit by
 export const FIN=`if(gWet>0.)reflectedLight.directSpecular+=gWet*(reflectedLight.indirectDiffuse+reflectedLight.directDiffuse*.35)/max(diffuseColor.rgb,vec3(.02));`;
 export const NRM=`{ float zn=floor(vZ+.5),r1=.85,ns=1.,dist=length(vViewPosition),fine=smoothstep(7.,2.,dist),bump=0.;vec2 eb=vec2(0.);vec3 p=vR;float side=abs(p.x);
- vec4 pSkin=pt(${ROW})*vec4(.80,.70,.66,1.),pTop=pt(${ROW+1}),pBot=pt(${ROW+2}),pHair=pt(${ROW+3}),pHat=pt(${ROW+5}),pOut=pt(${ROW+7}),pEye=pt(${ROW+8});int has=int(pHat.w+.5);
+ vec4 pSkin=pt(${ROW})*vec4(.845,.92,.926,1.),pTop=pt(${ROW+1}),pBot=pt(${ROW+2}),pHair=pt(${ROW+3}),pHat=pt(${ROW+5}),pOut=pt(${ROW+7}),pEye=pt(${ROW+8});int has=int(pHat.w+.5);
  vec3 c=texture2D(pC,vT).rgb*2.,k=texture2D(pM,vT).rgb,nt=texture2D(pN,vT).xyz;vec2 nm=nt.xy*2.-1.;vec4 st=texture2D(pH,vT);
 if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>.79||zn<.5&&((has&16)!=0&&(p.y<.78||!gl_FrontFacing&&p.y<1.12)||(has&2)!=0&&(side>.14||p.z>-.01&&p.y<1.36)))discard; // hidden under what hangs over it
  if(zn<.5||zn>2.5&&zn<3.5||zn>7.5&&zn<8.5||zn>10.5&&zn<11.5){ // cloth

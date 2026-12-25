@@ -3,7 +3,8 @@
 import sys;from core import *;import kinds_a
 try:import kinds_b
 except ImportError:kinds_b=None
-K={}
+import kinds_c
+K={'stalker':kinds_c.stalker}
 for m in(kinds_a,kinds_b):
     for n in('walker','hound','wraith','lurker','weaver','warden','dragger','watcher','brute','leviathan'):
         if m and hasattr(m,n):K[n]=getattr(m,n)

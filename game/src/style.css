@@ -243,8 +243,11 @@
 .army .reti{position:absolute;left:50%;top:50%;width:min(86vh,86vw);height:min(86vh,86vw);transform:translate(-50%,-50%);overflow:visible;fill:none;stroke:#14160f;stroke-width:.7}.army .reti circle{stroke:#0a0b08;stroke-width:9;opacity:.72}
 .army .aimp,.army .gunp{position:absolute;left:50%;top:50%}.army .aimp{width:6px;height:6px;margin:-3px;border-radius:50%;background:#f4efe2;box-shadow:0 0 3px #000}.army .gunp{width:26px;height:26px;margin:-13px;border:2px solid #f4efe2;border-radius:50%;box-shadow:0 0 3px #000,inset 0 0 3px #000}
 .army .rng{position:absolute;left:50%;top:calc(50% + min(34vh,34vw));transform:translateX(-50%);font:600 16px/1 inherit;font-variant-numeric:tabular-nums}
-.army .load{position:absolute;right:calc(24px + var(--sr,0px));bottom:calc(28px + var(--sb,0px));width:190px;font-size:15px;font-variant-numeric:tabular-nums}.army .load p{margin:0;display:flex;justify-content:space-between}.army .load em{font-style:normal;opacity:.8}.army .load u{display:block;height:5px;margin:6px 0 8px;background:rgba(0,0,0,.5);border-radius:3px;overflow:hidden;text-decoration:none}.army .load s{display:block;height:100%;background:#e8b64a;transform-origin:left}
-.army .load .mg{opacity:.85}
+.army .shells{position:absolute;right:calc(28px + var(--sr,0px));bottom:calc(28px + var(--sb,0px));display:grid;justify-items:end;font-variant-numeric:tabular-nums}
+.army .shells p{margin:0;display:flex;align-items:center;gap:10px}.army .shells svg{fill:currentColor;filter:drop-shadow(0 1px 2px #000)}.army .sh svg{height:38px}.army .sh b{font-size:44px;font-weight:600;line-height:1}.army .mg{opacity:.85}.army .mg svg{height:20px}.army .mg b{font-size:19px;font-weight:500}
+.army .shells u{display:block;width:120px;height:4px;margin:9px 0 10px;background:rgba(0,0,0,.45);text-decoration:none}.army .shells s{display:block;height:100%;background:#b9b4a6;transform-origin:left}.army .ready s{background:#f2c14e}
+.army .low .sh,.army .mlow .mg{color:#ff7a66}.army .many .sh svg{height:32px}
+.army .lring{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;fill:none;stroke:rgba(0,0,0,.45);stroke-width:3}.army .lring .k{stroke:#f2c14e;stroke-dasharray:100;transform:rotate(-90deg)}
 
 .xyz{position:absolute;right:24px;top:calc(224px + var(--st));width:188px;text-align:center;white-space:pre;color:#fff;font-weight:600;font-size:13px;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 .xyz.up{top:calc(24px + var(--st))}

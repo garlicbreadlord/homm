@@ -11,10 +11,13 @@ const V3=THREE.Vector3,OPEN=1.13,WH=['fl','fr','rl','rr'],clamp=(v,a,b)=>v<a?a:v
 export const PAINT=['#34493d','#a89468','#2d4a6e','#7a2620','#8b8f8d','#5a3b28','#3d6066','#cfc6b0','#2a2d31'],TONE=1.8;
 // Where the lamps sit: x, y, z of the right one, width, height; head, then tail
 const LAMPS={wagon:[[.625,.627,-2.462,.2,.105],[.772,.76,2.462,.09,.15]],sedan:[[.625,.627,-2.462,.2,.105],[.772,.76,2.462,.09,.15]],pickup:[[.66,.80,-2.63,.2,.13],[.80,.90,2.63,.09,.2]],hatchback:[[.59,.64,-2.03,.19,.105],[.73,.77,2.03,.09,.15]],sport:[[.64,.55,-2.27,.2,.08],[.72,.66,2.29,.2,.08]],van:[[.68,.7,-2.61,.18,.13],[.85,.85,2.6,.09,.2]],offroader:[[.62,.78,-2.03,.16,.14],[.78,.9,2.0,.09,.18]],boxtruck:[[.74,.82,-2.96,.19,.14],[.92,.92,2.95,.09,.18]]};
+const LID={wagon:[.8,1.02,-.75,2.05,.8],van:[.92,1.18,-1.5,1.4,.9],boxtruck:[1.0,1.28,-1.5,.95,.98],pickup:[.8,1.55,-.45,.38,.82,1]};
 let made=0;
 export function carSkins(W,M,tex,AO){for(const k of M.info.cars)skin(k,W,M,tex,AO);}
 function skin(kind,W,M,tex,AO){
   const O=M.info[kind].origin,NM=WH.filter(n=>O['door_'+n]),LP=LAMPS[kind],geo=k=>M.geo(kind+'.p.'+k,'color2'),t={c:tex(kind+'_c',1),n:tex(kind+'_n'),r:tex(kind+'_r')};
+  // some bodies come with a lid at the height of the windows; it would lie on the driver's lap. The pickup's own bench goes too: the coded one is there
+  if(LID[kind]){const g=geo('body'),P=g.attributes.position,I=g.index.array,[y0,y1,z0,z1,hw,all]=LID[kind],out=[];for(let i=0;i<I.length;i+=3){let n=0;for(let j=0;j<3;j++){const k=I[i+j],y=P.getY(k),z=P.getZ(k);if(y>y0&&y<y1&&z>z0&&z<z1&&Math.abs(P.getX(k))<hw)n++;}const ys=[0,1,2].map(j=>P.getY(I[i+j]));if(n===3&&(all||Math.max(...ys)-Math.min(...ys)<.09))continue;out.push(I[i],I[i+1],I[i+2]);}if(out.length<I.length)g.setIndex(out);}
   const PX={key:'wagon1',vp:AO.vp.replace('vAo;','vAo;varying float vSc;'),vert:AO.vert+'vSc=1.-color2.a;\n',fp:AO.fp+'varying float vSc;uniform vec3 uTone;\n',
     nrm:AO.nrm+`{float pt=texture2D(roughnessMap,vRoughnessMapUv).r,sc=smoothstep(.12,.42,vSc*(.55+.9*vn(vRoughnessMapUv*260.)));diffuseColor.rgb*=mix(vec3(1.),uTone*${TONE.toFixed(2)},pt);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.195,.19),sc*.75);gRough=mix(gRough,.55,sc);gMetal=mix(gMetal,.6,sc);}\n`};
   // aCk: where a pane was struck and how badly; cracks run out from there and rings join them
@@ -23,7 +26,7 @@ function skin(kind,W,M,tex,AO){
       float n=floor(a),k=abs(fract(a)-.5)*r/2.55,arm=step(fract(sin(n*91.7+vCk.x*37.)*4375.5)*.9+.12,1e9)*smoothstep(px*1.2+.0012,0.,k)*step(r,.18+.75*fract(sin(n*12.9+vCk.z*7.)*437.5)); float rr=r*(13.+3.*vn(vec2(a*1.3,3.)))+(vn(vec2(a*2.,r*4.))-.5)*.7,ring=smoothstep((px*1.2+.0012)*14.,0.,abs(fract(rr)-.5))*step(.42,fract(sin(floor(rr)*7.7+n*3.1)*917.3))*step(r,.36);
       float c=max(max(arm,ring*.8),smoothstep(.028,.012,r));diffuseColor=mix(diffuseColor,vec4(.62,.66,.67,.92),c);gRough=mix(gRough,.5,c);}\n`};
   const glassM=patch(new THREE.MeshStandardMaterial({color:0x0b1013,roughness:.06,metalness:0,transparent:true,opacity:.74,depthWrite:false}),'plain',{},{},GX);glassM.userData.keep=1;
-  const inM=patch(glassM.clone(),'plain',{},{},GX);inM.opacity=.2;inM.userData.keep=1;const paints=new Map();
+  const inM=patch(glassM.clone(),'plain',{},{},GX);inM.opacity=.2;inM.userData.keep=1;const outM=patch(glassM.clone(),'plain',{},{},GX);outM.opacity=.42;outM.userData.keep=1;/* somebody sits behind it */const paints=new Map();
   const paint=hex=>{let m=paints.get(hex);if(!m){m=patch(new THREE.MeshStandardMaterial({map:t.c,normalMap:t.n,roughnessMap:t.r,metalnessMap:t.r,roughness:1,metalness:1}),'plain',{},{uTone:{value:new THREE.Color(hex)}},PX);m.userData.keep=1;paints.set(hex,m);}return m;};
   const pane0=k=>{const g=geo(k);if(!g.attributes.aCk)g.setAttribute('aCk',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*4),4));return g;};
   // the fixed panes of the body are islands of one mesh
@@ -70,7 +73,7 @@ function skin(kind,W,M,tex,AO){
       // the driver getting in or out: opens, then shuts by itself (main.js makes the sounds)
       swing(i,t){const D=doors[i];if(D.off)return;D.free=0;D.to=OPEN;D.ang=Math.max(D.ang,.35);D.hold=t;D.still=1;v.ajar=1;},
       doorAt(p){const l=v.group.worldToLocal(v1.copy(p));const z0=O.door_fl[2];if(l.y<.2||l.y>v.size[1]-.02||l.z<z0-.06||l.z>(NM[2]?O.door_rl[2]+.91:z0+1)||Math.abs(l.x)<.45)return-1;const i=(NM[2]&&l.z>=O.door_rl[2]?2:0)+(l.x>0?1:0);return doors[i].off?-1:i;},
-      tick(dt){const inside=v===W.drive&&W.camMode,gm=inside?inM:glassM;if(G.material!==gm)for(const o of v.glass)if(!v.burnt)o.material=gm;
+      tick(dt){const inside=v===W.drive&&W.camMode,gm=inside?inM:v===W.drive||v.remote?outM:glassM;if(G.material!==gm)for(const o of v.glass)if(!v.burnt)o.material=gm;
         for(const D of doors)if(D.off){const b=D.off.body;if(!b||!W.des.live.includes(D.off)){if(!D.lost){D.lost=1;W.scene.remove(D.g);}continue;}const t=b.translation(),r=b.rotation();D.g.matrix.compose(v1.set(t.x,t.y,t.z),q1.set(r.x,r.y,r.z,r.w),v2.set(1,1,1));D.g.matrixWorldNeedsUpdate=true;}
         if(!v.ajar&&!doors.some(D=>D.free))return;const lv=v.body3?.linvel();let ax=0,az=0;if(lv&&dt>0){if(last){v1.set((lv.x-last.x)/dt,0,(lv.z-last.z)/dt).applyQuaternion(q1.copy(v.group.quaternion).invert());ax=clamp(-v1.x,-30,30);az=clamp(v1.z,-30,30);}last={x:lv.x,z:lv.z};}
         let open=0;for(const D of doors){if(D.off)continue;if(D.free){D.av+=(Math.cos(D.ang)*ax*-D.sg*1.2+Math.sin(D.ang)*az*1.2-Math.sin(D.ang)*Math.abs(v.fs||0)*.35-D.av*1.1)*dt;D.ang+=D.av*dt;if(D.ang>OPEN){D.ang=OPEN;if(D.av>1.5)W.sfx.impact('metal',.25,{p:A(world(D.g.position))});D.av*=-.3;}else if(D.ang<.03){D.ang=.03;if(D.av<-1.2)W.sfx.play('cardoor_close',{p:A(world(D.g.position)),v:.5});D.av*=-.35;}}

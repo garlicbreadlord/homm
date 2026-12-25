@@ -24,7 +24,7 @@ function roll(r,sex){const pick=a=>a[floor(r()*a.length)],f=FRIENDS?0:sex??(r()<
   L.top=pick(TOP);L.bottom=dress?L.top:skirt?pick(SKI):pick(BOT);L.outer=pick(OUTER);const has=b=>bits&b;L.pattern=dress?pick([0,4,4]):has(BIT.shirt)?pick([0,0,0,2,2]):has(BIT.tee)?pick([0,0,0,1,3]):has(BIT.jacket)?pick([0,0,1]):0;L.denim=!skirt&&(L.bottom===BOT[0]||L.bottom===BOT[1]||L.bottom===BOT[7])?1:0;L.shoe=pick(SHOE);L.hat=pick(HATC);
   L.tall=(f?.925:1.0)+(r()+r()-1)*.055;L.heavy=max(0,(r()+r()*.7-.65)*.95);L.face=[(r()-.45)*.11+L.heavy*.07,(r()-.4)*.005,(r()-.5)*.16,r()];L.bits=bits;L.who=0;if(FRIENDS){const w=L.who=floor(r()*FRIENDS.length),q=FRIENDS[w];L.skin=q.skin;L.hair=q.hair;L.eye=q.eye||L.eye;L.face=[0,0,0,0];if(r()<.35)L.top=q.top;}L.voice=(f?196:112)*(.9+r()*.25);return L;}
 // Fill in what a caller left out: {sex:'man'|'woman',skin,hair,top,bottom,shoe,hat colours,tall,heavy,bits}
-export function lookOf(o={},r){const L=randomLook(r,o.sex==='woman'?1:o.sex==='man'?0:o.f);for(const k in L)if(o[k]!=null)L[k]=o[k];if(FRIENDS){const q=FRIENDS[L.who%FRIENDS.length];L.skin=q.skin;L.hair=q.hair;L.eye=q.eye||L.eye;L.f=0;L.old=false;L.bits&=~BIT.skirt;}if(o.bottom!=null||o.bits!=null)L.denim=!(L.bits&BIT.skirt)&&[BOT[0],BOT[1],BOT[7]].includes(L.bottom)?1:0;return L;}
+export function lookOf(o={},r){const L=randomLook(r,o.sex==='woman'?1:o.sex==='man'?0:o.f);for(const k in L)if(o[k]!=null)L[k]=o[k];if(o.plaid){L.bits=L.bits&~(BIT.tee|BIT.jacket|BIT.sweater|BIT.shorts|BIT.skirt|BIT.blouse)|BIT.shirt|BIT.trousers;L.top='#8a2420';L.pattern=2;L.bottom=BOT[0];} /* the player: the sleeves seen in the first person */if(FRIENDS){const q=FRIENDS[L.who%FRIENDS.length];L.skin=q.skin;L.hair=q.hair;L.eye=q.eye||L.eye;L.f=0;L.old=false;L.bits&=~BIT.skirt;}if(o.bottom!=null||o.bits!=null)L.denim=!(L.bits&BIT.skirt)&&[BOT[0],BOT[1],BOT[7]].includes(L.bottom)?1:0;return L;}
 
 // ------------------------------------------------------------------ drawing: one mesh for everybody near, one for everybody far, one for shadows
 const PEOPLE=64,HEADBITS=[32,64,128,4096,8192,1<<14,1<<15,1<<16].reduce((a,b)=>a|b);
@@ -42,7 +42,7 @@ export class Crowd{
       m.geometry.index?.own&&m.geometry.dispose();const x=new THREE.BufferAttribute(G.attributes.position.count>65535?new Uint32Array(o):new Uint16Array(o),1);x.own=1;m.geometry.setIndex(x);m.key=key;m.mid=mid;m.list=[];}m.used=this.use;return m;}
   first(){return this.low?this.far:this.worn(this.wear[0]);} // the detailed body, for the warm-up: 3 MB that should not go over with the first person met
   take(L){const i=this.free.pop();if(i===undefined)return-1;this.dress(i,L);return i;}
-  drop(i){if(i>=0)this.free.push(i);}
+  drop(i){if(i>=0&&this.cut)this.cut[i]=0;if(i>=0)this.free.push(i);}
   dress(i,L){const d=this.d,o=(i*TW+ROW)*4,put=(k,c,w)=>{_c.set(c);d[o+k*4]=_c.r;d[o+k*4+1]=_c.g;d[o+k*4+2]=_c.b;d[o+k*4+3]=w;};_c.set(L.eye||'#3a2414');_c.convertLinearToSRGB();const eye=Math.round(_c.r*15)+Math.round(_c.g*15)*16+Math.round(_c.b*15)*256;
     put(0,L.skin,0);put(1,L.top,(L.pattern||0)+8*eye);put(2,L.bottom,(L.denim?1:0)+(L.pattern===4&&L.bottom===L.top?4:0)); // kinds of cloth
     put(3,L.hair,L.f?1:0);put(4,L.shoe,L.heavy||0);this.wear[i]=wears(L);put(5,L.hat,this.wear[i]&0xffffff);put(7,L.outer||'#3a3328',0);d[o+32]=d[o+33]=d[o+34]=0;d[o+35]=L.old?1:0;const g=L.face||[0,0,0,0];for(let k=0;k<3;k++)d[o+24+k]=g[k];d[o+27]=0;d.fill(0,(i*TW+MK)*4,(i*TW+TW)*4);(FRIENDS?.[(L.who||0)%FRIENDS.length].eyes||[0,0,0,0]).forEach((v,k)=>{d[(i*TW+EY)*4+k]=v;});this.marks[i]=0;}
@@ -57,7 +57,7 @@ export class Crowd{
   // the mouth 0..1 open, and where the eyes turn from straight ahead (radians)
   face(i,open,x=0,y=0){const o=(i*TW+ROW+7)*4;this.d[o+3]=open;this.d[o+4]=x*.0135;this.d[o+5]=y*.0135;}
   // near and far: lists of slots to draw; sh: slots that throw a shadow
-  show(near,far,sh){this.use++;let N=near;if(!this.low){for(const m of this.pool){m.list.length=0;}for(const i of near)this.worn(this.bare?.[i]?(this.wear[i]&~HEADBITS)>>>0:this.wear[i],FRIENDS&&this.mid?.[i]?1:0).list.push(i);for(const m of this.pool)this.fill(m,m.list);N=null;}for(const[m,l]of[[N&&(this.nearAll||=this.mesh(this.geo,0)),near],[this.far,far],[this.shadow,sh]]){if(m)this.fill(m,l);}this.tex.needsUpdate=true;}
+  show(near,far,sh){this.use++;let N=near;if(!this.low){for(const m of this.pool){m.list.length=0;}for(const i of near)this.worn(this.bare?.[i]||this.cut?.[i]?(this.wear[i]&~HEADBITS)>>>0:this.wear[i],FRIENDS&&this.mid?.[i]?1:0).list.push(i);for(const m of this.pool)this.fill(m,m.list);N=null;}for(const[m,l]of[[N&&(this.nearAll||=this.mesh(this.geo,0)),near],[this.far,far],[this.shadow,sh]]){if(m)this.fill(m,l);}this.tex.needsUpdate=true;}
   fill(m,l){m.visible=l.length>0;if(!m.visible)return;const a=m.geometry.attributes.aId;for(let i=0;i<l.length;i++)a.array[i]=l[i];a.needsUpdate=true;m.geometry.instanceCount=l.length;}
 }
 
@@ -71,7 +71,7 @@ export class Pose{ // where every part is: P joint positions, R rotations (rest 
     const L=mixf(1.36*sqrt(max(.25,sp)/1.3),1.75+.26*sp,run),D=mixf(.62,.38,run);const p0=this.phase;this.phase=((p0+v*dt/L)%1+1)%1;const lm=this.limp=damp(this.limp,o.limp||0,5,dt),bad=o.limpL?0:1;this.crouch=damp(this.crouch,o.duck||0,o.duck?6:2.6,dt);{const h=min(dt,.03);this.dipV+=(-this.dip*90-this.dipV*13)*h;this.dip=max(0,this.dip+this.dipV*h);}this.step=(p0<.02&&this.phase>=.02||p0>this.phase&&this.phase>=.02)?1:p0<.52&&this.phase>=.52?2:0;
     this.sit=damp(this.sit,o.sit?1:0,4.5,dt);this.wave=damp(this.wave,o.wave?1:0,7,dt);this.talk=damp(this.talk,o.talk||0,4,dt);this.fear=damp(this.fear,o.fear||0,4,dt);this.look=damp(this.look,cl(o.look?.[0]||0,-1.25,1.25),5,dt);this.lookY=damp(this.lookY,cl(o.look?.[1]||0,-.5,.5),5,dt);this.lean=damp(this.lean,cl((o.v-(this.v0??o.v))/max(dt,.001)*.02,-.12,.16),5,dt);this.v0=o.v;this.turn=damp(this.turn,cl((o.turn||0)*.05*mv,-.12,.12),6,dt);
     const dk=exp(-6*dt);this.fx*=dk;this.fz*=dk;this.fr*=dk;const hk=exp(-7.5*dt);this.hx*=hk;this.hz*=hk;this.hr*=hk;
-    const ph=this.phase*2*PI,sit=this.sit,idle=(1-mv)*(1-sit),sw=(sin(t*.47+this.style[2]*9)*sin(t*.19)*.7+(this.style[2]<.5?-.95:.95))*idle/* the weight rests on one leg */,P=this.P,R=this.R;
+    const ph=this.phase*2*PI,sit=this.sit,idle=(1-mv)*(1-sit),sw=(sin(t*.23+this.style[2]*9)*.35+(this.lead=damp(this.lead??(this.style[2]<.5?-1:1),sin(t*.11+this.style[3]*20)>0?1:-1,1.6,dt))*1.15)*idle/* the weight rests on one leg */,P=this.P,R=this.R;
     // feet: on the ground they move back exactly as fast as the body goes forward, so they stand still on the pavement
     const F=this.foot,pit=[0,0];let hip=1e9;
     for(let k=0;k<2;k++){const sd=k?1:-1,p=(this.phase+(k?.5:0))%1,half=D*L;let f,y=0,a=0,piv=0;
@@ -99,7 +99,7 @@ export class Pose{ // where every part is: P joint positions, R rotations (rest 
       if(this.talk>.01){const g=.5+.5*sin(t*(1.9+k*.7)+k*2)*sin(t*.83+k);a=mixf(a,.32+.22*g,this.talk*(k?1:.65));e=mixf(e,1.25+.45*g,this.talk*(k?1:.65));tw-=.4*this.talk*g;}
       const dr=this.drop[k]=damp(this.drop[k],o.arm?.[k]?1:0,7,dt),af=this.fear*(1-run)*(1-dr);if(af>.01){a=mixf(a,1.0+.5*this.crouch,af);e=mixf(e,2.1+.15*this.crouch,af);b+=.12*this.fear;}if(dr>.01){a=mixf(a,.03-c*.08,dr);e=mixf(e,.10,dr);b=mixf(b,.045,dr);}
       a+=this.fx*.8;b+=abs(this.fz)*.6;
-      if(k&&this.wave>.01){a=mixf(a,.55,this.wave);b=mixf(b,1.15,this.wave);e=mixf(e,1.75,this.wave);}
+      if(k&&this.wave>.01){a=mixf(a,.42,this.wave);b=mixf(b,.52,this.wave);e=mixf(e,2.25,this.wave);}
       eul(q1,a,0,sd*b);if(k&&this.wave>.01)q1.multiply(q2.setFromAxisAngle(AY,-1.35*this.wave));else if(tw)q1.multiply(q2.setFromAxisAngle(AY,-sd*tw));R[ua].copy(R[1]).multiply(q1);at(fa,ua);
       R[fa].copy(R[ua]).multiply(q2.setFromAxisAngle(AX,e));if(k&&this.wave>.01)R[fa].multiply(q2.setFromAxisAngle(AZ,sin(t*9)*.42*this.wave));at(ha,fa);R[ha].copy(R[fa]).multiply(eul(q2,-.05-.1*run+c*.10*mv*(1-run),0,sd*-.05));
       // leg: two bones from hip to ankle
@@ -108,9 +108,17 @@ export class Pose{ // where every part is: P joint positions, R rotations (rest 
       v4.copy(A).addScaledVector(v2,h).addScaledVector(v3,w);P[shn].copy(v4);
       const bone=(q,top,bot)=>{const y=v2.subVectors(top,bot).normalize(),X=v4.crossVectors(y,v3).multiplyScalar(-1).normalize();const zx=X.y*y.z-X.z*y.y,zy=X.z*y.x-X.x*y.z,zz=X.x*y.y-X.y*y.x;m1.set(X.x,y.x,zx,0,X.y,y.y,zy,0,X.z,y.z,zz,0,0,0,0,1);q.setFromRotationMatrix(m1);}; // y up the bone, x the knee's axis
       v2.copy(A).add(v1);P[ft].copy(v2);BA.copy(P[shn]);BB.copy(P[ft]);bone(R[th],A,BA);bone(R[shn],BA,BB);eul(R[ft],pit[k],-sd*.10,0);}
+    this.rest(dt,mv,o);
     // into the world
     const c=cos(o.yaw),n=sin(o.yaw);q3.setFromAxisAngle(AY,o.yaw);for(let i=0;i<NB;i++){const p=P[i],x=p.x*s,z=p.z*s;p.set(o.x+x*c+z*n,o.y+p.y*s,o.z-x*n+z*c);R[i].premultiply(q3);}
     this.clutch(dt,o,s);}
+  // What the hands do when somebody just stands there. Now and then they do something else
+  rest(dt,mv,o){this.still=mv>.12||o.sit||o.fear||o.duck||o.hold||o.hands===0||o.arm?.[0]||o.arm?.[1]?0:(this.still||0)+dt;if(this.still>(this.next||(this.next=.8+Math.random()*3))){this.next=this.still+6+Math.random()*14;const r=Math.random();this.pose=r<.34?0:r<.58?1:r<.78?2:3;this.side=Math.random()<.5?0:1;}
+    const P=this.P,R=this.R,free=this.still>0&&this.talk<.15&&this.wave<.1;this.held||=[0,0];
+    for(let k=0;k<2;k++){const g=free&&(this.pose===1||this.pose===2||this.pose===3&&k===this.side)?this.pose:0;if(g)this.was=g;const w0=this.held[k]=damp(this.held[k],g?1:0,3.2,dt);if(w0<.01)continue;const w=w0*w0*(3-2*w0),sd=k?1:-1,m=this.was,ua=UAL+k,fa=FAL+k,ha=HAL+k,A=P[ua];
+      if(m===1){v1.set(sd*.055,-.05+k*.012,-.215-k*.014);v3.set(sd*.8,-.35,.28);}else if(m===2){v1.set(sd*.05,-.03+k*.015,.195+k*.018);v3.set(sd*.75,-.15,.45);}else{v1.set(sd*.212,.085,-.015);v3.set(sd*.75,.05,.62);} // clasped in front, behind the back, on the hip
+      v1.applyQuaternion(R[HIPS]).add(P[HIPS]).sub(A);let d=v1.length();const l1=.272,l2=.262,dm=(l1+l2)*.995;if(d>dm){v1.multiplyScalar(dm/d);d=dm;}v3.applyQuaternion(R[CHEST]);v2.copy(v1).multiplyScalar(1/d);v3.addScaledVector(v2,-v3.dot(v2)).normalize();const ca=cl((l1*l1+d*d-l2*l2)/(2*l1*d),-1,1);BA.copy(A).addScaledVector(v2,l1*ca).addScaledVector(v3,l1*sqrt(1-ca*ca));BB.copy(A).add(v1);v3.negate();
+      along(q1,A,BA);along(q2,BA,BB);R[ua].slerp(q1,w);R[fa].slerp(q2,w);for(const[c,p]of[[fa,ua],[ha,fa]]){const a=JOINT[c],b=JOINT[p];P[c].set(a[0]-b[0],a[1]-b[1],a[2]-b[2]).applyQuaternion(R[p]).add(P[p]);}q3.copy(R[fa]).multiply(m===3?eul(q1,-.2,sd*1.1,sd*.75):m===2?eul(q1,.1,0,-sd*.35):eul(q1,-.1,sd*.5,-sd*.35));R[ha].slerp(q3,w);}}
   // a hand goes to the wound: o.hold={part,p: place on that part in its own axes}, the arm that can
   clutch(dt,o,s){const H=o.hold;this.hold=damp(this.hold,H?1:0,6,dt);if(this.hold<.02||!(H||this.lastH))return;const h=this.lastH=H||this.lastH,P=this.P,R=this.R,k=h.k,w=this.hold,ua=UAL+k,fa=FAL+k,ha=HAL+k;v1.copy(h.p).applyQuaternion(R[h.part]).add(P[h.part]);const A=P[ua],l1=.272*s,l2=.262*s;v2.subVectors(A,v1).normalize();v1.addScaledVector(v2,.085*s);
     v2.set(0,0,-1).applyQuaternion(R[1]);const f=v3.subVectors(v1,P[1]).dot(v2);if(f<.12*s)v1.addScaledVector(v2,.12*s-f);/* round the chest, not through it */

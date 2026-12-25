@@ -16,6 +16,7 @@ function kit(){if(G)return G;const mat=o=>patch(new THREE.MeshStandardMaterial(o
   return G={rock:rough(new THREE.IcosahedronGeometry(1,3),.16,.8),ball:new THREE.IcosahedronGeometry(1,2),tube:new THREE.CylinderGeometry(1,1,1,10,1,true).translate(0,.5,0),root,web,stone:mat({color:0x6d675d,roughness:.95}),silk:mat({color:0xdad8d0,roughness:.6,side:THREE.DoubleSide}),bark:mat({color:0x2e241b,roughness:.95}),meat:mat({color:0x8a3140,roughness:.25}),ray:mat({color:0,emissive:0x9a28ff,emissiveIntensity:3.2,roughness:1})};}
 const POWERS={
   // ---- out of sight it is suddenly behind you
+  stalker:{name:'it comes nearer whenever you look away'},
   walker:{name:'it steps through the dark when you look away',cd:[11,17],when:(c,P,dp,dy,T)=>dp>9&&dp<40&&c.st>1.2&&c.alert!=null&&!T.look(c)&&!c.M.W.drive,start(c,P){const M=c.M,W=M.W;for(let i=0;i<9;i++){const a=atan2(-W.fx_,-W.fz_)+R(-.5,.5)*(1+i*.2),d=R(3.4,5),x=P.x+sin(a)*d,z=P.z+cos(a)*d,y=M.floor(x,z);if(abs(y-P.y)>1.2||waterD(x,z)<0||!!lotAt(x,z,.2)!==!!lotAt(P.x,P.z,.2)||M.hit(P.x,P.y+1,P.z,sin(a),0,cos(a),d+.5))continue;
       smoke(W,c.pos,14);c.x=c.px=x;c.z=c.pz=z;c.y=c.py=y;c.yaw=c.pyaw=atan2(-(P.x-x),-(P.z-z));c.vx=c.vz=0;c.held=0;c.cd=max(c.cd,.7);c.set('idle');smoke(W,v1.set(x,y+1,z),14);W.sfx.play('whoosh',{p:v1.clone(),v:.6,rate:.6});c.say('idle',.7);return 1;}return 0;}},
   // ---- a long leap that knocks you over
