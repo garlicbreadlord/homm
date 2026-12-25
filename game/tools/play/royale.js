@@ -2,6 +2,7 @@
 const Y=W.royale,bad=[],out=[],ok=(n,c,x)=>{if(!c)bad.push(n+' '+JSON.stringify(x??''));},run=async(n,f)=>{for(let i=0;i<n;i++){step(1);f?.(i);if(!f&&!Y.down)P.hp=1;if(i%20===0)await sleep(0);if(Y.over)break;}};
 W.ui.playing=true;const was={slots:W.ui.slots.map(s=>s?.id).join(),on:W.people.on};ok('starts',Y.enter());ok('a hundred',Y.alive===100,Y.alive);ok('high up',P.p.y>250,P.p.y);
 await run(60*45);out.push('down in '+Math.round(Y.t)+' s');ok('lands',Y.phase==='ground',P.p.y);ok('on the ground',Math.abs(P.p.y-W.ter.h(P.p.x,P.p.z))<14,P.p.y);ok('all down',!Y.up,Y.up);out.push('after landing: '+Y.alive+' left, '+Y.loot.length+' things');
+Y.supply();await sleep(500);{const q=Y.crates[0];q.x=P.p.x+1.5;q.z=P.p.z;q.g0=P.p.y;q.y=q.g0+4;await run(80);ok('crate down',q.y===q.g0);let use=null;Y.uses((p,l,a)=>{if(/crate/.test(l))use=a;});ok('crate opens',use);use?.();ok('five things',Y.loot.filter(l=>Math.hypot(l.x-q.x,l.z-q.z)<1.5).length>=5);await run(60);}
 // take one of everything
 for(const id of ['pistol','ammo','bandage','vest','assault']){const l=Y.lay({id,t:1},P.p.x,P.p.y,P.p.z);Y.show(l);Y.take(l);}ok('has guns',W.ui.slots.some(s=>s?.id==='pistol')&&W.ui.slots.some(s=>s?.id==='assault'),W.ui.slots.map(s=>s?.id));ok('vest',Y.vest===100);
 // one of the others close by sees, aims and shoots; and can be beaten

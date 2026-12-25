@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Things that lie on the ground for a fighter to pick up: python3 -I tools/pickups.py [folder of people.bin = private]
+"""Things that lie on the ground for a fighter to pick up: python3 -I tools/pickups.py [pickups | crate] [folder of people.bin = private]
 Needs bpy (Blender as a Python module), numpy, Pillow. The vest, the backpack and the helmet are the ones people wear (tools/people/kit.py), laid down;
-the ammunition can and the medical case are made here. All five share one picture. Writes assets/models/pickups.bin and pickups_{c,n,r}.webp for src/pickups.js."""
+the ammunition can and the medical case are made here. All five share one picture; the supply crate and its lid have one of their own.
+Writes assets/models/<pickups or crate>.bin and _{c,n,r}.webp for src/pickups.js."""
 import sys, os, json, struct, math, tempfile, numpy as np, bpy, bmesh
 from PIL import Image
-here = os.path.dirname(os.path.abspath(__file__)); G = os.path.join(here, '..', 'assets', 'models'); src = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, '..', 'private'); SIZE = 512
+here = os.path.dirname(os.path.abspath(__file__)); G = os.path.join(here, '..', 'assets', 'models'); SET = sys.argv[1] if len(sys.argv) > 1 else 'pickups'; src = sys.argv[2] if len(sys.argv) > 2 else os.path.join(here, '..', 'private'); SIZE = 512
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; OBJ = []
 
 # ---- materials: colour, roughness, metal, what its surface is like. `tint` things are pale: the game multiplies them by the colour of the gear
@@ -35,6 +36,7 @@ PASS = {}
 CLOTH = mat('cloth', (.86, .86, .86), .92, weave=1); WEBB = mat('webbing', (.60, .60, .60), .88, weave=1); VEST = mat('vest', (.86, .86, .86), .92, weave=1, band=1); SHELL = mat('shell', (.86, .86, .86), .62, blotch=.2)
 CAN = mat('can', (.085, .095, .045), .55, wear=(.42, .41, .38), blotch=.25); STEEL = mat('steel', (.30, .30, .29), .38, .85); YELLOW = mat('band', (.55, .38, .07), .6, wear=(.12, .13, .07), blotch=.25)
 CASE = mat('case', (.055, .22, .12), .50, blotch=.12); WHITE = mat('white', (.80, .79, .75), .5); BLACK = mat('black', (.03, .03, .032), .5)
+if SET == 'crate': PLY = mat('ply', (.115, .125, .062), .72, wear=(.36, .27, .16), blotch=.38); RAIL = mat('rail', (.060, .068, .036), .5, wear=(.40, .39, .36), blotch=.25); STRAP = mat('strap', (.50, .17, .030), .85, weave=1); FOAM = mat('foam', (.030, .031, .030), .95, blotch=.2); WOOD = mat('wood', (.36, .25, .14), .8, blotch=.35)
 
 # ---- shapes. Blender's z is the game's y; objects are made in the game's own axes (y up) and never turned
 def obj(name, V, F, m, kind):
@@ -52,20 +54,45 @@ def tube(P, r, m, kind, n=6, flat=1):
     for i in range(len(P) - 1): F += [(i * n + k, i * n + (k + 1) % n, (i + 1) * n + (k + 1) % n, (i + 1) * n + k) for k in range(n)]
     return obj('tube', V, F + [tuple(range(n))[::-1], tuple(range((len(P) - 1) * n, len(P) * n))], m, kind)
 
-# ammunition can: a pressed steel body, a lid with a lip, a folding handle, a latch at one end
-box((0, .078, 0), (.268, .150, .138), CAN, 'ammo', .008); box((0, .164, 0), (.282, .030, .152), CAN, 'ammo', .006); box((0, .148, 0), (.276, .006, .146), BLACK, 'ammo', 0); box((0, .006, 0), (.274, .012, .144), CAN, 'ammo', .004)
-for s in (-1, 1): box((0, .080, s * .0685), (.200, .085, .008), CAN, 'ammo', .0035); box((0, .080, s * .0725), (.204, .020, .0022), YELLOW, 'ammo', 0)
-box((0, .180, 0), (.17, .006, .060), CAN, 'ammo', .0025); tube([(-.066, .180, 0), (-.066, .190, 0), (-.050, .196, 0), (.050, .196, 0), (.066, .190, 0), (.066, .180, 0)], .0045, STEEL, 'ammo', 6)
-box((.141, .118, 0), (.010, .088, .046), STEEL, 'ammo', .003); box((.148, .092, 0), (.008, .040, .034), STEEL, 'ammo', .003, taper=.1); box((-.141, .160, 0), (.008, .024, .090), STEEL, 'ammo', .003)
+if SET == 'pickups':
+    # ammunition can: a pressed steel body, a lid with a lip, a folding handle, a latch at one end
+    box((0, .078, 0), (.268, .150, .138), CAN, 'ammo', .008); box((0, .164, 0), (.282, .030, .152), CAN, 'ammo', .006); box((0, .148, 0), (.276, .006, .146), BLACK, 'ammo', 0); box((0, .006, 0), (.274, .012, .144), CAN, 'ammo', .004)
+    for s in (-1, 1): box((0, .080, s * .0685), (.200, .085, .008), CAN, 'ammo', .0035); box((0, .080, s * .0725), (.204, .020, .0022), YELLOW, 'ammo', 0)
+    box((0, .180, 0), (.17, .006, .060), CAN, 'ammo', .0025); tube([(-.066, .180, 0), (-.066, .190, 0), (-.050, .196, 0), (.050, .196, 0), (.066, .190, 0), (.066, .180, 0)], .0045, STEEL, 'ammo', 6)
+    box((.141, .118, 0), (.010, .088, .046), STEEL, 'ammo', .003); box((.148, .092, 0), (.008, .040, .034), STEEL, 'ammo', .003, taper=.1); box((-.141, .160, 0), (.008, .024, .090), STEEL, 'ammo', .003)
 
-# medical case: two green shells with a seam, a white cross on the lid, latches and a handle. It lies flat
-box((0, .036, 0), (.300, .066, .210), CASE, 'medkit', .015, 3); box((0, .080, 0), (.300, .046, .210), CASE, 'medkit', .015, 3); box((0, .0635, 0), (.292, .008, .202), BLACK, 'medkit', 0)
-box((0, .1035, -.004), (.040, .003, .124), WHITE, 'medkit', .001, 1); box((0, .1033, -.004), (.124, .003, .040), WHITE, 'medkit', .001, 1); box((0, .1022, -.004), (.236, .0024, .156), CASE, 'medkit', .001, 1)
-for s in (-1, 1): box((s * .092, .064, .106), (.034, .040, .010), WHITE, 'medkit', .003); box((s * .100, .052, -.106), (.030, .030, .008), BLACK, 'medkit', .002)
-tube([(-.050, .056, .103), (-.046, .056, .126), (-.030, .056, .133), (.030, .056, .133), (.046, .056, .126), (.050, .056, .103)], .0075, BLACK, 'medkit', 6)
+    # medical case: two green shells with a seam, a white cross on the lid, latches and a handle. It lies flat
+    box((0, .036, 0), (.300, .066, .210), CASE, 'medkit', .015, 3); box((0, .080, 0), (.300, .046, .210), CASE, 'medkit', .015, 3); box((0, .0635, 0), (.292, .008, .202), BLACK, 'medkit', 0)
+    box((0, .1035, -.004), (.040, .003, .124), WHITE, 'medkit', .001, 1); box((0, .1033, -.004), (.124, .003, .040), WHITE, 'medkit', .001, 1); box((0, .1022, -.004), (.236, .0024, .156), CASE, 'medkit', .001, 1)
+    for s in (-1, 1): box((s * .092, .064, .106), (.034, .040, .010), WHITE, 'medkit', .003); box((s * .100, .052, -.106), (.030, .030, .008), BLACK, 'medkit', .002)
+    tube([(-.050, .056, .103), (-.046, .056, .126), (-.030, .056, .133), (.030, .056, .133), (.046, .056, .126), (.050, .056, .103)], .0075, BLACK, 'medkit', 6)
+
+if SET == 'crate': # 1.2 m wide, 0.8 m high with its lid. The lid turns round its own origin, the hinge at the back (HINGE, in the crate's axes)
+    W, D_, Hh = 1.16, .72, .56; t = .028
+    box((0, .125 + .014, 0), (W, t, D_), PLY, 'crate', .003, 1)
+    for s in (-1, 1):
+        box((0, .125 + Hh / 2, s * (D_ - t) / 2), (W, Hh, t), PLY, 'crate', .003, 1); box((s * (W - t) / 2, .125 + Hh / 2, 0), (t, Hh, D_ - 2 * t), PLY, 'crate', .003, 1)
+        box((s * .44, .0625, 0), (.10, .125, .74), WOOD, 'crate', .006, 1); box((0, .100, s * .30), (1.18, .05, .09), WOOD, 'crate', .006, 1)
+        for x in (-1, 1): box((x * .565, .125 + Hh / 2, s * .345), (.055, Hh + .004, .055), RAIL, 'crate', .005, 2)
+        for x in (-.21, .21): box((x, .125 + Hh / 2, s * .368), (.050, Hh - .05, .016), RAIL, 'crate', .004, 1)
+        box((0, .148, s * .369), (1.19, .046, .020), RAIL, 'crate', .004, 1); box((0, .125 + Hh - .022, s * .369), (1.19, .044, .020), RAIL, 'crate', .004, 1)
+        box((s * .589, .148, 0), (.020, .046, .74), RAIL, 'crate', .004, 1); box((s * .589, .125 + Hh - .022, 0), (.020, .044, .74), RAIL, 'crate', .004, 1)
+        tube([(s * .584, .43, -.10), (s * .602, .43, -.10), (s * .630, .37, -.085), (s * .630, .37, .085), (s * .602, .43, .10), (s * .584, .43, .10)], .010, STEEL, 'crate', 6); box((s * .588, .43, 0), (.014, .05, .26), RAIL, 'crate', .003, 1)
+        for x in (-.39, .39): box((x, .125 + Hh / 2, s * .3625), (.052, Hh + .0, .006), STRAP, 'crate', 0)
+    for x in (-.30, .30): box((x, .610, .384), (.070, .080, .012), STEEL, 'crate', .003, 1)
+    box((0, .52, 0), (W - 2 * t - .002, .03, D_ - 2 * t - .002), FOAM, 'crate', 0) # what is inside: a black tray with things lying in it
+    for x, z, w, d_, h_, m in ((-.36, -.12, .28, .30, .10, CAN), (-.36, .18, .24, .16, .07, WHITE), (-.02, 0, .30, .52, .075, CASE), (.36, -.14, .26, .24, .09, WOOD), (.36, .15, .26, .22, .11, CAN)): box((x, .535 + h_ / 2 - .002, z), (w, h_, d_), m, 'crate', .008, 1)
+    L = lambda c, s_, m, bev=.004, seg=1: box(c, s_, m, 'crate_lid', bev, seg) # y from the top of the box, z from the hinge
+    L((0, .072, .37), (1.18, .026, .75), PLY)
+    for s in (-1, 1): L((0, .040, .37 + s * .363), (1.20, .082, .026), RAIL); L((s * .588, .040, .37), (.026, .082, .74), RAIL); L((s * .21, .089, .37), (.055, .014, .74), RAIL)
+    for x in (-.39, .39):
+        L((x, .0885, .37), (.052, .006, .756), STRAP, 0)
+        for s in (-1, 1): L((x, .044, .37 + s * .3785), (.052, .092, .006), STRAP, 0)
+        tube([(x - .030, .092, .37), (x - .034, .118, .37), (x, .136, .37), (x + .034, .118, .37), (x + .030, .092, .37)], .0065, STEEL, 'crate_lid', 6)
+    for x in (-.30, .30): L((x, .022, .752), (.056, .070, .016), STEEL, .003); tube([(x - .02, -.004, .764), (x + .02, -.004, .764)], .007, STEEL, 'crate_lid', 6)
 
 # what people wear, laid down
-b = open(os.path.join(src, 'people.bin'), 'rb').read(); n = struct.unpack('<I', b[:4])[0]; h = json.loads(b[4:4 + n]); d = b[4 + n:]
+if SET == 'pickups': b = open(os.path.join(src, 'people.bin'), 'rb').read(); n = struct.unpack('<I', b[:4])[0]; h = json.loads(b[4:4 + n]); d = b[4 + n:]
 def part(bit):
     p = [p for p in h['parts'] if p['k'] == 'kit' and p['q'] == 1 and p['b'] == bit][0]; un = lambda o, k, s: np.cumsum(np.frombuffer(d[o:o + k * s], np.uint8).reshape(s, k), 1, dtype=np.uint8).T.copy()
     r = un(p['v'], p['n'], 32); return r[:, :6].copy().view('<i2') / 16000, un(p['x'], p['i'], 2).view('<u2').reshape(-1, 3).astype(int), np.floor(r[:, 6:8].copy().view('<i2')[:, 0] / 32000 * 16).astype(int)
@@ -84,11 +111,12 @@ def lay(kind, bit, turn, keep=None):
         at = np.where(lab == l)[0]
         if keep and not keep(P[at]): continue
         f = X[np.isin(X[:, 0], at)]; u, inv = np.unique(np.round(P[f].reshape(-1, 3), 4), axis=0, return_inverse=True); f = inv.reshape(-1, 3); f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]; obj(kind, turn(u), f, MATS[M[at[0]]], kind)
-lay('vest', 256, lambda p: np.stack([p[:, 0] * (1 + .10 * (p[:, 1] < 1.25)), np.where(p[:, 2] < -.03, .052 - (p[:, 2] + .03) * .42 , .052 - (p[:, 2] + .03) * .34) + .006 * np.sin(p[:, 0] * 14 + 1) * np.cos(p[:, 1] * 11), -(p[:, 1] - 1.23)], 1)) # empty, on its back, the chest up
-lay('pack', 1024, lambda p: np.stack([p[:, 0], (p[:, 2] - .09) * .92, -(p[:, 1] - 1.23)], 1), lambda p: p[:, 2].mean() > .10)
-for s in (-1, 1): tube([(s * .075, .012, -.196), (s * .096, .020, -.262), (s * .125, .012, -.300), (s * .172, .008, -.250), (s * .188, .007, -.130), (s * .180, .007, .010), (s * .150, .010, .120)], .022, WEBB, 'pack', 6, .28)
-tube([(-.035, .060, -.222), (-.030, .066, -.250), (.030, .066, -.250), (.035, .060, -.222)], .009, WEBB, 'pack', 5, .5)
-lay('helmet', 2048, lambda p: p - [0, 1.60, -.004])
+if SET == 'pickups':
+    lay('vest', 256, lambda p: np.stack([p[:, 0] * (1 + .10 * (p[:, 1] < 1.25)), np.where(p[:, 2] < -.03, .052 - (p[:, 2] + .03) * .42 , .052 - (p[:, 2] + .03) * .34) + .006 * np.sin(p[:, 0] * 14 + 1) * np.cos(p[:, 1] * 11), -(p[:, 1] - 1.23)], 1)) # empty, on its back, the chest up
+    lay('pack', 1024, lambda p: np.stack([p[:, 0], (p[:, 2] - .09) * .92, -(p[:, 1] - 1.23)], 1), lambda p: p[:, 2].mean() > .10)
+    for s in (-1, 1): tube([(s * .075, .012, -.196), (s * .096, .020, -.262), (s * .125, .012, -.300), (s * .172, .008, -.250), (s * .188, .007, -.130), (s * .180, .007, .010), (s * .150, .010, .120)], .022, WEBB, 'pack', 6, .28)
+    tube([(-.035, .060, -.222), (-.030, .066, -.250), (.030, .066, -.250), (.035, .060, -.222)], .009, WEBB, 'pack', 5, .5)
+    lay('helmet', 2048, lambda p: p - [0, 1.60, -.004])
 
 # ---- one object, one picture
 KIND = sorted({o['kind'] for o in OBJ}); dg = bpy.context.evaluated_depsgraph_get()
@@ -98,7 +126,7 @@ for o in OBJ:
     bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free(); a = o.data.attributes.new('k', 'INT', 'FACE'); a.data.foreach_set('value', [KIND.index(o['kind'])] * len(o.data.polygons))
 Y = {}
 for k in KIND: # stand on the ground, and a long way from each other
-    L = [o for o in OBJ if o['kind'] == k]; y = min(v.co.y for o in L for v in o.data.vertices)
+    L = [o for o in OBJ if o['kind'] == k]; y = 0 if k == 'crate_lid' else min(v.co.y for o in L for v in o.data.vertices)
     for o in L:
         for v in o.data.vertices: v.co.y -= y; v.co.x += KIND.index(k) * 3
 bpy.context.view_layer.objects.active = OBJ[0]; bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.join(); o = bpy.context.object
@@ -115,13 +143,14 @@ def bake(kind, what, cs):
     bpy.ops.object.bake(type=what, margin=6); a = np.array(im.pixels[:], np.float32).reshape(BIG, BIG, 4)[::-1, :, :3]; a = a.reshape(SIZE, 2, SIZE, 2, 3).mean((1, 3))
     if cs: a = np.where(a <= .0031308, a * 12.92, 1.055 * np.clip(a, 1e-6, 1) ** (1 / 2.4) - .055)
     if kind == 'n': a = a * 2 - 1; a /= np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-6); a = a * .5 + .5
-    Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(G, f'pickups_{kind}.webp'), quality=90, method=6)
+    Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(G, f'{SET}_{kind}.webp'), quality=90, method=6)
 bake('c', 'EMIT', 1); bake('r', 'EMIT', 0); bake('n', 'NORMAL', 0)
 
 me = o.data; uv = me.uv_layers.active.data; kf = np.zeros(len(me.polygons), int); me.attributes['k'].data.foreach_get('value', kf); cn = me.corner_normals; blob = b''; head = {'parts': {}}
+if SET == 'crate': head['hinge'] = [0, .685, -.37]
 step = lambda a: (lambda b: np.concatenate([b[:, :1], b[:, 1:] - b[:, :-1]], 1).astype(np.uint8).tobytes())(np.frombuffer(a.tobytes(), np.uint8).reshape(len(a), -1).T.astype(np.int16) & 255)
 for i, k in enumerate(KIND):
     R = [(*(round(c, 5) for c in me.vertices[me.loops[l].vertex_index].co), *(round(c, 5) for c in uv[l].uv), *(round(c, 2) for c in cn[l].vector)) for p in np.where(kf == i)[0] for l in me.polygons[p].loop_indices]
     u, ix = np.unique(np.array(R), axis=0, return_inverse=True); ix = ix.ravel(); u[:, 0] -= i * 3; q = float(abs(u[:, :3]).max()); v = np.zeros(len(u), dtype=[('p', '<i2', 3), ('u', '<u2', 2), ('n', 'i1', 3), ('a', 'u1')]); v['p'] = np.round(u[:, :3] / q * 32767); v['u'] = np.round(np.clip(u[:, 3:5], 0, 1) * 65535); v['n'] = np.round(np.clip(u[:, 5:], -1, 1) * 127)
     x = ix.astype('<u2').reshape(-1, 1); lo, hi = u[:, :3].min(0), u[:, :3].max(0); head['parts'][k] = {'n': len(u), 'i': len(ix), 'p': q, 'v': len(blob), 'x': len(blob) + len(u) * 14, 'size': [round(float(a), 3) for a in hi - lo], 'tint': int(k in ('vest', 'pack', 'helmet'))}; blob += step(v) + step(x); print(k, len(ix) // 3, 'triangles', head['parts'][k]['size'])
-j = json.dumps(head, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); open(os.path.join(G, 'pickups.bin'), 'wb').write(struct.pack('<I', len(j)) + j + blob); print('pickups.bin', (len(j) + len(blob)) >> 10, 'KB')
+j = json.dumps(head, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); open(os.path.join(G, SET + '.bin'), 'wb').write(struct.pack('<I', len(j)) + j + blob); print(SET + '.bin', (len(j) + len(blob)) >> 10, 'KB')

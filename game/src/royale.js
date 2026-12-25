@@ -6,7 +6,7 @@
 // pavements, finds guns and meets others, and their fights are settled by dice. Coming near turns one into the other and back.
 import * as THREE from 'three';
 import { lotAt, waterD } from './town.js';
-import { loadPickups, pickup } from './pickups.js';
+import { loadPickups, pickup, loadCrate, crate } from './pickups.js';
 import { CHEST, HEAD, HAR } from './body.js';
 
 const { hypot, sin, cos, min, max, abs, PI, random, atan2, floor, sqrt, exp } = Math, V3 = THREE.Vector3, cl = (v, a = 0, b = 1) => min(b, max(a, v)), R = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.length)];
@@ -33,7 +33,7 @@ export class Royale {
     this.on = true; this.was = { slots: u.slots, am: W.am, pocket: new Map(W.store.pocket), bat: W.bat, people: W.people.on, tough: W.player.tough, swift: W.player.swift }; u.limited = true; u.over = null; W.creative?.setMode?.('survival', 1); W.god = false;
     W.pals?.clear(); W.favors?.drop(); W.people.clear(); W.people.on = false; W.creatures.max = 0; W.creatures.clear(); for (const r of W.realm?.rifts || []) r.shut = 1; W.map.mark = null; W.torch = false;
     const hands = W.items.find(q => q.id === 'hands'); u.slots = [hands, ...Array(8).fill(null)]; W.am = {}; W.bat = 1; W.store.pocket = new Map([['battery', 1]]); u.selectSlot(0, true);
-    Object.assign(this, { t: 0, kills: 0, down: 0, over: 0, vest: 0, place: 0, slow: 0, tick: 0, feed: [], ring: 0, phase: 'air', shot: 0, said: 0, hurtBy: null }); W.player.hp = 1; W.player.tough = W.player.swift = 0;
+    Object.assign(this, { t: 0, kills: 0, down: 0, over: 0, vest: 0, place: 0, slow: 0, tick: 0, feed: [], ring: 0, crates: [], phase: 'air', shot: 0, said: 0, hurtBy: null }); W.player.hp = 1; W.player.tough = W.player.swift = 0;
     // the first ring lies round the middle of the town, each next one somewhere inside the last, its middle always on a pavement
     const N = this.nav = W.people.nav.N.filter(n => !n.off), a = random() * 6.3; this.seen = new Int32Array(W.people.nav.N.length); this.mark = 0;
     this.zone = { x: cos(a) * 40, z: sin(a) * 40, r: R0 }; this.next = this.after(this.zone, RINGS[0][2]); this.left = RINGS[0][0] + 25; this.shrink = 0;
@@ -43,11 +43,27 @@ export class Royale {
     W.log.push(['royale', 'start']); return true;
   }
   leave() {
-    if (!this.on) return; const W = this.W, u = W.ui; this.on = false; for (const f of this.all) this.bare(f); this.all.length = 0; for (const l of this.loot) this.lift(l); this.loot.length = 0; this.wind?.stop(.3); this.wind = null;
+    if (!this.on) return; const W = this.W, u = W.ui; this.on = false; for (const f of this.all) this.bare(f); this.all.length = 0; for (const l of this.loot) this.lift(l); this.loot.length = 0; for (const c of this.crates) this.scene.remove(c.g); this.crates.length = 0; this.wind?.stop(.3); this.wind = null;
     for (const m of [this.wall, this.chutes, this.riders, this.mine]) if (m) this.scene.remove(m); W.people.clear(); W.people.on = this.was.people !== false; W.people.first = null; W.creatures.max = null; for (const r of W.realm?.rifts || []) r.shut = 0;
     W.am = this.was.am; W.store.pocket = this.was.pocket; W.bat = this.was.bat; u.slots = this.was.slots; u.limited = false; u.over = null; u.selectSlot(0, true); W.player.hp = 1; this.panel(false);
   }
   after(z, r) { const k = max(0, z.r - r), L = this.nav.filter(n => hypot(n.x - z.x, n.z - z.z) < k * .85 && waterD(n.x, n.z) > 4), n = L.length ? pick(L) : { x: z.x, z: z.z }; return { x: n.x, z: n.z, r }; }
+
+  // ---------- a crate from the sky each time a ring has closed, somewhere in the next one: the best guns are in it
+  async supply() {
+    const g = new THREE.Group(), L = this.nav.filter(n => hypot(n.x - this.next.x, n.z - this.next.z) < max(6, this.next.r * .8) && waterD(n.x, n.z) > 3), n = L.length ? pick(L) : this.next, q = { x: n.x, z: n.z, g0: this.W.people.floor(n.x, n.z), y: 0, up: 0, g }; q.y = q.g0 + 120; this.crates.push(q); this.W.ui.toast('A supply crate is coming down. The map shows where', 3500); this.W.log.push(['royale', 'crate']);
+    try { await loadCrate(); } catch (e) { console.error('crate', e); return; } if (!this.on || !this.crates.includes(q)) return; q.box = crate(); q.box.rotation.y = random() * 6.3; q.sail = new THREE.Mesh(this.canopy, this.mine.material); q.sail.position.y = .3; g.add(q.box, q.sail); g.position.set(q.x, q.y, q.z); this.scene.add(g);
+  }
+  fallen(dt) {
+    for (const q of this.crates) {
+      if (q.y > q.g0) { q.y = max(q.g0, q.y - 5.5 * dt); q.g.position.set(q.x + sin(this.t * .9) * .5 * cl((q.y - q.g0) / 20), q.y, q.z); if (q.sail) q.sail.rotation.z = sin(this.t * .9) * .1; if (q.y === q.g0) { if (q.sail) q.g.remove(q.sail); this.W.sfxRaw.play('tree_knock', { p: [q.x, q.y, q.z], v: 1.2 }); } }
+      if (q.up && q.lid < 1) { q.lid = min(1, q.lid + dt * 2.4); q.box?.open(1 - (1 - q.lid) ** 2); }
+    }
+  }
+  unpack(q) {
+    q.up = 1; q.lid = 0; this.W.sfxRaw.play('door_creak', { p: [q.x, q.y + .5, q.z], v: 1 }); const P = this.where, a = atan2(P.z - q.z, P.x - q.x), G = [...TIERS[3]].sort(() => random() - .5); // it is all put down in a bow on the side one stands on
+    [[G[0], 3], [G[1], 3], ['vest', 2], ['bandage', 1], ['ammo', 0]].forEach(([id, t], i) => { const b = a + (i - 2) * .55, l = this.lay({ id, t }, q.x + cos(b) * 1.35, null, q.z + sin(b) * 1.35); this.show(l); }); if (this.models) for (const l of this.loot.slice(-5)) l.g.visible = true;
+  }
 
   // ---------- who takes part
   people(N) {
@@ -85,7 +101,7 @@ export class Royale {
   lift(l) { if (!l.g) return; if (l.m) { this.store(l.id, l.m); l.m = null; } this.scene.remove(l.g); l.g = null; }
   arm(id) { const m = this.pool[id]?.pop() || this.api.makeWeapon(id); if (!m.mine) { m.mine = 1; this.api.adopt(m.group); } return m; }
   store(id, m) { m.group.removeFromParent(); (this.pool[id] ||= []).push(m); }
-  uses(c) { if (!this.on || this.down || this.phase === 'air') return; for (const l of this.loot) if (l.g) c(A.set(l.x, l.y + .1, l.z).clone(), 'Take ' + this.called(l), () => this.take(l)); }
+  uses(c) { if (!this.on || this.down || this.phase === 'air') return; for (const q of this.crates) if (q.y === q.g0 && !q.up) c(A.set(q.x, q.y + .7, q.z).clone(), 'Open supply crate', () => this.unpack(q), .6); for (const l of this.loot) if (l.g) c(A.set(l.x, l.y + .1, l.z).clone(), 'Take ' + this.called(l), () => this.take(l)); }
   called(l) { return { ammo: 'ammunition', bandage: 'medkit', vest: 'armor vest' }[l.id] || (this.api.GUNS[l.id]?.n || l.id).toLowerCase(); }
   take(l) {
     const W = this.W, u = W.ui, G = this.api.GUNS[l.id], i = this.loot.indexOf(l); if (i < 0) return; if (l.id === 'vest' && this.vest >= 100) { u.toast('Your vest is as good as new'); return; }
@@ -168,7 +184,7 @@ export class Royale {
   // one near the player: five times a second, whom they go for
   mind(f) {
     const W = this.W, q = f.q, P = this.where, ex = q.x, ez = q.z, G = ARMS[f.gun], reach = G ? min(SEE, G[1] * 1.25) : 16; let b = null, bs = 1e9; if (f.foe && f.foe !== 'me' && (f.foe.dead || hypot(f.foe.x - ex, f.foe.z - ez) > SEE * 1.3)) f.foe = null;
-    const dp = hypot(P.x - ex, P.z - ez), many = this.after_ || 0; if (!this.down && this.phase !== 'air' && dp < reach * (W.player.noise > .8 ? 1.3 : W.player.crouched || W.in.crouch ? .6 : 1) && (f.foe === 'me' || many < AGGRO || dp < 12)) { const front = cos(atan2(-(P.x - ex), -(P.z - ez)) - q.yaw) > -.1 || W.player.noise > .8 || dp < 6 || f.foe === 'me'; if (front && this.clear(f)) { b = 'me'; bs = dp * (f.foe === 'me' ? .5 : .85); f.seenT = W.t; } }
+    const dp = hypot(P.x - ex, P.z - ez), many = this.after_ || 0; if (!this.down && this.phase !== 'air' && dp < reach * (W.player.noise > .8 ? 1.3 : W.player.crouched || W.in.crouch ? .6 : 1) && (f.foe === 'me' || many < (this.t < 120 ? AGGRO - 1 : AGGRO) || dp < 12)) { const front = cos(atan2(-(P.x - ex), -(P.z - ez)) - q.yaw) > -.1 || W.player.noise > .8 || dp < 6 || f.foe === 'me'; if (front && this.clear(f)) { b = 'me'; bs = dp * (f.foe === 'me' ? .5 : .85); f.seenT = W.t; } }
     if (f.foe === 'me' && b !== 'me' && W.t - (f.seenT || 0) < 5) { b = 'me'; bs = dp * .9; } // lost from sight, not forgotten
     for (const o of this.all) { if (o === f || o.dead || o.air) continue; const d = hypot(o.x - ex, o.z - ez); if (d < reach && d < bs && !W.people.wall(ex, ez, o.x, o.z)) { bs = d; b = o; } } if (b !== f.foe) f.on = 0; f.foe = b;
   }
@@ -233,7 +249,7 @@ export class Royale {
   dress_wall() { const Z = this.zone, w = this.wall; w.position.set(Z.x, -12, Z.z); w.scale.set(max(.01, Z.r), 95, max(.01, Z.r)); w.material.uniforms.uR.value = R0 * .6; w.material.uniforms.uT.value = this.t; w.material.uniforms.uB.value = /night/.test(this.W.time) ? .12 : /dusk|dawn/.test(this.W.time) ? .5 : .95; }
   close(dt) {
     const Z = this.zone, S = RINGS[this.ring]; if (!S) return; this.left -= dt; if (!this.shrink) { if (this.left <= 0) { this.shrink = 1; this.left = S[1]; this.from = { ...Z }; this.W.ui.toast('The dust is closing in', 3000); this.W.sfxRaw.play('explosion_far', { v: .5 }); } }
-    else { const k = cl(1 - this.left / S[1]), a = this.from, b = this.next; Z.x = a.x + (b.x - a.x) * k; Z.z = a.z + (b.z - a.z) * k; Z.r = a.r + (b.r - a.r) * k; if (k >= 1) { this.shrink = 0; this.ring++; const n = RINGS[this.ring]; if (n) { this.next = this.after(Z, n[2]); this.left = n[0]; } else this.left = 0; } }
+    else { const k = cl(1 - this.left / S[1]), a = this.from, b = this.next; Z.x = a.x + (b.x - a.x) * k; Z.z = a.z + (b.z - a.z) * k; Z.r = a.r + (b.r - a.r) * k; if (k >= 1) { this.shrink = 0; this.ring++; const n = RINGS[this.ring]; if (n) { this.next = this.after(Z, n[2]); this.left = n[0]; if (n[2] > 0) this.supply(); } else this.left = 0; } }
     const P = this.where; this.outside = hypot(P.x - Z.x, P.z - Z.z) > Z.r; if (this.outside && !this.down && !this.over && this.phase !== 'air') { this.ouch = (this.ouch || 0) + dt; if (this.ouch > 1) { this.ouch = 0; this.hurtBy = null; this.W.hurt(RINGS[min(this.ring, RINGS.length - 1)][3], null, 'The dust'); if (random() < .4) this.W.fx.dust(new V3(P.x, P.y + 1.4, P.z), 8, 2, [.6, .5, .38], 2); } } else this.ouch = 0;
   }
 
@@ -242,7 +258,7 @@ export class Royale {
     if (!this.on) return; const W = this.W, P = this.where; this.t += dt; if (this.over) W.player.v.set(0, W.player.v.y, 0);
     let up = 0; for (const f of this.all) { if (!f.air) continue; up++; const d = max(.01, hypot(f.tx - f.x, f.tz - f.z)), g = f.node.x === f.tx ? this.gy(f) : 0, h = f.y - g; if (!f.open && h < 90) f.open = 1; f.v = (f.v || 4) + ((f.open ? 6 : 38) - (f.v || 4)) * min(1, dt * (f.open ? 2 : .5)); const k = min(1, (f.open ? 9 : 17) * dt / d); f.x += (f.tx - f.x) * k; f.z += (f.tz - f.z) * k; f.y -= f.v * dt; if (f.y <= g) { f.air = 0; f.y = g; f.x = f.tx; f.z = f.tz; } }
     if (up || this.up) { for (const f of this.all) { if (f.air) { Q.setFromAxisAngle(A.set(0, 1, 0), f.i); M4.compose(B.set(f.x, f.y, f.z), Q, ONE); this.riders.setMatrixAt(f.i, M4); this.chutes.setMatrixAt(f.i, f.open ? M4 : NIL); } else { this.riders.setMatrixAt(f.i, NIL); this.chutes.setMatrixAt(f.i, NIL); } } this.riders.instanceMatrix.needsUpdate = this.chutes.instanceMatrix.needsUpdate = true; } this.up = up; this.riders.visible = this.chutes.visible = !!up;
-    this.close(dt); this.dress_wall(); for (const f of this.all) if (f.q) this.body(f, dt); if ((this.slow -= dt) < 0) { this.slow = .5; this.far(.5); this.near(P); } if ((this.tick -= dt) < 0) { this.tick = .1; this.draw(); }
+    this.close(dt); this.fallen(dt); this.dress_wall(); for (const f of this.all) if (f.q) this.body(f, dt); if ((this.slow -= dt) < 0) { this.slow = .5; this.far(.5); this.near(P); } if ((this.tick -= dt) < 0) { this.tick = .1; this.draw(); }
   }
   gy(f) { return f.g ??= this.W.people.floor(f.tx, f.tz); }
   near(P) { const W = this.W; for (const l of this.loot) { const d = hypot(l.x - P.x, l.z - P.z), r = l.in ? 16 : 55; if (d < r && !l.g) this.show(l); else if (d > r + 6 && l.g) this.lift(l); } if (this.phase !== 'air') for (const L of W.stream.lots) if (L.B?.inner === 2 && L.B.b?.rooms && hypot(L.x - P.x, L.z - P.z) - L.r < 6) this.house(L); }
@@ -258,8 +274,8 @@ export class Royale {
     const M = this.W.map; if (d > 0 && !this.down) { const a = atan2(P.z - Z.z, P.x - Z.x), r = Z.r * .97; M.mark = { x: Z.x + cos(a) * r, z: Z.z + sin(a) * r, story: 1 }; } else M.mark = null;
   }
   // circles on both maps. X, Z: from metres to the picture, k: pixels to a metre
-  rings(g, X, Z, k) { const c = (o, w, col, dash) => { g.beginPath(); g.arc(X(o.x, o.z), Z(o.x, o.z), max(0, o.r * k), 0, 7); g.setLineDash(dash || []); g.lineWidth = w; g.strokeStyle = col; g.stroke(); g.setLineDash([]); }; c(this.next, 2.5, '#fff'); c(this.next, 1.5, '#1e5caa', [6, 5]); c(this.zone, 4, 'rgba(255,255,255,.8)'); c(this.zone, 2.6, '#b5702a'); }
-  things(dot) { for (const l of this.loot) if (l.g) { dot(l.x, l.z, 2.6, '#fff'); dot(l.x, l.z, 1.9, COLOR[l.t] === '#e8e4d8' ? '#8a8578' : COLOR[l.t]); } }
+  rings(g, X, Z, k, big) { const c = (o, w, col, dash) => { g.beginPath(); g.arc(X(o.x, o.z), Z(o.x, o.z), max(0, o.r * k), 0, 7); g.setLineDash(dash || []); g.lineWidth = w; g.strokeStyle = col; g.stroke(); g.setLineDash([]); }; c(this.next, 2.5, '#fff'); c(this.next, 1.5, '#1e5caa', [6, 5]); c(this.zone, 4, 'rgba(255,255,255,.8)'); c(this.zone, 2.6, '#b5702a'); if (big) for (const q of this.crates) if (!q.up) { const a = X(q.x, q.z), b = Z(q.x, q.z); g.fillStyle = '#e8862a'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.rect(a - 7, b - 6, 14, 12); g.fill(); g.stroke(); g.beginPath(); g.moveTo(a - 7, b - 1); g.lineTo(a + 7, b - 1); g.stroke(); } }
+  things(dot) { for (const q of this.crates) if (!q.up) { dot(q.x, q.z, 5, '#fff'); dot(q.x, q.z, 3.9, '#e8862a'); } for (const l of this.loot) if (l.g) { dot(l.x, l.z, 2.6, '#fff'); dot(l.x, l.z, 1.9, COLOR[l.t] === '#e8e4d8' ? '#8a8578' : COLOR[l.t]); } }
 }
 
 // A parachute: cells side by side, bent into a bow, with lines down to the shoulders
