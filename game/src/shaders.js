@@ -385,8 +385,19 @@ vec3 wN=normalize((vec4(normal,0.)*viewMatrix).xyz);
   #ifdef M_GRASS
   sn=uSnow*smoothstep(.1,.9,vH)*.8; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.21,.15),uSnow*.8);
   #endif
+  #ifdef TRACK
+  sn=0.;
+  #endif
+  #ifdef ICE
+  sn=uSnow*smoothstep(.47,.60,vn(vWP.xz*.052+3.)*.62+vn(vWP.xz*vec2(.21,.33)+8.)*.26+vn(vWP.xz*1.9)*.12);
+  #endif
   #ifdef M_LEAF
-  sn*=.35+.5*smoothstep(.35,.6,vn(vQ*9.+vWP.xz*6.));
+  // lies on the outer boughs in lumps; the needles under them stay green. A far tree is one flat card: there the lumps go by height too
+  #ifdef KN
+  { float lu=(vWP.x+vWP.z)*.8; sn=uSnow*.80*smoothstep(.47,.66,vn(vec2(lu*1.5+vWP.y*.5,vWP.y*1.5-lu*.4))*.55+vn(vec2(lu*3.9+4.,vWP.y*4.3))*.45+(gAO-.6)*.25); }
+  #else
+  sn*=.10+.80*smoothstep(.42,.64,vn(vQ*7.+vWP.xz*3.)*.6+vn(vWP.xz*2.3+vWP.y*1.7)*.4+(gAO-.6)*.3);
+  #endif
   #endif
   #ifdef M_TERRAIN
   { sn*=1.-.75*smoothstep(.4,.7,(gSpec-.1)/.9)*smoothstep(.3,.7,vn(vWP.xz*.9)); }

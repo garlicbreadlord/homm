@@ -5,6 +5,7 @@
 //   W.scenery = new Scenery(W, scene, W.stand); .update() every frame, .realm(on) at the change, .repair()
 // Near the player a solid thing is a real prop of the stream (pieces of world.js, so it is stood on, hit and broken like any other);
 // further off it is only drawn. What clutter.js finds of these kinds (also from the toolbox) is drawn here too.
+import {SPEC} from './maps/index.js';
 import * as THREE from 'three';
 import {patch} from './shaders.js';
 import {later,soon} from './late.js';
@@ -37,7 +38,7 @@ export class Scenery{
     const shore=(cx,cz,a,y,deep,R)=>{for(let q=2;q<R;q+=.4){const x=cx+cos(a)*q,z=cz+sin(a)*q;if(waterD(x,z)<0&&y-H(x,z)<deep&&q>3)return{x,z,d:y-H(x,z)};}return null;},wt=W.town.water,bl=wt?.lagoons?.find(l=>l.id==='black'),lk=wt?.lake;
     const wade=(c,R,trees,reeds,arcs)=>{const T=[];for(let i=0;i<trees*6&&T.length<trees;i++){const a=arcs?arcs[i%arcs.length]+(r()-.5)*.35:i/trees*2*PI+r()*.7,p=shore(c.x,c.z,a,c.y,.35+r()*.7,R);if(!p||T.some(t=>hypot(t.x-p.x,t.z-p.z)<7))continue;let ok=1;for(const o of roadsAt(p.x,p.z))if(o.e<4)ok=0;if(!ok)continue;T.push(p);add('swamptree',p.x,c.y,p.z,r()*6.28,{solid:1,s:.85+r()*.4});}
       let n=0;for(let i=0;i<reeds*5&&n<reeds;i++){const a=arcs?arcs[i%arcs.length]+(r()-.5)*.5:r()*6.28,p=shore(c.x,c.z,a,c.y,r()*.42,R);if(!p)continue;for(let j=0,m=1+r()*3|0;j<m&&n<reeds;j++){const x=p.x+(r()-.5)*2.4*(j?1:0),z=p.z+(r()-.5)*2.4*(j?1:0),d=c.y-H(x,z);if(d<-.12||d>.6||roadsAt(x,z).some(o=>o.e<1.5))continue;n++;const q=add('cattails',x,min(c.y,H(x,z)+.5),z,r()*6.28,{s:.8+r()*.45}),key=(x>>3)+','+(z>>3);(W.underGrid.get(key)||W.underGrid.set(key,[]).get(key)).push({x,z,y:q.y,r:.8,s:q.s,snd:'foliage',k:'reed'});}}};
-    if(bl)wade(bl,46,7,46);if(lk)wade({x:lk.x,z:lk.z,y:lk.y},260,11,70,[.5,1.1,2.4,3.6,4.9]);
+    if(bl)wade(bl,46,7,46);if(lk&&!SPEC?.noReeds)wade({x:lk.x,z:lk.z,y:lk.y},260,11,70,[.5,1.1,2.4,3.6,4.9]);
     // the realm: rings of stones first, they need room
     for(let i=0,n=0;i<4000&&n<4;i++){const x=(r()-.5)*2*E*.8,z=(r()-.5)*2*E*.8,y=H(x,z);let ok=1;for(let j=0;j<8&&ok;j++){const a=j/8*2*PI,X=x+cos(a)*5.4,Z=z+sin(a)*5.4;ok=open(X,Z,1.4)&&abs(H(X,Z)-y)<1.1;}if(!ok||!open(x,z,2))continue;n++;add('bonepile',x,y,z,r()*6,{solid:1,dark:1});for(let j=0;j<8;j++){if(j===5)continue;const a=j/8*2*PI,X=x+cos(a)*5.4,Z=z+sin(a)*5.4;add('standstone',X,H(X,Z)-r()*.35,Z,PI/2-a+(r()-.5)*.4,{solid:1,dark:1,s:.95+r()*.3});}}
     for(const f of W.realm?.rifts||[])for(let i=0,n=0;i<40&&n<3;i++){const a=r()*6.28,d=5.5+r()*5,x=f.x+cos(a)*d,z=f.z+sin(a)*d;if(abs(sin(a-(PI/2-f.yaw)))<.55||!open(x,z,1.6))continue;n++;add('standstone',x,H(x,z)-r()*.3,z,r()*6.28,{solid:1,dark:1,s:.9+r()*.3});}

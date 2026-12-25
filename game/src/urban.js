@@ -187,5 +187,20 @@ function site(s){const w=9,d=9,F0=3.4,n=6,b0=.05,st={b:b0,m:'concrete',c:'#b0aca
     b.bb('metal_painted','#2c2e30',X-20.03,X-19.97,y-12,y,Z-.03,Z+.03,{...L,nocol:1});b.bb(m,'#c83a2c',X-20.3,X-19.7,y-12.8,y-12,Z-.3,Z+.3,{...L,nocol:1});b.h=H+7}
   b.sign('HARROW HEIGHTS  COMING SOON',0,b0+F0+1.4,d+.12,9,1.3,{c:'#e8e4d8',tc:'#23404e',e:.1});b.grow(-w,w+5.4,-d,d+.3);b.front=0;return b.done()}
 
-export const URBAN={};for(const k in WU)URBAN[k]=s=>walkup({...s,plan:k});for(const k in TW)URBAN[k]=s=>tower({...s,plan:k});URBAN.parking_garage=garage;URBAN.site_frame=site;
-export const URBAN_PLANS=[...Object.keys(WU).map(k=>[k,['walkup',k],WU[k].m==='brick'?'brickc':WU[k].m==='stone'?'limestone':'stuccoc']),...Object.keys(TW).map(k=>[k,['tower',k],TW[k].m==='brick'?'brickc':'limestone']),['parking_garage',['garage'],'limestone'],['site_frame',['site'],'limestone']];
+// ------------------------------------------------------------------ fire lookout: a cabin with glass all round on top of an open timber tower
+function lookout(s){const w=2.9,d=3.1,F0=3.2,n=4,b0=.05,b=mk({...s,pal:null},'store','Fire lookout',{b:b0,m:'log',c:'#8a5f3c',t:'#5a3a24',d:'#5a3a24',win:'grid'}),S={x:-w+.35,zb:2.5,w:1.15,open:1},P={sup:'wall',hp:220,snd:'wood'},W='wood_worn',T0='#8a6a48';b.lite={steps:['wood_worn','#9a7a54']};b.w=2*w;b.d=2*d;b.floors=n;
+  for(let i=0;i<=n;i++){const y=b0+F0*i,hole=i?b.holeOf(S,F0):null,q={n:i===n?'watch room':'landing '+(i+1),k:'shop',fl:i,x0:-w,x1:w,z0:-d,z1:d,y0:y,y1:y+2.5,occ:[],ops:[],e:{x0:1,x1:1,z0:1,z1:1},i:b.R.length,wm:['log','#b98a5c'],fm:['floor_wood','#a08058']};b.R.push(q);
+    b.slab(-w,w,-d,d,hole,(a,c,e,f)=>b.flat(i?'barnwood':'concrete',i?'#8a7058':'#a29f96','barnwood','#7a6248',a,c,e,f,y,i?.16:.2,{sup:i?'floor':'found',hp:i?160:1e9,in:0,snd:i?'wood':'concrete'}));
+    if(i<n){for(const x of[-w,w])for(const z of[-d,d])b.bb(W,'#7a5638',x-.15,x+.15,y,y+F0-.16,z-.15,z+.15,P);
+      for(const x of[-w,w])for(const k of[1,-1])b.add('box',W,T0,.09,Math.hypot(F0,2*d)-.3,.16,x,y+F0/2,0,{...TR,hp:40,snd:'wood',nocol:1,r:[k*Math.atan2(2*d,F0),0,0]});for(const k of[1,-1])b.add('box',W,T0,.16,Math.hypot(F0,2*w)-.3,.09,0,y+F0/2,-d,{...TR,hp:40,snd:'wood',nocol:1,r:[0,0,k*Math.atan2(2*w,F0)]});
+      b.liteStair(S,y,F0,[q])}
+    if(i){b.liteRail(hole,y,[q],1);const top=i===n;for(const[a,c,e,f]of[[-w,w,-d,-d+.08],[-w,w,d-.08,d],[-w,-w+.08,-d,d],[w-.08,w,-d,d]]){for(const h of top?[.95]:[.5,1])b.bb(W,T0,a,c,y+h-.06,y+h+.05,e,f,{sup:'trim',hp:30,snd:'wood'});
+      if(top)b.bb('board_batten','#6f7f62',a,c,y,y+.88,e,f,{sup:'wall',hp:60,snd:'wood'})}}}
+  // the watch room: posts, open above the sill, a wide roof, a map table and a stove
+  const y=b0+F0*n;for(const x of[-w+.06,0,w-.06])for(const z of[-d+.06,d-.06])b.bb(W,'#7a5638',x-.07,x+.07,y+.9,y+2.5,z-.07,z+.07,{sup:'wall',hp:60,snd:'wood'});
+  const e=.9;for(const[sx,sz]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=w+e,Z=d+e,L=sx?Z*2:X*2,run=sx?X:Z,H=1.25,sl=Math.atan2(H,run);for(let k=0;k<4;k++){const t=(k+.5)/4;b.add('box','roof_shake','#6a5a48',sx?run/4/Math.cos(sl)+.05:L*(1-t)+.35,.09,sx?L*(1-t)+.35:run/4/Math.cos(sl)+.05,sx*run*(1-t),y+2.5+H*t,sz*run*(1-t),{sup:'roof',hp:60,snd:'wood',b:.01,r:[sz*sl,0,-sx*sl]})}}
+  const q=b.R[n];b.prep(q);for(const[f,x,z,a]of[['table',1.4,-1.6,0],['crate',2,1.4,.3],['stool',1.4,-.6,0]])if(F[f])b.center(q,F[f](s.rng||b.r,b.P),x,z,a);
+  b.lights.push({p:[0,y+2.3,0],c:'#ffd9a0',i:9,r:8});b.h=y+4;b.grow(-w-.2,w+.2,-d-.2,d+.2);b.front=0;return b.done()}
+
+export const URBAN={};for(const k in WU)URBAN[k]=s=>walkup({...s,plan:k});for(const k in TW)URBAN[k]=s=>tower({...s,plan:k});URBAN.parking_garage=garage;URBAN.site_frame=site;URBAN.lookout=lookout;
+export const URBAN_PLANS=[...Object.keys(WU).map(k=>[k,['walkup',k],WU[k].m==='brick'?'brickc':WU[k].m==='stone'?'limestone':'stuccoc']),...Object.keys(TW).map(k=>[k,['tower',k],TW[k].m==='brick'?'brickc':'limestone']),['parking_garage',['garage'],'limestone'],['site_frame',['site'],'limestone'],['lookout',['lookout'],'limestone']];

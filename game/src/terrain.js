@@ -145,7 +145,7 @@ const VGR=`
   transformed.xz+=wv*h2*hgt;
   for(int i=0;i<4;i++){vec2 dv=gp+transformed.xz-uPush[i].xy;float dl=length(dv);float k=smoothstep(uPush[i].z,0.,dl)*uPush[i].w;transformed.xz+=dv/max(dl,.05)*k*.35*vH*min(1.,hgt*3.);transformed.y*=1.-k*.65;
     if(i>0){vec4 cb=uCarB[i-1];vec2 r_=gp+transformed.xz-uPush[i].xy;r_=abs(vec2(r_.x*cb.x-r_.y*cb.y,r_.x*cb.y+r_.y*cb.x));if(r_.x<cb.z&&r_.y<cb.w)transformed.y=clamp(transformed.y,-.1,.13);}} // none of it comes up through the floor of a car
-  transformed.y*=(1.-uSnow*.45); transformed*=gs;
+  transformed.y*=(1.-uSnow*.66); transformed*=gs;
   vec2 wp=gp+transformed.xz; float gy=texture2D(tHgt,wp/uSize*(1.-1./TH)+.5).r; transformed.y+=gy-.012; transformed.xz=wp;
   transformed.y+=LIFT_H*step(.5,ZN.b)*clamp((HD.r+LIFT_W)/(LIFT_W-.15),0.,1.)*(1.-step(-.03,HD.r)); // the verge rises to the top of the kerb
   vec3 gc=grassCol(gp,mown,wheat); float br=color2.r,b2=color2.b;
@@ -224,7 +224,7 @@ export class Terrain{
   index(plan){const g=this.grid=new Map(),C=12,put=(x0,x1,z0,z1,o)=>{for(let i=Math.floor(x0/C);i<=Math.floor(x1/C);i++)for(let j=Math.floor(z0/C);j<=Math.floor(z1/C);j++){const k=i*4096+j;let a=g.get(k);if(!a)g.set(k,a=[]);a.push(o);}};
     for(const s of plan.hard){if(s.pts)for(let i=1;i<s.pts.length;i++){const a=s.pts[i-1],b=s.pts[i],m=s.w/2+.5;put(Math.min(a[0],b[0])-m,Math.max(a[0],b[0])+m,Math.min(a[1],b[1])-m,Math.max(a[1],b[1])+m,{a,b,h:s.w/2,ch:s.ch,j:s.joint});}else if(s.r)put(s.x-s.r,s.x+s.r,s.z-s.r,s.z+s.r,s);else{const r=Math.hypot(s.x1-s.x0,s.z1-s.z0)+Math.hypot(s.x0,s.z0)*0;put(s.x-r,s.x+r,s.z-r,s.z+r,{...s,c:Math.cos(s.yaw||0),n:Math.sin(s.yaw||0)});}}}
   hard(x,z){let b=9;for(const s of this.grid.get(Math.floor(x/12)*4096+Math.floor(z/12))||[]){let o;if(s.a){const vx=s.b[0]-s.a[0],vz=s.b[1]-s.a[1],t=Math.min(1,Math.max(0,((x-s.a[0])*vx+(z-s.a[1])*vz)/(vx*vx+vz*vz||1)));o=Math.hypot(x-s.a[0]-vx*t,z-s.a[1]-vz*t)<=s.h;}else if(s.r)o=Math.hypot(x-s.x,z-s.z)<=s.r;else{const dx=x-s.x,dz=z-s.z,u=dx*s.c-dz*s.n,v=dx*s.n+dz*s.c;o=u>=s.x0&&u<=s.x1&&v>=s.z0&&v<=s.z1;}if(o&&s.ch<b)b=s.ch;}return b;}
-  surface(x,z,snow){if(this.flat&&x>2000)return'concrete';const c=this.hard(x,z);if(c<2)return'asphalt';if(c===2)return'concrete';if(snow>.4)return'snow';const a=this.px(this.W.A,x,z);if(a[1]>110)return'gravel';if(c===3||a[0]>120)return'dirt';if(a[2]>120)return'leaves';return'grass';}
+  surface(x,z,snow){if(this.flat&&x>2000)return'concrete';if(this.ice?.at(x,z))return'ice';const c=this.hard(x,z);if(c<2)return'asphalt';if(c===2)return'concrete';if(snow>.4)return'snow';const a=this.px(this.W.A,x,z);if(a[1]>110)return'gravel';if(c===3||a[0]>120)return'dirt';if(a[2]>120)return'leaves';return'grass';}
   // ---- lane paint, laid a little above the asphalt and worn by noise
   lines(scene,roads){
     const P=[],I=[],C=[],Y=[.60,.40,.07],Wt=[.62,.62,.58];const strip=(p,w,c,on)=>{let pr=-1,d=0;for(let i=0;i<p.length;i++){const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l*w/2,nz=(b[0]-a[0])/l*w/2;if(i)d+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);const i0=P.length/3;for(const s of[-1,1]){const x=p[i][0]+nx*s,z=p[i][1]+nz*s;P.push(x,(p[i][2]>this.h(x,z)+.12?p[i][2]:this.h(x,z))+.022,z);C.push(...c);}if(i&&pr>=0&&on(d,p[i]))I.push(pr,pr+1,i0,i0,pr+1,i0+1);pr=i0;}};

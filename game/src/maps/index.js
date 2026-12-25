@@ -2,7 +2,8 @@
 // town.js asks for its roads, lots, water, land and street furniture. The page sets globalThis.__MAP before app.js loads
 // (index.html), the build tool and the node tests use the MAP variable. A map is chosen once: changing it loads the page again.
 import {city} from './city.js';
-const LIST={town:{id:'town',name:'Hollow Pine',about:'A small town with a lake, farms and woods'},city};
+import {snow} from './snow.js';
+const LIST={town:{id:'town',name:'Hollow Pine',about:'A small town with a lake, farms and woods'},city,snow};
 export const MAPS=Object.values(LIST);
 const want=globalThis.__MAP||globalThis.process?.env?.MAP||'town';
 export const MAP_ID=LIST[want]?want:'town';
