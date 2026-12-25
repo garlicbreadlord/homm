@@ -87,6 +87,8 @@ class Creature{
     if(l>1e-5&&near&&!this.phase){const r=this.K.r,dx=mx/l,dz=mz/l;for(const h of this.ghost?[2.1]:this.kind==='dragger'?[.45]:[.5,1.15]){const q=M.hit(this.x,this.y+h,this.z,dx,0,dz,r+l);if(!q)continue;this.touch=q;const n=q.n,d=mx*n.x+mz*n.z,g=q.t-r;if(d<0){const u=hypot(n.x,n.z)||1,nx=n.x/u,nz=n.z/u,e=mx*nx+mz*nz;mx-=nx*(e-min(0,-g*.0));mz-=nz*e;if(g<0){mx+=nx*min(.06,-g);mz+=nz*min(.06,-g);}}}
       const sx=mx,sz=mz,l2=hypot(sx,sz);if(l2>1e-5&&this.touch){const q=M.hit(this.x,this.y+.6,this.z,sx/l2,0,sz/l2,r*.8+l2);if(q)mx=mz=0;}}
     this.x+=mx;this.z+=mz;if(!this.ghost){const o=this.W.people?.hitOb(this.x,this.z,this.K.r*.55);if(o&&o.r<.9){const d=hypot(this.x-o.x,this.z-o.z)||1,p=o.r+this.K.r*.55-d;this.x+=(this.x-o.x)/d*p;this.z+=(this.z-o.z)/d*p;}}
+    // not into the player's face
+    if(!this.ghost&&!this.phase&&!this.dead&&!M.W.drive){const p=M.W.player.p,x=this.x-p.x,z=this.z-p.z,d=hypot(x,z),q=this.K.r+.5;if(d<q&&d>.01&&abs(this.y-p.y)<1.5){this.x+=x/d*(q-d);this.z+=z/d*(q-d);}}
     const S=SIZE/2-4;this.x=cl(this.x,-S,S);this.z=cl(this.z,-S,S);
     let f=M.floor(this.x,this.z);if(near){const q=M.hit(this.x,this.y+.75,this.z,0,-1,0,1.9,1);if(q&&q.p.y>f)f=q.p.y;}
     if(this.fly){const w=waterD(this.x,this.z)<0?waterY(this.x,this.z)??f:f;this.y+=(max(f,w)-this.y)*min(1,2.5*dt);return;}

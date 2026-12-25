@@ -28,16 +28,18 @@ function swallow(c,x,z,r,y0,y1){const M=c.M,W=M.W,P=W.player,PP=W.people;let n=0
 function jaws(c,t){const S=c.hunt;if(!c.hd)return;if(t>.1&&t<.62&&S)swallow(c,S.x,S.z,mouth(c),c.y-1.5,c.y+1+c.s*.6*cl(t/.3));else if(t>.7&&t<1.9){c.hd.getWorldPosition(h);if(h.y>c.y-1)swallow(c,h.x,h.z,.34*c.s+.2,h.y-.4*c.s-.3,h.y+.4*c.s);}}
 
 // p: what it goes for. v: how that moves. who: the person, if it is one
-export function strike(c,p,v,who){const w=.8+.13*c.s,k=(w+.25/rate(c)),l=hypot(v?.x||0,v?.z||0),f=min(k,14/max(1,l));let x=p.x+(v?.x||0)*f,z=p.z+(v?.z||0)*f;if(!inside(c,x,z)){x=p.x;z=p.z;if(!inside(c,x,z))return false;}
+export function strike(c,p,v,who){const w=(.8+.13*c.s)*(who?1:1.7),k=(w+.25/rate(c)),l=hypot(v?.x||0,v?.z||0),f=min(k,14/max(1,l));let x=p.x+(v?.x||0)*f,z=p.z+(v?.z||0)*f;if(!inside(c,x,z)){x=p.x;z=p.z;if(!inside(c,x,z))return false;}
   // it comes down on the side with more sand
   const a=c.desert?atan2(-(c.home.x-x),-(c.home.z-z))+R(-.5,.5):atan2(-(x-c.x),-(z-c.z));
-  c.hunt={x,z,a,t:0,w,up:-1};c.play('dive',.15,1.6);const W=c.M.W,q=new V3(x,c.M.floor(x,z),z);W.sfx.play('explosion_far',{p:q,v:cl(.3+c.s*.08),rate:.62/c.s**.15});if(who&&!who.dead)who.scare(q,9);return true;}
+  c.hunt={x,z,a,t:0,w,up:-1};c.play('dive',.15,1.6);const W=c.M.W,q=new V3(x,c.M.floor(x,z),z);W.sfx.play('explosion_far',{p:q,v:cl(.3+c.s*.08),rate:.62/c.s**.15});if(who&&!who.dead)who.scare(q,9);if(!who&&!(W.wormT>W.t)){W.wormT=W.t+15;W.ui?.toast?.('The sand shakes. Get away from here!',2600);}return true;}
 function hunt(c,dt){const S=c.hunt,M=c.M,W=M.W;c.stop(dt,9);S.t+=dt;if(S.up<0){sand(c,S.x,S.z,1+(c.s>5?2:0),mouth(c),1.6*c.s**.4);if((S.k=(S.k||0)-dt)<0){S.k=.14;W.shake(min(.22,.03*c.s),h.set(S.x,c.y,S.z));}if(S.t<S.w)return;
     S.up=0;c.x=c.px=S.x-sin(S.a)*OUT*c.s;c.z=c.pz=S.z-cos(S.a)*OUT*c.s;c.y=c.py=M.floor(S.x,S.z);c.yaw=c.pyaw=S.a;c.vx=c.vz=0;c.spr=0;c.play('leap',0,rate(c));return;}
   S.up+=dt*rate(c);if(c.an!=='leap'){c.hunt=null;return;}burst(c,S.up);jaws(c,S.up);smash(c,dt);if(S.up>LEAP-.05){c.hunt=null;c.rest=W.t+R(3,6);}}
 
 export function brain(c,dt,P,dp){const W=c.M.W,H=c.L?.H,V=W.player?.v,loud=P&&(W.drive?abs(W.drive.fs||0)>1:V&&hypot(V.x,V.z)>3.1||c.M.T.noise>.9);
-  if(loud&&dp<24+c.s*3||c.angry){c.heard=W.t;c.angry=0;}
+  // a few quick steps go unnoticed
+  c.ld=max(0,min(2.4,(c.ld||0)+(loud?dt:-dt*.6)));
+  if(loud&&c.ld>1.6&&dp<24+c.s*3||c.angry){c.heard=W.t;c.angry=0;}
   if(c.hunt)return hunt(c,dt);
   if(c.br>0){c.br-=dt*rate(c);c.stop(dt,1.5);if(c.an!=='leap')c.br=0;else{burst(c,LEAP-c.br);jaws(c,LEAP-c.br);smash(c,dt);}return;}
   const free=!(c.rest>W.t)&&!c.still;

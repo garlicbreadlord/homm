@@ -37,7 +37,7 @@ export class Story {
     await this.chapter(ch);
   }
   stop() {
-    if (!this.on) return; const W = this.W, u = W.ui; this.on = false; this.run = (this.run || 0) + 1; this.clearAll(); this.lines = this.reading = null; u.limited = false; u.over = null; u.setTalk(); u.setPaper(); u.setGoal(null);
+    if (!this.on) return; const W = this.W, u = W.ui; this.on = false; this.run = (this.run || 0) + 1; this.clearAll(); this.step = this.steps = this.lines = this.reading = null; u.limited = false; u.over = null; u.setTalk(); u.setPaper(); u.setGoal(null);
     W.creatures.max = null; W.creatures.clear(); if (u.settings.creatures === false) W.creatures.set(false); for (const r of W.realm.rifts) r.shut = 0; if (W.realm.on) W.realm.die();
     W.am = this.am0; W.store.pocket = this.pocket0; W.bat = this.bat0; if (u.keep) { u.slots = u.keep; u.keep = null; u.selectSlot(0, true); } W.map.mark = null; W.torch = false;
     this.api.setWorld('time', u.world.time); this.api.setWorld('weather', u.world.weather); this.api.setWorld('fog', u.world.fog);
@@ -45,7 +45,7 @@ export class Story {
   clearAll() { this.clearThings(); for (const k in this.folk) this.gone(k); this.clearFoes(); if (this.car) { try { this.W.drive === this.car.v && this.api.exitCar(); this.W.fleet.remove(this.car); } catch { /* already gone */ } this.car = null; } }
   // Everything a chapter needs, whether it is reached by playing or picked in the menu
   async chapter(i) {
-    const W = this.W, id = this.run = (this.run || 0) + 1, C = this.script()[i]; this.ch = i; this.save.at = i; this.save.open = Math.max(this.save.open, i + 1); this.keep(); this.steps = null;
+    const W = this.W, id = this.run = (this.run || 0) + 1, C = this.script()[i]; this.ch = i; this.save.at = i; this.save.open = Math.max(this.save.open, i + 1); this.keep(); this.step = this.steps = this.lines = this.reading = null; W.ui.setTalk(); W.ui.setPaper(); // nothing of the last chapter goes on while the next one loads
     W.ui.setGoal(null); W.ui.card('Chapter ' + (i + 1), CHAPTERS[i]); this.play('rift_open', .25); this.clearAll();
     if (W.drive) this.api.exitCar(); if (W.realm.on && !C.realm) W.realm.die(); for (const r of W.realm.rifts) r.shut = C.realm ? 0 : 1;
     for (const [k, v] of Object.entries(C.world || {})) this.api.setWorld(k, v);
@@ -135,6 +135,8 @@ export class Story {
     for (const k in this.folk) { const f = this.folk[k], p = f.p; if (p.gone || p.rag || p.hp <= 0) { const u = p.pup; if (!f.lost) { f.lost = 1; const id = this.run; setTimeout(() => { if (this.on && this.run === id && u) { this.person(k, u.x, u.z, u.yaw); } }, 4000); } continue; } f.talkT = Math.max(0, f.talkT - dt); p.anim.talk = f.talkT > 0 ? .8 : 0; const u = p.pup, dx = P.x - u.x, dz = P.z - u.z, d = hypot(dx, dz);
       u.v = 0; const face = atan2(-dx, -dz); if (d < 7) { let a = face - u.yaw; a = atan2(sin(a), cos(a)); u.yaw += Math.max(-2.6 * dt, Math.min(2.6 * dt, a)); }
       if (f.follow && !this.lines) { if (d > 45) { const y = W.player.yaw; u.x = P.x + sin(y) * 4; u.z = P.z + cos(y) * 4; } else if (d > 2.6) this.walk(u, dx / d, dz / d, Math.min(5.2, d > 6 ? 4.6 : 1.7), dt, face); } u.y = W.people.floor(u.x, u.z); }
+    // a wagon that burns out is replaced where it stood, once nobody is near enough to see it come
+    if (this.car?.v?.wreck) { const q = this.carAt; if (!this.lost) { this.lost = 1; W.ui.toast('The wagon is done for. Any car will do, or come back here for another', 6000); } if (hypot(P.x - q[0], P.z - q[1]) > 40) { this.lost = 0; this.car = null; this.wagon(q); } }
     if (this.lines || this.reading || !this.step) return; const s = this.step;
     // the arrow points at whatever hunts the player, or it bites out of the dark unseen
     { let n = null, b = 1e9; for (const c of this.foes) if (!c.dead && !c.gone) { const d = hypot(c.x - P.x, c.z - P.z); if (d < b) { b = d; n = c; } } if (n && b < 45) { this.aimAt(n.x, n.z); this.hunted = 1; } else if (this.hunted) { this.hunted = 0; this.goal(s); } }
@@ -148,7 +150,7 @@ export class Story {
   // ---------- the story itself
   script() {
     const W = this.W, S = this, A = AT, rift = n => W.realm.rifts.find(r => r.name.startsWith(n)) || W.realm.rifts[0], maple = rift('Maple'), mainR = rift('Main'), at = (q, d = 2.4) => [q[0] + sin(q[2]) * -d, q[1] + cos(q[2]) * -d];
-    const stones = [[A.hall, ['walker']], [A.church, ['weaver']], [A.grocery, ['dragger', 'dragger']]], open = () => { for (const r of W.realm.rifts) r.shut = 0; };
+    const stones = [[A.hall, ['walker']], [A.church, ['weaver']], [A.grocery, ['dragger']]], open = () => { for (const r of W.realm.rifts) r.shut = 0; };
     const near = (r, d = 5) => { const y = r.yaw || 0; return [r.x + sin(y) * d, r.z + cos(y) * d]; }, nm = near(mainR, 7), np = near(maple, 9);
     const car = () => S.wagon(A.spawn);
     return [
@@ -184,7 +186,7 @@ export class Story {
   }
   // the red wagon at the side of the road by a place, clear of every other car
   wagon(q) {
-    if (this.car) return; const o = roadsAt(q[0], q[1])[0]; let x = q[0] + 6, z = q[1] + 2, yaw = 0; if (o?.x !== undefined) { const dx = q[0] - o.x, dz = q[1] - o.z, l = hypot(dx, dz) || 1, X = o.x + dx / l * 1.6, Z = o.z + dz / l * 1.6; yaw = atan2(dx, dz) + PI / 2;
+    if (this.car) return; this.carAt = q; const o = roadsAt(q[0], q[1])[0]; let x = q[0] + 6, z = q[1] + 2, yaw = 0; if (o?.x !== undefined) { const dx = q[0] - o.x, dz = q[1] - o.z, l = hypot(dx, dz) || 1, X = o.x + dx / l * 1.6, Z = o.z + dz / l * 1.6; yaw = atan2(dx, dz) + PI / 2;
       for (const t of [0, 5, -5, 10, -10, 15, -15, 20, -20]) { x = X + dz / l * t; z = Z - dx / l * t; if (!this.W.fleet.recs.some(r => { const p = r.v?.pos || r; return hypot(p.x - x, p.z - z) < 6.2; })) break; } }
     this.car = this.api.addCar('wagon', '#7a2620', x, z, yaw)?.rec;
   }

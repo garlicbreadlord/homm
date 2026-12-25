@@ -14,7 +14,7 @@ export class Third {
   body(dt, a) {
     const W = this.W, P = W.player, M = W.people, m = this.me; if (m.body && (!M.list.includes(m.body) || m.body.rag)) m.body = null;
     const x = P.pp.x + (P.p.x - P.pp.x) * a, z = P.pp.z + (P.p.z - P.pp.z) * a, y = P.ey ?? P.p.y;
-    if (!m.body) { const on = M.on, q = M.spawn(P.p.x, P.p.z, { who: this.who, still: 1, yaw: P.yaw, y: P.p.y, tall: 1, plaid: 1 }); M.on = on; if (!q) return null; q.me = 1; q.net = 'me'; q.pup = { x, y: P.p.y, z, yaw: P.yaw, v: 0 }; m.body = q; this.yaw = P.yaw; }
+    if (!m.body) { const on = M.on, q = M.spawn(P.p.x, P.p.z, { ...this.look, who: this.who, still: 1, yaw: P.yaw, y: P.p.y, tall: 1, plaid: 1 }); M.on = on; if (!q) return null; q.me = 1; this.look = q.L; /* the same clothes every time */ q.net = 'me'; q.pup = { x, y: P.p.y, z, yaw: P.yaw, v: 0 }; m.body = q; this.yaw = P.yaw; }
     // with a tool in the hands the body faces where the player looks, otherwise where it walks
     const q = m.body, u = q.pup, sp = P.sp || 0, vx = P.p.x - P.pp.x, vz = P.p.z - P.pp.z, id = W.item?.id, arm = id && id !== 'hands' || m.sw > 0 || W.in.aim; let to = this.yaw;
     if (arm || this.mode === 2 && sp < .3) to = P.yaw; else if (sp > .4 && hypot(vx, vz) > .002) to = atan2(-vx, -vz); else if (abs(wrap(P.yaw - this.yaw)) > 1.1) to = P.yaw;
@@ -28,7 +28,7 @@ export class Third {
   // At the wheel: the body sits in the car, whichever way the camera looks
   sit(v) {
     const W = this.W, M = W.people, m = this.me; if (m.body && (!M.list.includes(m.body) || m.body.rag)) m.body = null; S.fromArray(v.seat).applyMatrix4(v.group.matrixWorld);
-    if (!m.body) { const on = M.on, q = M.spawn(S.x, S.z, { who: this.who, still: 1, y: S.y - 1.2, tall: 1, plaid: 1 }); M.on = on; if (!q) return; q.me = 1; q.net = 'me'; q.pup = { v: 0 }; m.body = q; }
+    if (!m.body) { const on = M.on, q = M.spawn(S.x, S.z, { ...this.look, who: this.who, still: 1, y: S.y - 1.2, tall: 1, plaid: 1 }); M.on = on; if (!q) return; q.me = 1; this.look = q.L; /* the same clothes every time */ q.net = 'me'; q.pup = { v: 0 }; m.body = q; }
     const q = m.body, u = q.pup, f = D.set(0, 0, -1).applyQuaternion(v.group.quaternion); u.car = v; u.turn = W.views.turn; u.x = S.x; u.y = S.y - 1.2; u.z = S.z; u.yaw = atan2(-f.x, -f.z); u.v = u.arm = 0; q.duck = 0; q.hp = 100; m.item = ''; W.net?.tool(m);
   }
   // After the view through the eyes is made: step back from it

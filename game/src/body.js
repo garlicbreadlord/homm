@@ -99,7 +99,7 @@ export class Pose{ // where every part is: P joint positions, R rotations (rest 
       if(this.talk>.01){const g=.5+.5*sin(t*(1.9+k*.7)+k*2)*sin(t*.83+k);a=mixf(a,.32+.22*g,this.talk*(k?1:.65));e=mixf(e,1.25+.45*g,this.talk*(k?1:.65));tw-=.4*this.talk*g;}
       const dr=this.drop[k]=damp(this.drop[k],o.arm?.[k]?1:0,7,dt),af=this.fear*(1-run)*(1-dr);if(af>.01){a=mixf(a,1.0+.5*this.crouch,af);e=mixf(e,2.1+.15*this.crouch,af);b+=.12*this.fear;}if(dr>.01){a=mixf(a,.03-c*.08,dr);e=mixf(e,.10,dr);b=mixf(b,.045,dr);}
       a+=this.fx*.8;b+=abs(this.fz)*.6;
-      if(k&&this.wave>.01){a=mixf(a,.55,this.wave);b=mixf(b,1.15,this.wave);e=mixf(e,1.75,this.wave);}
+      if(k&&this.wave>.01){a=mixf(a,.42,this.wave);b=mixf(b,.52,this.wave);e=mixf(e,2.25,this.wave);}
       eul(q1,a,0,sd*b);if(k&&this.wave>.01)q1.multiply(q2.setFromAxisAngle(AY,-1.35*this.wave));else if(tw)q1.multiply(q2.setFromAxisAngle(AY,-sd*tw));R[ua].copy(R[1]).multiply(q1);at(fa,ua);
       R[fa].copy(R[ua]).multiply(q2.setFromAxisAngle(AX,e));if(k&&this.wave>.01)R[fa].multiply(q2.setFromAxisAngle(AZ,sin(t*9)*.42*this.wave));at(ha,fa);R[ha].copy(R[fa]).multiply(eul(q2,-.05-.1*run+c*.10*mv*(1-run),0,sd*-.05));
       // leg: two bones from hip to ankle

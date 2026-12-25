@@ -27,7 +27,7 @@ export class Views {
     if (this.idle > 1.4 && !orbit && !W.in.zoom) { this.yaw = damp(this.yaw, 0, 2.2, dt); this.pitch = damp(this.pitch, 0, 2.2, dt); } if (inside) this.yaw = clamp(this.yaw, -2.6, 2.6); this.turn = damp(this.turn, clamp((v.steer || 0) * 1.9, -1.1, 1.1), 16, dt);
     if (v.steerMesh) { v.steerMesh.matrix.copy(v.steerM).multiply(tm.makeRotationZ(this.turn)); v.steerMesh.matrixWorldNeedsUpdate = true; }
     const [w, h, L] = v.size, s = v.seat, f = a.set(0, 0, -1).applyQuaternion(g.quaternion), y0 = Math.atan2(-f.x, -f.z);
-    if (inside) { const p = m === 'driver' ? b.set(s[0], s[1], s[2]) : m === 'hood' ? b.set(0, s[1] + .12, Math.max(-L / 2 + .25, s[2] - 1.42)) : b.set(0, Math.max(.52, h * .33), -L / 2 - .14); if (m === 'driver') { p.x += Math.sin(this.yaw) * -.05; p.z -= Math.abs(Math.sin(this.yaw)) * .04; }
+    if (inside) { const p = m === 'driver' ? b.set(s[0], s[1], s[2]) : m === 'hood' ? v.rotor ? b.set(0, 1.2, -3) : b.set(0, s[1] + .12, Math.max(-L / 2 + .25, s[2] - 1.42)) : b.set(0, Math.max(.52, h * .33), -L / 2 - .14); if (m === 'driver') { p.x += Math.sin(this.yaw) * -.05; p.z -= Math.abs(Math.sin(this.yaw)) * .04; }
       cam.position.copy(p).applyQuaternion(g.quaternion).add(g.position); cam.quaternion.copy(g.quaternion).multiply(tq.setFromEuler(te.set(this.pitch, this.yaw, 0, 'YXZ'))); }
     else {
       if (orbit) { if (this.idle > 2.5) this.orb += dt * .16; } this.cy = this.cy == null ? y0 : this.cy + Math.atan2(Math.sin(y0 - this.cy), Math.cos(y0 - this.cy)) * (1 - Math.exp(-(orbit ? 1.5 : 5) * dt));
