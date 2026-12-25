@@ -79,7 +79,7 @@ export class Favors {
   }
   // named places to go to, near ones if there are any: [name, [x, z], distance]
   places(q, a_, b) {
-    const L = []; for (const [n, g] of this.W.console.places()) { if (/ (st|rd|ave|ln|dr|ct|loop|way|track|trail|lane|road|sq)$|^(spawn|home|desert|dry wash|farm|barn)$/.test(n)) continue; const a = g(), d = hypot(a[0] - q.x, a[1] - q.z); if (d > a_ && d < b) L.push([n, a, d]); }
+    const L = []; for (const [n, g] of this.W.console.places()) { if (/ (st|rd|ave|ln|dr|ct|loop|way|track|trail|lane|road|sq)$|^(alley|spawn|home|desert|dry wash|farm|barn)$/.test(n)) continue; const a = g(), d = hypot(a[0] - q.x, a[1] - q.z); if (d > a_ && d < b) L.push([n, a, d]); }
     const near = L.filter(l => l[2] < 420); return near.length ? near : L;
   }
   make_ride(q) {

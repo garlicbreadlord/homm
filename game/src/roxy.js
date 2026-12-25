@@ -5,6 +5,7 @@
 //   reel: [{k, d, no, c: canvas with N frames, n}], newest last   on: null | {t, cut: [...], i}   the film that runs
 import * as THREE from 'three';
 import { NEWS } from './paper.js';
+import { TOWN } from './town.js';
 const { min, max, sin, floor, random, PI } = Math, V3 = THREE.Vector3, M4 = THREE.Matrix4;
 const CW = 448, CH = 200, FW = 256, FH = 144, N = 12, COLS = 4, STEP = 1 / 8, KEEP = 6, REST = 14, FPS = 12, NOT = /^(killed|visitor|rebuilt)$/;
 const FONT = 'Georgia, "Times New Roman", serif', PAPER = '#d9d2c0', BLACK = '#0d0c0b', pick = a => a[random() * a.length | 0];
@@ -34,7 +35,7 @@ export class Roxy {
 
   // ---------- the film: [seconds, draw(t, 0..1)]
   cut() {
-    const card = (s, a, b) => [s, (t, u) => this.card(a, b)], L = [[2.7, (t, u) => this.leader(t)], card(3.2, 'HOLLOW PINE NEWSREEL', 'All of it true. Some of it on purpose.')], R = [...this.reel].reverse().sort((a, b) => NEWS[b.k].w(1) - NEWS[a.k].w(1)).slice(0, 4);
+    const card = (s, a, b) => [s, (t, u) => this.card(a, b)], L = [[2.7, (t, u) => this.leader(t)], card(3.2, TOWN.name.toUpperCase() + ' NEWSREEL', 'All of it true. Some of it on purpose.')], R = [...this.reel].reverse().sort((a, b) => NEWS[b.k].w(1) - NEWS[a.k].w(1)).slice(0, 4);
     if (!R.length) L.push(card(3.4, 'NOTHING HAPPENED', 'Here is a tree.'), [6, t => this.tree(t)], card(3.2, 'IT IS STILL THERE', 'Go out and do something. We will film it.'));
     const said = [...AFTER].sort(() => random() - .5); R.forEach((q, i) => { L.push(card(3.4, NEWS[q.k].t(1, q.d)[0], i ? '' : 'Yesterday, in this very town'), [N * STEP * 1.35 * 2, t => this.clip(q, t)]); if (i === 0 || i === 2) L.push(card(3, '', said.pop())); });
     L.push(card(4, 'THE END', 'Please take your popcorn with you. And your ladder.')); return L;

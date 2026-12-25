@@ -4,10 +4,11 @@
 //   W.home = new Home(W)   before W.signs.build(): the signs are drawn with the others of the town
 //   begin(api)  update(dt)  uses(c)  first(id)  present(name)  lot  spot()  buy(sale)
 // Furniture and plants put down in the house or its yard are there again next time, and so is the car that was parked in front.
+import { SPEC, mapKey } from './maps/index.js';
 import * as THREE from 'three';
 import { lotAt } from './town.js';
 import { still } from './creatures.js';
-const V3 = THREE.Vector3, { hypot, sin, cos, min, max, round, abs } = Math, HOME = 'homm-home-1', PURSE = 'homm-purse-1', STUFF = 'homm-stuff-1', ROOM = 80;
+const V3 = THREE.Vector3, { hypot, sin, cos, min, max, round, abs } = Math, HOME = mapKey('homm-home-1'), PURSE = 'homm-purse-1', STUFF = mapKey('homm-stuff-1'), ROOM = 80;
 const read = k => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch { return {}; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage may be blocked */ } };
 // Presents: one from each person of the town. [thing, what the player reads, looking at it]
 const PRESENTS = {
@@ -26,12 +27,14 @@ const HEADS = { deer: ['deer_mount', .62, 1.5, 'Your first buck. It looks a litt
 const SHELVES = [PRESENTS, HUNT, FOES], ALL = Object.assign({}, ...SHELVES), TOTAL = Object.keys(ALL).length, SAME = { doe: 'deer' };
 const m0 = new THREE.Matrix4(), m1 = new THREE.Matrix4(), e0 = new THREE.Euler(), H_ = .34, D_ = .2, WOOD = '#6b4a30';
 // Houses for sale: the one across from where everybody wakes up, then what each kind of street has to offer
-const OFFERS = [[null, 150, 'The house on Maple'], [/lake\/(farm|cape|fam|cot)/, 320, 'The house by the lake'], [/log_cabin/, 380, 'The log cabin'], [/modern\/modern_box/, 480, 'The modern house'], [/vic_tower/, 650, 'The house with the tower']];
+const OFFERS = SPEC?.homes || [[null, 150, 'The house on Maple'], [/lake\/(farm|cape|fam|cot)/, 320, 'The house by the lake'], [/log_cabin/, 380, 'The log cabin'], [/modern\/modern_box/, 480, 'The modern house'], [/vic_tower/, 650, 'The house with the tower']];
+
+const canBuy = l => l.kind === 'house' || !!SPEC?.homes?.some(o => o[0].test(l.tag + '/' + l.plan)); // a city has no houses with a yard: there it is a row house or a whole walk-up
 
 export class Home {
   constructor(W) {
     this.W = W; this.t = 0; this.st = 2; this.save = { at: null, paid: 0, got: {} }; const s = read(HOME); if (Array.isArray(s.at) && s.at.every(Number.isFinite)) this.save.at = s.at.slice(0, 2), this.save.paid = max(0, +s.paid || 0); for (const k in s.got || {}) if (ALL[k]) this.save.got[k] = 1;
-    const o = W.town.spawn, L = W.stream.lots.filter(l => l.l.kind === 'house').sort((a, b) => hypot(a.x - o.x, a.z - o.z) - hypot(b.x - o.x, b.z - o.z)); this.sales = [];
+    const o = W.town.spawn, L = W.stream.lots.filter(l => canBuy(l.l)).sort((a, b) => hypot(a.x - o.x, a.z - o.z) - hypot(b.x - o.x, b.z - o.z)); this.sales = [];
     for (const [re, price, name] of OFFERS) { const l = L.find(l => (!re || re.test(l.l.tag + '/' + l.l.plan)) && !this.sales.some(s => s.L === l)); if (l) this.sales.push(this.sign(l, price, name, this.sales.length)); }
   }
   // the board in the front yard. Its words belong to the signs of the town, and fall with it
@@ -56,7 +59,7 @@ export class Home {
 
   // ---------- the house
   // finds the bought house again, and lets the player wake up in front of it
-  settle() { const a = this.save.at, W = this.W; this.lot = a && W.stream.lots.filter(l => l.l.kind === 'house').sort((p, q) => hypot(p.x - a[0], p.z - a[1]) - hypot(q.x - a[0], q.z - a[1]))[0] || null; this.signs(); if (!this.lot) return; Object.assign(W.town.spawn, this.spot()); W.console.places().set('home', () => { const s = this.spot(); return [s.x, s.z, s.yaw]; }); }
+  settle() { const a = this.save.at, W = this.W; this.lot = a && W.stream.lots.filter(l => canBuy(l.l)).sort((p, q) => hypot(p.x - a[0], p.z - a[1]) - hypot(q.x - a[0], q.z - a[1]))[0] || null; this.signs(); if (!this.lot) return; Object.assign(W.town.spawn, this.spot()); W.console.places().set('home', () => { const s = this.spot(); return [s.x, s.z, s.yaw]; }); }
   signs() { for (const q of this.sales) { const own = q.L === this.lot; if (own && q.rec.B) this.W.stream.unprop(q.rec); this.W.signs.k && q.pieces.forEach((p, i) => { if (p.txt) this.W.signs.show('P' + q.rec.i + ':' + i, !own && !q.rec.B?.dead?.[i] && !q.rec.dead?.[i]); }); } }
   // on the path to the front door, looking at the street
   spot() { const L = this.lot, l = L.l, z = l.e.z1 + 2.6, x = L.x + l.front * cos(L.yaw) + z * sin(L.yaw), Z = L.z - l.front * sin(L.yaw) + z * cos(L.yaw); return { x, z: Z, y: this.W.ter.h(x, Z), yaw: L.yaw + Math.PI }; }

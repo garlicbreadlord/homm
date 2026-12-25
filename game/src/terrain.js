@@ -185,6 +185,7 @@ export function groundPlan(T){const hard=[],zone=[],mt={asphalt:1,sidewalk:2,con
     if(r.walk){const[g,w]=r.walk;for(const s of[-1,1])hard.push({pts:offset(wp,s*(r.w/2+g+w/2)),w:w+(g?0:.3),ch:2,joint:1});if(ds){const c=[];for(let i=0;i<=40;i++){const a=i/40*Math.PI*2,R=ds.R+g+w/2;c.push([ds.x+Math.cos(a)*R,ds.z+Math.sin(a)*R]);}hard.push({pts:c,w,ch:2,joint:1});}zone.push({pts:wp,w:r.w+10,ch:0});}
     if(r.kerb??(r.kind==='main')){zone.push({pts:wp,w:r.w+5,ch:2});if(r.disc)zone.push({x:r.disc.x,z:r.disc.z,r:r.disc.R+2.5,ch:2});}}
   for(const d of T.drives||[])hard.push({pts:d.pts,w:d.w,ch:mt[d.m]??1,...(d.ap||(mt[d.m]!==2)?{}:{joint:d.path?2:3})});
+  for(const q of T.paved||[])hard.push({...q,ch:mt[q.m]});
   for(const l of T.lots||[]){if(l.e)hard.push({x:l.x,z:l.z,yaw:l.yaw,x0:l.e.x0-.45,x1:l.e.x1+.45,z0:l.e.z0-.45,z1:l.e.z1+.45,ch:3});const p=l.pz||(l.e&&{x0:l.e.x0-7,x1:l.e.x1+7,z0:l.e.z0-12,z1:l.e.z1+9});if(p&&l.kind!=='barn')zone.push({x:l.x,z:l.z,yaw:l.yaw,...p,ch:0});}
   for(const a of T.areas||T._areas||[]){const b={x:a.x,z:a.z,yaw:a.yaw,...a.e};if(a.k==='parking'){hard.push({...b,ch:1});zone.push({...b,x0:b.x0-3,x1:b.x1+3,z0:b.z0-7,z1:b.z1+4,ch:0});}else if(a.k==='playground')hard.push({...b,ch:3});else if(a.k==='field'){if(a.crop==='wheat')zone.push({...b,ch:1});}else zone.push({...b,ch:0});}
   return{hard,zone,roads:T.roads||[],marks:T.marks,decals:T.decals};}
@@ -239,6 +240,10 @@ export class Terrain{
       let was=false;for(let i=1;i<p.length;i++)was=bad[i];}
     if(!P.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(P.map((_,i)=>i%3===1?1:0),3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);
     const m=patch(new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:1,roughness:.7,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,depthWrite:false,side:THREE.DoubleSide}),'plain',{ROADLINE:1},{},{key:'line',nrm:'gIn=0.;{float fd=length(vWP-cameraPosition);vec2 wq=mat2(.8,.6,-.6,.8)*vWP.xz;diffuseColor.a*=mix(smoothstep(.20,.46,vn(wq*.7)*.16+vn(wq*17.)*.32+vn(vWP.xz*53.)*.30+vn(wq*131.)*.22),.80,smoothstep(12.,45.,fd))*.80;diffuseColor.rgb*=.74+.36*vn(wq*2.3+9.);}'});
+    // Far off the ground is drawn with fewer triangles and lies a few centimetres higher or lower, which cut the paint into steps. Only its depth is
+    // moved towards the eye, as far as such a bump could hide it: the flatter the view, the more.
+    {const was=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{was.call(m,s,r);s.vertexShader=s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+      {float d=length(mvPosition.xyz),b=min(d*(.01+.0009*min(d,130.))/max(abs(cameraPosition.y-transformed.y),.5),d*.3);vec4 q=projectionMatrix*vec4(mvPosition.xyz*(1.-b/d),1.);gl_Position.z=q.z/q.w*gl_Position.w;}`);};}
     const me=new THREE.Mesh(g,m);me.receiveShadow=true;me.renderOrder=1;m.forceSinglePass=true;const joint=a=>C[a*3+1]<.09;this.paint=[...tiles(me,this.q.low?250:190,a=>!joint(a)),...tiles(me,this.q.low?90:60,joint,42)];for(const o of this.paint)scene.add(o);g.dispose();
   }
   // How much a kerb raises the ground right behind it (only drawn: feet and tyres stay on the plain ground)
