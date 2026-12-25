@@ -87,7 +87,7 @@ const lakeD=(x,z)=>{const dx=(x-lake.x)/lake.rx,dz=(z-lake.z)/lake.rz,q=hypot(dx
 const creekPts=[spline([[-700,-750],[-672,-640],[-700,-520],[-668,-400],[-690,-270],[-655,-150],[-668,-40],[-640,60],[-590,150],[-545,220],[-440,250]]),spline([[-250,300],[-205,350],[-160,440],[-120,470],[-20,492],[40,512],[170,560],[250,610],[330,690],[360,750]])];
 const cg=new Map();creekPts.forEach((p,c)=>{for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],m=26,vx=b[0]-a[0],vz=b[1]-a[1];gridAdd(cg,min(a[0],b[0])-m,max(a[0],b[0])+m,min(a[1],b[1])-m,max(a[1],b[1])+m,{c,i,ax:a[0],az:a[1],vx,vz,q:1/(vx*vx+vz*vz)})}});
 const creekW=(x,z)=>2.3+1.3*vn(x/31+5,z/31+8);
-const creekAt=(x,z)=>{const L=cg.get(cellOf(x,z));if(!L)return null;let b=1e9,o=null,T=0;for(const g of L){let t=((x-g.ax)*g.vx+(z-g.az)*g.vz)*g.q;t=t<0?0:t>1?1:t;const d=hypot(x-g.ax-g.vx*t,z-g.az-g.vz*t);if(d<b){b=d;o=g;T=t}}return{d:b-creekW(x,z),c:o.c,s:o.i-1+T}};
+export const creekAt=(x,z)=>{const L=cg.get(cellOf(x,z));if(!L)return null;let b=1e9,o=null,T=0;for(const g of L){let t=((x-g.ax)*g.vx+(z-g.az)*g.vz)*g.q;t=t<0?0:t>1?1:t;const d=hypot(x-g.ax-g.vx*t,z-g.az-g.vz*t);if(d<b){b=d;o=g;T=t}}return{d:b-creekW(x,z),c:o.c,s:o.i-1+T}};
 // lagoons in the free land between the streets: a clear one with pale sand, a dark one in the wood, a pool under a small fall
 const lagoons=[
  {id:'blue',name:'Turquoise Lagoon',x:48,z:444,r:27,depth:4.6,beach:4.2,ph:[.4,2.1,.9],kind:0},

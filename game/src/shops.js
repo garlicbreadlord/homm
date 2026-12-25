@@ -8,7 +8,7 @@ import { WORTH } from './craft.js';
 import { NAME } from './storage.js';
 const { hypot, atan2, max, min, round, random } = Math, V3 = THREE.Vector3, pick = a => a[random() * a.length | 0], cap = s => s.replace(/^./, c => c.toUpperCase());
 // what one unit of a material is worth, and the few things that are worth more or less than what they are made of
-const MAT = { wood: 2, cloth: 1, metal: 1, paper: .5, glass: 1, plastic: .5, food: 2, chem: 1, fire: 1, bone: 6, silk: 9, essence: 15 }, VAL = { meat: 5, antler: 12, hide: 6, feather: 1, watch: 14, glasses: 3, photo: 0, keys: 0, bandage: 0, battery: 0 };
+const MAT = { wood: 2, cloth: 1, metal: 1, paper: .5, glass: 1, plastic: .5, food: 2, chem: 1, fire: 1, bone: 6, silk: 9, essence: 15 }, VAL = { meat: 5, fish: 5, antler: 12, hide: 6, feather: 1, watch: 14, glasses: 3, photo: 0, keys: 0, bandage: 0, battery: 0 };
 const meal = (n, p, t) => ({ n, p, do: W => { W.player.hp = 1; W.sfxRaw.play('cloth', {}); return t; } }), it = (id, p, n) => ({ id, p, n }), gun = (g, n, p) => ({ g, n, p });
 const COFFEE = { n: 'Coffee', p: 2, do: W => { W.player.swift = max(W.player.swift || 0, W.t + 60); return 'Strong stuff. You will want to run a little.'; } };
 // hi: the first words. sell: what is on offer. buy: materials they pay for, k: how well. late: open at night

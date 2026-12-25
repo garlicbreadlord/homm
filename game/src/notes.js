@@ -26,6 +26,8 @@ export class Notes {
       { id: 'favor', t: 'Do somebody a favor', done: F?.save.n > 0, h: 'Walk up to anybody and press E' },
       { id: 'home', t: 'Have a house of your own', done: !!H?.lot, h: `They start at $${cheap}. You have $${cash}. Favors pay, shops buy what you find` },
       { id: 'hunt', t: 'Bring something home from the woods', done: !!(got.deer || got.rabbit || got.turkey || got.boar), h: 'Crouch, and do not make noise. The diner pays for fresh meat' },
+      { id: 'fish', t: 'Catch a fish', done: W.fish?.save.n > 0, h: 'A rod stands on every jetty. The lake is in the southwest' },
+      ...(W.fish?.save.n > 2 ? [{ id: 'walter', t: 'Meet Old Walter', done: !!W.fish.save.old, h: 'Older than the jetty. Far out in the lake, for those who have caught a few others' }] : []),
       { id: 'paper', t: 'Get into the newspaper', done: W.paper?.no > 1, h: 'Do something worth writing about. A new one lies by the door every morning' },
       { id: 'realm', t: 'Walk into a black arch and come out again', done: !!got.realm, h: r ? `The nearest is the ${r.name.toLowerCase()}. Shadows hide you in there` : 'Shadows hide you in there' },
       { id: 'dial', t: 'Find out what the sundials are for', done: !!this.flags.dial, h: 'They stand on open ground, on the other side of the arches' },
