@@ -50,6 +50,7 @@ import {Thief} from './thief.js';
 import {Law} from './law.js';
 import {Notes} from './notes.js';
 import {Guests} from './guests.js';
+import {Rooms} from './rooms.js';
 import {Cookout} from './cookout.js';
 import {Stone} from './stone.js';import{Fish}from'./fish.js';import{Roxy}from'./roxy.js';
 import {Ladder} from './ladder.js';
@@ -174,6 +175,7 @@ function atDoor(D,p,ang=0){const a=D.B.yaw+(D.d.yaw||0)+ang,x=p.x-D.wp[0],z=p.z-
 function swing(D){const P=W.player,q=atDoor(D,P.p);if(Math.abs(q[1])>2.2)return D.d.swing||1;const s=q[1]>0?1:-1,a=D.B.yaw+(D.d.yaw||0)+1.5*s,w=D.d.w,h=D.d.h;let bad=0;for(const k of[.55,.85]){tv.set(D.wp[0]+Math.cos(a)*w*k,D.wp[1]+h*.5,D.wp[2]-Math.sin(a)*w*k);W.phys.obb(tv,tq.setFromAxisAngle(UP,a),[w*.12,h*.36,.03],e=>{if(e!==D&&e.t!=='player'&&e.t!=='ground'&&e.t!=='debris')bad=1;});}return bad?D.d.swing||1:s;}
 W.setDoor=setDoor;function setDoor(D,open,fast){if(D.dead)return;if(D.locked&&open){sfx.door('metal','close',{p:A(D.wc()),speed:.3});return;}const was=D.to;if(open&&!D.ang)D.sw=swing(D);D.to=open?1.65:0;D.fast=fast;if(was!==D.to){W.log.push(['door',open]);W.net?.door(D,open);}const p=A(D.wc()),k=D.d.glass?'glass':D.snd==='metal'?'metal':'wood';if(open)sfx.door(k,'open',{p,speed:fast?1:.45,occl:occ(tv.set(...p)),bell:D.d.bell||(D.d.ext&&!/house|row/.test(D.B.b.kind||'house'))});}
 function insideOf(p){for(const B of W.near||[]){if(!B.box)continue;const l=B.local(p);if(Math.abs(l[0])<B.r&&Math.abs(l[2])<B.r&&l[1]>-1&&l[1]<B.box[1])if(B.b.rooms?.some(r=>l[0]>r.min[0]-.1&&l[0]<r.max[0]+.1&&l[2]>r.min[2]-.1&&l[2]<r.max[2]+.1&&l[1]>r.min[1]-.4&&l[1]<r.max[1]+.3))return B;}return null;}
+W.insideOf=insideOf;W.rooms=new Rooms(W);
 
 // ------------------------------------------------------------------ materials of imported models
 const pm=new Map();
@@ -425,7 +427,7 @@ function frame(dt,render=true){
     // After a slow frame there is more to catch up with. While steps are dear (a house coming down) only as many are made as
     // fit in, and the rest is let go: a breath of slow motion and not a row of slower and slower frames.
     const most=Math.max(2,Math.min(6,Math.floor(10/(stepMs+.01))));let n=0;while(acc>=1/60&&n<most){const s0=performance.now();fixed(1/60);stepMs+=(Math.min(20,performance.now()-s0)-stepMs)*.25;acc-=1/60;n++;}if(acc>=1/60)acc%=1/60;W.steps=n;}const a=acc*60;
-  tick('view',()=>view(a,dt));W.realm?.update(W.paused?0:dt);if(!W.paused){W.dial?.update(dt);W.shade?.update(dt);W.lost?.update(dt);W.ball?.draw(dt);W.fish?.update(W.play?dt*W.slow:0);}tick('cars',()=>{for(const v of W.cars)drawCar(v,a,dt);W.army.bolts();W.stand?.update();W.scenery?.update();});tick('crowd',()=>W.people?.draw());tick('monsters',()=>W.creatures?.draw(a,W.play&&!W.paused?dt*W.slow:0));tick('inside',()=>{W.inB=insideOf(cam.position);if(W.inB)dl.home=W.inB;});W.indoor=damp(W.indoor||0,W.inB?1:0,5,dt);U.uIndoor.value=W.indoor;if(U.uDay.value>.5)U.uLampK.value=Math.max(U.uLampK.base||0,.27*W.indoor);U.uTime.value=W.t;
+  tick('view',()=>view(a,dt));W.realm?.update(W.paused?0:dt);if(!W.paused){W.dial?.update(dt);W.shade?.update(dt);W.lost?.update(dt);W.ball?.draw(dt);W.fish?.update(W.play?dt*W.slow:0);}tick('cars',()=>{for(const v of W.cars)drawCar(v,a,dt);W.army.bolts();W.stand?.update();W.scenery?.update();});tick('crowd',()=>W.people?.draw());tick('monsters',()=>W.creatures?.draw(a,W.play&&!W.paused?dt*W.slow:0));tick('inside',()=>{W.inB=insideOf(cam.position);if(W.inB)dl.home=W.inB;W.rooms.update(dt);});W.indoor=damp(W.indoor||0,W.inB?1:0,5,dt);U.uIndoor.value=W.indoor;if(U.uDay.value>.5)U.uLampK.value=Math.max(U.uLampK.base||0,.27*W.indoor);U.uTime.value=W.t;
   nearby(dt);tick('plants',()=>{W.scat.update(cam.position,W.fx_,W.fz_,W.hf);W.ter.update(cam.position,W.fx_,W.fz_,W.hf);W.kerbs?.update(cam.position,W.q.low||W.q.lite?70:190);W.worn?.update(cam.position);});tick('upload',()=>{W.prims.step=W.drive?2:.75;W.prims.flush(cam,dl.isDay?0:26);});shades();
   W.third.as(()=>{W.creative?.tick(dt);W.console?.tick(dt);});if(W.play&&!W.paused){W.story?.update(dt);if(W.flat?.on)W.flat.update();else{W.guide?.update(dt);W.favors?.update(dt);W.shops?.update(dt);W.guests?.update(dt);W.thief?.update(dt);W.law?.update(dt);W.home?.update(dt);W.cookout?.update(dt);W.stone?.update(dt);W.ladder?.update(dt);W.clock?.update(dt);W.paper?.update(dt);W.roxy?.update(dt);W.notes?.update(dt);W.animals?.update(dt);}}W.score?.update(dt);if(W.play)W.net?.update(dt);const pu=W.ter.push;pu[0].set(P.p.x,P.p.z,.75,W.drive?0:1);W.cars.filter(c=>c.near).slice(0,3).forEach((c,i)=>{pu[i+1].set(c.pos.x,c.pos.z,2.2,2);const q=c.group.quaternion,S=c.size;W.ter.carB[i].set(1-2*(q.y*q.y+q.z*q.z),2*(q.w*q.y-q.x*q.z),S?S[0]*.47:0,S?S[2]*.46:0);});
   tick('lights',()=>lightsUpdate(dt));tick('fx',()=>W.fx.update(dt*(W.paused?0:W.slow),(x,z)=>W.ter.h(x,z)));tick('sun',()=>mood(dt));

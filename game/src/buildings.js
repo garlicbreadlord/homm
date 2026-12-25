@@ -349,7 +349,9 @@ class B{
       case'cell':{A('cot2',{corner:1});A('toilet');break}
     }}
   chairs(q,c,f,n,_,yaw=0){const r=this.r,P=this.P,w=f.w/2,d=f.d/2,L=n>=4?(f.w>1.3?[[-w*.48,d+.16,PI],[w*.48,d+.16,PI],[-w*.48,-d-.16,0],[w*.48,-d-.16,0]]:[[0,d+.16,PI],[0,-d-.16,0],[w+.16,0,-H2],[-w-.16,0,H2]]):[[0,d+.16,PI],[0,-d-.16,0]];const s=Math.sin(yaw),k=Math.cos(yaw);for(const[x,z,a]of L){const ch=F.chair(r,P),ya=a+yaw+r()*.24-.12,e=Math.sign(x)*(w+.4);/* a kitchen is walked through: no chair where it would close the way past the table */if(q.k==='kitchen'&&n>=4&&!z&&!this.free(q,c.x+Math.min(e,e+Math.sign(x)*.66),c.x+Math.max(e,e+Math.sign(x)*.66),c.z-.3,c.z+.3))continue;this.center(q,ch,c.x+x*k+z*s,c.z-x*s+z*k,ya,{m:-.2});}
-    // things on the table
+    // things on the table: a place of work or study has books, papers and a reading lamp, a home has plates
+    if(/library|townhall|school|police|firestation|clinic|bank/.test(this.kind)){place(this,F.readlamp(r,P),c.x,q.y0+f.h,c.z,yaw,q.i);
+      L.forEach(([x,z],i)=>{if(i&&q_()<.3)return;const m=f.w>1?.58:.45;place(this,F.studybook(q_,P,i%3===2),c.x+(x*k+z*s)*m,q.y0+f.h,c.z+(-x*s+z*k)*m,yaw+(z<0?PI:0)+(q_()-.5)*.3,q.i)});return}
     const T=kit(1,1,.1);T.h=.1;const g=F.candles(r,P);if(r()<.6)place(this,g,c.x,q.y0+f.h,c.z,0,q.i);else{const b=kit(.3,.3,.2);b.n('tile_white','#c4ccd0',.26,.08,0,0,0,{r:[PI,0,0]});b.s('plastic','#c8402c',.08,.08,.08,.03,.05,.02,{nocol:1});b.s('plastic','#d8a02c',.08,.08,.08,-.04,.05,-.02,{nocol:1});place(this,b,c.x,q.y0+f.h,c.z,0,q.i)}
     for(const[x,z]of L.slice(0,2)){const p=kit(.25,.25,.05);p.y('tile_white','#e4e0d4',.23,.014,0,0,0,{nocol:1});p.b('metal_brushed','#ccc',.014,.005,.17,.15,0,0,{nocol:1});const m=f.w>1?.62:.5;place(this,p,c.x+(x*k+z*s)*m,q.y0+f.h,c.z+(-x*s+z*k)*m,yaw,q.i)}}
 

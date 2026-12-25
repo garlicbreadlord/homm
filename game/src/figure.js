@@ -88,12 +88,13 @@ void RE_People(const in IncidentLight dl,const in vec3 gp,const in vec3 gn,const
 #define RE_Direct RE_People
 `;
 // what the wet of the eye throws back of the light around it: a bright window above the middle, whatever the place is lit by
-export const FIN=`if(gIn<.5)reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.05,.055,.066)*(1.-uDay)*smoothstep(5.,1.5,length(vViewPosition))*saturate(dot(normal,normalize(vViewPosition))); // whoever stands close can be made out at night
+export const FIN=`if(gIn>.25){float u_=(vec4(gSk>0.?gNs:normal,0.)*viewMatrix).y;reflectedLight.indirectDiffuse*=mix(.60,.98,smoothstep(-.85,.75,u_));reflectedLight.indirectSpecular*=mix(.14,1.,smoothstep(.15,.45,gRough));} // a room sends more light from its lamps and windows than from the floor, which gives a face its shape; an eye mirrors one window, not a pale film all over
+reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.05,.055,.066)*(1.-uDay)*smoothstep(5.,1.5,length(vViewPosition))*saturate(dot(normal,normalize(vViewPosition))); // whoever stands close can be made out at night
 if(gHr>.5)reflectedLight.indirectDiffuse*=vec3(1.45,1.32,1.20); // light wanders from hair to hair, so hair in the shade is dark but not black
 if(gSk>0.){vec3 a=diffuseColor.rgb;reflectedLight.indirectDiffuse*=mix(vec3(1.),pow(a/max(dot(a,vec3(.2126,.7152,.0722)),.01),vec3(mix(.04,.28,smoothstep(.2,-.35,(vec4(gNs,0.)*viewMatrix).y)))),gSk);} // the light of the sky wanders through skin and from skin to skin, so its shade is warm, most of all under the chin
 if(gWet>0.)reflectedLight.directSpecular+=gWet*(reflectedLight.indirectDiffuse+reflectedLight.directDiffuse*.35)/max(diffuseColor.rgb,vec3(.02));`;
 export const NRM=`{ float zn=floor(vZ+.5),r1=.85,ns=1.,dist=length(vViewPosition),fine=smoothstep(7.,2.,dist),bump=0.;vec2 eb=vec2(0.);vec3 p=vR;float side=abs(p.x);
- vec4 pSkin=pt(${ROW})*vec4(.845,.92,.926,1.),pTop=pt(${ROW+1}),pBot=pt(${ROW+2}),pHair=pt(${ROW+3}),pHat=pt(${ROW+5}),pOut=pt(${ROW+7}),pEye=pt(${ROW+8});int has=int(pHat.w+.5);
+ vec4 pSkin=pt(${ROW})*vec4(.845,.92,.926,1.),pTop=pt(${ROW+1}),pBot=pt(${ROW+2}),pHair=pt(${ROW+3}),pHat=pt(${ROW+5}),pOut=pt(${ROW+7}),pEye=pt(${ROW+8});int has=int(pHat.w+.5);gIn=step(.004+.99*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))),pEye.z); // 1 in a room: lit by its lamps and windows, not by the sky; between the two for a moment in a doorway
  vec3 c=texture2D(pC,vT).rgb*2.,k=texture2D(pM,vT).rgb,nt=texture2D(pN,vT).xyz;vec2 nm=nt.xy*2.-1.;vec4 st=texture2D(pH,vT);bool nw=abs(vZ-zn-.2)<.1&&zn<8.5;float rk=k.g;if(nw){gAO*=mix(1.,k.r,.85);k=vec3(0.);} // the newer clothes: shade in their folds and roughness from their picture
 
 if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>(nw?(has&${TUCK})!=0?.985:.93:.79)||zn<.5&&((has&${TUCK})!=0&&p.y<.972||(has&16)!=0&&(p.y<.78||!gl_FrontFacing&&p.y<1.12)||!nw&&(has&2)!=0&&(side>.14||p.z>-.01&&p.y<1.36)))discard; // hidden under what hangs over it
@@ -105,8 +106,9 @@ if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>(nw?(has&${TUCK})!=0?.985:.93:.79)||zn<.5&&(
    if(sl>.5){k2=1.;n_=24.;t_=e.x*n_;}else{k2=dot(e,e);n_=floor(131.*(.165+max(0.,1.-(iy+.5)/24.)*.16)+.5)/6.28318;t_=atan(e.x,e.y)*n_;}
    float ux=(e.y*ex.x-e.x*ex.y)/k2,uy=(e.y*ey.x-e.x*ey.y)/k2,D=ux*vy-uy*vx;D=abs(D)<1e-12?1e-12:D;vec3 off=(Px*vy-Py*vx)/D*((fract(t_+mod(iy,2.)*.5)-.5)/n_)+(Py*ux-Px*uy)/D*((fract(p.y*24.)-.5)/24.);dt=smoothstep(.0100,.0084,length(off));}
 
-  if(pat>.5&&pat<1.5)dy=mix(dy,vec3(.86,.85,.82),smoothstep(.46,.5,abs(fract(p.y*20.)-.5)+.25)*.85);
-  else if(pat>1.5&&pat<2.5){vec2 g=abs(fract(u*(nw?21.:15.)+vec2(0.,.2))-.5);float a=smoothstep(.27,.23,g.x),b=smoothstep(.27,.23,g.y);dy=mix(dy,dy*.3,(a+b)*.42);dy=mix(dy,vec3(.8,.77,.7),(smoothstep(.46,.485,g.x)+smoothstep(.46,.485,g.y))*.4);}
+  if(pat>.5&&pat<1.5)dy=mix(dy,vec3(.86,.85,.82),mix(smoothstep(.23-max(.02,fwidth(p.y*20.)*.6),.23+max(.02,fwidth(p.y*20.)*.6),abs(fract(p.y*20.)-.5)),.5,smoothstep(.4,.8,fwidth(p.y*20.)))*.85);
+  else if(pat>1.5&&pat<2.5){vec2 v=u*(nw?21.:15.)+vec2(0.,.2),g=abs(fract(v)-.5),w=max(abs(dFdx(v)),abs(dFdy(v)))*.6,sb=max(vec2(.02),w),sl=max(vec2(.0125),w); // checks: from further off a line gets wider and fainter, it does not break into dashes
+   vec2 ab=mix(smoothstep(.25+sb,.25-sb,g),vec2(.5),smoothstep(.35,.7,w)),ln=smoothstep(.4725-sl,.4725+sl,g)*.0675/(.0275+sl*3.2);ln=mix(ln,vec2(.055),smoothstep(.35,.7,w));dy=mix(dy,dy*.3,(ab.x+ab.y)*.42);dy=mix(dy,vec3(.8,.77,.7),min(ln.x+ln.y,2.)*.4);}
   else if(pat>2.5&&pat<3.5)dy=mix(dy,vec3(.82,.8,.76),smoothstep(1.27,1.275,p.y)*smoothstep(1.33,1.325,p.y));
   else if(pat>3.5)dy=mix(dy,dots,dt);
   if(zn>2.5&&zn<3.5){if(mod(floor(kd/4.),2.)>.5)dy=mix(dy,dots,dt);
@@ -127,6 +129,7 @@ if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>(nw?(has&${TUCK})!=0?.985:.93:.79)||zn<.5&&(
   float l0=dot(c,vec3(.3,.6,.1));c=mix(vec3(l0),c,mix(.55,1.05,pale));c=mix(c,vec3(l0),lp*.8);
   c*=pSkin.rgb;float mot=vn(p.xy*70.+p.zz*50.)*.6+vn(p.xy*190.+p.zz*90.)*.4;c*=mix(vec3(1.),mix(vec3(.98,.93,.93),vec3(1.03,.88,.85),pale),mot*.55);if(nw)c*=vec3(1.,.90,.85);r1=nw?rk*.55+.10*mot+.12:.50+.10*mot;ns=.95;gSk=1.;gSoft=1.;
   vec2 po=pores(p,dist,bump);if(zn>1.5)bump*=.3;r1+=po.x*.16-po.y*.05;c*=1.-po.x*.07;
+  if(nw&&p.y<.172){float an=atan(p.x-(p.x>0.?.092:-.092),p.z-.008),rb=.5+.5*sin(an*46.),cf=smoothstep(.150,.153,p.y);c=(sd<.55?vec3(.60,.59,.57):sd<.78?vec3(.17,.175,.185):vec3(.028,.029,.033))*mix(.93+.14*vn(vec2(an*90.,p.y*2600.)),.74+.34*rb,cf*fine)*mix(1.,.55,smoothstep(.1705,.172,p.y))*mix(.55,1.,smoothstep(.088,.125,p.y));r1=.95;gSk=0.;gSkT=0.;bump=(rb*cf*.0004)*fine;} // socks
   if(zn<1.5){
    float oil=smoothstep(.034,.010,side)*step(p.z,-.04)*smoothstep(1.585,1.61,p.y);r1=mix(r1,.36,oil*.6);c*=mix(vec3(1.),vec3(1.05,.95,.94),pale*exp(-pow((p.y-1.612)/.018,2.))*smoothstep(.075,.03,side));
    c*=1.-.22*pale*step(.70,sd)*smoothstep(.62,.74,vn(p.xy*410.+3.))*smoothstep(1.63,1.61,p.y)*smoothstep(1.57,1.59,p.y); // freckles
