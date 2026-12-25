@@ -57,7 +57,7 @@ uniform float uTime; uniform vec3 uWind;
 #endif
 #ifdef M_GRASS
 attribute vec2 aCell; varying vec3 vCol; varying float vH;
-uniform sampler2D tHgt; uniform sampler2D tSpB; uniform vec4 uGrid; uniform float uTime; uniform vec3 uWind; uniform float uSize; uniform vec2 uFade; uniform vec4 uPush[4]; uniform float uSnow;
+uniform sampler2D tHgt; uniform sampler2D tSpB; uniform vec4 uGrid; uniform float uTime; uniform vec3 uWind; uniform float uSize; uniform vec2 uFade; uniform vec4 uPush[4]; uniform vec4 uCarB[3]; uniform float uSnow;
 float gh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 #endif
 #ifdef M_TERRAIN

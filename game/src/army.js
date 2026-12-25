@@ -11,6 +11,7 @@ import {Kit,assemble,EXTRA,VEHICLE_KINDS,wheelGeo,lugGeo,detailMaterial,paintMat
 const V3=THREE.Vector3,Qn=THREE.Quaternion,PI=Math.PI,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,damp=(a,b,k,dt)=>lerp(a,b,1-Math.exp(-k*dt)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),A=p=>[p.x,p.y,p.z],rnd=(a=1)=>(Math.random()-.5)*2*a;
 const url=p=>(globalThis.__EMBED&&globalThis.__EMBED[p])||p,UP=new V3(0,1,0),ONE=new V3(1,1,1);
 export const OLIVE='#4d5138',SAND='#a08a62';
+const HIP={jeep:[.53,.9],cargo:[1,1.39]}; // floor and hip height on the seat, measured on the detailed models
 export const ARMY={tank:'Tank',apc:'Armored carrier',jeep:'Army jeep',cargo:'Army truck',heli:'Helicopter'};
 // For the toolbox: every vehicle in both paints
 export const armyItems=()=>Object.entries(ARMY).flatMap(([k,n])=>[{id:k,car:k,name:n,color:OLIVE},{id:k+'_sand',car:k,name:n+', sand',color:SAND}].map(i=>({...i,tab:'vehicles'})));
@@ -43,7 +44,7 @@ function fromModel(kind,M,hex){const I=M.info[kind],S=SPEC[kind],O=I.origin||{},
   const R=I.wheelR,pl=I.place?.wheel||(I.wheelPos||[]).map(w=>[w[0],w[1],w[2],w[3]??(w[0]<0?PI:0)]),order=pl.map((w,i)=>i).sort((a,b)=>pl[a][2]-pl[b][2]||pl[a][0]-pl[b][0]),sets=[],wheels=[],wheelPos=order.map(i=>pl[i].slice(0,3));
   const track=P.has('track');if(P.has('wheel')){if(track)for(const n of['wheel','idler','sprocket','roller']){if(!P.has(n))continue;const q=n==='wheel'?order.map(i=>pl[i]):I.place[n],m=new THREE.InstancedMesh(geo(n),skin(T,hex||OLIVE),q.length);paints.push(m);mesh(n,null,m);m.frustumCulled=false;g.add(m);sets.push({m,q,r:I[n+'R']||(n==='roller'?.09:R),road:n==='wheel'});}
     else for(const p of order.map(i=>pl[i])){const w=new THREE.Group(),m=mesh('wheel');m.rotation.y=p[3];w.add(m);w.position.set(...p);g.add(w);wheels.push(w);}}
-  const v={...S,kind,group:g,body,wheels,meshes:{paint:body},hex0:hex||OLIVE,size:[W,H,L],wheelR:R,wheelRadii:wheelPos.map(()=>R),wheelPos,seat:I.seat||[-.4,H*.75,-.2],exhaust:I.exhaust||[W*.35,H*.4,L/2],lights:{head:I.head||[[-W*.36,H*.42,-L*.42],[W*.36,H*.42,-L*.42]],tail:I.tail||[[-W*.36,H*.4,L*.47],[W*.36,H*.4,L*.47]]},glass:glass?[glass]:[],panes:[],beacons:[],parts:0,nodes,
+  const v={...S,kind,group:g,body,wheels,meshes:{paint:body},hex0:hex||OLIVE,size:[W,H,L],wheelR:R,wheelRadii:wheelPos.map(()=>R),wheelPos,seat:I.seat?[...I.seat.slice(0,3),...(HIP[kind]||I.seat.slice(3))]:[-.4,H*.75,-.2],exhaust:I.exhaust||[W*.35,H*.4,L/2],lights:{head:I.head||[[-W*.36,H*.42,-L*.42],[W*.36,H*.42,-L*.42]],tail:I.tail||[[-W*.36,H*.4,L*.47],[W*.36,H*.4,L*.47]]},glass:glass?[glass]:[],panes:[],beacons:[],parts:0,nodes,
     setLights(){},setSiren(){},breakGlass(){return false;},nearestPane(){return-1;},fix(){},stats(){return{total:0};},dispose(){},
     tint(h){for(const m of paints)m.material=skin(T,h);}};
   if(nodes.steer){const n=nodes.steer;if(I.steeringAxis){n.quaternion.setFromUnitVectors(new V3(0,0,1),new V3(...I.steeringAxis).normalize());const q=n.children[0];q.geometry=q.geometry.clone().applyQuaternion(n.quaternion.clone().invert());}n.matrixAutoUpdate=false;n.updateMatrix();v.steerMesh=n;v.steerM=n.matrix.clone();v.steerR=I.steerR||(kind==='cargo'?.24:.2);}
