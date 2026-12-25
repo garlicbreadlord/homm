@@ -397,6 +397,7 @@ for(const l of lots){const r=mul(l.seed+5),home=l.kind==='house',x=l.gar?l.gar.x
   if(l.kind==='police')for(const k of[-1,1]){const[u,v]=toW(l,l.e.x1+2.4,k*3);if(okAt(u,v,1))car('police','#e8e8e4',u,v,l.yaw,{lot:l.id})}
   if(l.kind==='workshop'){const[u,v]=toW(l,l.e.x1+2.2,0);if(okAt(u,v,1))car('sedan','#6b5a4a',u,v,l.yaw+.2,{wreck:1,lot:l.id})}}
 
+for(const l of lots)if(l.kind==='workshop'){const[u,v]=toW(l,1.95,1.05);cars.push({id:cars.length,kind:'sedan',color:'#3f6f78',p:[f3(u),f3(heightAt(u,v)),f3(v)],yaw:f3(l.yaw),lot:l.id})} // the one being worked on, in the bay
 // ------------------------------------------------------------------ trees
 // k: index into this list, the same order as floraKit().trees
 export const TREES=['pine_tall','pine_bent','pine_full','oak_wide','maple','birch','snag'];

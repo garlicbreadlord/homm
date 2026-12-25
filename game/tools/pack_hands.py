@@ -16,6 +16,10 @@ for f in ('hand_grip', 'hand_trigger', 'hand_support', 'hand_fist', 'hand_relaxe
         v = np.zeros(len(P), dtype=[('p', '<i2', 3), ('u', '<i2', 2), ('n', 'i1', 3), ('x', 'i1')])
         v['p'] = np.round(P / q * 32767); v['u'] = np.round(T * 32767); v['n'] = np.round(np.clip(N, -1, 1) * 127); ix = np.array(p['index'], '<u2')
         head['parts'][k + '.' + s] = {'n': len(P), 'i': len(ix), 'p': q, 'v': len(blob), 'x': len(blob) + len(P) * 14}; blob += step(v) + step(ix.reshape(-1, 1))
+if os.path.exists(os.path.join(S, 'me.json')):  # the body below the eyes: two bones a point, their share after the shape
+    p = json.load(open(os.path.join(S, 'me.json'))); P = np.array(p['position']).reshape(-1, 3); q = float(abs(P).max()); v = np.zeros(len(P), dtype=[('p', '<i2', 3), ('u', '<i2', 2), ('n', 'i1', 3), ('x', 'i1')])
+    v['p'] = np.round(P / q * 32767); v['u'] = np.round(np.array(p['uv']).reshape(-1, 2) * 32767); v['n'] = np.round(np.clip(np.array(p['normal']).reshape(-1, 3), -1, 1) * 127); ix = np.array(p['index'], '<u2'); b = np.stack([p['boneA'], p['boneB'], np.round(np.array(p['weightB']) * 255)], 1).astype(np.uint8)
+    o = len(blob); head['parts']['me'] = {'n': len(P), 'i': len(ix), 'p': q, 'v': o, 'x': o + len(P) * 14, 'b': o + len(P) * 14 + len(ix) * 2}; blob += step(v) + step(ix.reshape(-1, 1)) + step(b)
 j = json.dumps(head, separators=(',', ':')).encode(); open(os.path.join(G, 'hands.bin'), 'wb').write(struct.pack('<I', len(j)) + j + blob); print('hands.bin', (len(j) + len(blob)) >> 10, 'KB')
 C = int(os.environ.get('C', 2048)); D = int(os.environ.get('D', 1024))
 Image.open(os.path.join(S, 'hands_c.webp')).convert('RGB').resize((C, C), Image.LANCZOS).save(os.path.join(G, 'hands_c.webp'), quality=86, method=6)
