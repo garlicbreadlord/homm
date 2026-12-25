@@ -21,7 +21,7 @@ const NAMES = Object.keys(THINGS);
 
 export class Lost {
   constructor(W) {
-    this.W = W; this.t = 0; this.save = {}; try { const s = JSON.parse(localStorage.getItem(SAVE) || '{}'); for (const k of NAMES) if (s[k] === 1 || s[k] === 2) this.save[k] = s[k]; } catch { /* storage may be blocked */ }
+    this.W = W; this.t = 0; this.told = new Set(); this.save = {}; try { const s = JSON.parse(localStorage.getItem(SAVE) || '{}'); for (const k of NAMES) if (s[k] === 1 || s[k] === 2) this.save[k] = s[k]; } catch { /* storage may be blocked */ }
     this.list = this.place();
   }
   keep() { try { localStorage.setItem(SAVE, JSON.stringify(this.save)); } catch { /* storage may be blocked */ } }
@@ -49,7 +49,7 @@ export class Lost {
   opts(q) { const o = this.mine(q); return o && this.save[o.name] === 1 ? [[`Is this yours? (${this.what(o)})`, 'lost']] : []; }
   // what somebody says who misses something, or null
   clue(q) {
-    const o = this.mine(q); if (!o || this.save[o.name]) return null; const m = this.W.map; if (!m.mark?.story) m.mark = { x: o.q.x, z: o.q.z };
+    const o = this.mine(q); if (!o || this.save[o.name]) return null; this.told.add(o.name); const m = this.W.map; if (!m.mark?.story) m.mark = { x: o.q.x, z: o.q.z };
     return THINGS[o.name][3] + ' I will mark it on your map. You would have to look from the other side.';
   }
   say(q, k) {

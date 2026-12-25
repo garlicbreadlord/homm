@@ -326,3 +326,9 @@
 .sheet aside{border-left:1px solid #9a917e;padding-left:24px}.sheet article+article{margin-top:16px;padding-top:14px;border-top:1px solid #9a917e}
 .sheet section{grid-column:1/-1;display:grid;grid-template-columns:auto repeat(3,1fr);gap:0 20px;margin-top:18px;padding-top:11px;border-top:3px double #1f1c18}.sheet section p{font-size:13.5px;line-height:1.4}
 .sheet footer{grid-column:1/-1;margin-top:14px;font:13px "Segoe UI",sans-serif;color:#5f5749}
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:0 52px;width:min(900px,94vw);padding:30px 38px 16px;color:#232a36;font:16px/1.35 Georgia,"Times New Roman",serif;box-shadow:0 24px 70px rgba(0,0,0,.65);background:linear-gradient(90deg,transparent calc(50% - 26px),rgba(40,46,60,.16) 50%,transparent calc(50% + 26px)),#e9ebe6}
+.notes h2{margin:0 0 14px;font-size:27px;line-height:1.1;font-weight:700}.notes section{min-width:0}.notes ul,.notes dl{margin:0;padding:0;list-style:none}
+.notes li{margin:0 0 11px}.notes li b{display:flex;justify-content:space-between;gap:14px;font-weight:700}.notes li i{flex:none;font-weight:400;color:#8c2f22}.notes li span{display:block;font-size:14.5px;font-style:italic;color:#4d5563}
+.notes li.done{margin-bottom:4px}.notes li.done b{display:inline;font-weight:400;color:#5b6370;text-decoration:line-through;text-decoration-color:#8c2f22;text-decoration-thickness:2px}
+.notes dl div{margin:0 0 11px}.notes dt{font-weight:700}.notes dd{margin:0;font-size:14.5px;font-style:italic;color:#4d5563}.notes .new{color:#7c838c}.notes .new dt{font-weight:400}.notes .new dd{color:#7c838c}
+.notes footer{grid-column:1/-1;margin-top:10px;font:13px "Segoe UI",sans-serif;color:#565e6a}
