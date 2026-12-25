@@ -240,6 +240,10 @@ export class Terrain{
       let was=false;for(let i=1;i<p.length;i++)was=bad[i];}
     if(!P.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(P.map((_,i)=>i%3===1?1:0),3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);
     const m=patch(new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:1,roughness:.7,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,depthWrite:false,side:THREE.DoubleSide}),'plain',{ROADLINE:1},{},{key:'line',nrm:'gIn=0.;{float fd=length(vWP-cameraPosition);vec2 wq=mat2(.8,.6,-.6,.8)*vWP.xz;diffuseColor.a*=mix(smoothstep(.20,.46,vn(wq*.7)*.16+vn(wq*17.)*.32+vn(vWP.xz*53.)*.30+vn(wq*131.)*.22),.80,smoothstep(12.,45.,fd))*.80;diffuseColor.rgb*=.74+.36*vn(wq*2.3+9.);}'});
+    // Far off the ground is drawn with fewer triangles and lies a few centimetres higher or lower, which cut the paint into steps. Only its depth is
+    // moved towards the eye, as far as such a bump could hide it: the flatter the view, the more.
+    {const was=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{was.call(m,s,r);s.vertexShader=s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+      {float d=length(mvPosition.xyz),b=min(d*(.01+.0009*min(d,130.))/max(abs(cameraPosition.y-transformed.y),.5),d*.3);vec4 q=projectionMatrix*vec4(mvPosition.xyz*(1.-b/d),1.);gl_Position.z=q.z/q.w*gl_Position.w;}`);};}
     const me=new THREE.Mesh(g,m);me.receiveShadow=true;me.renderOrder=1;m.forceSinglePass=true;const joint=a=>C[a*3+1]<.09;this.paint=[...tiles(me,this.q.low?250:190,a=>!joint(a)),...tiles(me,this.q.low?90:60,joint,42)];for(const o of this.paint)scene.add(o);g.dispose();
   }
   // How much a kerb raises the ground right behind it (only drawn: feet and tyres stay on the plain ground)
