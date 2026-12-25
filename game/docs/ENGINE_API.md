@@ -125,4 +125,5 @@ Carrier (`apc`) and helicopter (`heli`) come from army.bin: tools/pack_army.mjs 
 ## The morning paper
 - `src/paper.js`: `W.paper` listens to `W.log`, walls lost per lot, burnt cars and people hurt, and prints an edition when the morning comes (or every 20 minutes when time stands still). `NEWS[kind] = {w(n): how much it matters, t(n, detail): [headline, story, what people say]}`. A new kind needs an entry there and a `note(kind, detail)`.
 - The most important event so far is photographed: `due` makes the next frame call `shoot(canvas)`, at most once in 40 s. The picture is turned into dots when it is printed and kept in localStorage `homm-paper-1`.
+- What was wrecked before the last edition is built again with the next one, when the player is more than 150 m away (`mend()`, `W.stream.mend(L)` for one lot).
 - It lies by `W.town.spawn` and can be read at every `newsbox`. While it is open, `ui.sheet` holds it: anything with `close()` can use that. Test: `paper`.
