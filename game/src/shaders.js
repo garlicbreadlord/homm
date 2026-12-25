@@ -21,6 +21,7 @@ export const U={
   uRm:{value:Array.from({length:12},()=>new THREE.Vector4())},uRmN:{value:0}, // the rooms near by (rooms.js)
   uShd:{value:1}, // 0: no sun shadows
   uCut:{value:.03}, // a leaf's edge: soft where edges are smoothed as they are drawn, else cut in its middle, or every leaf comes out too fat
+  uBias:{value:0}, // below 0 when the picture is drawn smaller than the screen: surfaces keep the detail the screen could show
   uFast:{value:0}, // 1: leave out what is only seen up close (quality low and ultra low)
   uL0:{value:v4(NL)}, // world position, range
   uL1:{value:v4(NL)}, // colour x intensity, kind: 0 point, 1 room, 2 spot, 3 drawn by three itself (halo only), -1 off
@@ -141,7 +142,7 @@ varying vec2 vSt; uniform sampler2D tSpA; uniform sampler2D tSpB;
 float gIn=0.; float gRough=.8; float gMetal=0.; vec2 gNm=vec2(0.); vec2 gUv=vec2(0.); float gEm=0.; float gAO=1.; float gShade=0.; float gSpec=1.; float gSoft=0.; float gFleck=0.; float gLip=0.; float gWetA=0.; float gThin=0.; float gFlat=0.; vec3 gGlow=vec3(0.);
 float mTile(float l){return TILES;}
 mat3 tbnOf(vec3 p,vec3 N,vec2 uv){vec3 q0=dFdx(p),q1=dFdy(p);vec2 s0=dFdx(uv),s1=dFdy(uv);vec3 a=cross(q1,N),b=cross(N,q0);vec3 T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y;float d=max(dot(T,T),dot(B,B));float s=d<1e-18?0.:inversesqrt(d);return mat3(T*s,B*s,N);}
-uniform sampler2D tVn; uniform float uFast; uniform float uCut; uniform float uShd; uniform int uNL;
+uniform sampler2D tVn; uniform float uFast; uniform float uBias; uniform float uCut; uniform float uShd; uniform int uNL;
 float vn(vec2 p){vec2 i=floor(p),f=p-i;return textureLod(tVn,(i+f*f*(3.-2.*f)+.5)*0.00390625,0.).r;}
 #if NUM_SPOT_LIGHTS>0
 float vx(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1,0),vec2(127.1,311.7)),dot(i+vec2(0,1),vec2(127.1,311.7)),dot(i+vec2(1,1),vec2(127.1,311.7))))*43758.5453);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);} // the same worked out in full, for shapes that are measured from pixel to pixel
@@ -247,7 +248,7 @@ const FMAP=`
   #endif
   float lay=floor(tnt.w+.5); gUv=q/mTile(lay);
   bool wood_=lay==float(L_WGRAIN)||lay==float(L_WWORN),hall_=gIn>.5&&fO.w>.0005; if(hall_)gUv*=wood_?1.9:lay==float(L_PLASTIC)||lay==float(L_LEATHER)?2.6:1.; // on furniture the grain is finer than on a wall
-  vec4 c=texture(tC,vec3(gUv,lay)); vec4 n=texture(tN,vec3(gUv,lay));
+  vec4 c=texture(tC,vec3(gUv,lay),uBias); vec4 n=texture(tN,vec3(gUv,lay),uBias);
   if(lay==float(L_BRICK))tnt.rgb=mix(vec3(.88)*(.35+.65*dot(tnt.rgb,vec3(.3,.59,.11))),tnt.rgb,smoothstep(.015,.07,c.r-c.b)); // paint the bricks, not the mortar
   diffuseColor.rgb=c.rgb*tnt.rgb*(lay==float(L_BROKEN)?1.:1.18); gNm=n.xy*2.-1.; gRough=n.b;
   if(hall_){ if(wood_){ float l_=dot(c.rgb,vec3(.3,.6,.1)); diffuseColor.rgb=mix(diffuseColor.rgb,tnt.rgb*mix(vec3(l_),textureLod(tC,vec3(gUv,lay),9.).rgb,.8)*1.18,.45); gNm*=.55; gRough=mix(gRough,.42,.6); } else if(lay==float(L_PLASTIC))gNm*=.35;
@@ -286,7 +287,7 @@ const FMAP=`
 }
 #endif
 #ifdef M_LAYER
-{ gUv=vQ; vec4 c=texture(tC,vec3(gUv,uLayer)); vec4 n=texture(tN,vec3(gUv,uLayer)); diffuseColor.rgb=c.rgb*uTint*(.75+.5*vRnd); gAO=vCol.r; gNm=n.xy*2.-1.; gRough=n.b;
+{ gUv=vQ; vec4 c=texture(tC,vec3(gUv,uLayer),uBias); vec4 n=texture(tN,vec3(gUv,uLayer),uBias); diffuseColor.rgb=c.rgb*uTint*(.75+.5*vRnd); gAO=vCol.r; gNm=n.xy*2.-1.; gRough=n.b;
   #ifdef MOSSY
   vec3 fN=normalize(cross(dFdx(vWP),dFdy(vWP))); float mk=smoothstep(.25,.75,vCol.b*.75+vn(vWP.xz*2.3+vWP.y)*.5-.1+fN.y*.12)*MOSSY; vec2 mu=vWP.xz/1.2; vec4 mc=texture(tC,vec3(mu,float(L_MOSS)));
   diffuseColor.rgb=mix(diffuseColor.rgb,mc.rgb*vec3(.85,1.,.7),mk*(1.-uSnow)); gRough=mix(gRough,.95,mk);
@@ -307,7 +308,7 @@ const FMAP=`
   float nz=(n2*.5+n3*.5-.5);
   float wa=smoothstep(.38,.62,B.r+nz*.22),ws=smoothstep(.45,.55,B.g+nz*.03),wr=smoothstep(.3,.7,A.g+nz*.7),wd=smoothstep(.3,.75,A.r+nz*.7),wf=smoothstep(.25,.75,A.b+nz*.7);
   // with slopes worked out beforehand a card can really skip the layers that do not show; otherwise it reads them all
-  vec2 px_=dFdx(p),py_=dFdy(p);
+  float bs_=exp2(uBias); vec2 px_=dFdx(p)*bs_,py_=dFdy(p)*bs_;
   #define GL(l,s) {float k_=s/mTile(l); vec2 u=p*k_; cc=textureGrad(tC,vec3(u,l),px_*k_,py_*k_).rgb; nn=textureGrad(tN,vec3(u,l),px_*k_,py_*k_);}
   vec3 cc,C=vec3(0.); vec4 nn,N_=vec4(.5,.5,.8,1.);
   if(max(max(wa,ws),max(wr,wd))<.999){GL(float(L_GRASS),1.) C=cc*vec3(.75,.82,.6); N_=nn;}
@@ -647,7 +648,7 @@ export function patch(mat,mode,defs={},uni={},ext={}){
     s.fragmentShader=s.fragmentShader
       .replace('#include <normal_pars_fragment>',CH.normal_pars_fragment.replace('varying vec3 vNormal','centroid varying vec3 vNormal'))
       .replace('#include <common>','#include <common>\n'+D+HEAD+FPARS.replace('TILES',TILES())+(defs.VIEWMODEL?'varying vec3 vGo;uniform vec4 uGore;\n':'')+(ext.fp||''))
-      .replace('#include <map_fragment>',mode==='plain'?'#include <map_fragment>\n'+FMAP:ext.map||FMAP)
+      .replace('#include <map_fragment>',mode==='plain'?'#ifdef USE_MAP\ndiffuseColor*=texture2D(map,vMapUv,uBias);\n#endif\n'+FMAP:ext.map||FMAP)
       .replace('#include <roughnessmap_fragment>',mode==='plain'?'#include <roughnessmap_fragment>\ngRough=roughnessFactor;'+(defs.VIEWMODEL?GORE:''):'float roughnessFactor=gRough;')
       .replace('#include <metalnessmap_fragment>',mode==='plain'?'#include <metalnessmap_fragment>\ngMetal=metalnessFactor;':'float metalnessFactor=gMetal;')
       .replace('#include <normal_fragment_maps>',(mode==='plain'?'#include <normal_fragment_maps>\n':'')+(ext.nrm||'')+FNORM+'roughnessFactor=gRough; metalnessFactor=gMetal;')

@@ -352,3 +352,4 @@
 .rend>div{width:min(460px,92vw);padding:30px 34px 28px;background:rgba(12,15,17,.95);border-top:3px solid #a9b1b7;text-align:center}.rend.won>div{border-color:#ffc46b}.rend p{margin:0;color:#cdd5da;font-size:17px}.rend h2{margin:2px 0 0;font-size:76px;line-height:1.05;font-weight:700;color:#fff;letter-spacing:-.02em}.rend.won h2{color:#ffc46b;font-size:62px}.rend .of{color:var(--dim)}
 .rend dl{display:flex;justify-content:space-between;margin:24px 0 26px;padding:14px 8px;border-block:1px solid rgba(238,241,243,.16)}.rend dt{color:var(--dim);font-size:14px}.rend dd{margin:2px 0 0;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}.rend nav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (prefers-reduced-motion:reduce){.rend{animation:none}}
+@media (max-width:1320px){.rfeed{top:calc(104px + var(--st))}.ui:has(.rfeed:not([hidden])) .perf{top:calc(270px + var(--st))}}

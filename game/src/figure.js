@@ -18,6 +18,7 @@ export const GEAR={vest:256,pack:1024,helmet:2048};const FWD=1<<14|1<<15; // the
 export const gear=L=>FRIENDS?(L.vest?GEAR.vest:0)|(L.pack?GEAR.pack:0)|(L.helmet?GEAR.helmet:0):0;
 // the hair above a helmet's rim is under the helmet: the same rim as in kit.py. p: a point of the head, s: how the head is carried
 export const HAT='bool hat(vec3 p,float s){float z=(p.z+.004+s*.036)/.12;z=clamp(z,-1.,1.);return p.y>1.6365+(z<0.?.048:-.036)*z*z;}\n';
+export const CURL=BIT.cap; // hands closed round something: a bit of the older heads too, set only in the picture of the person (Crowd.grip)
 export const carried=w=>FACE[(w||0)%FACE.length]&FWD?1:0;
 export let FRIENDS=null,FINE=0;const FACE=[32,64,128,4096,8192,1<<14,1<<15,1<<16],OWN=BIT.beard|BIT.glasses|BIT.sunhat|BIT.cap|BIT.short|BIT.messy|BIT.long|BIT.bob|BIT.pony;
 export const wears=L=>{let b=L.bits;if(FRIENDS){b=b&~(HEADS|OWN|BIT.skirt|BIT.blouse);if(b&WORK)b=b&~(BIT.jacket|BIT.sweater|BIT.shorts|(b&BIT.police?BIT.tee:0));if(!(b&TOPS))b|=BIT.shirt;if(!(b&BIT.shorts))b|=BIT.trousers;if(FINE){if(!(b&TOPS&FINE))b=b&~TOPS|BIT.shirt;if(b&BIT.shorts&~FINE)b=b&~BIT.shorts|BIT.trousers;} /* only clothes of the newer, finer kind (tools/people/outfit.py), as far as there are any */return(b|gear(L)|FACE[(L.who||0)%FACE.length])>>>0;}if(!(b&HEADS))b|=L.f?BIT.head4:BIT.head0;if(!(b&TOPS))b|=BIT.shirt;if(!(b&(BIT.shorts|BIT.skirt)))b|=BIT.trousers;return b>>>0;};
@@ -61,7 +62,11 @@ vec3 q_=position,no_=normal;float y_=position.y;if(aS.w>13.5&&aS.x>${HEAD-.5}&&a
 if(aS.w>.9&&aS.w<1.1||aS.w>9.5&&aS.w<10.5){ // a head near by: lids and jaw move, and every face is a little different
  q_+=aF*pt(${ROW}).w+aH*pt(${ROW+7}).w;float lo=smoothstep(1.625,1.560,y_)*smoothstep(1.485,1.535,y_);q_.x*=1.+f_.x*lo;q_.y+=f_.z*(y_-1.625)*lo;
  q_.z-=f_.y*exp(-pow(q_.x/.016,2.)-pow((y_-1.602)/.020,2.))*step(q_.z,-.11);
-}else{q_+=aF*wm_+aH*hv_;no_=normalize(mix(normal,aM,wm_));if(aS.w>12.5&&aS.w<13.5){vec4 h_=pt(${HR});vec3 e_=q_-vec3(0.,1.64,-.01);float l_=clamp((length(e_)-.105)*9.,0.,1.)*smoothstep(1.86,1.66,y_);q_+=l_*(h_.xyz+h_.w*vec3(e_.z,0.,-e_.x));}
+}else{q_+=aF*wm_+aH*hv_;no_=normalize(mix(normal,aM,wm_));
+ if(aS.w>1.5&&aS.w<2.5&&y_<.790&&(aS.x>${HAL-.5}&&aS.x<${HAR+.5}||aS.y>${HAL-.5}&&aS.y<${HAR+.5})){ // the hand closes round what it holds, or half way when running: the fingers bend at the knuckles and once more; the thumb, in front, less
+  float cu_=(has&${CURL})!=0?1.:fract(pt(${ROW+8}).w);if(cu_>.01){float sg=q_.x>0.?-1.:1.,th=q_.z<-.032&&y_>.7515&&abs(q_.x)<.137?1.:0.;vec2 f_=vec2(.786-y_,(q_.x+sg*.170)*sg),m_=vec2(-no_.y,no_.x*sg);float x_=f_.x;for(int i=1;i>=0;i--){float k_=i==1?.036:0.,a_=smoothstep(k_-.004,k_+.010,x_)*(i==1?.70:.95)*(1.-.6*th)*cu_,c_=cos(a_),s_=sin(a_);f_.x-=k_;f_=vec2(f_.x*c_-f_.y*s_,f_.x*s_+f_.y*c_);f_.x+=k_;m_=vec2(m_.x*c_-m_.y*s_,m_.x*s_+m_.y*c_);}
+  q_.y=.786-f_.x;q_.x=f_.y*sg-sg*.170;no_.y=-m_.x;no_.x=m_.y*sg;}}
+if(aS.w>12.5&&aS.w<13.5){vec4 h_=pt(${HR});vec3 e_=q_-vec3(0.,1.64,-.01);float l_=clamp((length(e_)-.105)*9.,0.,1.)*smoothstep(1.86,1.66,y_);q_+=l_*(h_.xyz+h_.w*vec3(e_.z,0.,-e_.x));}
  if(aS.w>2.5&&aS.w<3.5&&(has&16)==0&&aS.w<3.1)q_.xz*=1.-.05*smoothstep(.76,.83,y_); // the waistband stays under the shirt
  if(aS.w<.5&&(has&16)!=0)q_.xz*=1.-.05*smoothstep(1.03,.99,y_);
  if(aS.w<.1&&(has&2)!=0)q_.xz*=1.-.05*smoothstep(1.34,1.28,y_);}
@@ -130,7 +135,7 @@ if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>(nw?(has&${TUCK})!=0?.985:.93:.79)||zn<.5&&(
   if((has&${BIT.fire})!=0&&zn>2.5&&zn<3.5){float b=abs(p.y-.30);if(b<.040){float t=smoothstep(.0205,.0195,b);c=mix(vec3(.62,.66,.05),vec3(.60,.62,.62),t)*(.85+.2*dot(c,vec3(.33)));r1=mix(.7,.38,t);}} // the bright bands of a fireman's trousers
   if((has&16)!=0&&zn>2.5&&zn<3.5)gAO*=mix(.72,1.,smoothstep(1.0,.8,p.y));
  }else if(zn<2.5){ // skin
-  float lum=dot(pSkin.rgb,vec3(.33)),pale=smoothstep(.10,.50,lum),wm=pHair.w,age=pEye.w,sd=fract(pTop.r*7.3+pBot.g*13.7+pSkin.g*5.1);
+  float lum=dot(pSkin.rgb,vec3(.33)),pale=smoothstep(.10,.50,lum),wm=pHair.w,age=floor(pEye.w+.01),sd=fract(pTop.r*7.3+pBot.g*13.7+pSkin.g*5.1);
   float br=0.,lp=0.,hr=0.;if(zn<1.5){br=k.r;lp=k.g;hr=k.b;}
   float l0=dot(c,vec3(.3,.6,.1));c=mix(vec3(l0),c,mix(.55,1.05,pale));c=mix(c,vec3(l0),lp*.8);
   c*=pSkin.rgb;float mot=vn(p.xy*70.+p.zz*50.)*.6+vn(p.xy*190.+p.zz*90.)*.4;c*=mix(vec3(1.),mix(vec3(.98,.93,.93),vec3(1.03,.88,.85),pale),mot*.55);if(nw)c*=vec3(1.,.90,.85);r1=nw?rk*.55+.10*mot+.12:.50+.10*mot;ns=.95;gSk=1.;gSoft=1.;
@@ -161,7 +166,7 @@ if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>(nw?(has&${TUCK})!=0?.985:.93:.79)||zn<.5&&(
   if(m<.5){c=vec3(.017,.015,.014)*(.8+.4*gr);r1=.56;}else if(m<1.5){c=vec3(.46,.29,.07)*mix(1.,.35,smoothstep(.05,.0,abs(vT.y-.47))+smoothstep(.04,.0,abs(vT.y-.90))*.8)*(1.-.35*smoothstep(.1,.0,abs(fract(atan(p.y-1.303,p.x+.079)*3.82)-.5)-.1)*step(.55,vT.y)*step(vT.y,.84));r1=.22;}else if(m<2.5){c=vec3(.55,.55,.54);r1=.24;}else if(m<3.5){c=pBot.rgb*.7*wv;r1=.7;}else if(m<4.5){c=vec3(.014,.015,.016);r1=.5;}
   else if(m<5.5){c=mix(vec3(.42,.022,.018),vec3(.34,.018,.015),smoothstep(.08,.0,abs(abs(vT.y-.5)-.38)))*wv;r1=.8;}else if(m<7.5){c=pOut.rgb*(.88+.20*vn((p.xy+p.zz)*26.))*wv*mix(1.,.80,smoothstep(.55,.95,vT.y)*smoothstep(1.,.93,vT.y));r1=.9;}
   else{c=mix(vec3(.60,.42,.12),pBot.rgb*.8,smoothstep(.05,.22,vT.y));c=mix(c,vec3(.60,.42,.12),smoothstep(.0085,.0075,length(p.yz-vec2(1.296,.004)))*step(.9,vT.y));r1=.75;}}
- else if(zn>12.5){if((has&${GEAR.helmet})!=0&&hat(p,(has&${FWD})!=0?1.:0.))discard;diffuseColor.a=clamp((st.a-.38)/max(fwidth(st.a),.02)+.5,0.,1.);if(diffuseColor.a<.1)discard;c=pHair.rgb*pow(st.r,2.)*1.25*clamp((vZ-12.8)*2.5,.15,1.);r1=.95;gHr=1.;gSoft=1.;nm=vec2((st.r-.4)*.4,0.);if(!gl_FrontFacing)normal=-normal;}
+ else if(zn>12.5){if((has&${GEAR.helmet})!=0&&hat(p,(has&${FWD})!=0?1.:0.))discard;st=texture2D(pH,vT,-1.4);/* a small picture closes the gaps between the strands: take a larger one, and let the tips run out thin */float tp=vT.x<.83?smoothstep(.62,.12,vT.y):0.;st.a-=tp*.30*(.35+.65*fract(sin(floor(vT.x*150.)*12.99)*437.5));diffuseColor.a=clamp((st.a-.42)/max(fwidth(st.a),.02)+.5,0.,1.);if(diffuseColor.a<.1)discard;c=pHair.rgb*pow(st.r,2.)*1.25*clamp((vZ-12.8)*2.5,.15,1.);r1=.95;gHr=1.;gSoft=1.;nm=vec2((st.r-.4)*.4,0.);if(!gl_FrontFacing)normal=-normal;}
  else if(zn>11.5){r1=clamp(nt.z,.35,.95);gSk=smoothstep(.72,.58,nt.z);gSoft=1.;float nk=smoothstep(1.545,1.503,p.y)*smoothstep(-.085,-.06,p.z);if(nk>0.&&dist<9.){float lu=dot(pSkin.rgb,vec3(.33));c=mix(c,pSkin.rgb*vec3(1.07,.92,.87)*mix(vec3(.99,.98,.98),vec3(1.,.965,.955),smoothstep(.10,.5,lu)),nk);r1=mix(r1,.55,nk);gSk=mix(gSk,1.,nk);} // a head whose picture holds its own colours
   vec2 po=pores(p,dist,bump);bump*=gSk;float oil=smoothstep(.034,.010,side)*step(p.z,-.06)*smoothstep(1.57,1.60,p.y),lp=smoothstep(.36,.52,(c.r-c.g)/max(c.r,.01))*smoothstep(.034,.026,side)*smoothstep(1.525,1.535,p.y)*smoothstep(1.572,1.562,p.y)*step(p.z,-.07);
   r1=mix(r1,mix(r1-.03,.36,oil*.5)+po.x*.16-po.y*.05,gSk);c*=1.-po.x*.07*gSk;r1=mix(r1,.33,lp*.7);bump+=lp*smoothstep(1.8,.8,dist)*(vn(vec2(p.x*1500.,p.y*160.))-.5)*.00005;
@@ -172,7 +177,8 @@ if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>(nw?(has&${TUCK})!=0?.985:.93:.79)||zn<.5&&(
    c=mix(c,q,ey);c*=1.-.62*smoothstep(.0,.5,ey)*smoothstep(1.,.55,ey)*smoothstep(-.001,.003,e.y);r1=mix(r1,.07,ey);gSk*=1.-ey;ns=1.-ey;bump*=1.-ey;eb=-72.*ey*vec2(dot(e,dFdx(p.xy)),dot(e,dFdy(p.xy)));
    vec2 w1=(g-vec2(-.0020,.0022))/vec2(.0012,.0014);gWet=ey*(smoothstep(1.2,.8,max(abs(w1.x),abs(w1.y)))*.30+smoothstep(.0011,.0004,length(g-vec2(.0024,-.0021)))*.03);
    float lid=E.y+.0085-pSkin.w*.0165+e.x*e.x*-14.;if(pSkin.w>.05){float b=smoothstep(lid-px,lid+px,p.y)*ey;vec3 ld=mix(pSkin.rgb*.62,textureLod(pC,vT,5.).rgb*2.,.7)*mix(1.12,.82,smoothstep(.001,.008,e.y));c=mix(c,ld*mix(.25,1.,smoothstep(0.,.0012,abs(p.y-lid))),b);/* the lid has the colour of the face round the eye, darker towards its fold */r1=mix(r1,.5,b);gWet*=1.-b;gSk=mix(gSk,1.,b);float el=length(e/vec2(.0185,.0098));c*=1.-.75*smoothstep(.5,1.,pSkin.w)*smoothstep(.68,.84,el)*smoothstep(1.06,.92,el)*smoothstep(0.,-.003,e.y);}}}
- else if(zn<7.5){c=pt(${ROW+4}).rgb*c;r1=nw?rk:.42;}
+ else if(zn<7.5){vec3 sh=pt(${ROW+4}).rgb;float l=dot(c,vec3(.33)),w=smoothstep(.70,1.05,l);bool dk=(has&${BIT.police|BIT.fire})!=0||sh.r>sh.b*2.&&dot(sh,vec3(.33))<.08; // leather shoes; all others are sneakers
+  vec3 ow=dk?(p.y<.034?vec3(.020,.015,.011):sh*1.2):vec3(.56,.545,.50);c=mix(sh*c,ow*l/1.34,w);r1=nw?rk:.42;} // soles and laces have their own colour
  else if(zn<9.5){ // the eye
   vec2 e=(vT-.5)*.04,g=e-pEye.xy;float l=length(g),px=fwidth(e.y)+.00012,yl=e.y;vec3 iris=upk(floor(pTop.w/8.));float an=atan(g.y,g.x),fi=.75+.5*vn(vec2(an*9.,l*900.));iris=mix(vec3(dot(iris,vec3(.3,.6,.1))),iris,.7)*fi*mix(.9,.45,smoothstep(.0040,.0060,l));
   c=mix(vec3(.60,.555,.53),vec3(.62,.40,.36),smoothstep(.0085,.0135,abs(e.x))*.7);c=mix(c,iris*.75,smoothstep(.0060+px,.0055-px,l));c=mix(c,vec3(.006),smoothstep(.0024+px,.0020-px,l));c*=mix(.42,1.,smoothstep(.0052,.0006,yl))*mix(.7,1.,smoothstep(.0135,.008,abs(e.x)));r1=.06;nm=vec2(0.);ns=0.;

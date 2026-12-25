@@ -6,11 +6,14 @@
 // pavements, finds guns and meets others, and their fights are settled by dice. Coming near turns one into the other and back.
 import * as THREE from 'three';
 import { lotAt, waterD } from './town.js';
+import { GunRack } from './gunrack.js';
 import { loadPickups, pickup, loadCrate, crate } from './pickups.js';
 import { CHEST, HEAD, HAR } from './body.js';
+import { lay } from './holdgun.js';
+import { Jumpers, canopy } from './jumpers.js';
 
 const { hypot, sin, cos, min, max, abs, PI, random, atan2, floor, sqrt, exp } = Math, V3 = THREE.Vector3, cl = (v, a = 0, b = 1) => min(b, max(a, v)), R = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.length)];
-const COUNT = 99, HIGH = 270, NEAR = 95, KEEP = 118, SEE = 72, AGGRO = 3;
+const COUNT = 99, HIGH = 270, NEAR = 95, KEEP = 118, SIGHT = 300, SEE = 95, AGGRO = 3;
 // the rings: [seconds of rest, seconds it closes, radius it closes to, health a second outside]
 const RINGS = [[70, 45, 235, .012], [45, 40, 135, .022], [38, 32, 70, .035], [28, 26, 30, .055], [20, 24, 9, .09], [15, 20, 0, .12]], R0 = 410;
 // how good each gun is in the hands of the others: [damage to the hip, reach, shots in a burst, seconds between bursts, two hands]
@@ -23,14 +26,14 @@ const E = new THREE.Euler(), A = new V3(), B = new V3(), D = new V3(), M4 = new 
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]), nth = n => '#' + n, clock = s => `${floor(s / 60)}:${String(floor(s % 60)).padStart(2, '0')}`;
 
 export class Royale {
-  constructor(W, scene, api) { Object.assign(this, { W, scene, api, on: false, all: [], loot: [], pool: {}, best: null }); try { this.best = JSON.parse(localStorage.getItem('homm-royale-1') || 'null'); } catch { /* storage may be blocked */ } }
+  constructor(W, scene, api) { Object.assign(this, { W, scene, api, on: false, all: [], loot: [], rack: new GunRack(scene, api), best: null }); try { this.best = JSON.parse(localStorage.getItem('homm-royale-1') || 'null'); } catch { /* storage may be blocked */ } }
   get alive() { let n = this.down ? 0 : 1; for (const f of this.all) if (!f.dead) n++; return n; }
   get where() { const W = this.W; return W.drive ? W.drive.pos : W.player.p; }
 
   // ---------- starting and leaving
   enter() {
     const W = this.W, u = W.ui; if (this.on) this.leave(); if (W.net?.on || W.story?.on || W.realm?.on) return false; W.flat?.leave(); if (W.drive) this.api.exitCar();
-    this.on = true; this.was = { slots: u.slots, am: W.am, pocket: new Map(W.store.pocket), bat: W.bat, people: W.people.on, tough: W.player.tough, swift: W.player.swift }; u.limited = true; u.over = null; W.creative?.setMode?.('survival', 1); W.god = false;
+    this.on = true; W.dl?.air_?.(.5); this.was = { slots: u.slots, am: W.am, pocket: new Map(W.store.pocket), bat: W.bat, people: W.people.on, tough: W.player.tough, swift: W.player.swift }; u.limited = true; u.over = null; W.creative?.setMode?.('survival', 1); W.god = false;
     W.pals?.clear(); W.favors?.drop(); W.people.clear(); W.people.on = false; W.creatures.max = 0; W.creatures.clear(); for (const r of W.realm?.rifts || []) r.shut = 1; W.map.mark = null; W.torch = false;
     const hands = W.items.find(q => q.id === 'hands'); u.slots = [hands, ...Array(8).fill(null)]; W.am = {}; W.bat = 1; W.store.pocket = new Map([['battery', 1]]); u.selectSlot(0, true);
     Object.assign(this, { t: 0, kills: 0, down: 0, over: 0, vest: 0, place: 0, slow: 0, tick: 0, feed: [], ring: 0, crates: [], phase: 'air', shot: 0, said: 0, hurtBy: null }); W.player.hp = 1; W.player.tough = W.player.swift = 0;
@@ -43,8 +46,8 @@ export class Royale {
     W.log.push(['royale', 'start']); return true;
   }
   leave() {
-    if (!this.on) return; const W = this.W, u = W.ui; this.on = false; for (const f of this.all) this.bare(f); this.all.length = 0; for (const l of this.loot) this.lift(l); this.loot.length = 0; for (const c of this.crates) this.scene.remove(c.g); this.crates.length = 0; this.wind?.stop(.3); this.wind = null;
-    for (const m of [this.wall, this.chutes, this.riders, this.mine]) if (m) this.scene.remove(m); W.people.clear(); W.people.on = this.was.people !== false; W.people.first = null; W.creatures.max = null; for (const r of W.realm?.rifts || []) r.shut = 0;
+    if (!this.on) return; const W = this.W, u = W.ui; this.on = false; W.dl?.air_?.(1); for (const f of this.all) this.bare(f); this.all.length = 0; for (const l of this.loot) this.lift(l); this.loot.length = 0; for (const c of this.crates) this.scene.remove(c.g); this.crates.length = 0; this.rack.clear(); this.wind?.stop(.3); this.wind = null;
+    if (this.wall) this.scene.remove(this.wall); this.air?.remove(this.scene); W.people.clear(); W.people.on = this.was.people !== false; W.people.first = null; W.creatures.max = null; for (const r of W.realm?.rifts || []) r.shut = 0;
     W.am = this.was.am; W.store.pocket = this.was.pocket; W.bat = this.was.bat; u.slots = this.was.slots; u.limited = false; u.over = null; u.selectSlot(0, true); W.player.hp = 1; this.panel(false);
   }
   after(z, r) { const k = max(0, z.r - r), L = this.nav.filter(n => hypot(n.x - z.x, n.z - z.z) < k * .85 && waterD(n.x, n.z) > 4), n = L.length ? pick(L) : { x: z.x, z: z.z }; return { x: n.x, z: n.z, r }; }
@@ -52,7 +55,7 @@ export class Royale {
   // ---------- a crate from the sky each time a ring has closed, somewhere in the next one: the best guns are in it
   async supply() {
     const g = new THREE.Group(), L = this.nav.filter(n => hypot(n.x - this.next.x, n.z - this.next.z) < max(6, this.next.r * .8) && waterD(n.x, n.z) > 3), n = L.length ? pick(L) : this.next, q = { x: n.x, z: n.z, g0: this.W.people.floor(n.x, n.z), y: 0, up: 0, g }; q.y = q.g0 + 120; this.crates.push(q); this.W.ui.toast('A supply crate is coming down. The map shows where', 3500); this.W.log.push(['royale', 'crate']);
-    try { await loadCrate(); } catch (e) { console.error('crate', e); return; } if (!this.on || !this.crates.includes(q)) return; q.box = crate(); q.box.rotation.y = random() * 6.3; q.sail = new THREE.Mesh(this.canopy, this.mine.material); q.sail.position.y = .3; g.add(q.box, q.sail); g.position.set(q.x, q.y, q.z); this.scene.add(g);
+    try { await loadCrate(); } catch (e) { console.error('crate', e); return; } if (!this.on || !this.crates.includes(q)) return; q.box = crate(); q.box.rotation.y = random() * 6.3; q.sail = new THREE.Mesh(canopy(), this.mine.material); q.sail.position.y = .3; g.add(q.box, q.sail); g.position.set(q.x, q.y, q.z); this.scene.add(g);
   }
   fallen(dt) {
     for (const q of this.crates) {
@@ -72,9 +75,7 @@ export class Royale {
       const n = pick(L), k = random(); // where they come down, and how good they are
       return { i, name, hp: 100, vest: 0, gun: null, rank: 0, kills: 0, skill: .35 + k * k * .65, node: n, x: n.x + cos(sx + i) * R(20, 90), z: n.z + sin(sx + i) * R(20, 90), y: HIGH + R(-30, 60), air: 1, open: 0, tx: n.x, tz: n.z, find: R(4, 26), path: null, q: null, foe: null, think: random(), cd: 0, hit: 0, cap: new THREE.Color().setHSL(random(), .55, .5) };
     });
-    const g = this.canopy ||= canopy(), m = this.cloth ||= this.W.patch(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: .8, side: 2 }), {}), c = this.chutes ||= new THREE.InstancedMesh(g, m, COUNT); c.frustumCulled = false; c.castShadow = true; for (const f of this.all) c.setColorAt(f.i, f.cap); c.instanceColor.needsUpdate = true; this.scene.add(c);
-    const d = this.riders ||= new THREE.InstancedMesh(rider(), this.W.patch(new THREE.MeshStandardMaterial({ color: '#3a3f46', roughness: .9 }), {}), COUNT); d.frustumCulled = false; this.scene.add(d);
-    if (!this.mine) { this.mine = new THREE.Mesh(g, this.W.patch(new THREE.MeshStandardMaterial({ color: '#d8503a', vertexColors: true, roughness: .8, side: 2 }), {})); this.mine.castShadow = true; } this.mine.visible = false; this.scene.add(this.mine);
+    const J = this.air ||= new Jumpers(this.W, COUNT); J.add(this.scene); this.mine = J.mine;
   }
 
   // ---------- what lies about: along the pavements from the start, and in the rooms of every house one comes near
@@ -93,14 +94,18 @@ export class Royale {
   // the thing itself, made when the player comes near: it lies on a ring in the color of how rare it is
   show(l) {
     const g = l.g = new THREE.Group(), T = this.gold ||= {}; let y = .06;
-    if (this.api.GUNS[l.id]) { const m = this.arm(l.id); l.m = m; const w = new THREE.Group(); w.add(m.group); m.group.position.set(0, 0, .15); m.group.rotation.set(0, 0, 0); m.group.visible = true; w.rotation.set(0, 0, l.id === 'grenade' ? 0 : PI / 2); y = .05; w.position.y = y; g.add(w); }
+    if (this.api.GUNS[l.id]) { const m = l.m = this.rack.take(l.id); const w = new THREE.Group(); w.add(m.group); m.group.position.set(0, 0, .15); w.rotation.set(0, 0, l.id === 'grenade' ? 0 : PI / 2); y = .05; w.position.y = y; g.add(w); }
     else if (this.models) g.add(pickup(l.id === 'bandage' ? 'medkit' : l.id, GEAR[floor(l.yaw * 7) % GEAR.length]));
     const R_ = T['r' + l.t] ||= { g: this.disc ||= new THREE.RingGeometry(.40, .46, 40).rotateX(-PI / 2), m: new THREE.MeshBasicMaterial({ color: COLOR[l.t], transparent: true, opacity: .75, depthWrite: false, toneMapped: false }) }, r = new THREE.Mesh(R_.g, R_.m); r.position.y = .03; r.renderOrder = 2; g.add(r);
     g.position.set(l.x, l.y, l.z); g.rotation.y = l.yaw; this.scene.add(g);
   }
-  lift(l) { if (!l.g) return; if (l.m) { this.store(l.id, l.m); l.m = null; } this.scene.remove(l.g); l.g = null; }
-  arm(id) { const m = this.pool[id]?.pop() || this.api.makeWeapon(id); if (!m.mine) { m.mine = 1; this.api.adopt(m.group); } return m; }
-  store(id, m) { m.group.removeFromParent(); (this.pool[id] ||= []).push(m); }
+  // a gun that somebody lets go of: it falls from where it was held to where it will lie
+  slip(l, h) {
+    this.show(l); const w = l.m?.group.parent, g = l.g; if (!w) return; Q.setFromAxisAngle(B.set(0, 1, 0), l.yaw).invert(); const q0 = h.quaternion.clone().premultiply(Q), p0 = h.position.clone().sub(g.position).applyQuaternion(Q).sub(A.set(0, 0, .15).applyQuaternion(q0));
+    l.fly = { t: 0, T: max(.2, sqrt(2 * max(.1, p0.y) / 9.8)), w, p0, q0, p1: w.position.clone(), q1: w.quaternion.clone(), ring: g.children[g.children.length - 1] }; l.fly.ring.visible = false; w.position.copy(p0); w.quaternion.copy(q0);
+  }
+  slips(dt) { for (const l of this.loot) { const y = l.fly; if (!y) continue; if (!l.g) { l.fly = null; continue; } y.t += dt; const k = min(1, y.t / y.T), over = y.t - y.T; y.w.position.lerpVectors(y.p0, y.p1, k); y.w.position.y = y.p0.y + (y.p1.y - y.p0.y) * k * k + (over > 0 && over < .22 ? sin(over / .22 * PI) * .07 : 0); y.w.quaternion.slerpQuaternions(y.q0, y.q1, over > 0 ? min(1, .8 + over / .22 * .2) : k * .8); if (over > 0 && !y.hit) { y.hit = 1; this.W.sfxRaw.play?.('grenade_bounce', { p: l.g.position, v: .6, rate: .6 }); } if (over > .22) { y.ring.visible = true; l.fly = null; y.w.position.copy(y.p1); y.w.quaternion.copy(y.q1); } } }
+  lift(l) { if (!l.g) return; l.m = null; this.scene.remove(l.g); l.g = null; }
   uses(c) { if (!this.on || this.down || this.phase === 'air') return; for (const q of this.crates) if (q.y === q.g0 && !q.up) c(A.set(q.x, q.y + .7, q.z).clone(), 'Open supply crate', () => this.unpack(q), .6); for (const l of this.loot) if (l.g) c(A.set(l.x, l.y + .1, l.z).clone(), 'Take ' + this.called(l), () => this.take(l)); }
   called(l) { return { ammo: 'ammunition', bandage: 'medkit', vest: 'armor vest' }[l.id] || (this.api.GUNS[l.id]?.n || l.id).toLowerCase(); }
   take(l) {
@@ -125,7 +130,7 @@ export class Royale {
     let mx = F.vx * dt, mz = F.vz * dt; const h = hypot(mx, mz); if (h > 1e-4) { const q = W.phys.ray(A.set(P.p.x, P.p.y + .9, P.p.z), D.set(mx / h, 0, mz / h), h + .4, null); if (q) { mx = mz = 0; F.vx *= -.2; F.vz *= -.2; } }
     P.p.x = cl(P.p.x + mx, -W.size / 2 + 6, W.size / 2 - 6); P.p.z = cl(P.p.z + mz, -W.size / 2 + 6, W.size / 2 - 6); const dy = F.v * dt, q = W.phys.ray(A.set(P.p.x, P.p.y + 1, P.p.z), D.set(0, -1, 0), 1.05 + dy, null), gy = W.ter.h(P.p.x, P.p.z), y = P.p.y - dy, to = q && q.p.y > gy ? q.p.y : gy; P.p.y = max(y, to);
     P.body.setNextKinematicTranslation({ x: P.p.x, y: P.p.y + .9, z: P.p.z }); P.v.set(F.vx * .5, 0, F.vz * .5); P.sp = 0; P.gr = false; P.air = 0; P.swim = false; W.phys.ground([P.p], 1);
-    this.mine.position.set(P.p.x, P.p.y + 1.2, P.p.z); this.mine.rotation.set(-F.vz * .012, P.yaw, F.vx * .012); this.mine.scale.set(.25 + .75 * F.open, .3 + .7 * F.open, .25 + .75 * F.open); this.wind ||= W.sfxRaw.loop?.('amb_wind', { v: .8 }); this.wind?.set?.({ v: cl(F.v / 36, .15, 1) });
+    this.mine.position.set(P.p.x, P.p.y + 2.62 - .62 * (.3 + .7 * F.open), P.p.z); /* its lines end above the eyes, also while it opens */ this.mine.rotation.set(-F.vz * .012, P.yaw, F.vx * .012); this.mine.scale.set(.25 + .75 * F.open, .3 + .7 * F.open, .25 + .75 * F.open); this.wind ||= W.sfxRaw.loop?.('amb_wind', { v: .8 }); this.wind?.set?.({ v: cl(F.v / 36, .15, 1) });
     if (y <= to + .01 || W.wet(P.p.x, P.p.y, P.p.z) > .2) { this.phase = 'ground'; this.mine.visible = false; this.wind?.stop(.4); this.wind = null; P.gr = true; W.sfx.step?.('grass', { run: 1 }); W.log.push(['royale', 'landed']); W.ui.toast('Find something to defend yourself with'); }
     return true;
   }
@@ -143,9 +148,9 @@ export class Royale {
   }
   // somebody else is down. by: a fighter, 'me', or a word for what did it
   out(f, by) {
-    if (f.dead) return; f.dead = 1; f.foe = null; const mine = by === 'me', W = this.W; if (mine) { this.kills++; W.ui.toast('You beat ' + f.name, 1800); } else if (by?.name) { by.kills++; by.hp = min(100, by.hp + 25); if (f.rank > by.rank) { by.gun = f.gun; by.rank = f.rank; by.held && this.drop(by); } }
-    this.tell(mine ? 'You' : by?.name || null, f.name, mine ? W.item?.name : by?.name ? by.gun : by || 'The dust'); const x = f.q ? f.q.x : f.x, z = f.q ? f.q.z : f.z, y = f.q ? f.q.pos.y : null; if (f.gun) this.lay({ id: f.gun, t: this.tier(f.gun) }, x + .5, y, z + .3); if (random() < .7) this.lay({ id: 'ammo', t: 0 }, x - .5, y, z + .4); if (random() < .4) this.lay({ id: random() < .5 ? 'vest' : 'bandage', t: 1 }, x, y, z - .6);
-    if (f.held) this.drop(f); if (f.q) f.q.arms = null; const n = this.alive; W.log.push(['royale', 'out', f.i, mine ? 'me' : by?.i ?? 'dust', n]); if (n === 1 && !this.down) this.end(1);
+    if (f.dead) return; f.dead = 1; f.foe = null; const mine = by === 'me', W = this.W; if (mine) { this.kills++; W.ui.toast('You beat ' + f.name, 1800); } else if (by?.name) { by.kills++; by.hp = min(100, by.hp + 25); if (f.rank > by.rank) { by.gun = f.gun; by.rank = f.rank; by.held = null; } }
+    this.tell(mine ? 'You' : by?.name || null, f.name, mine ? W.item?.name : by?.name ? by.gun : by || 'The dust'); const x = f.q ? f.q.x : f.x, z = f.q ? f.q.z : f.z, y = f.q ? f.q.pos.y : null; if (f.gun) { const l = this.lay({ id: f.gun, t: this.tier(f.gun) }, x + .5, y, z + .3), h = f.held?.m.group; if (h?.visible && f.q?.vis !== false) this.slip(l, h); } if (random() < .7) this.lay({ id: 'ammo', t: 0 }, x - .5, y, z + .4); if (random() < .4) this.lay({ id: random() < .5 ? 'vest' : 'bandage', t: 1 }, x, y, z - .6);
+    f.held = null; if (f.q) f.q.arms = null; const n = this.alive; W.log.push(['royale', 'out', f.i, mine ? 'me' : by?.i ?? 'dust', n]); if (n === 1 && !this.down) this.end(1);
   }
   tell(a, b, how) { const g = this.api.GUNS[how]?.n || how || ''; this.feed.unshift({ t: this.t, h: `${a ? `<b${a === 'You' ? ' class="me"' : ''}>${esc(a)}</b>` : ''}<i>${esc(g)}</i><b${b === 'You' ? ' class="me"' : ''}>${esc(b)}</b>` }); this.feed.length = min(5, this.feed.length); this.fd = 1; }
 
@@ -173,11 +178,10 @@ export class Royale {
   gear(f) { return { vest: f.vest > 0 ? 1 : 0, pack: f.i % 5 < 3 ? 1 : 0, helmet: f.rank > 3 || f.i % 7 === 0 ? 1 : 0, gear: GEAR[f.i % GEAR.length] }; }
   wear(f) { const L = f.q?.L, g = this.gear(f); if (!L || L.vest === g.vest && L.helmet === g.helmet) return; Object.assign(L, g); this.W.people.crowd.refit?.(f.q.slot, L); }
   wake(f) { f.foe = 'me'; f.seenT = this.W.t; f.on = (f.on || 0) + .3; }
-  bare(f) { const q = f.q; if (f.held) this.drop(f); if (!q) return; if (!q.gone) { f.x = q.x; f.z = q.z; f.hp = max(1, q.hp); if (this.W.people.list.includes(q)) this.W.people.remove(q); } f.q = null; f.node = null; f.path = null; }
-  drop(f) { this.store(f.held.id, f.held.m); f.held = null; }
+  bare(f) { const q = f.q; f.held = null; if (!q) return; if (!q.gone) { f.x = q.x; f.z = q.z; f.hp = max(1, q.hp); if (this.W.people.list.includes(q)) this.W.people.remove(q); } f.q = null; f.node = null; f.path = null; }
   hold(f) { // the gun lies in the right hand
-    const q = f.q; if (f.held && f.held.id !== f.gun) this.drop(f); if (!f.gun || q.rag) { if (f.held) f.held.m.group.visible = false; return; } if (!f.held) { f.held = { id: f.gun, m: this.arm(f.gun) }; f.held.m.group.rotation.set(0, 0, 0); this.scene.add(f.held.m.group); }
-    const g = f.held.m.group, P = q.pose.P[HAR]; g.visible = q.vis !== false; g.position.copy(P); E.set((q.arms?.pitch || 0) * .8, q.yaw, 0, 'YXZ'); g.quaternion.setFromEuler(E);
+    const q = f.q; if (f.held && f.held.id !== f.gun) f.held = null; if (!f.gun || q.rag) { if (f.held) f.held.m.group.visible = false; return; } if (!f.held) { f.held = { id: f.gun, m: this.rack.take(f.gun) }; }
+    const g = f.held.m.group, P = q.pose.P[HAR]; g.visible = q.vis !== false; if (lay(q, g)) return; g.position.copy(P); E.set((q.arms?.pitch || 0) * .8, q.yaw, 0, 'YXZ'); g.quaternion.setFromEuler(E);
   }
   muzzle(f) { const m = f.held?.m, q = f.q; return m?.muzzle ? A.set(...m.muzzle).applyQuaternion(m.group.quaternion).add(m.group.position).clone() : new V3(q.x, q.y + 1.4, q.z); }
 
@@ -190,28 +194,28 @@ export class Royale {
   }
   clear(f) { const W = this.W, q = f.q, P = W.drive ? W.drive.pos : W.player.p, y = P.y + (W.drive ? 1 : W.player.eye - .15); A.set(q.x, q.y + 1.55, q.z); D.set(P.x - A.x, y - A.y, P.z - A.z); const d = D.length(); if (d < .8) return true; if (W.people.wall(A.x, A.z, P.x, P.z) && !W.inB) return false; D.multiplyScalar(1 / d); const h = W.phys.ray(A.clone(), D.clone(), d - .4, q); return !h || h.e?.t === 'car' && h.e.v === W.drive || h.e?.p?.g; }
   body(f, dt) {
-    const W = this.W, q = f.q, P = this.where, l = q.led, G = ARMS[f.gun]; if (q.gone || !W.people.list.includes(q)) { f.q = null; if (f.held) this.drop(f); if (!f.dead) this.out(f, W.t - (f.byT || -9) < 12 ? f.by : null); return; } f.x = q.x; f.z = q.z; f.hp = q.hp;
+    const W = this.W, q = f.q, P = this.where, l = q.led, G = ARMS[f.gun]; if (q.gone || !W.people.list.includes(q)) { f.q = null; f.held = null; if (!f.dead) this.out(f, W.t - (f.byT || -9) < 12 ? f.by : null); return; } f.x = q.x; f.z = q.z; f.hp = q.hp;
     if (q.hp <= 0) { if (!f.dead) this.out(f, W.t - (f.byT ?? -99) < 30 ? f.by : W.t - (W.next || 0) < 5 ? 'me' : 'An accident'); return; }
     if (q.rag || q.state === 'rise' || q.state === 'crawl') { q.arms = null; this.hold(f); return; } q.state = 'led'; q.fear = 0; q.greet = 0; q.still = true;
     if ((f.think -= dt) < 0) { f.think = R(.18, .32); this.mind(f); } const me = f.foe === 'me', o = me ? P : f.foe, cd = f.cd -= dt; q.duck = 0;
     if (o && G) {
-      const dx = o.x - q.x, dz = o.z - q.z, d = hypot(dx, dz) || 1, yaw = atan2(-dx, -dz), ty = me ? P.y + (W.drive ? .9 : W.player.eye - .35) : (o.q ? o.q.y : q.y) + 1.2; f.on = (f.on || 0) + dt; q.arms = { arm: 1, two: G[4], pitch: atan2(ty - q.y - 1.35, d), sw: 0 }; l.yaw = yaw; if (d > 8 && f.crouch) q.duck = .2;
+      const dx = o.x - q.x, dz = o.z - q.z, d = hypot(dx, dz) || 1, yaw = atan2(-dx, -dz), ty = me ? P.y + (W.drive ? .9 : W.player.eye - .35) : (o.q ? o.q.y : q.y) + 1.2; f.on = (f.on || 0) + dt; q.arms = { arm: 1, gun: f.gun, aim: 1, two: G[4], pitch: atan2(ty - q.y - 1.35, d), sw: 0, kick: f.kick = max(0, (f.kick || 0) - dt * 7) }; l.yaw = yaw; if (d > 8 && f.crouch) q.duck = .2;
       // steps aside while shooting, goes nearer when the gun does not reach, behind something when hurt or loading
       if ((f.move = (f.move || 0) - dt) < 0) { f.move = R(.7, 1.8); f.crouch = d > 22 && random() < .3; let best = null, bs = -1e9; const want = G[1] * .55, hide = q.hp < 45 || f.load > 0; for (let i = 0; i < 9; i++) { const a = random() * 6.3, k = i ? R(2, 7) : 0, x = q.x + cos(a) * k, z = q.z + sin(a) * k; if (lotAt(x, z, .5) || waterD(x, z) < 1 || W.people.hitOb(x, z, .4)) continue; const n = hypot(o.x - x, o.z - z), s = -abs(n - want) * .12 + random() * 1.2 + (hide && W.people.wall(x, z, o.x, o.z) ? 4 : 0) - (hypot(x - this.zone.x, z - this.zone.z) > this.zone.r - 2 ? 6 : 0) - (k ? 0 : .6); if (s > bs) { bs = s; best = [x, z]; } } if (best) { l.x = best[0]; l.z = best[1]; } }
       const m = hypot(l.x - q.x, l.z - q.z); l.v = m < .4 || f.crouch ? 0 : d > G[1] ? 4.2 : 2.6; if (d > G[1] && !(W.people.wall(q.x, q.z, o.x, o.z))) { l.x = o.x; l.z = o.z; }
-      if (f.load > 0) { f.load -= dt; q.arms.pitch = -.7; } else if (cd <= 0 && d < G[1] * 1.15 && f.on > .7 + (1 - f.skill) * .9) { if (!me || W.t - f.seenT < .7) this.shoot(f, o, me, d, ty); else f.cd = .25; } this.hold(f); return;
+      if (f.load > 0) { f.load -= dt; q.arms.pitch = -.7; q.arms.aim = 0; q.arms.load = cl(1 - f.load / (RELOAD[f.gun] || 1.9)); } else if (cd <= 0 && d < G[1] * 1.15 && f.on > .7 + (1 - f.skill) * .9) { if (!me || W.t - f.seenT < .7) this.shoot(f, o, me, d, ty); else f.cd = .25; } this.hold(f); return;
     }
-    q.arms = f.gun ? { arm: 1, two: G?.[4], pitch: -.45, sw: 0 } : null; this.travel(f, l, dt); this.hold(f);
+    q.arms = f.gun ? { arm: 1, gun: f.gun, aim: 0, two: G?.[4], pitch: -.45, sw: 0 } : null; this.travel(f, l, dt); this.hold(f);
   }
   travel(f, l, dt) {
     const q = f.q; if (f.rest > 0) { f.rest -= dt; l.v = 0; if (f.rest <= 0) f.path = null; return; } if (!f.path?.length) { this.aim(f); if (f.path?.length && !f.node) while (f.path.length > 1 && hypot(f.path[1].x - q.x, f.path[1].z - q.z) < hypot(f.path[0].x - q.x, f.path[0].z - q.z)) f.path.shift(); return; }
     const n = f.path[0], d = hypot(n.x - q.x, n.z - q.z), out = hypot(q.x - this.zone.x, q.z - this.zone.z) > this.zone.r - 6; if (d < 1.1) { f.node = n; f.path.shift(); f.stuck = 0; return; } l.x = n.x; l.z = n.z; l.v = out || this.shrink ? 4.6 : 3.3; l.yaw = null; f.stuck = (f.stuck || 0) + dt; if (f.stuck > 6) { f.stuck = 0; f.node = null; f.path = null; }
   }
   shoot(f, o, me, d, ty) {
-    const W = this.W, q = f.q, G = ARMS[f.gun], P = W.player, mz = this.muzzle(f); f.n = (f.n || 0) + 1; f.cd = f.n % G[2] ? (f.gun === 'double' ? .3 : .11) : G[3] * R(.8, 1.4); if (f.n >= (G[2] > 1 ? G[2] * 4 : 6)) { f.n = 0; f.load = RELOAD[f.gun] || 1.9; }
+    const W = this.W, q = f.q, G = ARMS[f.gun], P = W.player, mz = this.muzzle(f); f.n = (f.n || 0) + 1; f.kick = 1; f.cd = f.n % G[2] ? (f.gun === 'double' ? .3 : .11) : G[3] * R(.8, 1.4); if (f.n >= (G[2] > 1 ? G[2] * 4 : 6)) { f.n = 0; f.load = RELOAD[f.gun] || 1.9; }
     W.sfxRaw.gun(f.gun, { p: [mz.x, mz.y, mz.z], occl: W.inB ? .35 : 0 }); q.pose.fx -= .05; D.set(o.x - mz.x, ty - mz.y, o.z - mz.z).normalize(); if (q.vis !== false && hypot(mz.x - W.cam.position.x, mz.z - W.cam.position.z) < 80) { W.flash(mz, [1, .78, .45], 30, 10, .05); W.fx.p(mz, { x: D.x * 2, y: D.y * 2, z: D.z * 2 }, { size: .15, grow: .6, life: .05, col: [1, .72, .35], a: .9, k: 1 }); }
     // the chance to hit: worse with the distance, at somebody who runs or ducks, and right after they were noticed
-    let c = (.30 + .5 * f.skill) * exp(-d / (G[1] * 1.15)) * cl(.35 + f.on * .4); if (me) c *= (1 - .42 * cl((P.sp || 0) / 5)) * (P.crouched || W.in.crouch ? .75 : 1) * (W.drive ? .5 : 1) * .78; const hit = random() < c;
+    let c = (.30 + .5 * f.skill) * exp(-d / (G[1] * 1.15)) * cl(.35 + f.on * .4); if (me) c *= (1 - .42 * cl((P.sp || 0) / 5)) * (P.crouched || W.in.crouch ? .75 : 1) * (W.drive ? .5 : 1) * .9; const hit = random() < c;
     if (!hit) { const e = .02 + 1.1 / (d + 3); D.x += R(-e, e); D.y += R(-e, e) * .7; D.z += R(-e, e); D.normalize(); } W.fx.p(mz, { x: D.x * 170, y: D.y * 170, z: D.z * 170 }, { size: .04, grow: 0, life: min(.35, d / 170 + .02), col: [1.6, .9, .3], a: .8, k: 1, drag: 0 });
     if (me) {
       if (hit && this.clear(f)) { const k = G[0] / 100 * .40 * (f.gun === 'shotgun' || f.gun === 'double' ? cl(1.3 - d / 16, .2) : 1); this.hurtBy = f; this.hurtT = W.t; if (W.drive) { W.hurtCar(W.drive, G[0] * .5, new V3(P.p.x, P.p.y + 1, P.p.z), D.clone()); W.hurt(k * .5, q.pos, f.name); } else W.hurt(this.soak(k), q.pos, f.name); return; }
@@ -229,11 +233,30 @@ export class Royale {
       if (hypot(f.x - Z.x, f.z - Z.z) > Z.r) { const d = RINGS[min(this.ring, RINGS.length - 1)][3] * 100 * dt * .6; if (f.q) { f.q.hp -= d; if (f.q.hp <= 0) { f.by = null; f.byT = W.t; f.q.fall({ x: 0, y: 0, z: 0 }, null, null, 0, { tone: .4 }); } } else { f.hp -= d; if (f.hp <= 0) { this.out(f, null); continue; } } }
       if (f.q) { this.wear(f); continue; } if (f.rest > 0) { f.rest -= dt; if (f.rest <= 0) f.path = null; } else if (f.path?.length) this.walk(f, this.shrink || hypot(f.x - this.next.x, f.z - this.next.z) > this.next.r ? 4.4 : 2.9, dt); else if ((this.paths = (this.paths || 0) + 1) < 7) this.aim(f);
     }
-    this.paths = 0; this.after_ = me;
+    this.paths = 0; this.after_ = me; this.draw_in(me, dt);
     for (let i = 0; i < L.length; i++) { const f = L[i]; if (f.dead || f.air || f.q || !f.gun) continue; for (let j = 0; j < L.length; j++) { const o = L[j]; if (i === j || o.dead || o.air || o.q) continue; const d = hypot(o.x - f.x, o.z - f.z); if (d > 48 || d > ARMS[f.gun][1]) continue; f.rest = max(f.rest || 0, .6); if (random() < .34 * pace * dt * (.5 + f.skill) * (.6 + f.rank * .1)) this.wound(o, R(28, 75), f); if (!f.dead) this.noise(f); break; } }
-    // bodies come and go with the distance; the nearest have them first
-    const cap = W.q.lite ? 9 : W.q.dim ? 14 : 22, D_ = f => hypot(f.x - P.x, f.z - P.z); let have = 0; for (const f of L) if (f.q && !f.dead) { if (D_(f) > KEEP) this.bare(f); else have++; }
-    if (this.phase !== 'air' || W.player.p.y < 60) for (const f of L.filter(f => !f.q && !f.dead && !f.air && D_(f) < NEAR).sort((a, b) => D_(a) - D_(b)).slice(0, 3)) if (have < cap && (D_(f) > 34 || t < 40 || !W.people.seen(f.x, f.z, W.cam.position)) && this.dress(f)) have++;
+    this.bodies(P);
+  }
+  // Who has a body: those near the player, and those in sight a long way off, who cost little and are what a rifle is for.
+  // Being in sight counts for more than being near, and whoever has a body keeps it unless somebody else needs it clearly more.
+  bodies(P) {
+    const W = this.W, C = W.cam.position, cap = W.q.lite ? 11 : W.q.dim ? 20 : 28, L = this.all, up = this.phase === 'air' && W.player.p.y >= 60; let have = 0;
+    for (const f of L) {
+      if (f.dead || f.air) continue; const d = f.d = hypot(f.x - P.x, f.z - P.z), dx = f.x - C.x, dz = f.z - C.z, l = hypot(dx, dz) || 1, on = d < SIGHT && (dx * W.fx_ + dz * W.fz_) / l > .5 && !W.people.wall(C.x, C.z, f.x, f.z);
+      if (on) f.sawT = this.t; f.open = on || this.t - (f.sawT ?? -99) < 6; f.score = d * (d < 34 ? .2 : f.open ? .35 : 1) * (f.q ? .7 : 1) * (f.foe === 'me' ? .3 : 1);
+      if (f.q) { if (d > (f.open ? SIGHT + 25 : KEEP)) this.bare(f); else have++; }
+    }
+    if (up) return; const want = L.filter(f => !f.q && !f.dead && !f.air && (f.d < NEAR || f.open) && (f.d > 34 || this.t < 40 || !W.people.seen(f.x, f.z, C))).sort((a, b) => a.score - b.score).slice(0, 4);
+    for (const f of want) {
+      if (have >= cap) { const o = L.filter(o => o.q && !o.dead && !o.open && o.d > 34 && o.foe !== 'me').sort((a, b) => b.score - a.score)[0]; if (!o || o.score < f.score) break; this.bare(o); have--; }
+      if (this.dress(f)) have++;
+    }
+  }
+  // Shots bring others along, and when nothing has happened to the player for a while, somebody comes looking
+  draw_in(me, dt) {
+    const W = this.W, P = this.where, far = f => hypot(f.x - P.x, f.z - P.z), go = f => { const a = random() * 6.3, d = R(2, 9); f.node = f.q ? null : f.node; this.path(f, P.x + cos(a) * d, P.z + sin(a) * d); f.rest = 0; f.asked = this.t; }; if (this.phase === 'air' || this.down) return;
+    const loud = W.player.noise > .9 && random() < .5; this.calm = me ? 0 : (this.calm || 0) + dt; let n = 0; for (const f of this.all) if (f.hunt > this.t && !f.dead) { if (f.foe) { f.hunt = 0; continue; } n++; if (this.t - f.asked > 4) go(f); } // they follow for a while, and give up when they do not find anybody
+    if (n > 2 || !loud && !(this.calm > 22 && this.t > 60)) return; const f = this.all.filter(f => !f.dead && !f.air && f.gun && !f.foe && !(f.hunt > this.t) && far(f) > 16 && far(f) < (loud ? 130 : 260)).sort((a, b) => far(a) - far(b))[0]; if (f) { f.hunt = this.t + 50; go(f); }
   }
   noise(f) { const W = this.W; if (W.t < this.shot || random() < .45) return; const d = hypot(f.x - W.cam.position.x, f.z - W.cam.position.z); if (d > 420) return; this.shot = W.t + R(.25, 1.2); const n = ARMS[f.gun][2]; for (let i = 0; i < min(4, n); i++) W.delay.push([i * .11, () => this.on && W.sfxRaw.gun(f.gun, { p: [f.x, 2, f.z], occl: .25 })]); }
 
@@ -256,10 +279,11 @@ export class Royale {
   // ---------- every step
   update(dt) {
     if (!this.on) return; const W = this.W, P = this.where; this.t += dt; if (this.over) W.player.v.set(0, W.player.v.y, 0);
-    let up = 0; for (const f of this.all) { if (!f.air) continue; up++; const d = max(.01, hypot(f.tx - f.x, f.tz - f.z)), g = f.node.x === f.tx ? this.gy(f) : 0, h = f.y - g; if (!f.open && h < 90) f.open = 1; f.v = (f.v || 4) + ((f.open ? 6 : 38) - (f.v || 4)) * min(1, dt * (f.open ? 2 : .5)); const k = min(1, (f.open ? 9 : 17) * dt / d); f.x += (f.tx - f.x) * k; f.z += (f.tz - f.z) * k; f.y -= f.v * dt; if (f.y <= g) { f.air = 0; f.y = g; f.x = f.tx; f.z = f.tz; } }
-    if (up || this.up) { for (const f of this.all) { if (f.air) { Q.setFromAxisAngle(A.set(0, 1, 0), f.i); M4.compose(B.set(f.x, f.y, f.z), Q, ONE); this.riders.setMatrixAt(f.i, M4); this.chutes.setMatrixAt(f.i, f.open ? M4 : NIL); } else { this.riders.setMatrixAt(f.i, NIL); this.chutes.setMatrixAt(f.i, NIL); } } this.riders.instanceMatrix.needsUpdate = this.chutes.instanceMatrix.needsUpdate = true; } this.up = up; this.riders.visible = this.chutes.visible = !!up;
-    this.close(dt); this.fallen(dt); this.dress_wall(); for (const f of this.all) if (f.q) this.body(f, dt); if ((this.slow -= dt) < 0) { this.slow = .5; this.far(.5); this.near(P); } if ((this.tick -= dt) < 0) { this.tick = .1; this.draw(); }
+    let up = 0; for (const f of this.all) { if (!f.air) continue; up++; const d = max(.01, hypot(f.tx - f.x, f.tz - f.z)), g = f.node.x === f.tx ? this.gy(f) : 0, h = f.y - g; if (!f.open && h < 90) f.open = 1; if (f.open) f.sail = min(1, (f.sail || 0) + dt * .8); f.v = (f.v || 4) + ((f.open ? 6 : 38) - (f.v || 4)) * min(1, dt * (f.open ? 2 : .5)); const k = min(1, (f.open ? 9 : 17) * dt / d); f.x += (f.tx - f.x) * k; f.z += (f.tz - f.z) * k; f.y -= f.v * dt; if (f.y <= g) { f.air = 0; f.y = g; f.x = f.tx; f.z = f.tz; } }
+    if (up) this.air.draw(this.all, this.t, W.cam.position); else if (this.up) this.air.hide(); this.up = up;
+    this.close(dt); this.fallen(dt); this.dress_wall(); for (const f of this.all) if (f.q) this.body(f, dt); this.slips(dt); this.guns(); if ((this.slow -= dt) < 0) { this.slow = .5; this.far(.5); this.near(P); } if ((this.tick -= dt) < 0) { this.tick = .1; this.draw(); }
   }
+  guns() { const R = this.rack; R.begin(); for (const f of this.all) if (f.held?.m.group.visible) R.put(f.held.m); for (const l of this.loot) if (l.g && l.m) R.put(l.m); R.end(); }
   gy(f) { return f.g ??= this.W.people.floor(f.tx, f.tz); }
   near(P) { const W = this.W; for (const l of this.loot) { const d = hypot(l.x - P.x, l.z - P.z), r = l.in ? 16 : 55; if (d < r && !l.g) this.show(l); else if (d > r + 6 && l.g) this.lift(l); } if (this.phase !== 'air') for (const L of W.stream.lots) if (L.B?.inner === 2 && L.B.b?.rooms && hypot(L.x - P.x, L.z - P.z) - L.r < 6) this.house(L); }
 
@@ -278,12 +302,3 @@ export class Royale {
   things(dot) { for (const q of this.crates) if (!q.up) { dot(q.x, q.z, 5, '#fff'); dot(q.x, q.z, 3.9, '#e8862a'); } for (const l of this.loot) if (l.g) { dot(l.x, l.z, 2.6, '#fff'); dot(l.x, l.z, 1.9, COLOR[l.t] === '#e8e4d8' ? '#8a8578' : COLOR[l.t]); } }
 }
 
-// A parachute: cells side by side, bent into a bow, with lines down to the shoulders
-function canopy() {
-  const P = [], C = [], I = [], n = 14, w = 6.4, push = (x, y, z, c) => { P.push(x, y, z); C.push(c, c, c); return P.length / 3 - 1; }, at = i => { const a = (i / n - .5) * 1.9; return [sin(a) * w * .62, cos(a) * 3 + 2.9]; };
-  for (let i = 0; i < n; i++) { const [x0, y0] = at(i), [x1, y1] = at(i + 1), c = i % 2 ? 1 : .72, xm = (x0 + x1) / 2, ym = (y0 + y1) / 2 + .13; for (const [xa, ya, xb, yb] of [[x0, y0, xm, ym], [xm, ym, x1, y1]]) { const a = push(xa, ya, -1.15, c), b = push(xb, yb, -1.15, c), d = push(xb, yb + .16, 0, c), e = push(xa, ya + .16, 0, c), f = push(xb, yb - .08, 1.25, c), g = push(xa, ya - .08, 1.25, c); I.push(a, d, b, a, e, d, e, f, d, e, g, f); } }
-  for (let i = 0; i <= n; i += 2) for (const z of [-1, 1]) { const [x, y] = at(i), s = x < 0 ? -.2 : .2, a = push(s, .25, 0, .12), b = push(s + .012, .25, 0, .12), c = push(x + .012, y, z, .12), d = push(x, y, z, .12); I.push(a, b, c, a, c, d); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
-}
-// Somebody hanging under one, seen from far away
-function rider() { const L = [new THREE.CapsuleGeometry(.2, .5, 3, 8).translate(0, -.35, 0), new THREE.SphereGeometry(.13, 8, 6).translate(0, .22, 0), new THREE.CapsuleGeometry(.08, .75, 3, 6).rotateX(.2).translate(-.11, -1.05, 0), new THREE.CapsuleGeometry(.08, .75, 3, 6).rotateX(-.15).translate(.11, -1.05, 0)], P = [], N = [], I = []; for (const g of L) { const o = P.length / 3; P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); for (const i of g.index.array) I.push(i + o); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return g; }
