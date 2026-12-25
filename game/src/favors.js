@@ -16,11 +16,11 @@ const THE = /^(diner|library|police|bank|church|bar|clinic|cafe|school|workshop|
 const called = n => ({ police: 'the police station', hardware: 'the hardware store', thrift: 'the thrift store', grocery: 'the grocery store', bar: 'the bar', barber: 'the barber' }[n] || (THE.test(n) ? 'the ' + n : up1(n)));
 // what somebody may be short of: [thing, how many, in words, what for, where to look]
 const WANTS = [
-  ['wood', 3, 'three logs', 'The stove is cold and my back is worse. Could you bring me three logs?', 'Chop down a tree with an axe'], ['battery', 1, 'batteries', 'My radio died in the middle of the ball game. Do you have any batteries?', 'Drawers and desks, or craft them with K'],
-  ['milk', 1, 'milk', 'I have coffee and no milk. It is not a day, it is a punishment. Can you find some?', 'Look in fridges'], ['eggs', 1, 'eggs', 'I promised somebody a cake. I did not mention that I have no eggs.', 'Look in fridges'],
-  ['book', 1, 'a book', 'I have read everything I own, twice. Would you bring me a book? Any book.', 'TV cabinets and lockers'], ['candle', 1, 'a candle', 'It is a birthday today and nobody has a candle. One is enough.', 'Drawers and sideboards'],
+  ['wood', 3, 'three logs', 'The stove is cold and my back is worse. Could you bring me three logs?', 'Chop down a tree with an axe'], ['battery', 1, 'batteries', 'My radio died in the middle of the ball game. Do you have any batteries?', 'Drawers and desks, or the pharmacy sells them. K makes them, too'],
+  ['milk', 1, 'milk', 'I have coffee and no milk. It is not a day, it is a punishment. Can you find some?', 'Look in fridges, or buy it at the grocery store'], ['eggs', 1, 'eggs', 'I promised somebody a cake. I did not mention that I have no eggs.', 'Look in fridges, or buy them at the bakery'],
+  ['book', 1, 'a book', 'I have read everything I own, twice. Would you bring me a book? Any book.', 'TV cabinets and lockers. The bookshop and the library have some, too'], ['candle', 1, 'a candle', 'It is a birthday today and nobody has a candle. One is enough.', 'Drawers and sideboards, or the bookshop'],
   ['meat', 2, 'some fresh meat', 'I have people coming for dinner and nothing but beans. Could you get me some fresh meat?', 'Deer, boar and rabbits live in the woods. Go slowly, or crouch'],
-  ['nails', 1, 'a box of nails', 'The porch step is loose again. Do you know where I can get some nails?', 'Tool chests, in garages and workshops'], ['towel', 2, 'two towels', 'The washing machine won. I need two towels, quickly.', 'Bathroom cupboards and wardrobes'],
+  ['nails', 1, 'a box of nails', 'The porch step is loose again. Do you know where I can get some nails?', 'Tool chests, or the hardware store'], ['towel', 2, 'two towels', 'The washing machine won. I need two towels, quickly.', 'Bathroom cupboards, or the laundry sells them'],
 ];
 const LOST = [['watch', 'my father\'s watch', 'It still ran when I dropped it. It ran backwards.'], ['photo', 'a photograph', 'It is the only one I have of all of us.'], ['keys', 'my keys', 'I have been climbing in through the window for a week.'], ['letters', 'a bundle of letters', 'Do not read them. Well. Read one.']];
 const BEASTS = [ // later ones are worse
@@ -30,7 +30,7 @@ const BEASTS = [ // later ones are worse
 const THANKS = ['You are a lifesaver.', 'I owe you one. Here.', 'I knew I asked the right person.', 'Nobody else even stopped. Thank you.'], REMEMBER = {
   ride: 'Thanks again for the ride. I can almost feel my legs.', bring: 'There you are! I still owe you for the other day.', beast: 'I slept all night. That was your doing.', wreck: 'That street looks better without that house. Everybody says so.', realm: 'You really went in there for me. I tell everybody about it.' };
 const BUMP = ['My neck!', 'That was a wall! That was a whole wall!', 'Is this your first time?', 'I can walk from here. Really.', 'You are paying for that, not me.'], FAST = ['There is no hurry!', 'I have a family!', 'Slower! Slower!'], CHAT = ['Nice car. Is it yours?', 'I used to drive this road with my eyes shut. Not as a driver.', 'Mind if I open a window?', 'You missed a mailbox back there. Good job.'];
-const GRUDGE = ['I saw what you did. Stay away from me.', 'Not you. Anybody but you.', 'I have nothing to say to you.'], MOST = 999;
+const PAY = { ride: 15, bring: 20, beast: 35, wreck: 25, realm: 45 }, GRUDGE = ['I saw what you did. Stay away from me.', 'Not you. Anybody but you.', 'I have nothing to say to you.'], MOST = 999;
 const road = (x, z) => { const o = roadsAt(x, z)[0]; return o?.r?.name || ''; };
 
 export class Favors {
@@ -120,9 +120,10 @@ export class Favors {
     const rough = f.kind === 'ride' && f.bumps > 2; this.clear(); S.n = min(MOST, S.n + 1); S.rep = min(10, S.rep + (rough ? 1 : 2)); if (f.face != null) S.who[f.face] = rough ? 'hurt' : f.kind; q.recalled = 1; this.was = f.item || this.was; this.keep(); this.hail = 45 + random() * 40; W.log.push(['favor done', f.kind]);
     W.talk.close(); W.talk.tell(q, f.kind === 'ride' ? (rough ? 'We arrived. That is the best I can say about it.' : f.bumps ? 'A little rough, but here we are. Thank you.' : 'Smooth as butter. Thank you!') : pick(THANKS), 4200); q.greet = 3;
     if (!rough) W.store.give(pick(f.kind === 'beast' || f.kind === 'realm' ? ['ammo_shotgun', 'ammo_rifle', 'ammo_pistol', 'bandage'] : ['pie', 'battery', 'bandage', 'ammo_pistol', 'pie']), [q.x, q.y + 1, q.z]);
+    const pay = rough ? 5 : PAY[f.kind]; W.store.cash += pay; W.sfx.play('coins', {}); this.later(() => W.ui.toast(`${f.who} paid you $${pay}. You have $${W.store.cash}`, 4500), 1.2); if (!rough) W.home?.present(f.who);
     if (S.n === 3) this.later(() => W.ui.card('Three favors', 'People know your name', 5200)); if (S.n === 6) this.later(() => { W.ui.card('Six favors', 'They left a car at your house', 5200); this.gift(); }); if (S.n === 12) this.later(() => W.ui.card('Twelve favors', `The friend of ${W.town.name || 'the town'}`, 5200));
   }
-  later(f) { this.W.delay.push([4, () => { if (this.free) f(); }]); }
+  later(f, t = 4) { this.W.delay.push([t, () => { if (this.free) f(); }]); }
   // the thank-you car stands at the kerb by the player's house, in every visit from then on
   gift() { const W = this.W, h = W.console.places().get('home')?.(); if (!h || this.car && W.fleet.recs.includes(this.car)) return; const k = kerbSide(W, h[0], h[1]); this.car = this.api.addCar('sport', '#c8921e', k.x, k.z, k.yaw)?.rec; }
 
