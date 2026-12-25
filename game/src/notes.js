@@ -4,6 +4,7 @@
 //   W.notes = new Notes(W)   toggle()   people()   todo(): [{id, t, done, h, n}]   update(dt)
 import { NAMES, THINGS } from './lost.js';
 import { TOTAL } from './home.js';
+import { NEWS } from './paper.js';
 const { min } = Math, SAVE = 'homm-notes-1', FEW = 8;
 const STANDS = { ride: 'Got where they were going, thanks to you', bring: 'You found what they were out of', beast: 'Sleeps better since you dealt with that thing', wreck: 'Likes the street better without that house', realm: 'You went to the other side for them', tree: 'Has no tree over the bedroom any more', pie: 'You drove their cooking across town', guard: 'You stood by them when it came', hurt: 'Keeps a hand on the door when you come' };
 
@@ -29,7 +30,7 @@ export class Notes {
       { id: 'fish', t: 'Catch a fish', done: W.fish?.save.n > 0, h: 'A rod stands on every jetty. The lake is in the southwest' },
       ...(W.fish?.save.n > 2 ? [{ id: 'walter', t: 'Meet Old Walter', done: !!W.fish.save.old, h: 'Older than the jetty. Far out in the lake, for those who have caught a few others' }] : []),
       { id: 'paper', t: 'Get into the newspaper', done: W.paper?.no > 1, h: 'Do something worth writing about. A new one lies by the door every morning' },
-      { id: 'realm', t: 'Walk into a black arch and come out again', done: !!got.realm, h: r ? `The nearest is the ${r.name.toLowerCase()}. Shadows hide you in there` : 'Shadows hide you in there' },
+      { id: 'realm', t: 'Walk into a black arch and come out again', done: !!got.realm, h: r ? `The nearest is the ${r.name}. Shadows hide you in there` : 'Shadows hide you in there' },
       { id: 'dial', t: 'Find out what the sundials are for', done: !!this.flags.dial, h: 'They stand on open ground, on the other side of the arches' },
       { id: 'lost', t: 'Find what everybody has lost', n: `${lost} of ${all}`, done: lost === all, h: 'Ask people if they have seen anything strange' },
       { id: 'dinner', t: 'Have people over for dinner', n: H?.lot ? `${W.cookout?.friends().length || 0} would come` : '', done: W.cookout?.save.n > 0, h: H?.lot ? 'The grill is in your front yard. Bring meat, and take a picture' : 'You need a house first, and people who like you' },
@@ -50,8 +51,14 @@ export class Notes {
     const W = this.W, u = W.ui, e = this.el; W.sfxRaw?.play('book_touch', {}); W.talk?.close(); if (!e) return; const mk = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x) n.textContent = x; return n; };
     const book = mk('div', 'notes'), left = mk('section'), right = mk('section'), ul = mk('ul'), dl = mk('dl'), T = this.todo(), open = T.filter(q => !q.done), done = T.filter(q => q.done);
     for (const q of open.slice(0, FEW)) { const li = mk('li'), h = mk('b', '', q.t); if (q.n) h.append(mk('i', '', q.n)); li.append(h, mk('span', '', q.h)); ul.append(li); } for (const q of done) { const li = mk('li', 'done'); li.append(mk('b', '', q.t)); ul.append(li); }
-    for (const p of this.people()) { const d = mk('div', p.know ? '' : 'new'); d.append(mk('dt', '', p.name), mk('dd', '', p.t)); dl.append(d); }
-    left.append(mk('h2', '', open.length ? 'Still to do' : 'All done'), ul); right.append(mk('h2', '', 'People'), dl); book.append(left, right, mk('footer', '', `$${W.store.cash} in your pocket. J to put this away`)); e.replaceChildren(book); e.hidden = false; u.sheet = this; u.releaseAll(); u.root.classList.add('in-map');
+    const P = this.people(), known = P.filter(p => p.know), rest = P.filter(p => !p.know).map(p => p.name); for (const p of known) { const d = mk('div'); d.append(mk('dt', '', p.name), mk('dd', '', p.t)); dl.append(d); }
+    if (rest.length) { const d = mk('div', 'new'); d.append(mk('dt', '', rest.length > 1 ? `${rest.slice(0, -1).join(', ')} and ${rest.at(-1)}` : rest[0]), mk('dd', '', known.length ? 'You have not helped each other yet' : 'You have not helped anybody yet. They are the ones on the sidewalk')); dl.append(d); }
+    left.append(mk('h2', '', open.length ? 'Still to do' : 'All done'), ul); right.append(mk('h2', '', 'People'), dl); if (known.length < 6) this.photos(right, known.length < 3 ? 2 : 1); book.append(left, right, mk('footer', '', `$${W.store.cash} in your pocket. J to put this away`)); e.replaceChildren(book); e.hidden = false; u.sheet = this; u.releaseAll(); u.root.classList.add('in-map');
+  }
+  // the last things that were filmed, stuck in as photographs
+  photos(to, n) {
+    const L = (this.W.roxy?.reel || []).slice(-n).reverse(); if (!L.length) return; const row = document.createElement('div'); row.className = 'photos';
+    for (const q of L) { const f = document.createElement('figure'), t = document.createElement('figcaption'); f.append(this.W.roxy.still(q)); t.textContent = NEWS[q.k].t(1, q.d)[0].toLowerCase().replace(/^./, c => c.toUpperCase()); f.append(t); row.append(f); } to.append(row);
   }
   close() { const u = this.W.ui; if (u.sheet !== this) return; u.sheet = null; this.el.hidden = true; u.root.classList.remove('in-map'); this.W.sfxRaw?.play('book_touch', {}); u.lock?.(); }
   // says so when something is crossed out, a while after the thing itself had its own words

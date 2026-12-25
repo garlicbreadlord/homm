@@ -42,7 +42,7 @@ void main(){
   gl_FragColor=vec4(mix(uFogC*al,o*in_*uB+e*min(uB,2.6),f)*ed,al*ed); }`;
 
 // Where the rifts stand: [name, x, z] near a place; each moves to the first free spot around it
-const SPOTS=[['Maple rift',-176,-138],['Main Street rift',38,-19],['Forest rift',300,-330],['Lake rift',-186,262],['Farm rift',-600,130]];
+const SPOTS=[['Maple arch',-176,-138],['Main Street arch',38,-19],['Forest arch',300,-330],['Lake arch',-186,262],['Farm arch',-600,130]];
 
 export class Realm{
   constructor(W,scene,h){this.W=W;this.h=h;this.on=false;this.k=0;this.tr=null;this.rifts=[];this.t=0;this.cool=0;this.sp=new V3();
