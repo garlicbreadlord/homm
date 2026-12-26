@@ -541,3 +541,5 @@ export const TOWN={size:SIZE,name:MP?MP.name:'Hollow Pine',id:MP?MP.id:'town',ma
 // Building for a lot, in its own space. Place it at lot x,y,z with lot.yaw
 export const buildLot=l=>{const b=buildPlan(l.plan,l.pal,l.id);b.pos=[l.x,l.y,l.z];b.yaw=l.yaw;b.lot=l;return b};
 export {PLANS};
+// What one stands on at a subway entrance, whose paving covers ground that lies lower: the paving, or the way down. Null elsewhere
+export const pavedAt=(x,z)=>{if(MP?.stands)for(const s of MP.stands)if(s.k==='subway'){const[u,v]=toL(s,x,z);if(abs(u)<3.5&&abs(v)<4.7)return heightAt(...toW(s,3.5,0))+(abs(u)<.98&&v>-2.1&&v<2.2?-min(2,(v+2.1)/1.62):.03);}return null;};
