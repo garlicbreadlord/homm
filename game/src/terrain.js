@@ -56,10 +56,13 @@ const TMAP=`
   #define SMP(l,cc,nn) if(lean_){ float m_=mTile(l)*ts_; vec3 ua_=vec3(p/m_,l); cc=textureGrad(tC,ua_,gx/m_,gy/m_).rgb; nn=textureGrad(tN,ua_,gx/m_,gy/m_); } else { float m_=mTile(l)*ts_; vec3 ua_=vec3(p/m_,l),ub_=vec3(rt*p/(m_*1.37)+.37,l); vec4 sa_=textureGrad(tC,ua_,gx/m_,gy/m_),sb_=textureGrad(tC,ub_,rt*gx/(m_*1.37),rt*gy/(m_*1.37)); cc=mix(sa_.rgb,sb_.rgb,ab); vec4 na_=textureGrad(tN,ua_,gx/m_,gy/m_),nb_=textureGrad(tN,ub_,rt*gx/(m_*1.37),rt*gy/(m_*1.37)); nb_.xy=(nb_.xy-.5)*rt+.5; nn=mix(na_,nb_,ab); }
   vec3 C,cc; vec4 N_,nn; const vec3 LW=vec3(.2126,.7152,.0722);
   float mown=smoothstep(-.25,.25,(Z.r-.5)*8.+nz*.5),wheat=smoothstep(-.3,.3,(Z.g-.5)*8.+nz);
+  float aa=max(px*.7,.012),wf=smoothstep(.42,.86,max(A.b,Z.a)+nz*.6)*(1.-mown),wd=smoothstep(.35,.8,A.r+nz*.7);
+  // what a road or a slab covers completely is not worked out: no grass, earth or sand under the paving
+  C=vec3(.1); N_=vec4(.5,.5,.85,1.);
+  if(max(H.r,H.g)<.25+2.*aa&&(H.b<.1+2.*aa||H.r>-.02)){
   ts_=mown>.5?.42:1.; SMP(float(L_GRASS),cc,nn) ts_=1.; vec3 gc=grassCol(p,mown,wheat); float gl=dot(cc,LW)/.062;
   C=gc*mix(mix(.62,.50,mown),1.,smoothstep(10.,44.,dist))*mix(1.,clamp(.45+.55*gl,.25,2.2),.8); N_=nn; N_.xy=mix(vec2(.5),N_.xy,mown>.5?.45:.8);
   { float bz=lawnMix(p).y*mown*smoothstep(.46,.70,vn(p*1.6+33.)*.6+n3*.4),bc=smoothstep(.45,.95,can0_.r)*mown*smoothstep(.35,.75,n1*.5+n2*.5)*.8,bb=max(bz*.85,bc); if(bb>.02){ SMP(float(L_DIRT),cc,nn) C=mix(C,cc*vec3(1.35,1.2,1.0),bb); N_=mix(N_,nn,bb); } }
-  float wf=smoothstep(.42,.86,max(A.b,Z.a)+nz*.6)*(1.-mown),wd=smoothstep(.35,.8,A.r+nz*.7);
   if(wf>.001){ SMP(float(L_FOREST),cc,nn) cc=mix(cc*1.7,gc*.8,smoothstep(.45,.8,vn(p*.27+50.)*.7+n2*.3)*.5); C=mix(C,cc,wf); N_=mix(N_,nn,wf); }
   if(wd>.001){ SMP(float(L_DIRT),cc,nn) C=mix(C,cc*1.5,wd); N_=mix(N_,nn,wd); }
   // shores: pale sand at the clear lagoon, mud and leaves at the dark one, pebbles under the fall; wet and dark just above the water
@@ -72,7 +75,7 @@ const TMAP=`
   { vec2 g=p-uDes.xy; float R=uDes.z*1.35; if(R>0.&&dot(g,g)<R*R){ float k=smoothstep(.3,.72,wd+nz*.15); if(k>.001){ SMP(float(L_DIRT),cc,nn) float gr_=vn(p*46.)*.5+vn(p*93.)*.5,far=smoothstep(.015,.09,px),ph=(p.x*.94+p.y*.34+vn(p*.55)*1.5+vn(p*.13)*3.)*33.,rs=.35+.65*smoothstep(.3,.7,vn(p*.09+70.)),rp=sin(ph)*.5+.5;
     vec3 sd=mix(vec3(.400,.255,.128),vec3(.490,.335,.185),n1*.6+vn(p*.05+5.)*.4)*(.90+.12*n2+.22*(gr_-.5)*smoothstep(.012,.003,px)); sd*=mix(1.,.88+.18*rp,rs*(1.-far)); float peb=smoothstep(.66,.80,vn(p*.16+90.)*.7+n2*.3); sd=mix(sd,cc*vec3(2.4,1.8,1.25),peb*.55); C=mix(C,sd,k);
     vec2 sl=vec2(.94,.34)*cos(ph)*.17*rs*(1.-far); N_=mix(N_,mix(vec4(.5+sl,.90,1.),nn,peb*.5),k); } } }
-  float aa=max(px*.7,.012);
+  }
   // bare earth, mulch and gravel; also the dusty strip where asphalt has no kerb
   float kerb=step(.5,Z.b),rd=max(H.r,H.g),sho=(1.-kerb)*smoothstep(-.75,-.1,H.r+nz*.7);
   float wb=smoothstep(-.06-aa,.06+aa,H.a+nz*.22); float gr=max(smoothstep(.3,.6,A.g+nz*.4)*(1.-mown),sho);
