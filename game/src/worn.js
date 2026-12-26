@@ -85,7 +85,7 @@ export class Worn{
 }
 
 // Tall grass, seedlings and low wild shrubs where nobody mows: along fences, round poles and behind old buildings
-export function tufts(town,models){const out=[],r=rng(4242),A=models?'weeds':'tallGrass',add=(k,x,z,s)=>{if(town.waterD(x,z)<.5)return;out.push({k,v:r()*97|0,x,z,y:town.heightAt(x,z),s,yaw:r()*6.28});};
+export function tufts(town,models){const out=[],r=rng(4242),A=models?'weeds':'tallGrass',PV=town.town().paved||[],add=(k,x,z,s)=>{if(town.waterD(x,z)<.5||PV.some(q=>Math.abs(x-q.x-(q.x0+q.x1)/2)<(q.x1-q.x0)/2&&Math.abs(z-q.z-(q.z0+q.z1)/2)<(q.z1-q.z0)/2))return;out.push({k,v:r()*97|0,x,z,y:town.heightAt(x,z),s,yaw:r()*6.28});};
   const G=new Set();for(const p of town.PROPS){const k=p.src?.k;if(k&&!/fence|pole/.test(k))for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)G.add(Math.round(p.x+a*.6)+','+Math.round(p.z+b*.6));}const near=(x,z)=>G.has(Math.round(x)+','+Math.round(z));
   for(const p of town.PROPS){const q=p.src;if(!q)continue;const c=Math.cos(p.yaw),s=Math.sin(p.yaw);
     if(q.k==='fence'){const v=vn(p.x*.045+7,p.z*.045+3)*.65+vn(p.x*.21,p.z*.21)*.35,w=q.w||2.2,n=v>.62?3:v>.5?2:r()<.35?1:0;for(let i=0;i<n;i++){const u=(r()-.5)*w,o=(r()-.5)*.36;add(A,p.x+u*c+o*s,p.z-u*s+o*c,.22+r()*.30+(v>.62?.12:0));}if(v>.66&&r()<.04)add(models?'wild':'bush',p.x+s*.5,p.z+c*.5,.45+r()*.35);}

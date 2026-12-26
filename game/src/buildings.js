@@ -284,7 +284,7 @@ export class B{
   // Finishing touches: things on walls, worktops and ceilings. They have dice of their own and never stand in the way.
   dress(q){const R0=this.r,P=this.P;this.r=q_;this.prep(q);let kept=[];const n0=this.pieces.length,W=(n,o,...a)=>this.along(q,F[n](q_,P,...a),o||{}),big=(q.x1-q.x0)*(q.z1-q.z0);
     const pics=n=>{for(let i=0;i<n;i++){const v=q_();v<.35?W('picture',0,.95,.65):v<.7?W('picture',0,.5,.64):W('picture',0,.38,.38)}};
-    if(!/barn|nave/.test(q.k)){for(let i=0;i<(big>12?2:1);i++){const s=['x0','x1','z0','z1'][q_()*4|0],al=s[0]==='z',a=al?q.i0:q.k0,b=al?q.i1:q.k1,u=a+.35+(b-a-.7)*q_();if(b-a<1||q.ops.some(o=>o.s===s&&o.door&&u>o.a-.2&&u<o.b+.2))continue;place(this,F.outlet(q_,P),s==='x0'?q.i0+.01:s==='x1'?q.i1-.01:u,q.y0,s==='z0'?q.k0+.01:s==='z1'?q.k1-.01:u,s==='x0'?H2:s==='x1'?-H2:s==='z0'?0:PI,q.i)}}
+    if(!this.old&&!/barn|nave/.test(q.k)){for(let i=0;i<(big>12?2:1);i++){const s=['x0','x1','z0','z1'][q_()*4|0],al=s[0]==='z',a=al?q.i0:q.k0,b=al?q.i1:q.k1,u=a+.35+(b-a-.7)*q_();if(b-a<1||q.ops.some(o=>o.s===s&&o.door&&u>o.a-.2&&u<o.b+.2))continue;place(this,F.outlet(q_,P),s==='x0'?q.i0+.01:s==='x1'?q.i1-.01:u,q.y0,s==='z0'?q.k0+.01:s==='z1'?q.k1-.01:u,s==='x0'?H2:s==='x1'?-H2:s==='z0'?0:PI,q.i)}}
     switch(q.k){
       case'living':if(big>16)W('bookledge',0,1);pics(big>20?4:2);if(q_()<.6)W('pile');if(q_()<.5)W('basket',{corner:1});if(q_()<.5)W('slippers');break;
       case'dining':pics(2);W('cupshelf',0,1);break;

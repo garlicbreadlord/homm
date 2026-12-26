@@ -28,13 +28,14 @@ const WANTS = [
   ['fish', 1, 'a fish', 'My doctor says that I should eat more fish. My doctor does not say where to get it. Could you?', 'Rods stand on the jetties at the lake and the lagoons. A jetty is a small pier'],
   ['nails', 1, 'a box of nails', 'The porch step is loose again. Do you know where I can get some nails?', 'Tool chests, or the hardware store'], ['towel', 2, 'two towels', 'The washing machine won. I need two towels, quickly.', 'Bathroom cupboards, or the laundry sells them'],
 ];
+if (SPEC?.old) WANTS.splice(0, WANTS.length, ...WANTS.filter(w => /^(wood|meat|fish)$/.test(w[0])));
 const LOST = [['watch', 'my father\'s watch', 'It still ran when I dropped it. It ran backwards.'], ['photo', 'a photograph', 'It is the only one I have of all of us.'], ['keys', 'my keys', 'I have been climbing in through the window for a week.'], ['letters', 'a bundle of letters', 'Do not read them. Well. Read one.']];
 const BEASTS = [ // later ones are worse
   [['zombie', 2], 'Two people have been standing in the street since dawn. I do not think they are people any more.'], [['hound', 2], 'Something is going through the trash, and it is not raccoons. I saw two of them.'], [['dragger', 1], 'I heard something being dragged along the pavement. Then I saw that it was dragging itself.'],
   [['weaver', 1], 'There is a spider on a house down there. Do not say I should use a slipper. It is bigger than a car.'], [['walker', 2], 'They stand quite still when I look. When I do not look, they are closer.'], [['brute', 1], 'It walked through a fence as if the fence was not there. I would like it to be somebody else\'s problem.'],
 ];
 const THANKS = ['You are a lifesaver.', 'I owe you one. Here.', 'I knew I asked the right person.', 'Nobody else even stopped. Thank you.'];
-const KINDS = ['ride', 'bring', 'tree', 'beast', 'pie', 'wreck', 'guard', 'realm', 'aerial', 'catch'];
+const KINDS = ['ride', 'bring', 'tree', 'beast', 'pie', 'wreck', 'guard', 'realm', 'aerial', 'catch'].filter(k => !SPEC?.old || !/ride|pie|aerial/.test(k)); // no cars and no televisions long ago
 const DISH = ['an apple pie', 'a lasagna', 'a chicken casserole', 'a tuna casserole'], SPILL = ['Something slides across the back seat', 'That did not sound like it stayed in the dish', 'There is some of it on the window now', 'You can smell it. You can also hear it'];
 export const BUMP = ['My neck!', 'That was a wall! That was a whole wall!', 'Is this your first time?', 'I can walk from here. Really.', 'You are paying for that, not me.'], FAST = ['There is no hurry!', 'I have a family!', 'Slower! Slower!'], CHAT = ['Nice car. Is it yours?', 'I used to drive this road with my eyes shut. Not as a driver.', 'Mind if I open a window?', 'You missed a mailbox back there. Good job.'];
 const PAY = { ride: 15, bring: 20, beast: 35, wreck: 25, realm: 45, tree: 30, pie: 30, guard: 40, aerial: 35, catch: 40 }, MOST = 999;

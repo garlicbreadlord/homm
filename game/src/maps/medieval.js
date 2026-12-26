@@ -3,14 +3,14 @@
 // no paint: old:1 takes the street furniture of the other maps away (town.js) and this file sets its own.
 import {FC,B0,STALLS,STALL} from '../castle.js';
 const {min,max,abs,hypot,sin,cos,floor,PI,atan2,exp}=Math,H2=PI/2;
-export const CAS={x:40,z:-190,h:17}; // the middle of the ward and its height over the village
+export const CAS={x:40,z:-190,h:21}; // the middle of the ward and its height over the village
 const LK={x:-262,z:222,rx:96,rz:64},SQ={x:-6,z:46,w:58,d:40};
 const cd=(x,z)=>hypot(max(0,abs(x-CAS.x)-40),max(0,abs(z-CAS.z)-35)); // metres from the edge of the level hilltop
 const wob=(x,z,vn)=>(vn(x/40+3,z/40+8)-.5)*16;
 const flat=(x,z,vn)=>exp(-(((x+10)/230)**2+((z-60)/130)**2)*1.2);
 const homeOf=[];let horses=[];
 export const medieval={
-  id:'medieval',name:'Aldermoor',about:'A castle you can walk all round on its walls, a market village, farms and a river',size:900,start:'main',spawn:{x:62,z:176,yaw:.12},
+  id:'medieval',name:'Aldermoor',about:'A castle you can walk all round on its walls, a market village, farms and a river',size:900,start:'main',spawn:{x:-2,z:66,yaw:-.16},
   old:1,exact:1,noJetties:1,swap:{vinyl:'thatch'},crowd:1,
   match:{x:0,z:-20,r:385,high:270},
   cover:null,
@@ -34,13 +34,13 @@ export const medieval={
   creekW:(x,z,vn)=>3.4+1.6*vn(x/31+5,z/31+8),
   // a wide valley, the castle hill with a dry ditch cut round its top, higher ground to the north and at the rim
   land(x,z,vn,sm){let h=(vn(x/190+4.2,z/190+9.1)-.5)*9+(vn(x/90+31,z/90+3)-.5)*3+9*exp(-(((x-300)/150)**2+((z+300)/150)**2))+7*sm(-120,-420,z);const f=flat(x,z,vn);h=h*(1-.8*f);
-    const d=cd(x,z),n=70+26*sm(-60,40,z-CAS.z),k=1-sm(0,n,d+wob(x,z,vn)*sm(14,40,d));h=h*(1-k)+CAS.h*k;if(d===0)return CAS.h;
+    const d=cd(x,z),n=70+36*sm(-60,40,z-CAS.z),k=1-sm(0,n,d+wob(x,z,vn)*sm(14,40,d));h=h*(1-k)+CAS.h*k;if(d===0)return CAS.h;
     const way=z<CAS.z?1:sm(3.6,7,abs(x-CAS.x));if(d<22)h=h*(1-sm(22,14,d))+CAS.h*sm(22,14,d)*1-3.6*sm(1.5,5.5,d)*sm(15,9,d)*way;return h},
   rough:(x,z,{noise,a,roadD,sm})=>cd(x,z)<1?0:(noise(x/34+40,z/34+2)-.5)*1.4*sm(0,30,cd(x,z))+(a>0?a*36*(.35+noise(x/90+8,z/90+21))*(.05+.95*sm(8,90,roadD(x,z))):0),
   areas(area){area('ward',CAS.x,CAS.z,80,70);area('square',SQ.x,SQ.z-14,SQ.w,SQ.d-10,0);area('paddock',196,20,54,40,.05);area('paddock',-150,98,46,34,-.1);area('yard',-96,-66,40,30,.2)},
   fields:[['wheat',250,112,92,60,.1],['wheat',118,196,60,86,-.1],['wheat',-10,190,88,84,.05],['wheat',-10,286,96,70,-.06],['pasture',210,232,90,70,.1],['wheat',236,-24,100,64,-.12],['pasture',-120,220,86,80,.1],['wheat',-300,-6,50,60,.05]],
   mx:x=>x,
-  busy:()=>false,
+  busy:(x,z)=>abs(x-SQ.x)<28&&z>SQ.z-27&&z<SQ.z+12||abs(x-CAS.x)<34&&abs(z-CAS.z)<29,
   lots({fill,one,byId,sAt,putLot,land,lots}){
     const X=CAS.x,Z=CAS.z,y=CAS.h,P=(k,x,z,yaw)=>putLot(k,X+x,Z+z,yaw,{y,tag:k}),a=31.65,b=26.65;
     // the castle: towers, the walls between them, gatehouse; keep, hall, stable and barracks round the ward
@@ -50,7 +50,7 @@ export const medieval={
     // round the square
     one('main',M(-6),1,'tavern_m',{set:2.4,gap:1,back:4});one('church',sAt('church',-90,8),1,'church_m',{set:5,gap:2,back:3});one('main',M(98),-1,'smithy_m',{set:2.2,gap:1.5,back:3});one('main',M(98),1,'stable_m',{set:4.5,gap:2,back:3});
     fill('main',1,M(-96),M(-18),'mhouse',S);fill('main',1,M(8),M(56),'mhouse',S);fill('main',1,M(110),M(146),['mhouse','mcot'],S);fill('main',-1,M(-84),M(-38),'mhouse',S);fill('main',-1,M(18),M(88),'mhouse',S);fill('main',-1,M(108),M(150),['mhouse','mcot'],{...S,gap:1.5});fill('main',-1,M(-150),M(-100),['mcot','mhouse'],{...S,gap:2,set:2.5});fill('main',1,M(-168),M(-112),['mcot','mhouse'],{...S,gap:2,set:2.5});
-    for(const s of[1,-1]){fill('castle',s,12,92,'mhouse',{...S,set:1.2});fill('church',s,14,-8,['mhouse','mcot','mhouse'],{...S,set:1.4,gap:1});fill('back',s,10,-10,['mcot','mhouse','mcot'],{...S,set:2,gap:1.6});fill('south',s,12,60,['mhouse','mcot'],{...S,set:2,gap:1.4})}
+    for(const s of[1,-1]){fill('castle',s,s>0?12:84,92,'mhouse',{...S,set:1.2});fill('church',s,14,-8,['mhouse','mcot','mhouse'],{...S,set:1.4,gap:1});fill('back',s,10,-10,['mcot','mhouse','mcot'],{...S,set:2,gap:1.6});fill('south',s,12,60,['mhouse','mcot'],{...S,set:2,gap:1.4})}
     for(const[k,x,z,w]of[['th_two',-30,5.5,0],['th_wide',-21.4,5.6,0],['th_tall',-13.2,5,0],['th_bake',-5.9,5.4,0],['th_tall',30.6,23,-H2],['th_two',30.4,30.4,-H2],['th_wide',-42.6,27,H2]])putLot(k,x,z,w,{tag:'mhouse'});
     // farms, the mills, cottages in the wood
     for(const[id,s,sd]of[['farm',40,1],['farm',150,-1],['farm',250,1],['south',150,-1],['south',262,1],['mill',150,-1],['hill',120,1],['main',M(268),-1],['main',M(-330),1]]){if(one(id,s,sd,'mcot',{set:7,gap:4,back:8}))one(id,s+24,sd,'barn_m',{set:9,gap:2,back:3})}
@@ -64,7 +64,7 @@ export const medieval={
   ground(x,z,o,a,vn){if(a?.k==='ward')return abs(x-CAS.x)<33&&abs(z-CAS.z)<28?vn(x/3.1,z/3.1)<.36?'grass_ground':'dirt':'grass_ground';if(a?.k==='square')return'dirt';if(a?.k==='paddock')return vn(x/6+2,z/6)<.4?'dirt':'grass_ground';const d=cd(x,z);if(d>4&&d<11&&vn(x/4,z/4)<.55)return'dirt';return null},
   // the square is paved with stone, and so is the way from the gate to the hall and the keep
   paved:()=>[{m:'stone',x:SQ.x,z:SQ.z-12,yaw:0,x0:-26,x1:26,z0:-13,z1:22},{m:'stone',x:CAS.x,z:CAS.z,yaw:0,x0:-2.6,x1:2.6,z0:-3,z1:36},{m:'stone',x:CAS.x,z:CAS.z,yaw:0,x0:-19,x1:19,z0:-9.6,z1:-1.6}],
-  open:(x,z)=>{const w=14*sin(x/23+z/41)+9*sin(z/17-x/29+1);return cd(x,z)<56+w||x>-165+w&&x<165+w&&z>-78+w&&z<150+w||x>150&&x<330+w&&z>-62+w&&z<270+w||x>-60+w&&x<150&&z>140&&z<330+w},
+  open:(x,z)=>{const w=14*sin(x/23+z/41)+9*sin(z/17-x/29+1);return cd(x,z)<56+w||abs(x-40)<95+w&&z>-135&&z<-60||x>-165+w&&x<165+w&&z>-78+w&&z<150+w||x>150&&x<330+w&&z>-62+w&&z<270+w||x>-60+w&&x<150&&z>140&&z<330+w},
   tree:(k,c)=>c<.42?3:c<.6?4:c<.74?2:c<.9?5:6,
   trees:()=>[[26,-10],[-52,-6],[-118,30],[92,96],[-26,140],[36,150],[-60,-78],[170,-20],[-176,70],[58,-168],[23,-168]].map(([x,z],i)=>({k:i<9?3:4,x,z})),
   parks:()=>[],

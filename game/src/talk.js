@@ -1,6 +1,8 @@
 // Talking with the people of the town: E says hello and opens a few things to say, picked with the number keys. Everybody
 // has a temper of their own, can show the way, lend a hand, or come along for a while.
 // They also speak up by themselves about what goes on around them.
+import {SPEC} from './maps/index.js';
+import {OLD_TALK} from './oldtalk.js';
 const pick=a=>a[Math.random()*a.length|0],{hypot,sin,cos,atan2,round}=Math;
 const KIND=['cheerful','grumpy','nervous','gossip','dreamer','joker'];
 const HOW={
@@ -30,6 +32,7 @@ const YES=['Sure, lead the way.','All right, but not too fast.','I have nothing 
  GAVE=['Here, take this.','I was going to throw it out anyway. Take it.','You look like you need it more than I do.'],BROKE=['Sorry, my pockets are empty.','I gave you something already.','Not today.'],BYE=['Take care.','See you around.','Mind how you go.','Bye now.'],HELLO2=['You again. Hello!','Back already?','Hello again.'];
 const SEE={gun:['Is that thing loaded?','Easy. Put that away, please.','You do not need that around here.'],fire:['Fire! Something is burning!','Do you smell smoke?','Somebody call the fire department!'],creature:['What is that thing?!','That is not a dog. That is not a dog!','Get inside! Get inside!'],crash:['Who taught you to drive?','My insurance does not cover this street any more.'],tree:['Timber!','That tree was older than me.'],axe:['Off to the woods?','Mind your toes with that.'],rain:['I should have brought an umbrella.','Good for the garden, at least.'],snow:['It is snowing! Look at that.','Careful, it is slippery.'],night:['It is late to be out.','I do not like walking home in the dark.'],torch:['Would you mind? Right in my eyes.'],hurt:['You are bleeding. Are you all right?','You should sit down. You look awful.']};
 const CHAT=[['Did you see the game?','I fell asleep in the second half.'],['They are putting up new lamps on Main Street.','About time.'],['How is your mother?','Winning at cards, as always.'],['I still have your ladder.','I know. I can see it from my kitchen.'],['It is going to rain.','You say that every day.'],['Coffee later?','Only if you are paying.'],['Somebody chopped down a tree last night.','Just one?'],['My car makes a funny noise.','Your car is a funny noise.'],['Heard something in the woods again.','Deer.','Deer do not whisper.']];
+if(SPEC?.old)for(const[L,o]of[[HOW,OLD_TALK.HOW],[ODD,OLD_TALK.ODD],[LIFE,OLD_TALK.LIFE],[SEE,OLD_TALK.SEE]])Object.assign(L,o);if(SPEC?.old)for(const[L,o]of[[JOKE,OLD_TALK.JOKE],[CHAT,OLD_TALK.CHAT]])L.splice(0,L.length,...o);
 export class Talk{
   constructor(W){this.W=W;this.t=2;this.n=0;this.cool={};const root=W.ui?.root;if(!root?.nodeType)return;const e=this.el=document.createElement('div');e.className='chats';e.hidden=true;(W.ui.$.hud||root).append(e);}
   mood(q){return q.mood||(q.mood=KIND[(q.id*7+(q.L.who||0))%KIND.length]);}
