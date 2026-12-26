@@ -1,0 +1,6 @@
+// Two matches in a row: nothing of the first may be left in the second
+const Y=W.royale,out=[],bad=[];W.ui.playing=true;
+const play=async s=>{let n=0;while(!Y.over&&Y.t<s&&n++<60*s*2){step(1);P.hp=1;if(n%12===0)await sleep(0);if(Y.phase!=='air'&&n%6===0){const Z=Y.next,dx=Z.x-P.p.x,dz=Z.z-P.p.z,d=Math.hypot(dx,dz);if(d>Math.max(4,Z.r*.5)){const x=P.p.x+dx/d*.5,z=P.p.z+dz/d*.5;GAME.teleport(x,z,0,Math.max(W.ter.h(x,z),W.people.floor(x,z)));}}}return Y.alive;};
+const one=()=>({zone:Math.round(Y.zone.r),ring:Y.ring,shrink:Y.shrink,ringAt:Y.ringAt,alive:Y.alive,t:Math.round(Y.t),bodies:W.people.list.filter(q=>q.state==='led').length,loot:Y.loot.length,me:Y.camp});
+Y.enter();const a=one();out.push('first '+JSON.stringify(a));const l1=await play(240);out.push('after 240 s '+l1);Y.leave();step(120);const left=W.people.list.filter(q=>q.state==='led').length;if(left)bad.push('fighters left behind '+left);if(Y.on)bad.push('still on');
+Y.enter();const b=one();out.push('second '+JSON.stringify(b));for(const k of['zone','ring','shrink','ringAt','alive','t'])if(a[k]!==b[k])bad.push(k+' '+a[k]+' then '+b[k]);const l2=await play(240);out.push('after 240 s '+l2);if(Math.abs(l1-l2)>14)bad.push('another pace '+l1+' then '+l2);Y.leave();return{out,bad};

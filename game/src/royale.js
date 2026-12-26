@@ -98,7 +98,7 @@ export class Royale {
   // ---------- what lies about: along the pavements from the start, and in the rooms of every house one comes near
   spread(N) {
     const L = N.filter(n => hypot(n.x - this.zone.x, n.z - this.zone.z) < this.R0 && waterD(n.x, n.z) > 2), had = []; this.rooms = new Set(); let n = 0;
-    for (let k = 0; k < 3000 && n < 170; k++) { const a = pick(L); if (had.some(h => hypot(h.x - a.x, h.z - a.z) < 13)) continue; had.push(a); this.lay(this.what(), a.x + R(-.4, .4), null, a.z + R(-.4, .4)); n++; }
+    for (let k = 0; k < 5000 && n < 170; k++) { const a = pick(L), gap = k < 3000 ? 13 : 7; /* a map with few ways lays the rest closer together */ if (had.some(h => hypot(h.x - a.x, h.z - a.z) < gap)) continue; had.push(a); this.lay(this.what(), a.x + R(-.4, .4), null, a.z + R(-.4, .4)); n++; }
   }
   what(k = random()) { const r = random(); if (r < .56) { const t = k < .5 ? 0 : k < .8 ? 1 : k < .95 ? 2 : 3; return { id: pick(TIERS[t]), t }; } return r < .74 ? { id: 'ammo', t: 0 } : r < .86 ? { id: 'bandage', t: 1 } : r < .96 ? { id: 'vest', t: 2 } : { id: 'grenade', t: 1 }; }
   lay(w, x, y, z, am) { const l = { ...w, x, y: y ?? this.W.people.floor(x, z), z, yaw: random() * 6.3, am, g: null }; this.loot.push(l); return l; }
