@@ -41,6 +41,13 @@ const TMAP=`
 {
   vec2 p=vWP.xz,gx=dFdx(p),gy=dFdy(p); float dist=length(vWP-cameraPosition),px=max(length(gx),length(gy));
   vec4 A=texture2D(tSpA,vSt),Z=texture2D(tZone,vSt),H=hardAt(p,vSt); float can_=texture2D(tCan,vSt).r,canS_=texture2D(tCan,vSt+uCanO).r;
+  // Deep snow away from anything paved hides the ground: only its small bumps and the shade on it are worked out
+  if(uSnow>.99&&max(max(H.r,H.g),H.b)<-1.&&abs(normalize(cross(dFdx(vWP),dFdy(vWP))).y)>.8){
+    float md_=smoothstep(-.25,.25,(Z.r-.5)*8.),m_=mTile(float(L_GRASS))*(md_>.5?.42:1.); vec4 nn=textureGrad(tN,vec3(p/m_,float(L_GRASS)),gx/m_,gy/m_);
+    gNm=(nn.xy*2.-1.)*(md_>.5?.45:.8); diffuseColor.rgb=vec3(.62,.66,.72); gRough=nn.b; gUv=p; gSpec=.10;
+    gAO*=mix(1.,.42,smoothstep(.15,.8,canS_)*smoothstep(uCanD.x,uCanD.y,dist)); gShade=max(smoothstep(.42,.86,max(A.b,Z.a))*(1.-md_)*.6,smoothstep(.1,.85,can_));
+    if(canS_>.1){ vec2 w=p+vec2(sin(uTime*.7+p.y*.4),cos(uTime*.6+p.x*.5))*.05; gFleck=fleck(w,canS_)*smoothstep(70.,25.,dist); }
+  }else{
   float n0=vn(p*.043+9.),n1=vn(p*.21),n2=vn(p*1.9),n3=vn(p*7.),nz=n2*.5+n3*.5-.5;
   // two samples at different scale and turn, swapped by a soft noise, so no layer shows its tiling
   float ab=smoothstep(.35,.65,vn(p*.33+20.)); mat2 rt=mat2(.829,.559,-.559,.829);
@@ -122,7 +129,7 @@ const TMAP=`
   gNm*=mix(1.,mix(.34,1.,smoothstep(.08,.55,uSunD.y)),hard); // grain of the paving would look like cobbles in a low sun
   gRough=mix(gRough,.06,pud); gNm*=(1.-.72*pw_*hard)*(1.-pud*.92); diffuseColor.rgb*=(1.-pud*.55)*(1.-.34*pw_*hard);
   if(kn>.01){ vec2 g=vec2(dFdx(H.r),dFdy(H.r)); gNm*=1.-kn; }
-}
+}}
 `;
 const VGR=`
   vec2 cell=uGrid.xy+aCell; vec2 j=vec2(gvh(cell),gvh(cell+17.3))-.5; vec2 gp=(cell+.5+j*.95)*uGrid.z;

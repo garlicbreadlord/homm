@@ -23,7 +23,7 @@ for p in h['parts']: # the bodies and clothes, their pictures now in the left ha
         m=neck.piece();g=lambda a,c:m[a];P=g('position',3);q=lambda a,s:np.round(a*s).astype('<i2').view(np.uint8).reshape(len(P),-1);N=np.clip(np.round(g('normal',3)*127),-127,127).astype(np.int8).view(np.uint8);u=g('uv',2);u=np.ascontiguousarray(np.stack([(NX+u[:,0]*NS)/4096,1-(NY+(1-u[:,1])*NS)/2048],1))
         put(np.concatenate([q(P,16000),q(u,32000),N,N,np.zeros((len(P),6),np.uint8),q(g('stout',3),50000),g('boneA',1).astype(np.uint8),g('boneB',1).astype(np.uint8),np.round(g('weightB',1)*255).astype(np.uint8),np.zeros((len(P),1),np.uint8)],1),m['index'],k='neck',q=1,z=2,b=0);continue
     if p['k'] in('head0','head'): # of the town's own heads only the foot of the neck stays: it fills the collar, and its rim goes into the new neck
-        P=r[:,:6].copy().view('<i2').reshape(-1,3)/16000;t=x.reshape(-1,3);t=t[(P[t][...,1]<1.53).all(1)&(P[t][...,1].max(1)>(0 if p['q'] else 1.41))];u,i=np.unique(t.ravel(),return_inverse=True);r=r[u];P=P[u];x=i.astype('<u2');a=np.clip((P[:,1]-1.415)/.055,0,1)[:,None];ax=np.array([0,0,-.012]);P[:,[0,2]]=(P*(1-.42*a)+ax*.42*a)[:,[0,2]]
+        P=r[:,:6].copy().view('<i2').reshape(-1,3)/16000;t=x.reshape(-1,3);t=t[(P[t][...,1]<1.53).all(1)&(P[t][...,1].max(1)>(0 if p['q'] else 1.41))];u,i=np.unique(t.ravel(),return_inverse=True);r=r[u];P=P[u];x=i.astype('<u2');a=np.clip((P[:,1]-(1.415 if p['q'] else 1.380))/.055,0,1)[:,None];ax=np.array([0,0,-.012]);P[:,[0,2]]=(P*(1-.42*a)+ax*.42*a)[:,[0,2]]
         r[:,:6]=np.round(P*16000).astype('<i2').view(np.uint8).reshape(-1,6);r[:,16:28]=0;p=dict(p,z=2,b=0,k='neck')
     elif p['z'] in(1,5,6,9,10,11):continue
     elif p['k']=='tee' and not p['q']:p=dict(p,b=3) # far off it is also what shows in an open jacket
@@ -34,7 +34,7 @@ for near,f in((1,'near'),(0,'far')):
     for i in range(8):
         for z,k,lv in((12,f'head_{i+1}',0),(13,f'hair_{i+1}',1 if mid else 0),*([(13,f'hair_{i+1}',2)] if mid else [])): # lv: 1 hair right before the eyes, 2 a few steps away
             m=(mid if lv==2 else J['parts'])[k];g=lambda a,c:np.array(m[a],float).reshape(-1,c);p=g('position',3)*K+[0,Y0,Z0];uv=g('uv',2);
-            if z==12:a_=np.clip((1.462-p[:,1])/.06,0,1)*.55*(not near);p[:,0]*=1-a_;p[:,2]=p[:,2]*(1-a_)-.022*a_ # its foot narrows, inside the neck of the body
+            if z==12:a_=np.clip((1.432-p[:,1])/.045,0,1)*.55*(not near);p[:,0]*=1-a_;p[:,2]=p[:,2]*(1-a_)-.022*a_ # its foot narrows, inside the neck of the body
             c=g('color',len(m['color'])//len(p))
             if z==12:uv=uv*[.5,1]+[.5,0]
             nr=g('normal',3);T=np.array(m['index'])
