@@ -30,7 +30,7 @@ export class Tracks{
     let zr=-1e9;for(const p of w)zr=Math.max(zr,p[2]);let n=0;for(const p of w){if(p[2]<zr-.05)continue;const i=n++,x=c[0]*p[0]+c[8]*p[2]+v.pos.x,z=c[2]*p[0]+c[10]*p[2]+v.pos.z,o=L[i];if(!o){L[i]={x,z};continue;}
       const dx=x-o.x,dz=z-o.z,d=hypot(dx,dz);if(d<RUT)continue;const mx=(x+o.x)/2,mz=(z+o.z)/2;o.x=x;o.z=z;if(d<5&&this.soft(mx,mz,v.pos.y-.3))this.put(mx,mz,atan2(dx,dz),.36,d*1.03,1);}}
   update(){const W=this.W;if(W.snow<.5||W.realm?.on){if(this.m.visible){this.m.visible=false;this.clear();}return;}this.m.visible=true;const P=W.player;
-    if(!W.drive&&P.gr)this.walk(P,P.p.x,P.p.y,P.p.z);
+    if(!W.drive&&P.gr&&!W.sled?.on)this.walk(P,P.p.x,P.p.y,P.p.z);
     for(const q of W.people?.list||[]){if(q.rag||q.gone||q.net&&q.pup?.car)continue;const x=q.x,z=q.z;if(Math.abs(x-P.p.x)<SEE&&Math.abs(z-P.p.z)<SEE)this.walk(q,x,q.pos.y,z);}
     for(const v of W.cars)if(!v.frozen&&(v===W.drive||Math.abs(v.fs||0)>.5)&&hypot(v.pos.x-P.p.x,v.pos.z-P.p.z)<SEE*1.5)this.roll(v);}
 }
