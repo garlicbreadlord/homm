@@ -325,10 +325,10 @@ export class Royale {
       if (on) f.sawT = this.t; f.open = on || this.t - (f.sawT ?? -99) < 6; f.score = d * (d < 34 ? .2 : f.open ? .35 : 1) * (f.q ? .7 : 1) * (f.foe === 'me' ? .3 : 1);
       if (f.q) { if (d > (f.open ? SIGHT + 25 : KEEP)) this.bare(f); else have++; }
     }
-    if (up) return; const want = L.filter(f => !f.q && !f.dead && !f.air && (f.d < NEAR || f.open) && (f.d > 34 || this.t < 40 || !W.people.seen(f.x, f.z, C))).sort((a, b) => a.score - b.score).slice(0, 8);
+    if (up) return; const want = L.filter(f => !f.q && !f.dead && !f.air && (f.d < NEAR || f.open) && (f.d > 34 || this.t < 40 || !W.people.seen(f.x, f.z, C) || (f.bare_ = (f.bare_ || 0) + 1) > 1 || f.foe === 'me')).sort((a, b) => a.score - b.score).slice(0, 8);
     for (const f of want) {
       if (have >= cap) { const o = L.filter(o => o.q && !o.dead && o.d > (o.open ? 60 : 34) && o.foe !== 'me').sort((a, b) => b.score - a.score)[0]; if (!o || o.score < f.score) break; this.bare(o); have--; }
-      if (this.dress(f)) have++;
+      if (this.dress(f)) { have++; f.bare_ = 0; } // nobody near stays unseen: better that they pop in than that nothing is there to shoot at
     }
   }
   // Shots bring others along, and when nothing has happened to the player for a while, somebody comes looking

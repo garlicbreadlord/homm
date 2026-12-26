@@ -6,6 +6,19 @@ import {loadBytes,unstep} from './blob.js';
 const url=p=>(globalThis.__EMBED&&globalThis.__EMBED[p])||p,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 export const HANDS=['relaxed','fist','grip','trigger','support','pinch'];
 
+// Knitted gloves over the hands, for the snow map: GLOVES.value 1. They are the same hands, a little thicker, in wool
+export const GLOVES={value:0};
+export function gloved(m){const was=m.onBeforeCompile,key=m.customProgramCacheKey();m.onBeforeCompile=(s,r)=>{s.uniforms.uGl=GLOVES;
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uGl;varying vec3 vGl;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGl=position;transformed+=normal*.0011*uGl;');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uGl;varying vec3 vGl;float gB=0.;')
+   .replace('#include <map_fragment>',`#include <map_fragment>
+if(uGl>.5){vec2 t=vMapUv*vec2(190.,165.);float px=max(length(dFdx(t)),length(dFdy(t))),f=smoothstep(1.,.35,px),a=fract(t.x)-.5,y=fract(t.y+abs(a)*1.3)-.5,k=(1.-a*a*3.2)*(1.-y*y*2.5),n=fract(sin(dot(floor(t),vec2(12.99,78.23)))*43758.5);
+ diffuseColor.rgb=vec3(.082,.087,.100)*mix(1.,mix(.55,1.2,k)*(.85+.3*n),f);float w=smoothstep(-.004,.002,vGl.z);if(w>0.){float r=abs(fract(atan(vGl.x,vGl.y)*7.)-.5)*2.;diffuseColor.rgb*=mix(1.,.55+.6*r,w);gB=r*.0010*w;}gB+=(k-.6)*.00035*f;}`)
+   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nif(uGl>.5)roughnessFactor=.95;')
+   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+if(uGl>.5){normal=nonPerturbedNormal;vec3 X=dFdx(-vViewPosition),Y=dFdy(-vViewPosition),R1=cross(Y,normal),R2=cross(normal,X);float d=dot(X,R1);normal=normalize(abs(d)*normal-sign(d)*(dFdx(gB)*R1+dFdy(gB)*R2));}`);was.call(m,s,r);};
+  m.customProgramCacheKey=()=>'gloves'+key;}
+
 export async function loadHands(){
   const b=await loadBytes('hands.png'),n=new DataView(b.buffer,b.byteOffset).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n))),d=b.subarray(4+n),A=THREE.BufferAttribute,cache={};
   const geo=(k,s)=>{if(s)k+=s>0?'.right':'.left';if(cache[k])return cache[k];const p=h.parts[k],v=unstep(d.subarray(p.v,p.v+p.n*14),14),D=new DataView(v.buffer),P=new Float32Array(p.n*3),N=new Float32Array(p.n*3),T=new Float32Array(p.n*2);
@@ -13,8 +26,9 @@ export async function loadHands(){
     const g=new THREE.BufferGeometry(),x=unstep(d.subarray(p.x,p.x+p.i*2),2);g.setAttribute('position',new A(P,3));g.setAttribute('normal',new A(N,3));g.setAttribute('uv',new A(T,2));g.setIndex(new A(new Uint16Array(x.buffer),1));g.computeBoundingSphere();if(p.b!=null)g.userData.b=unstep(d.subarray(p.b,p.b+p.n*3),3);return cache[k]=g;};
   const tex=(f,cs,w='hands_')=>{const t=new THREE.TextureLoader().load(url('models/'+w+f+'.webp'));t.colorSpace=cs?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=8;return t;};
   const mat=new THREE.MeshStandardMaterial({map:tex('c',1),normalMap:tex('n'),roughnessMap:tex('r'),roughness:1,metalness:0});mat.name='hands';
+  const hand=mat.clone();hand.name='hands';hand.after=gloved; // main.js calls it on its own copy
   const me=h.parts.me&&new THREE.MeshStandardMaterial({map:tex('c',1,'me_'),normalMap:tex('n',0,'me_'),roughnessMap:tex('r',0,'me_'),roughness:1,metalness:0});if(me)me.name='me';
-  return{info:h.info,geo,mat,me};
+  return{info:h.info,geo,mat,hand,me};
 }
 
 // The arm is one skin from the wrist to the shoulder. Each ring of it is placed along the bones, so the wrist and the elbow

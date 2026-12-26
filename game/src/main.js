@@ -1,5 +1,5 @@
 // Game loop: puts the town, lights, player, weapons, vehicles, weather and sound together.
-import{CLIMATE}from'./body.js';
+import{CLIMATE}from'./body.js';import{GLOVES}from'./handmodel.js';
 import{horizon}from'./horizon.js';
 import {mapFile,MAP_ID,SPEC as LAND} from './maps/index.js';
 import {Ice} from './ice.js';
@@ -190,7 +190,7 @@ W.insideOf=insideOf;W.rooms=new Rooms(W);
 
 // ------------------------------------------------------------------ materials of imported models
 const pm=new Map();
-function adopt(g,vm){g.traverse(o=>{if(!o.isMesh)return;const cab=!vm&&o.name==='interior',f=m=>{if(m.userData.keep)return m;const k=m.uuid+(vm?'v':cab?'c':'');let n=pm.get(k);if(!n){n=m.isMeshStandardMaterial?(vm||cab||m.userData.uni?m.clone():m):m;if(n.isMeshStandardMaterial&&!m.userData.own)patch(n,'plain',{...(vm?{VIEWMODEL:1,...(m.name==='hands'?{HANDS:1}:{})}:cab?{CABIN:1}:{})});pm.set(k,n);pm.set(n.uuid+(vm?'v':cab?'c':''),n);}return n;};o.material=Array.isArray(o.material)?o.material.map(f):f(o.material);o.castShadow=!vm&&!o.material.transparent;o.receiveShadow=true;if(vm)o.frustumCulled=false;});return g;}
+function adopt(g,vm){g.traverse(o=>{if(!o.isMesh)return;const cab=!vm&&o.name==='interior',f=m=>{if(m.userData.keep)return m;const k=m.uuid+(vm?'v':cab?'c':'');let n=pm.get(k);if(!n){n=m.isMeshStandardMaterial?(vm||cab||m.userData.uni?m.clone():m):m;if(n.isMeshStandardMaterial&&!m.userData.own)patch(n,'plain',{...(vm?{VIEWMODEL:1,...(m.name==='hands'?{HANDS:1}:{})}:cab?{CABIN:1}:{})});m.after?.(n);pm.set(k,n);pm.set(n.uuid+(vm?'v':cab?'c':''),n);}return n;};o.material=Array.isArray(o.material)?o.material.map(f):f(o.material);o.castShadow=!vm&&!o.material.transparent;o.receiveShadow=true;if(vm)o.frustumCulled=false;});return g;}
 
 // ------------------------------------------------------------------ vehicles
 function bodyOf(v,rec){const y=rec.y??W.ter.h(rec.x,rec.z)+.12;W.phys.ground([{x:rec.x,z:rec.z}],1);scene.add(v.group);const p=W.phys.vehicle(v,rec.x,y,rec.z,rec.yaw||0);if(rec.q)p.b.setRotation(rec.q,true);v.body3=p.b;v.ctl=p.c;v.kind=rec.kind;v.steer=0;v.hp=v.hp0?v.hp:300;v.hp0=1;v.sp=0;v.rpm=.1;v.sgn=1;v.frozen=0;v.settled=v.calm=0;v.inw=v.flood=0;v.fuse=v.fire=0;v.lv=null;v.cs=undefined;v.pos=arr(rec.x,y,rec.z);v.q=new THREE.Quaternion().copy(p.b.rotation());v.pp=v.pos.clone();v.pq=v.q.clone();v.wa=v.wheelPos.map(()=>0);v.wl=v.wheelPos.map(()=>.2);
@@ -507,7 +507,7 @@ async function boot(){
   const lap=(from,to,n)=>{let t=performance.now(),i=0;return async()=>{i++;if(performance.now()-t>24){ui.setProgress(from+(to-from)*Math.min(1,i/n));await nap();t=performance.now();}};};
   const fk=await inSteps(floraSteps(),lap(.6,.63,10));
   if(!touch)try{(W.models=await loadModels()).into(fk);}catch(e){console.warn('models',e);}
-  CLIMATE.cold=LAND?.snow?1:0;
+  CLIMATE.cold=GLOVES.value=LAND?.snow?1:0;
   if(LAND?.snow)for(const t of fk.trees)if(!/pine|spruce|columnar/.test(t.name))t.leaves=t.leavesMid=t.leavesLod=t.leafMid=null; // winter: broad-leaved trees are bare
   // Blender models; without them the older shapes stay
   try{addWeapon('sniper',await loadSniper());}catch(e){console.warn('sniper',e);}try{W.handModel=await loadHands();}catch(e){console.warn('hands',e);}

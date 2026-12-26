@@ -43,7 +43,7 @@ function bend(root, end, a, b, pole) { const d = t1.copy(end).sub(root), L = d.l
 
 class Arm {
   constructor(s, H) {
-    this.s = s; this.g = new THREE.Group(); this.hand = new THREE.Group(); this.hands = {}; this.g.add(this.hand); if (H) { for (const p of HANDS) { const m = this.hands[p] = new THREE.Mesh(H.geo(p, s), H.mat); m.name = 'hand_' + p; m.visible = false; this.hand.add(m); } this.sleeve = new Sleeve(H, s, FORE); this.sleeve.mesh.name = 'arm'; this.g.add(this.sleeve.mesh); }
+    this.s = s; this.g = new THREE.Group(); this.hand = new THREE.Group(); this.hands = {}; this.g.add(this.hand); if (H) { for (const p of HANDS) { const m = this.hands[p] = new THREE.Mesh(H.geo(p, s), H.hand); m.name = 'hand_' + p; m.visible = false; this.hand.add(m); } this.sleeve = new Sleeve(H, s, FORE); this.sleeve.mesh.name = 'arm'; this.g.add(this.sleeve.mesh); }
     // rod frame (y toward the thumb, fingers round -z) in wrist space
     this.bar = basis(V(0, s, 0), V(-s, 0, 0), Z1); this.barI = this.bar.clone().invert(); this.sh = V(); this.pole = V(); this.wp = V(); this.wq = new Q();
   }
