@@ -391,7 +391,7 @@ vec3 wN=normalize((vec4(normal,0.)*viewMatrix).xyz);
   sn*=gSn;
   #if defined(PEOPLE)||defined(CREATURE)
   sn*=.35*smoothstep(.55,.95,wN.y); // who moves shakes it off: a little stays on hats and shoulders
-  #elif defined(M_PLAIN)
+  #elif defined(M_PLAIN)||defined(M_PRIM)
   sn*=smoothstep(.8,1.15,length(vWP-cameraPosition)); // the player's own hands and what they hold
   #endif
   #ifdef ICE

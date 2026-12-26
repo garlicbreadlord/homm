@@ -64,7 +64,7 @@ export class Worn{
     // a skirt of leaves on the ground hides where it comes from
   }
   // p middle, N away from the wall, T along it, z size
-  card(own,p,N,T,z,r,roll,tilt,out,low){const c=Math.cos(roll),s=Math.sin(roll),U=[0,1,0],a=[],b=[];for(let i=0;i<3;i++){a[i]=T[i]*c+U[i]*s;b[i]=-T[i]*s+U[i]*c;}const yw=(r()-.5)*.36;for(let i=0;i<3;i++){a[i]+=N[i]*yw;b[i]+=N[i]*tilt*(b[1]>0?-1:1);}
+  card(own,p,N,T,z,r,roll,tilt,out,low){const c=Math.cos(roll),s=Math.sin(roll),U=[0,1,0],a=[],b=[];for(let i=0;i<3;i++){a[i]=T[i]*c+U[i]*s;b[i]=-T[i]*s+U[i]*c;}const yw=(r()-.5)*.36;const m=(own.l?out+.09:9)*1.78/z,k=Math.min(1,m/(Math.abs(yw)+tilt)); /* on a house no leaf reaches through the wall into the room */ for(let i=0;i<3;i++){a[i]+=N[i]*yw*k;b[i]+=N[i]*tilt*k*(b[1]>0?-1:1);}
     this.cards.push({own,p,a,b,z:z*1.12,N,t:r(),ao:low?.62:.72+.28*Math.min(1,out*8),v:low||z>.72?0:1});}
   *props(){const S=this.W.stream;let k=0;for(const q of S.props){const src=q.p.src;if(++k%900===0)yield;if(!src)continue;if(src.k==='fence'&&src.sty!=='iron'){const v=vn(q.x*.045+7,q.z*.045+3)*.65+vn(q.x*.21,q.z*.21)*.35,y=src.sty==='board'?1.6:.95;if(v<.57)continue;const r=rng(q.i*31+5),w=src.w||2.2,c=Math.cos(q.yaw),s=Math.sin(q.yaw),n=Math.round((v-.55)*46*y/1.2);
         for(let i=0;i<n;i++){const u=(r()-.5)*w,h=Math.pow(r(),1.25)*y+.02,sd=r()<.5?1:-1,o=.05+r()*.05;this.card(q,[q.x+u*c+s*o*sd,q.y+h+Math.tan(src.tilt||0)*u,q.z-u*s+c*o*sd],[s*sd,0,c*sd],[c*sd,0,-s*sd],.34+r()*.42,r,(r()-.5)*3,.25*r(),.05+r()*.08,h<.3);}}
