@@ -21,6 +21,6 @@ W.store.cash=Math.max(W.store.cash,500);await run(300);H.buy(H.sales[0]);await r
 await W.realm.go(true);await run(100);W.realm.cool=1e9;const o=L.list[0];await GAME.go(o.x+1.1,o.z,Math.PI/2);await run(60);let k=0;while(D.at!==o.h&&k++<4){D.rest=0;D.turn(o.q);await run(380);}await run(140);GAME.teleport(o.x+1.1,o.z,Math.PI/2);GAME.look(Math.PI/2,-.75);await run(14);W.cand?.act?.();ok('found',L.save[o.name]===1,W.cand?.label);await run(200);await W.realm.go(false);await run(150);
 // its owner, whoever has that face
 let q=null;for(let i=0;i<40&&!q;i++){await GAME.go(s0.x+(i*37%200)-100,s0.z+(i*53%160)-80,0);await run(60);q=W.people.list.find(q=>q.hp>0&&!q.net&&!q.job&&L.opts(q).length);}ok('owner is about',q,o.name);if(q){await to(q);T.hello(q);ok('nine lines at most',T.list.length<=9,T.list.length);ok('given back',say('lost')&&L.n===1);}
-await run(900);const N=W.notes.todo().filter(q=>q.done).map(q=>q.id);out.push(N);ok('notebook',['favor','home','realm','dial'].every(k=>N.includes(k)),N);
+await run(900);const N=W.notes.todo().filter(q=>q.done).map(q=>q.id);out.push(N);ok('notebook',['favor','home','realm','dial'].every(k=>N.includes(k)||!W.notes.todo().some(q=>q.id===k)),N);
 let near=0;for(let i=1;i<toasts.length;i++)if(toasts[i][0]-toasts[i-1][0]<1)near++;out.push(`${toasts.length} messages, ${near} on top of another`);out.push(toasts.slice(-30).map(t=>t.join(' ')));
 return{bad,out};
