@@ -1,6 +1,7 @@
 // Game loop: puts the town, lights, player, weapons, vehicles, weather and sound together.
 import{CLIMATE}from'./body.js';import{GLOVES}from'./handmodel.js';
 import{horizon}from'./horizon.js';
+import {KNOWN} from './known.js';
 import {mapFile,MAP_ID,SPEC as LAND} from './maps/index.js';
 import {Ice} from './ice.js';
 import {Tracks} from './tracks.js';
@@ -104,7 +105,7 @@ const GUNS={
   smg:{n:'Submachine gun',dmg:19,rpm:780,mag:30,spare:150,spread:.022,rec:.013,auto:1,fl:.9},launcher:{n:'Rocket launcher',dmg:0,rpm:45,mag:1,spare:8,spread:0,rec:.09,proj:'rocket',fl:2},
   grenade:{n:'Grenade',dmg:0,rpm:70,mag:1,spare:12,spread:0,rec:.01,proj:'grenade'},...GUNS2,...GUNS3,
   hammer:{n:'Sledgehammer',dmg:95,rpm:62,melee:2.3,heavy:1},axe:{n:'Axe',dmg:62,rpm:85,melee:2.1,heavy:1},crowbar:{n:'Crowbar',dmg:36,rpm:130,melee:2},flashlight:{n:'Flashlight',dmg:8,rpm:150,melee:1.8}};
-const lowName=k=>/^(p964|countach)$/.test(k)?'the '+CARS[k]:CARS[k].toLowerCase(),CARS={sedan:'Sedan',wagon:'Station wagon',pickup:'Pickup truck',van:'Van',sport:'Sports car',p964:'Porsche 911 (964)',countach:'Lamborghini Countach',hatchback:'Hatchback',offroader:'Off-roader',boxtruck:'Box truck',bus:'City bus',plow:'Snowplow',snowmobile:'Snowmobile',taxi:'Taxi',police:'Police car',tractor:'Tractor',...ARMY};
+const lowName=k=>/^(p964|countach)$/.test(k)||KNOWN[k]?'the '+CARS[k]:CARS[k].toLowerCase(),CARS={sedan:'Sedan',wagon:'Station wagon',pickup:'Pickup truck',van:'Van',sport:'Sports car',p964:'Porsche 911 (964)',countach:'Lamborghini Countach',...Object.fromEntries(Object.entries(KNOWN).map(([k,c])=>[k,c.n])),hatchback:'Hatchback',offroader:'Off-roader',boxtruck:'Box truck',bus:'City bus',plow:'Snowplow',snowmobile:'Snowmobile',taxi:'Taxi',police:'Police car',tractor:'Tractor',...ARMY};
 
 // ------------------------------------------------------------------ setup
 const R=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',alpha:false,stencil:false});host(R,()=>W.play&&!W.paused);
@@ -544,7 +545,7 @@ async function boot(){
 const nap=()=>new Promise(r=>setTimeout(r,0));
 async function inSteps(g,lap){for(;;){const r=g.next();if(r.done)return r.value;await lap();}}
 const HAND='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"><path d="M7.500 13V6.200a1.300 1.300 0 0 1 2.600 0V11m0-6.300a1.300 1.300 0 0 1 2.600 0V11m0-5.300a1.300 1.300 0 0 1 2.600 0V12m0-3.500a1.300 1.300 0 0 1 2.600 0V15c0 3.300-2.200 5.500-5.400 5.500-2.700 0-4-1.200-5.200-3.300l-2.500-4c-.8-1.500 1-2.600 2.200-1.300l1.100 1.300"/></svg>';
-function carIcon(k){const s={bus:'M2 16V5h20v11M2 11h20M8 5v6M14 5v6',hatchback:'M4 15v-3l3-1 3-4h7l2 4v4',offroader:'M3 15v-4h4l2-5h10v9M20 8v5',boxtruck:'M2 15v-4l3-4h4v8M10 15V5h12v10',plow:'M2 18V9M2 14h3v-2l3-4h4v7M13 14V8h9v7',snowmobile:'M2 18h20M5 18l3-5 5-1 2-4M8 13h12l1 3H8',sedan:'M3 15v-3l3-1 3-4h6l3 4 3 1v3',taxi:'M3 15v-3l3-1 3-4h6l3 4 3 1v3M10 7V4h4v3',wagon:'M3 15v-3l3-1 2-4h11l2 4v4',pickup:'M2 15v-4h9V7h5l3 4h3v4',van:'M2 15V6h14l4 5 2 1v3',sport:'M2 15v-2l5-2 4-3h4l3 3 4 1v3',p964:'M2 15v-2l1-2 4-1 4-3h3l4 3 1-1h3M21 10l1 5',countach:'M2 15v-1l9-6h4l5 2 2 1v4M18 7h4M20 7v3',police:'M3 15v-3l3-1 3-4h6l3 4 3 1v3M11 7V5h3v2',tractor:'M5 12h8V5h6v9M3 12v2'}[k];return`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500">${`<path d="${s}"/>`}<circle cx="7" cy="16" r="2.200"/><circle cx="17" cy="16" r="2.200"/></svg>`;}
+function carIcon(k){const s={bus:'M2 16V5h20v11M2 11h20M8 5v6M14 5v6',hatchback:'M4 15v-3l3-1 3-4h7l2 4v4',offroader:'M3 15v-4h4l2-5h10v9M20 8v5',boxtruck:'M2 15v-4l3-4h4v8M10 15V5h12v10',plow:'M2 18V9M2 14h3v-2l3-4h4v7M13 14V8h9v7',snowmobile:'M2 18h20M5 18l3-5 5-1 2-4M8 13h12l1 3H8',sedan:'M3 15v-3l3-1 3-4h6l3 4 3 1v3',taxi:'M3 15v-3l3-1 3-4h6l3 4 3 1v3M10 7V4h4v3',wagon:'M3 15v-3l3-1 2-4h11l2 4v4',pickup:'M2 15v-4h9V7h5l3 4h3v4',van:'M2 15V6h14l4 5 2 1v3',sport:'M2 15v-2l5-2 4-3h4l3 3 4 1v3',p964:'M2 15v-2l1-2 4-1 4-3h3l4 3 1-1h3M21 10l1 5',countach:'M2 15v-1l9-6h4l5 2 2 1v4M18 7h4M20 7v3',police:'M3 15v-3l3-1 3-4h6l3 4 3 1v3M11 7V5h3v2',tractor:'M5 12h8V5h6v9M3 12v2'}[k]||KNOWN[k]?.icon;return`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.500">${`<path d="${s}"/>`}<circle cx="7" cy="16" r="2.200"/><circle cx="17" cy="16" r="2.200"/></svg>`;}
 async function plant(fk){
   const sc=W.scat=new Scatter(scene,W.q,R);sc.late=late;const h=(x,z)=>W.ter.h(x,z);await sc.load(fk,n=>loadLeaf(n,R));ui.setProgress(.86);await nap();
   sc.trees(W.town.trees,h);ui.setProgress(.87);await nap();sc.under(W.town.under,h);ui.setProgress(.88);await nap();sc.bake();ui.setProgress(.89);await nap();W.ter.setCanopy(sc.canopy(town.SIZE),U.uSunD.value);await nap();if(!W.q.low){W.worn=new Worn(scene,W);for(const _ of W.worn.grow())await nap();}plantCells(sc,W.solidGrid,W.underGrid);W.town.under=null;}

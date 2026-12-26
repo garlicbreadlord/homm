@@ -33,7 +33,7 @@ class Tex:
     def col(s, c, a, r=None, p=0, m=None):
         c = srgb(c) if isinstance(c, str) else np.asarray(c); s.c = s.c * (1 - a[..., None]) + c * a[..., None]
         if r is not None: s.r = s.r * (1 - a) + r * a
-        if p is not None: s.p = s.p * (1 - a) + p * a
+        if p is not None: q = a if p else a ** 4; s.p = s.p * (1 - q) + p * q # the edge keeps the car's colour: half black, half white paint would shine
         if m is not None: s.m = s.m * (1 - a) + m * a
     def aa(s, d): return np.clip(d * s.d + .5, 0, 1)
     def rect(s, x0, y0, x1, y1, r=0):

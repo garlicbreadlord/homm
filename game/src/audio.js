@@ -3,6 +3,7 @@
 // SYNTH is one self-contained function (it may not use anything outside itself) because its source
 // text is also run inside a Web Worker, so rendering never blocks a frame. If workers are not
 // available the same code runs on the main thread in slices of a few milliseconds.
+import { KNOWN } from './known.js';
 import { REC, NEW } from './recorded.js';
 import { loadBytes } from './blob.js';
 function SYNTH() {
@@ -375,6 +376,9 @@ function SYNTH() {
     biq(z0, 'l', E.cut * (1.5 + ri * .5), .6); biq(z0, 'h', 62); for (let i = T - 1; i > 0; i--) z0[i] = z0[i] * .16 + (z0[i] - z0[i - 1]) * 5; finish(z0, 1, 1); sat(z0, .8 + E.gr * .7); const z = z0.slice(L), e = Math.min(160, L >> 3);
     for (let i = 0; i < e; i++) z[L - e + i] = z[L - e + i] * (1 - i / e) + z0[L - e + i] * (i / e); return z;
   }, { g: .25, ref: 4, loop: 1, sr: 24000 }));
+  RPM.ev = [700, 2300, 5200, 9000]; RPM.ev.forEach((rpm, ri) => def(`eng_ev_${ri}`, 1, () => { // an electric motor: a thin whine, and the hum a slow electric car makes for people on foot
+    const o = mk(2), f = Math.round(rpm / 60 * 6) , A = [[1, 1], [2, .35], [4, .5], [8, .22 - ri * .04]]; for (const [m, a] of A) { const w = TAU * f * m / SR, b = TAU * (f * m + 1) / SR; for (let i = 0; i < o.length; i++) o[i] += (Math.sin(i * w) + .6 * Math.sin(i * b)) * a * .5; }
+    if (!ri) for (const [q, a] of [[220, 1], [277, .7], [330, .6]]) for (let i = 0; i < o.length; i++) o[i] += Math.sin(i * TAU * q / SR) * a * (.8 + .2 * Math.sin(i * TAU / SR)); return o; }, { g: .055, ref: 3, loop: 1, sr: 24000 }));
   def('eng_intake', 1, () => { const o = mk(1.5); noise(o, 0, 1.5, { f: 420, q: .7, g: .7, c: .01 }); noise(o, 0, 1.5, { f: 1500, q: .5, g: .3, c: .01 }); return loopify(o, .25); }, { g: .2, ref: 4, loop: 1, sr: 24000 });
   def('road', 1, () => { const o = mk(2.2); noise(o, 0, 2.2, { f: 210, q: .6, g: 1, c: .01 }); noise(o, 0, 2.2, { f: 950, q: .5, g: .35, c: .01 }); return loopify(o, .3); }, { g: .25, ref: 3, loop: 1, sr: 24000 });
   def('skid', 1, () => { const x = mk(1.9), a = R(0, 6); let s = 0; while (s < 1.89) { x[s * SR | 0] += R(.6, 1); s += 1 / (560 * (1 + .06 * Math.sin(s * 11 + a) + R(-.05, .05))); } noise(x, 0, 1.9, { f: 1700, q: .8, g: .14, c: .01 }); return loopify(bank(x, [[J(1080), 1, .02], [J(1690), .8, .016], [J(2550), .5, .012], [J(560), .6, .02]], .06), .3); }, { g: .3, ref: 5, loop: 1 });
@@ -999,7 +1003,7 @@ export class Sfx {
 
   // vehicle: sedan wagon pickup van sport police tractor. rpm and load 0..1, speed in m/s, skid 0..1
   engine(kind) {
-    const k = { sedan: 'sedan', wagon: 'sedan', police: 'van', sport: 'sport', van: 'van', pickup: 'van', tractor: 'tractor', jeep: 'sedan', hatchback: 'sedan', offroader: 'van', boxtruck: 'diesel', plow: 'diesel', snowmobile: 'sport', bus: 'diesel', p964: 'sport', countach: 'v12', truck: 'diesel', tank: 'tank' }[kind] || 'sedan', R = { diesel: [620, 1150, 1800, 2500], tank: [560, 1050, 1700, 2400], sedan: [780, 1900, 3600, 5800], sport: [900, 2400, 4600, 7600], v12: [880, 2300, 4400, 7300], van: [680, 1600, 2900, 4600], tractor: [520, 1000, 1600, 2300] }[k];
+    const k = { sedan: 'sedan', wagon: 'sedan', police: 'van', sport: 'sport', van: 'van', pickup: 'van', tractor: 'tractor', jeep: 'sedan', hatchback: 'sedan', offroader: 'van', boxtruck: 'diesel', plow: 'diesel', snowmobile: 'sport', bus: 'diesel', p964: 'sport', countach: 'v12', truck: 'diesel', tank: 'tank' }[kind] || KNOWN[kind]?.eng || 'sedan', R = { diesel: [620, 1150, 1800, 2500], tank: [560, 1050, 1700, 2400], sedan: [780, 1900, 3600, 5800], sport: [900, 2400, 4600, 7600], ev: [700, 2300, 5200, 9000], v12: [880, 2300, 4400, 7300], van: [680, 1600, 2900, 4600], tractor: [520, 1000, 1600, 2300] }[k];
     const L = R.map((_, i) => this.loop(`eng_${k}_${i}`, { v: 0 })), air = this.loop('eng_intake', { v: 0 }), road = this.loop('road', { v: 0 }), skid = this.loop('skid', { v: 0 }); let sm = 0, off = false, p0 = null, t0 = 0, up = 0;
     return {
       rise: s => { t0 = this.ctx?.currentTime || 0; up = s; },   // comes in under the sound of the start
