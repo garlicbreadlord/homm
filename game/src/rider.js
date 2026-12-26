@@ -14,7 +14,7 @@ const bone = (q, top, bot, f) => { Y.subVectors(top, bot).normalize(); X.crossVe
 export function ride(q, v, wheel = 0) {
   const { P, R } = q.pose, s = q.s, S = v.seat, side = q.pup?.side ? -1 : 1, sx = S[0] * side, steer = side > 0 && v.steerM, hy = S[4] ?? S[1] - .70 * s, hz = S[2] + .06, floor = S[3] ?? hy - .44, by = Math.sin(q.pose.t * 1.45) * .006;
   const at = (i, o) => { const A = JOINT[i], B = JOINT[o]; P[i].set((A[0] - B[0]) * s, (A[1] - B[1]) * s, (A[2] - B[2]) * s).applyQuaternion(R[o]).add(P[o]); };
-  const B = v.bars; P[HIPS].set(sx, hy, hz); turn(R[HIPS], B ? -.14 : .2, 0, 0); at(CHEST, HIPS); turn(R[CHEST], (B ? -.2 : .1) + by, wheel * .04, -wheel * .03); at(HEAD, CHEST); turn(R[HEAD], -.02, wheel * .22, 0);
+  const B = v.bars; const lean = S[5] || 0; /* under a very low roof one lies more than one sits */ P[HIPS].set(sx, hy, hz); turn(R[HIPS], B ? -.14 : .2 + lean, 0, 0); at(CHEST, HIPS); turn(R[CHEST], (B ? -.2 : .1 + lean) + by, wheel * .04, -wheel * .03); at(HEAD, CHEST); turn(R[HEAD], -.02, wheel * .22, 0);
   if (steer) w.copy(v.steerM).multiply(r.makeRotationZ(wheel));
   for (let k = 0; k < 2; k++) {
     const d = k ? 1 : -1, two = (iu, il, ie, goal, l1, l2, pole, arm) => { // two bones from their joint to a goal
