@@ -15,4 +15,5 @@ ok('on the list',N.ruins.has(R0));N.print();ok('not while one looks',N.ruins.has
 {const B=await visit(R0,0,12);let d=0;for(let i=0;i<(B?.n||0);i++)d+=!!B.isDead(i);ok('whole',B?.ready&&d===0,[!!B,d]);ok('no rubble',!W.des.live.some(q=>q.body&&hyp(q.body.translation().x-R0.x,q.body.translation().z-R0.z)<R0.r)&&!W.des.bits.some(b=>hyp(b.x-R0.x,b.z-R0.z)<R0.r),[W.des.live.length,W.des.bits.length]);
  W.des.blast(P.p.clone().set(R0.x,R0.y+1.5,R0.z),7,2);step(60);ok('breaks again',B.dead);}
 N.day={};W.story.on=true;W.log.push(['fell','oak']);ok('not in the story',!N.day.fell);W.story.on=false;
+{const no=new Set(W.stream.lots.filter(l=>W.paper.where(l)==='a building').map(l=>l.l.plan));ok('every building has a name',!no.size,[...no]);}
 return o;

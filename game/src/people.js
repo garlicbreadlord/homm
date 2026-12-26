@@ -8,6 +8,7 @@ import {HitMethods} from './hits.js';
 import {FRIENDS,HR,BIT} from './figure.js';
 import {FarShade} from './farshade.js';
 import {sway} from './hair.js';
+import {across,open} from './across.js';
 import {CloseHeads} from './closehead.js';
 const {sin,cos,abs,min,max,PI,exp,hypot,sqrt,floor,atan2,random}=Math,V3=THREE.Vector3,cl=(v,a=0,b=1)=>min(b,max(a,v)),wrap=a=>atan2(sin(a),cos(a)),pick=a=>a[floor(random()*a.length)],R=(a,b)=>a+random()*(b-a);
 const HELLO=['Morning!','Hello there.','Nice day, isn\'t it?','Hey, how are you?','Afternoon.','Lovely weather today.','Hi! Lost?','Good to see you.','The bakery is worth a visit.','Mind the traffic.','Hey, neighbor.','Have a good one.'],EVENING=['Good evening.','Getting dark, isn\'t it?','Evening. Off home?'],ANGRY=['Hey! Watch it!','Ow! What was that for?','Leave me alone!','Stop that!'];
@@ -121,6 +122,9 @@ export class People{
   // a building between two places; one that somebody stands in or on the porch of does not count, there are windows
   wall(ax,az,bx,bz){const d=hypot(bx-ax,bz-az),n=min(120,Math.ceil(d/2.5)),A=lotAt(ax,az),B=lotAt(bx,bz);for(let i=1;i<n;i++){const l=lotAt(ax+(bx-ax)*i/n,az+(bz-az)*i/n,-.3);if(l&&l!==A&&l!==B)return true;}return false;}
   seat(p,r,now){if(p.L.bits&16)return false; /* skirts do not fold well on a bench */let b=null,bd=r;for(const s of this.seats){const d=hypot(s.x-p.x,s.z-p.z);if(s.by||d>bd)continue;const x=s.x-sin(s.yaw+PI)*.62,z=s.z-cos(s.yaw+PI)*.62;if(roadE(x,z)<.02||lotAt(x,z,.2))continue;bd=d;b=s;}if(!b)return false;p.seat=b;b.by=p;p.sx=b.x-sin(b.yaw+PI)*.62;p.sz=b.z-cos(b.yaw+PI)*.62;p.sy=b.yaw+PI;p.state=now?'sit':'toSeat';p.till=W_t(this)+R(25,80);if(now){p.x=p.sx;p.z=p.sz;p.yaw=p.sy;p.y=this.floor(p.x,p.z);p.pose.sit=1;p.anim.sit=1;}return true;}
+  // whoever comes after the player: straight on where nothing is in the way, else round it. One of them a frame looks for a way
+  follow(q,P,d){const T=W_t(this),L=q.trail;if(L){const n=L[0];if(n&&hypot(n.x-q.x,n.z-q.z)<.9)L.shift();if(!L.length||hypot(P.x-q.tgx,P.z-q.tgz)>max(4,d*.3))q.trail=null;}
+    if(d>3&&T>(q.askT||0)&&this.askedAt!==this.tick){q.askT=T+(q.trail?.6:1.2)+random()*.3;this.askedAt=this.tick;if(open(this.W,q,P))q.trail=null;else if(!q.trail||q.stuck){q.trail=across(this.W,q,P)?.path;q.tgx=P.x;q.tgz=P.z;if(!q.trail?.length)q.trail=null;}}return q.trail?.[0]||P;}
   // ---- one person
   step(q,dt,P,cars,i){const W=this.W,T=W.t;q.age+=dt;if(q.late){for(let k=q.late.length-1;k>=0;k--)if((q.late[k][0]-=dt)<0){const[,p]=q.late.splice(k,1)[0];q.scare(p);}if(!q.late.length)q.late=null;}
     if(q.cuts||q.bleed)this.bleeding(q,dt);if(q.blow)q.react();if(q.gone)return;
@@ -139,7 +143,7 @@ export class People{
     else if(S==='toSeat'){tx=q.sx;tz=q.sz;sp=q.pace*.8;const d=hypot(tx-q.x,tz-q.z);if(d<.35){sp=min(sp,d*2.5+.15);face=q.sy;if(d<.09&&abs(wrap(q.yaw-q.sy))<.2){q.state='sit';q.x=q.sx;q.z=q.sz;}}if(T>q.till){q.leave();q.state='walk';q.go(null);}}
     else if(S==='sit'){face=q.sy;if(T>q.till){q.leave();q.state='walk';q.cool=R(20,60);q.go(null);}}
     else if(S==='chat'){const m=q.mate;if(!m||m.gone||m.state!=='chat'||T>q.till){q.leave();q.state='walk';}else{const d=hypot(m.x-q.x,m.z-q.z);face=atan2(-(m.x-q.x),-(m.z-q.z));if(d>1.25){tx=m.x;tz=m.z;sp=.8;}q.anim.talk=q.speak&&sin(T*.55+q.id)*(q.id<m.id?1:-1)>-.1?1:0;}}
-    else if(S==='tail'){const d=hypot(P.x-q.x,P.z-q.z);if(d>(q.haste?99:45)){q.tail=0;q.state='walk';}else if(d>(q.haste?1.6:2.3)){tx=P.x;tz=P.z;sp=q.haste||(d>7?3.9:d>4?2.4:q.pace);}else face=atan2(-(P.x-q.x),-(P.z-q.z));}
+    else if(S==='tail'){const d=hypot(P.x-q.x,P.z-q.z);if(d>(q.haste?99:45)){q.tail=0;q.state='walk';}else if(d>(q.haste?1.6:2.3)){const c=this.follow(q,P,d);tx=c.x;tz=c.z;sp=q.haste||(d>7?3.9:d>4?2.4:q.pace);}else face=atan2(-(P.x-q.x),-(P.z-q.z));}
     else if(S==='led'){const l=q.led;if(!l)q.state='walk';else{sp=l.v;if(sp>0){tx=l.x;tz=l.z;}face=l.yaw;}} // somebody else decides (company.js)
     else if(S==='greet'){face=q.face;if(!(q.greet>0))q.state=q.tail?'tail':q.still?'stand':'walk';}
     else if(S==='rise'){const f=q.from_;f.t+=dt*(q.hp<50?.5:.7);if(f.t>=1){q.from_=null;q.state=q.still?q.fear>0?'cower':'stand':q.fear>0?'run':'walk';}}
