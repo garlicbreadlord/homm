@@ -110,7 +110,7 @@ class Creature{
       if(this.dead){if(!this.gone&&this.ash<.2){this.M.ichor(p||this.pos,dir||UP,cl(d/60,.15,.7),this);if(!this.K.animal)this.M.sever.blow(this,c,d,p,dir,o||{});}return;}
       if(this.kind==='weaver'&&weak)k=2.2;if(this.kind==='brute'&&weak&&(this.charge||this.state==='attack'))k=3.2;if(this.kind==='wraith')k*=this.lit>this.W.t?1:.55;
       this.hurt(d*k,p,dir,o,c,weak);if(!this.K.animal)this.M.sever.blow(this,c,d,p,dir,o||{});if(weak&&!this.dead&&d>15){if(this.kind==='watcher'){this.shut=this.W.t+4;this.gaze=0;}if(this.kind==='lurker'&&!this.blind){this.blind=this.W.t+6;this.set('hurt');this.play('hurt',.06);}}}};}
-  hurt(d,p,dir,o={},c,weak){if(this.dead)return;const W=this.W;this.hp-=d;this.angry=1;this.passive=0;if(weak)this.ow=(this.ow||0)+d*.6;this.alert=W.t;const s=cl(d/60,.15,1)*(weak?1.5:1);this.M.ichor(p||this.pos,dir||UP,s,this);if(this.K.red&&p&&o?.kind!=='fire')W.blood?.spray?.(p,dir||UP,min(1,s),{skip:this});if(c&&dir)this.fl.push({b:c.b,x:dir.z,z:-dir.x,a:cl(d/70,.08,.5)/sqrt(this.K.m),t:0});if(this.fl.length>5)this.fl.shift();
+  hurt(d,p,dir,o={},c,weak){if(this.dead)return;const W=this.W;if(this.ice)W.magic.crack(this);this.hp-=d;this.angry=1;this.passive=0;if(weak)this.ow=(this.ow||0)+d*.6;this.alert=W.t;const s=cl(d/60,.15,1)*(weak?1.5:1);this.M.ichor(p||this.pos,dir||UP,s,this);if(this.K.red&&p&&o?.kind!=='fire')W.blood?.spray?.(p,dir||UP,min(1,s),{skip:this});if(c&&dir)this.fl.push({b:c.b,x:dir.z,z:-dir.x,a:cl(d/70,.08,.5)/sqrt(this.K.m),t:0});if(this.fl.length>5)this.fl.shift();
     if(dir&&!this.sub){const k=cl(d/30,.1,4)/this.K.m;this.vx+=dir.x*k;this.vz+=dir.z*k;}
     if(this.hp<=0)return this.die(dir,o);if((this.vt||0)<W.t){this.vt=W.t+.45;this.say('hurt',.6+s*.4);}
     if((this.ow=(this.ow||0)*.8+d)>this.K.hp*.2&&W.t>(this.stag||0)&&this.state!=='rise'){this.ow=0;this.stag=W.t+2.4;if(!this.low){this.set('hurt');this.play('hurt',.06);}}
@@ -250,7 +250,7 @@ export class Creatures{
   blast(p,r,k){for(const c of this.list){if(c.dead)continue;const l=c.pos.distanceTo(p),R0=r*1.3+c.K.r;if(l>=R0)continue;const f=cl(1.15-l/R0)*k;c.hurt(f*230,c.pos.clone(),v1.subVectors(c.pos,p).normalize().clone(),{kind:'blast'});if(c.K.m<2&&!c.sub&&!c.fly&&!c.dead){c.vy=2+f*3;c.air=1;}}}
   // ---- every step
   update(dt){const W=this.W,L=this.list;this.gloom=0;this.eye=0;if(!L.length&&!this.on){this.dim=this.seenBy=0;this.hex=1;return;}const P=W.player;
-    for(let i=L.length-1;i>=0;i--){const c=L[i];if(!c)continue;try{c.update(dt);}catch(e){if(!this.err){this.err=e;console.error('creature',c.kind,e);}c.gone=1;}if(c.gone)this.remove(c);}
+    for(let i=L.length-1;i>=0;i--){const c=L[i];if(!c||c.ice&&W.magic.hold(c,dt))continue;try{c.update(dt);}catch(e){if(!this.err){this.err=e;console.error('creature',c.kind,e);}c.gone=1;}if(c.gone)this.remove(c);}
     this.sever.step(dt);this.powers.update(dt);
     // keep out of each other
     for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(a.dead||b.dead||abs(a.y-b.y)>2)continue;const dx=b.x-a.x,dz=b.z-a.z,d=hypot(dx,dz)||.01,m=a.K.r+b.K.r+.15-d;if(m>0){const k=m*.12/d,s=b.K.m/(a.K.m+b.K.m);a.x-=dx*k*s;a.z-=dz*k*s;b.x+=dx*k*(1-s);b.z+=dz*k*(1-s);}}

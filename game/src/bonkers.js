@@ -4,6 +4,7 @@
 //   fire(id, g, o, d, mz) from main.js fire(); update(dt) in the fixed step; draw(dt) once a frame before the picture is
 //   taken, photo() after it. Everything that glows as a line goes into one mesh (Lines), so a beam costs one draw call.
 import * as THREE from 'three';
+import { makeWeapon } from './weapons.js';
 const V3 = THREE.Vector3, Q = THREE.Quaternion, { PI, sin, cos, min, max, abs, hypot, sqrt, exp, random } = Math;
 const cl = (v, a = 0, b = 1) => min(b, max(a, v)), R = (a, b) => a + random() * (b - a), A = p => [p.x, p.y, p.z], UP = new V3(0, 1, 0), v1 = new V3(), v2 = new V3(), v3 = new V3(), q1 = new Q(), TURN = new Q().setFromAxisAngle(UP, PI);
 // odd: bonkers.js fires it. hold: works while the button is held and fires on release. free: needs no ammunition. aka: other words that find it in the toolbox
@@ -18,15 +19,22 @@ export const GUNS3 = {
   blackhole: { n: 'Black hole launcher', aka: 'sci-fi singularity gravity', dmg: 0, rpm: 40, mag: 2, spare: 30, rec: .05, odd: 1, re: 2.4, rs: CELL(2.4) },
   tesla: { n: 'Storm gun', aka: 'sci-fi lightning tesla electric', dmg: 26, rpm: 420, mag: 60, spare: 600, rec: .003, auto: 1, odd: 1, zoom: .7, re: 2, rs: CELL(2) },
   sofa: { n: 'Sofa cannon', aka: 'furniture couch gun', dmg: 150, rpm: 62, mag: 6, spare: 120, rec: .08, odd: 1, re: 2.2, rs: [[.35, 'cloth'], [1.5, 'sofa_load']] },
+  wand: { n: 'Magic wand', aka: 'spell spells magic wizard wizardry staff fireball lightning freeze ice levitate polymorph teleport blink shield wind meteor grow shrink', dmg: 0, rpm: 200, mag: 1, spare: 0, rec: .003, odd: 1, free: 1, noAim: 1 },
+  star: { n: 'Throwing stars', aka: 'ninja shuriken throwing star japan', dmg: 58, rpm: 170, mag: 8, spare: 80, rec: .003, odd: 1, noAim: 1, re: .8, rs: [[.3, 'star_draw']] },
+  sword: { n: 'Longsword', aka: 'sword swords knight medieval blade', dmg: 105, rpm: 100, melee: 2.5 },
+  greatsword: { n: 'Greatsword', aka: 'sword swords claymore zweihander knight medieval two-handed blade', dmg: 210, rpm: 55, melee: 2.9, heavy: 1 },
+  katana: { n: 'Katana', aka: 'sword swords samurai ninja japan blade', dmg: 135, rpm: 120, melee: 2.4 },
+  rapier: { n: 'Rapier', aka: 'sword swords fencing musketeer blade', dmg: 88, rpm: 130, melee: 2.8 },
   sky: { n: 'Sky beam', aka: 'sci-fi orbital laser satellite', dmg: 0, rpm: 20, mag: 3, spare: 30, rec: .004, odd: 1, zoom: .4, re: 2.6, rs: CELL(2.6) },
 };
+export const SWORDS = { sword: 1, greatsword: 1, katana: 1, rapier: 1 };
 export const BLADES = [['Green', [.12, 1, .22]], ['Violet', [.62, .16, 1]], ['Gold', [1, .62, .1]], ['Ice', [.2, .72, 1]], ['Rose', [1, .1, .34]]];
 const FLING = ['sofa', 'sofa', 'sofa', 'armchair', 'chair', 'table', 'tv', 'fridge', 'stool', 'toilet', 'piano', 'bed', 'dresser', 'bath', 'washer', 'jukebox', 'mannequin', 'desk', 'stove', 'pot', 'floorlamp'];
 const MINT = [.25, 2.6, 1.6], PLUM = [1.9, .35, 3], BW = .62, BH = 1.08; // a doorway is 1.24 m wide and 2.16 m high
 
 // Soft glowing lines and sheets, rebuilt each frame: seg(a, b, half width, colour) always faces the camera, sheet(...) lies where its corners are
 class Lines {
-  constructor(scene, N = 700) {
+  constructor(scene, N = 1400) {
     this.N = N; const g = this.g = new THREE.BufferGeometry(), ix = new Uint16Array(N * 6); this.p = new Float32Array(N * 12); this.c = new Float32Array(N * 12); this.u = new Float32Array(N * 4); this.n = 0; for (let i = 0; i < N; i++) ix.set([0, 1, 2, 2, 1, 3].map(k => k + i * 4), i * 6);
     const at = (n, a, s) => { const b = new THREE.BufferAttribute(a, s); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); return b; }; this.A = [at('position', this.p, 3), at('col', this.c, 3), at('u', this.u, 1)]; g.setIndex(new THREE.BufferAttribute(ix, 1)); g.setDrawRange(0, 0);
     const m = this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, vertexShader: 'attribute vec3 col;attribute float u;varying vec3 vC;varying float vU;void main(){vC=col;vU=u;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 vC;varying float vU;void main(){float a=1.-abs(vU);float g=a*a,m=max(vC.r,max(vC.g,vC.b));gl_FragColor=vec4(vC*g+vec3(m)*pow(a,7.)*.9,min(.85,m*.5)*g);}' })); m.frustumCulled = false; m.renderOrder = 8; m.name = 'glow lines'; scene.add(m);
@@ -66,7 +74,7 @@ export class Bonkers {
   get id() { return this.W.item?.id; }
   play(n, p, o = {}) { return this.W.sfxRaw.play(n, p ? { p: A(p), ...o } : o); }
   // ---- one pull of the trigger
-  fire(id, g, o, d, mz) { this[id](g, o, d, mz.clone()); }
+  fire(id, g, o, d, mz) { if (id === 'wand') return this.W.magic.cast(g, o, d, mz.clone()); this[id](g, o, d, mz.clone()); }
   // Something is struck by a weapon without bullets: the damage and the push, but not the sound of a bullet
   zap(h, d, dmg, pow, force) { h.hush = 1; if (force) h.force = force; this.h.strike(h, d, dmg, pow); return h.e; }
   ray(g, o, d, mz) {
@@ -99,6 +107,8 @@ export class Bonkers {
       if (e?.t === 'tree' && e.src?.tree !== undefined && k > .7) W.army.fell(e, d, 14); else this.zap(h, d, g.dmg * k, 1 + 3.4 * k, 240 * k); if (!e || e.t === 'ground' || left < 1) { end = h.p.clone(); W.fx.decal(h.p, h.n, .5, 1); W.fx.dust(h.p, 8, .5, [.4, .33, .25], 2.4); break; } skip = e; p = h.p.clone().addScaledVector(d, .06); left -= .06; }
     this.beams.push({ a: mz, b: end, w: .06, col: B, t: 0, L: 1, coil: 1, d: d.clone() }); this.charge = 0;
   }
+  // a throwing star flies like an arrow (shots.js) and stays where it hits, but turns on the way
+  star(g, o, d, mz) { const W = this.W, m = new THREE.Group(), s = this.star0 ||= makeWeapon('star').group; const x = s.clone(); x.traverse(e => { e.visible = true; e.layers.mask = 7; }); m.add(x); x.position.z = -.24; m.position.copy(mz); this.h.scene.add(m); this.play('star_throw', null, { rate: R(.94, 1.06) }); W.shots.list.push({ k: 'arrow', g: { ...g, pow: 1 }, p: o.clone(), v: d.clone().multiplyScalar(46).add(v1.set(0, 1.1, 0)), t: 6, far: 0, dmg: g.dmg, m, off: mz.clone().sub(o) }); this.stars = this.stars?.filter(q => !q.done) || []; this.stars.push({ m, x }); }
   // ---- the storm gun: to what is nearest the crosshair, and from there on to whatever stands close
   tesla(g, o, d, mz) {
     const W = this.W, C = [.55, 1.3, 3.2]; let h = W.phys.ray(o, d, 26, null), best = null, bd = .955; const near = q => { const c = this.mid(q); v1.copy(c).sub(o); const l = v1.length(); if (l > 24 || l < .4) return; const a = v1.dot(d) / l; if (a > bd) { const s = W.phys.ray(o, v1.multiplyScalar(1 / l), l - .5, null); if (!s || s.e?.person === q || s.e?.c === q) { bd = a; best = q; } } };
@@ -109,7 +119,7 @@ export class Bonkers {
     for (let i = 0; i < 4; i++) { let n = null, m = 7; for (const L of [W.people?.list, W.creatures?.list]) for (const c of L || []) { if (done.has(c) || c.me || c.gone || c.dead && c.K || this.friend(c)) continue; const l = this.mid(c).distanceTo(at); if (l < m) { m = l; n = c; } } if (!n) { if (!i) for (const c of W.cars) { const p = c.pos.clone().setY(c.pos.y + .7), l = p.distanceTo(at); if (l < 6 && l > 1.5) { this.arcs.push({ a: at, b: p, t: .07, w: .014 }); W.wakeCar(c); W.hurtCar(c, g.dmg * .5, p, v2.subVectors(p, at).normalize().clone()); W.fx.sparks(p, 3, 5); break; } } break; } const b = this.mid(n); this.arcs.push({ a: at, b, t: .07, w: .014 }); shock(n); at = b; }
   }
   friend(q) { return !!this.W.pals?.list?.some?.(p => p === q || p.q === q || p.p === q); }
-  mid(q) { const b = q.rag?.b?.find(Boolean)?.b; if (b) { const t = b.translation(); return new V3(t.x, t.y, t.z); } const y = q.pos?.y ?? q.y; return new V3(q.x ?? q.pos.x, q.K ? q.pos.y : y + 1.05, q.z ?? q.pos.z); }
+  mid(q) { const b = q.rag?.b?.find(Boolean)?.b; if (b) { const t = b.translation(); return new V3(t.x, t.y, t.z); } const y = q.pos?.y ?? q.y; if (!q.K && q.pose?.P[1].lengthSq() > 0) return q.pose.P[1].clone(); /* the chest: whoever ducks is lower */ return new V3(q.x ?? q.pos.x, q.K ? q.pos.y : y + 1.05, q.z ?? q.pos.z); }
   // ---- the sofa cannon. What it throws is real: the same furniture as in the toolbox, and it stays where it lands
   sofa(g, o, d, mz) {
     const W = this.W, C = W.creative, L = this.stock ||= FLING.map(k => W.items.find(i => i.id === 'f_' + k)).filter(Boolean); if (!L.length) return; const it = this.first ? L[random() * L.length | 0] : L[0]; this.first = 1; this.play('sofa_shot'); W.fx.dust(mz, 8, .4, [.75, .7, .66], 1.8); for (let i = 0; i < 14; i++) W.fx.p(mz, { x: d.x * 6 + R(-2, 2), y: d.y * 6 + R(-1, 2), z: d.z * 6 + R(-2, 2) }, { size: R(.03, .07), grow: 0, life: R(1, 2.2), col: [.95, .93, .88], a: .9, g: .8, drag: 2.6 });
@@ -206,7 +216,7 @@ export class Bonkers {
   cut(h, d) { const W = this.W, c = this.C[this.hue || 0][1], e = h.e; this.play('saber_hit', h.p); W.flash(h.p.clone(), c, 40, 7, .12); W.fx.sparks(h.p, 14, 6, h.n); if (e.t === 'piece' || e.t === 'ground') { v1.copy(W.cam.up); for (let i = -2; i < 3; i++) W.fx.decal(h.p.clone().addScaledVector(v2.set(e.t === 'ground' ? 1 : -h.n.z, .25 * (e.t !== 'ground'), e.t === 'ground' ? .4 : h.n.x), i * .09), h.n, .1, 1, e.t === 'piece' ? e : undefined); } }
   // Right mouse button: what comes from in front is turned aside, and shots go back where they came from
   block(src, v) {
-    const W = this.W, P = W.player; if (this.id !== 'saber' || !W.in.aim || W.drive || !src || this.blade < .8 || v > .9) return false; const x = src.x - P.p.x, z = src.z - P.p.z, l = hypot(x, z) || 1; if ((x * -sin(P.yaw) + z * -cos(P.yaw)) / l < .3) return false; this.play('saber_block'); W.shake(.1); const p = W.cam.position.clone().add(v1.set(x / l * .7, -.15, z / l * .7)); W.fx.sparks(p, 12, 6); W.flash(p, this.C[this.hue || 0][1], 40, 6, .1); W.arms.kv -= .5;
+    const W = this.W, P = W.player; const steel = SWORDS[this.id]; if (this.id !== 'saber' && !steel || !W.in.aim || W.drive || !src || !steel && this.blade < .8 || v > .9) return false; const x = src.x - P.p.x, z = src.z - P.p.z, l = hypot(x, z) || 1; if ((x * -sin(P.yaw) + z * -cos(P.yaw)) / l < .3) return false; if (steel) { if (l > 5) return false; /* steel stops blows, not bullets */ this.play('sword_clang'); W.shake(.12); W.fx.sparks(W.cam.position.clone().add(v1.set(x / l * .7, -.15, z / l * .7)), 9, 5); W.arms.kv -= .5; return true; } this.play('saber_block'); W.shake(.1); const p = W.cam.position.clone().add(v1.set(x / l * .7, -.15, z / l * .7)); W.fx.sparks(p, 12, 6); W.flash(p, this.C[this.hue || 0][1], 40, 6, .1); W.arms.kv -= .5;
     if (l > 3.2) { const to = v2.set(src.x - p.x, (src.y ?? P.p.y) + 1.1 - p.y, src.z - p.z).normalize().clone(), h = W.phys.ray(p, to, l + 4, null); this.beams.push({ a: p, b: h ? h.p.clone() : p.clone().addScaledVector(to, l), w: .02, col: [3, 1.4, .5], t: 0, L: .14 }); if (h && (h.e?.t === 'person' || h.e?.t === 'creature')) this.zap(h, to, 45, 1); } return true;
   }
   sword(dt) {
@@ -216,6 +226,7 @@ export class Bonkers {
 
   // ---- the fixed step
   update(dt) {
+    if (this.stars) for (const s of this.stars) { const p = this.W.shots.list.find(p => p.m === s.m); if (p) s.x.rotation.y += dt * 38; else s.done = 1; }
     const W = this.W, id = this.id, cam = W.cam, busy = W.drive || !W.play || W.paused, held = W.held && !busy && !W.player.swim, am = W.am?.[id], up = !(W.reload > 0) && W.t >= W.next; const o = () => cam.getWorldPosition(new V3()), d = () => cam.getWorldDirection(new V3());
     // railgun: the longer, the harder. It lets go with the button
     if (id === 'rail' && held && am?.c > 0 && up) { if (!this.whine) { this.whine = W.sfxRaw.loop('rail_charge', { v: 0 }); } this.charge = min(1, this.charge + dt / .85); this.whine?.set?.({ v: .25 + this.charge * .75, rate: .5 + this.charge * 1.1 }); if (this.charge === 1) W.shake(.03); }
@@ -242,7 +253,7 @@ export class Bonkers {
     if (this.lit) { const S = W.arms.wm.saber?.m, shown = !W.third.shown && W.arms.rig.visible; if (S && shown) { const g = S.parts.blade; g.updateWorldMatrix(true, false); const a = g.localToWorld(new V3(0, .1, 0)), b = g.localToWorld(new V3(0, .87, 0)), c = this.C[this.hue || 0][1], T = this.trail, l = T[0]; const loc = cam.worldToLocal(b.clone()); this.fast = this.was && dt ? (this.fast || 0) * .5 + .5 * loc.distanceTo(this.was) / dt : 0; this.was = loc; if (l || this.fast > 5) T.unshift({ a: cam.worldToLocal(a.clone()), b: loc, t: 0 }); let n = 0; const k0 = cl((this.fast - 4) / 14); for (let i = 0; i < T.length; i++) { T[i].t += dt; if (T[i].t > .09) { T.length = i; break; } if (i && n++ < 9) { const p = T[i - 1], q = T[i], w = x => cam.localToWorld(x.clone()), f = x => c.map(v => v * 1.1 * k0 * max(0, 1 - x.t / .09)); L.put([w(p.a), w(p.b), w(q.a), w(q.b)], [f(p).map(v => v * .04), f(p), f(q).map(v => v * .04), f(q)], [.45, .3, .45, .3]); } } if (this.fast < 5 && T.length > 12) T.length = 0;
         const m = a.lerp(b, .6); Object.assign(this.sl, { x: m.x, y: m.y, z: m.z, i: 6.5 * this.blade * (1 + .05 * sin(W.t * 50)) }); } else if (this.sl) { const P = W.player; Object.assign(this.sl, { x: P.p.x - sin(P.yaw) * .5, y: P.p.y + 1.4, z: P.p.z - cos(P.yaw) * .5, i: 6.5 * this.blade }); } }
     for (const D of this.doors) if (D) { const E = this.doors[1 - D.i], k = cl(D.t / .3), u = D.u; u.uOpen.value = k < 1 ? 1 - (1 - k) ** 3 : 1; u.uT.value = W.t + D.i * 7; D.local(this.eye, u.uEye.value); const see = E?.shot && u.uEye.value.z > 0; if (see) { u.uMap.value = E.rt.texture; u.uV.value.copy(E.V); } u.uSee.value += ((see ? 1 : 0) - u.uSee.value) * (dt ? 1 - exp(-dt * 6) : 0); if (!see) u.uSee.value = 0; const far = D.p.distanceTo(this.eye); if (far < 14 && !D.lp) D.lp = W.sfxRaw.loop('portal_hum', { p: A(D.p), v: .6, rate: D.i ? .84 : 1 }); else if (far > 18 && D.lp) { D.lp.stop?.(.3); D.lp = null; } }
-    L.end();
+    W.magic?.draw(L, dt); L.end();
   }
   mouth() { const W = this.W; return W.third.muzzle() || (W.vm?.m?.muzzle ? W.vm.m.group.localToWorld(new V3(...W.vm.m.muzzle)) : null); }
   // What is seen through a doorway is a picture taken out of the other one when it opens, while the player stands near and everything
@@ -253,6 +264,6 @@ export class Bonkers {
     finally { R_.setRenderTarget(old); R_.shadowMap.autoUpdate = sh; cam.position.copy(s[0]); cam.quaternion.copy(s[1]); cam.fov = s[2]; cam.aspect = s[3]; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); for (const [m, v] of vis) m.visible = v; W.scat.update(cam.position, W.fx_, W.fz_, W.hf, true); W.ter.update(cam.position, W.fx_, W.fz_, W.hf); }
   }
   // Another player's shot: only what is seen and heard of it
-  seen(id, o, d) { const W = this.W, m = o.clone().addScaledVector(d, .9), h = W.phys.ray(o, d, 200, null), e = h ? h.p.clone() : o.clone().addScaledVector(d, 120), n = { ray: 'ray_shot', plasma: 'plasma_shot', rail: 'rail_shot', tesla: 'tesla_arc', portal: 'portal_shot', blackhole: 'hole_shot', sofa: 'sofa_shot', sky: 'sky_call' }[id], c = { ray: [.2, 2.8, .45], plasma: [1.3, .4, 3.2], rail: [.45, 1.5, 3.4], portal: MINT, blackhole: PLUM, sky: [3, .3, .25] }[id]; if (n) this.play(n, m); if (id === 'tesla') this.arcs.push({ a: m, b: e.distanceTo(m) > 26 ? m.clone().addScaledVector(d, 15) : e, t: .07, w: .02 }); else if (c) this.beams.push({ a: m, b: e, w: .025, col: c, t: 0, L: id === 'rail' ? .6 : .15, coil: id === 'rail', d: d.clone() }); W.flash(m, (c || [.5, 1.3, 3]).map(v => v / 3), 30, 9, .08); }
+  seen(id, o, d) { if (id === 'wand') return this.W.magic.seen(o, d); const W = this.W, m = o.clone().addScaledVector(d, .9), h = W.phys.ray(o, d, 200, null), e = h ? h.p.clone() : o.clone().addScaledVector(d, 120), n = { ray: 'ray_shot', plasma: 'plasma_shot', rail: 'rail_shot', tesla: 'tesla_arc', portal: 'portal_shot', blackhole: 'hole_shot', sofa: 'sofa_shot', sky: 'sky_call' }[id], c = { ray: [.2, 2.8, .45], plasma: [1.3, .4, 3.2], rail: [.45, 1.5, 3.4], portal: MINT, blackhole: PLUM, sky: [3, .3, .25] }[id]; if (n) this.play(n, m); if (id === 'tesla') this.arcs.push({ a: m, b: e.distanceTo(m) > 26 ? m.clone().addScaledVector(d, 15) : e, t: .07, w: .02 }); else if (c) this.beams.push({ a: m, b: e, w: .025, col: c, t: 0, L: id === 'rail' ? .6 : .15, coil: id === 'rail', d: d.clone() }); W.flash(m, (c || [.5, 1.3, 3]).map(v => v / 3), 30, 9, .08); }
   reset() { for (const H of this.holes) this.shut(H, 0); for (const b of this.bolts) if (b.m) this.h.scene.remove(b.m); this.holes.length = this.bolts.length = this.calls.length = this.flown.length = this.arcs.length = this.beams.length = this.rings.length = 0; this.grab = null; this.close(0, 1); this.close(1, 1); for (const T of this.sofas || []) if (!T.gone) this.W.creative.unbuild(T); this.sofas = []; }
 }

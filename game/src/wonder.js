@@ -109,6 +109,53 @@ export const BUILD3 = {
     guard(k, 'gunmetal', .004, -.096, -.026, .034, .012); G.part('trigger', [0, .002, -.052], q => trigger(q, 0, 0)); G.part('mag', [0, .012, -.075], q => cell(q, 'lit_white', .024, .06)); return G.done('sky', [0, y, -.38], true, { support: [0, -.003, -.17], aim: [0, .115, .1] });
   },
 };
+// A steel blade up the y axis, the edge towards -z. prof: its section as [x, z] of -1..1 going round; wide(t), thick(t), bend(t): half
+// width, half thickness and the way it leans back, t 0..1 from guard to point. Every face keeps its own points, so the ridges stay sharp
+function steel(k, L, y0, prof, wide, thick, bend = () => 0, n = 26, b = 'blade') {
+  const P = [], U = [], I = [], m = prof.length; for (let j = 0; j < m; j++) for (let i = 0; i <= n; i++) { const t = i / n; for (const [x, z] of [prof[j], prof[(j + 1) % m]]) { P.push(x * thick(t), y0 + t * L, z * wide(t) + bend(t)); U.push(z * .3 + j, t * 3); } if (i < n) { const a = (j * (n + 1) + i) * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); k.add(b, g);
+}
+const DIAMOND = [[0, -1], [.8, -.42], [.45, 0], [.8, .42], [0, 1], [-.8, .42], [-.45, 0], [-.8, -.42]], KATANA = [[0, -1], [.85, .1], [1, .3], [.7, 1], [-.7, 1], [-1, .3], [-.85, .1]];
+const wrapped = (k, b, y0, y1, r, n, s = 1) => { for (let i = 0; i < n; i++) k.add(b, new THREE.TorusGeometry(r, .0019, 5, 18), { p: [0, y0 + (y1 - y0) * i / (n - 1), 0], r: [PI / 2 + .14, 0, 0], s: [s, 1, 1] }); };
+Object.assign(BUILD3, {
+  // a knight's sword: straight, two edges, a brass wheel for a pommel
+  sword(G) {
+    const { k } = G; steel(k, .86, .1, DIAMOND, t => t < .86 ? .0265 - .009 * t : .0188 * Math.sqrt(Math.max(0, (1 - t) / .14)), t => .0046 - .002 * t);
+    loft(k, 'steel', [[-.112, .088, .007, .0085, 3], [-.1, .09, .0095, .0095, 3], [-.03, .093, .008, .0075, 3], [.03, .093, .008, .0075, 3], [.1, .09, .0095, .0095, 3], [.112, .088, .007, .0085, 3]], 14, { sub: 3 }); loft(k, 'hide', [[-.085, 0, .0118, .0135, 2.2], [0, 0, .0138, .0155, 2.2], [.075, 0, .0122, .0138, 2.2]], 16, { sub: 3, r: [PI / 2, 0, 0], s: [1, -1, 1] }); wrapped(k, 'brass', -.07, .07, .0139, 7);
+    k.cyl('steel', .021, .021, .015, [0, -.105, 0], { r: [0, 0, PI / 2], n: 26 }); k.cyl('brass', .012, .012, .0185, [0, -.105, 0], { r: [0, 0, PI / 2], n: 20 }); return G.done('sword', [0, .95, 0], false, { melee: 1, head: [0, .9, 0], support: [0, .18, 0] });
+  },
+  // as long as a child is tall, for both hands
+  greatsword(G) {
+    const { k } = G; steel(k, 1.12, .14, DIAMOND, t => t < .9 ? .035 - .01 * t : .026 * Math.sqrt(Math.max(0, (1 - t) / .1)), t => .0062 - .0026 * t); k.box('steel', [.018, .05, .05], [0, .16, 0], { rad: .004 }); k.both(s => steel(k, .055, .185, [[1, 0], [0, 1], [-1, 0], [0, -1]], t => .012 * (1 - t), t => .004 * (1 - t), t => s * (.03 + .026 * t), 5));
+    loft(k, 'gunmetal', [[-.17, .16, .012, .015, 3], [-.15, .142, .012, .012, 3], [-.05, .125, .0115, .0115, 3], [.05, .125, .0115, .0115, 3], [.15, .142, .012, .012, 3], [.17, .16, .012, .015, 3]], 14, { sub: 3 }); loft(k, 'hide', [[-.11, 0, .0145, .0165, 2.2], [.05, 0, .0165, .0185, 2.2], [.2, 0, .0145, .016, 2.2]], 16, { sub: 3, r: [PI / 2, 0, 0], s: [1, -1, 1] }); wrapped(k, 'steel', -.18, .1, .0165, 11);
+    k.lathe('gunmetal', [[0, -.268], [.012, -.266], [.026, -.246], [.028, -.236], [.018, -.212], [.015, -.204]], { n: 24 }); return G.done('greatsword', [0, 1.26, 0], true, { melee: 1, head: [0, 1, 0], support: [0, -.14, 0] });
+  },
+  // one edge, a slow curve, a round guard, a long wrapped grip
+  katana(G) {
+    const { k } = G, bend = t => .001 + .030 * t * t; steel(k, .74, .085, KATANA, t => t < .93 ? .0158 - .0035 * t : .0125 * Math.sqrt(Math.max(0, (1 - t) / .07)), t => .0037 - .001 * t, t => bend(t) + (t > .93 ? .0125 * (1 - Math.sqrt(Math.max(0, (1 - t) / .07))) : 0), 30);
+    k.box('brass', [.0105, .026, .034], [0, .092, .001], { rad: .002 }); k.cyl('gunmetal', .037, .037, .0055, [0, .076, 0], { n: 36 }); k.add('brass', new THREE.TorusGeometry(.0368, .0022, 6, 40), { p: [0, .076, 0], r: [PI / 2, 0, 0] }); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4; k.cyl('brass', .006, .006, .0066, [Math.sin(a) * .025, .076, Math.cos(a) * .025], { n: 12 }); }
+    loft(k, 'cream', [[-.066, 0, .0112, .0148, 2.6], [.06, 0, .0118, .0155, 2.6], [.19, 0, .0118, .0155, 2.6]], 16, { sub: 2, r: [PI / 2, 0, 0], s: [1, -1, 1] }); k.both(s => { for (let i = 0; i < 11; i++) for (const d of [-1, 1]) k.box('silk', [.0032, .036, .0075], [s * .0116, .046 - i * .0212, 0], { r: [d * .88, 0, 0], rad: .001 }); }); for (const z of [-1, 1]) k.box('silk', [.012, .25, .003], [0, -.062, z * .0152], { rad: .001 });
+    k.box('gunmetal', [.027, .014, .034], [0, .065, 0], { rad: .004 }); k.box('gunmetal', [.027, .016, .034], [0, -.193, 0], { rad: .005 }); return G.done('katana', [0, .82, .03], true, { melee: 1, head: [0, .7, 0], support: [0, -.13, 0] });
+  },
+  // a needle with a basket for the hand
+  rapier(G) {
+    const { k } = G; steel(k, .98, .07, [[0, -1], [1, 0], [0, 1], [-1, 0]], t => .0105 * (1 - t * .75) * (t > .97 ? (1 - t) / .03 : 1), t => .0042 * (1 - t * .6) * (t > .97 ? (1 - t) / .03 : 1)); k.lathe('steel', [[.0, .07], [.02, .068], [.040, .056], [.048, .036], [.0495, .030]].reverse(), { n: 34 }); k.lathe('steel', [[.0485, .030], [.047, .036], [.039, .0545], [.019, .066], [0, .068]], { n: 34 }); k.add('brass', new THREE.TorusGeometry(.049, .0024, 7, 40), { p: [0, .03, 0], r: [PI / 2, 0, 0] });
+    k.rod('steel', .0036, .0036, .2, [0, .048, 0], { n: 10 }); for (const z of [-.1, .1]) ball(k, 'brass', .0068, [0, .048, z]); k.tube('steel', [[0, .034, -.048], [0, -.02, -.058], [0, -.075, -.044], [0, -.102, -.012]], .003, { n: 20 }); loft(k, 'black', [[-.05, 0, .0095, .0105, 2], [.02, 0, .0112, .0125, 2], [.092, 0, .009, .0098, 2]], 14, { sub: 3, r: [PI / 2, 0, 0], s: [1, -1, 1] }); wrapped(k, 'brass', -.085, .03, .0108, 14); k.lathe('brass', [[0, -.128], [.009, -.125], [.0145, -.112], [.009, -.099], [.0085, -.092]], { n: 20 });
+    return G.done('rapier', [0, 1.05, 0], false, { melee: 1, head: [0, 1, 0], support: [0, .18, 0] });
+  },
+  // a throwing star lies flat between finger and thumb
+  star(G) { G.part('star', [0, 0, 0], q => throwingStar(q)); return G.done('star', [0, 0, -.06], false, { support: [0, 0, 0] }); },
+  // dark turned wood with a twist and a stone at the end
+  wand(G) {
+    const { k } = G; k.lathe('wood', [[0, -.095], [.009, -.093], [.0125, -.084], [.0105, -.074], [.0092, -.066], [.0115, -.04], [.0118, .0], [.0102, .035], [.0128, .046], [.0128, .052], [.0088, .06], [.0078, .1], [.006, .2], [.0044, .29], [.0052, .297]], { n: 22, r: [-PI / 2, 0, 0] }); for (const [z, r] of [[.049, .0132], [-.072, .0112]]) k.add('brass', new THREE.TorusGeometry(r, .0014, 6, 26), { p: [0, 0, -z] });
+    for (let s = 0; s < 2; s++) k.tube('brass', Array.from({ length: 30 }, (_, i) => { const t = i / 29, a = t * 15 + s * PI, r = .0083 - .0034 * t; return [Math.cos(a) * r, Math.sin(a) * r, -.062 - t * .23]; }), .0009, { n: 110, rs: 5 }); G.part('glow', [0, 0, -.302], q => { q.add('lit_white', new THREE.OctahedronGeometry(.0085, 1), { p: [0, 0, 0], s: [.8, .8, 1.35] }); }); return G.done('wand', [0, 0, -.316], false, { support: [0, 0, 0] });
+  },
+});
+// Four points round a hole. Also what flies and sticks (bonkers.js)
+export function throwingStar(k) {
+  const s = new THREE.Shape(), n = 4; for (let i = 0; i < n; i++) { const a = i * 2 * PI / n, p = (r, b) => [Math.cos(a + b) * r, Math.sin(a + b) * r]; i ? s.lineTo(...p(.017, -.62)) : s.moveTo(...p(.017, -.62)); s.lineTo(...p(.030, -.16)); s.lineTo(...p(.056, 0)); s.lineTo(...p(.030, .16)); s.lineTo(...p(.017, .62)); } const h = new THREE.Path(); h.absarc(0, 0, .0065, 0, 2 * PI, true); s.holes.push(h);
+  k.add('gunmetal', new THREE.ExtrudeGeometry(s, { depth: .0012, bevelEnabled: true, bevelThickness: .0011, bevelSize: .0028, bevelOffset: -.0028, bevelSegments: 1, curveSegments: 12 }).translate(0, 0, -.0006).rotateX(PI / 2), {}); k.add('blade', new THREE.TorusGeometry(.0068, .0007, 5, 20).rotateX(PI / 2), {});
+}
 // The blade: a white-hot core in a coloured glow. Its length grows when it is switched on
 const glowMat = () => { const m = new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color(.1, 1, .2) }, uK: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec3 vN,vV;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-p.xyz;gl_Position=projectionMatrix*p;}', fragmentShader: 'uniform vec3 uC;uniform float uK;varying vec3 vN,vV;void main(){float f=abs(dot(normalize(vN),normalize(vV)));gl_FragColor=vec4(uC*uK*(f*f*f*2.6+f*.25),1.);}' }); m.userData.keep = 1; return m; };
 function addBlade(w) {
@@ -117,6 +164,7 @@ function addBlade(w) {
   w.tint = (c, k = 1) => { glow.uniforms.uC.value.setRGB(...c); glow.uniforms.uK.value = k; core.color.setRGB(2.6 + c[0] * 2.6, 2.6 + c[1] * 2.6, 2.6 + c[2] * 2.6); }; w.tint(BLADES[0][1]); return w;
 }
 export const ICON3 = {
+  sword: 'M1 11l4-2h26v-5h3v5h8a3 3 0 1 1 0 6h-8v5h-3v-5H5z', greatsword: 'M0 12l4-3h27V2h3v7h9l3-1v8l-3-1h-9v7h-3v-7H4z', katana: 'M0 7c10 4 20 5 31 5V8h2v4h14v4H33v4h-2v-4C19 16 8 13 0 7z', rapier: 'M0 11h30c0-4 3-6 7-6v6h8v2h-8v6c-4 0-7-2-7-6H0z', star: 'M24 0l3 8 9 4-9 4-3 8-3-8-9-4 9-4zm0 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z', wand: 'M9 0l1.6 4.4L15 6l-4.400 1.600L9 12l-1.600-4.400L3 6l4.400-1.600zM14 9l31 9-1 4-31-10zM17 1l.8 2.200L20 4l-2.200.8L17 7l-.8-2.200L14 4l2.200-.8z',
   ray: 'M1 9h3V7h1v2h4V5h2v4h3V3h2v6c4-5 12-6 18-3l7-3-3 5c2 1 4 2 6 4-2 2-6 3-10 3h-2l3 7h-7l-3-7c-5 0-8-1-10-3v6h-2v-6h-3v4H9v-4H5v2H4v-2H1z', plasma: 'M0 9h3V7h4v1h22V6h12l7 2v9l-9-2-4-1 2 7h-4l-2-6h-4v7h-5v-7H5v-3H0zM9 10v2h16v-2z', portal: 'M7 2c4 0 6 4 6 8h3V8h18l4 2v6l3 7h-6l-3-7H16v-3h-3c0 4-2 8-6 8s-6-5-6-10 2-9 6-9zm0 3c-2 0-3 3-3 6s1 7 3 7 3-4 3-7-1-6-3-6z',
   rail: 'M0 9h27V6h8v3h8l5 1v8l-8-3h-2l2 7h-4l-2-6h-4v3h-4v-3H0v-2h26v-2H0z', saber: 'M1 10h30v3H1zM32 9h4v1h9l2 1v2l-2 1h-9v1h-4z', gravity: 'M1 4l7-1 6 4h17l5 3v5l-2 1 3 7h-5l-3-7H14l-6 5-7-1 1-2 5 0 4-4V9L7 6 2 6z', blackhole: 'M1 5h7l2 2h3a6 6 0 0 1 12 0h9l5 3 8 1v8l-9-4h-2l3 7h-5l-3-6h-6a6 6 0 0 1-12 0h-3l-2 2H1zm18 1a5 5 0 1 0 0 10 5 5 0 0 0 0-10z',
   tesla: 'M5 6a5 5 0 0 1 5 3h2V6h2v3h2V6h2v3h2V6h2v3h2V6h2v3h12l9 2v8l-10-4h-2l3 7h-5l-3-7H16v2h-6v-2a5 5 0 1 1-5-9z', sofa: 'M0 1l11 4h22c3 0 4 2 4 4l3 1V6h4v12h-4v-4l-3 1 3 8h-5l-3-8H16v3h-3v-3h-2L0 20z', sky: 'M9 2c-2 3-3 6-3 9s1 6 3 9l4-6h4v2h16l3 7h-5l-1-4 13-2v-8l-9-1V0h-1v5H17v3h-4zM1 10h4v2H1z',
@@ -128,6 +176,7 @@ const load = (T, p) => ({ L: [[0, 'hold'], [T * .15, 'mag'], [T * .22, 'mag'], [
 // Lights on a gun breathe, and flare with each shot. k: how bright, over what it was built with
 const lit = (g, k) => { if (g) for (const m of g.children) if (m.material.userData.lit) m.material.color.copy(m.material.userData.lit).multiplyScalar(k); };
 const long = (view, y, z, o) => ({ view, kick: .8, long: .06, tilt: [.2, .1, .3], hold: { R: R0, L: L0(y, z, o.r) }, ...o });
+const AWAY = [[-.42, -.6, .1], [-.5, 0, -.85], [-.7, -.5, .5], 'relaxed', .02];
 export const SPEC3 = {
   ray: { view: [[.14, -.155, -.38], [0, .03, 0]], kick: .9, long: .03, tilt: [.2, .1, .3], hold: { R: [[.002, -.044, .006], [0, 1, .22], [-.12, -.2, 1], 'trigger', .0185], L: [[-.006, -.056, -.004], [.05, 1, .1], [-.42, -.35, .85], 'support', .031] }, at: { mag: M0(-.13, .022) }, reload: load(1.4, [0, -.13, .022]),
     parts(c) { lit(c.M.glow, (c.ammo ? .6 : .1) + .15 * Math.sin(c.vm.t * 5) + 3 * Math.exp(-c.u * 9)); } },
@@ -137,6 +186,9 @@ export const SPEC3 = {
   gravity: long([[.15, -.18, -.33], [0, .05, 0]], -.012, -.11, { kick: .3, noAim: 1, r: .024, parts(c) { const h = c.vm.W.bonk?.grab ? 1 : c.i.held ? .5 : 0, o = c.vm.claw = (c.vm.claw || 0) + (h - (c.vm.claw || 0)) * (1 - Math.exp(-c.dt * 9)); lit(c.M.glow, .35 + o * 2.4 + .15 * Math.sin(c.vm.t * 6)); for (let i = 0; i < 3; i++) { const a = i * PI * 2 / 3, g = c.M['claw' + i]; g.rotation.set(Math.cos(a) * o * .42, 0, 0); g.rotation.y = -Math.sin(a) * o * .42; } } }),
   blackhole: long([[.14, -.19, -.32], [0, .05, 0]], -.03, -.265, { kick: 2.2, heavy: 1, r: .024, at: { mag: M0(-.05, -.09) }, reload: load(2.4, [0, -.05, -.09]), parts(c) { const s = c.vm.hole = (c.vm.hole || 0) + c.dt * (1.2 + 14 * Math.exp(-c.u * 1.5)); c.M.spin.rotation.set(s, s * .3, 0); c.M.spin2.rotation.set(0, 0, -s * .8); lit(c.M.glow, (c.ammo ? .6 : .1) + 3 * Math.exp(-c.u * 4)); } }),
   tesla: long([[.13, -.17, -.33], [0, .045, 0]], -.008, -.2, { kick: .3, zoom: 1, at: { mag: M0(-.05, -.06) }, reload: load(2, [0, -.05, -.06]), parts(c) { lit(c.M.glow, (c.ammo ? .4 : .05) + .3 * Math.random() + 2.4 * Math.exp(-c.u * 10)); } }),
+  // the left hand stays out of the picture
+  wand: { view: [[.17, -.19, -.4], [.5, .22, 0]], kick: 1.1, long: .02, noAim: 1, tilt: [0, 0, 0], hold: { R: [[0, -.004, .012], [0, .06, -1], [.35, -.9, .3], 'grip', .012], L: AWAY }, parts(c) { const k = 1 + 5 * Math.exp(-c.u * 5) + .3 * Math.sin(c.vm.t * 4), S = c.vm.W.magic?.spell.col; if (S) for (const m of c.M.glow.children) m.material.color.setRGB(S[0] * k * .6 + .2, S[1] * k * .6 + .2, S[2] * k * .6 + .2); } },
+  star: { view: [[.17, -.15, -.36], [.25, .2, .25]], kick: .6, long: .02, noAim: 1, tilt: [0, 0, 0], hold: { R: [[.004, -.004, .03], [-.2, .15, -1], [.5, -.6, .6], 'pinch', .008], L: AWAY }, pre(c) { const t = c.u < .5 ? at(c.u, [[0, 1], [.09, 1.5], [.28, .7], [.5, 0]]) : 0; c.p.x -= .13 * t; c.p.y -= .03 * t; c.p.z -= .13 * t; }, parts(c) { c.M.star.visible = c.ammo !== 0 && c.u > .4; } },
   sofa: long([[.17, -.23, -.36], [0, .05, 0]], -.014, -.19, { kick: 3.2, heavy: 1, r: .028, at: { mag: [[-.01, .19, .03], [1, .1, .1], [-.2, -.9, .3], 'pinch', .024] }, reload: load(2.2, [-.01, .19, .03]), parts(c) { c.M.lever.rotation.y = c.u < .5 ? blow(c.u, .5) * -1.1 : c.t >= 0 ? at(c.t, [[0, 0], [1.7, 0], [1.9, -1], [2.1, 0]]) : 0; } }),
   sky: long([[.15, -.18, -.33], [0, .05, 0]], -.003, -.17, { kick: .4, zoom: 1, at: { mag: M0(-.04, -.075) }, reload: load(2.6, [0, -.04, -.075]), parts(c) { const k = c.vm.W.bonk?.calling ? 1 : 0; lit(c.M.glow, .3 + (k ? 2.5 * (Math.sin(c.vm.t * 24) > 0) : .15 * Math.sin(c.vm.t * 3))); } }),
 };
