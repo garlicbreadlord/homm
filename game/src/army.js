@@ -161,7 +161,7 @@ export class Army{
   enter(v){this.v=v;const q=v.q,x=-2*(q.x*q.z+q.w*q.y),z=-(1-2*(q.x*q.x+q.y*q.y));this.ay=Math.atan2(-x,-z)+(v.tur?.yaw||0);this.ap=0;this.held=0;const ui=this.W.ui;
     if(v.tur)ui.tip?.('tank',[['Mouse','aim'],['Left click',v.track?'cannon':'autocannon'],['Right click','machine gun'],['V','hatch, sight'],['C','zoom'],['E','get out']]);else if(v.rotor)ui.tip?.('heli',[['Space','up'],['Z','down'],['W S','forward, back'],['A D','turn'],['E','get out']]);}
   leave(v){this.v=null;this.show(0);if(v.tur){v.tur.vy=v.tur.vp=0;if(v.tur.n.barrel)v.tur.n.barrel.visible=true;}}
-  door(v){return v.tur||v.track?'tank_hatch':null;}
+  door(v){return v.tur||v.track?'tank_hatch':v.bars?'cloth':null;}
   drives(v){return!!v.own;}
 
   // ---- each step for vehicles with a drive of their own. Returns how hard the engine works

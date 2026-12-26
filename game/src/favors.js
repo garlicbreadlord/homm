@@ -11,6 +11,7 @@ import { seats } from './rider.js';
 import { kerbSide } from './story.js';
 import { lotAt, roadsAt } from './town.js';
 import { waterD } from './townapi.js';
+import { SPEC } from './maps/index.js';
 import { still } from './creatures.js';
 import { makeAerial, startAerial, stepAerial, stopAerial, useAerial } from './aerial.js';
 const V3 = THREE.Vector3, { hypot, sin, cos, atan2, max, min, abs, round, PI, random } = Math, SAVE = 'homm-favors-1', pick = a => a[random() * a.length | 0], up1 = s => s.replace(/^./, c => c.toUpperCase());
@@ -34,11 +35,11 @@ const BEASTS = [ // later ones are worse
 ];
 const THANKS = ['You are a lifesaver.', 'I owe you one. Here.', 'I knew I asked the right person.', 'Nobody else even stopped. Thank you.'], REMEMBER = {
   ride: 'Thanks again for the ride. I can almost feel my legs.', bring: 'There you are! I still owe you for the other day.', beast: 'I slept all night. That was your doing.', wreck: 'That street looks better without that house. Everybody says so.', realm: 'You really went in there for me. I tell everybody about it.',
-  tree: 'No more branches on the window at night. I sleep like that tree now. Lying down.', pie: 'They loved that pie, you know. They asked who drove.', guard: 'I still look out of the window at that hour. Nothing. Thanks to you.', aerial: 'A perfect picture, every evening. I have not been outside since. Well, now.' };
-const KINDS = ['ride', 'bring', 'tree', 'beast', 'pie', 'wreck', 'guard', 'realm', 'aerial'];
+  tree: 'No more branches on the window at night. I sleep like that tree now. Lying down.', pie: 'They loved that pie, you know. They asked who drove.', guard: 'I still look out of the window at that hour. Nothing. Thanks to you.', aerial: 'A perfect picture, every evening. I have not been outside since. Well, now.', catch: 'My brother still does not talk about that fish. It is very peaceful.' };
+const KINDS = ['ride', 'bring', 'tree', 'beast', 'pie', 'wreck', 'guard', 'realm', 'aerial', 'catch'];
 const DISH = ['an apple pie', 'a lasagna', 'a chicken casserole', 'a tuna casserole'], SPILL = ['Something slides across the back seat', 'That did not sound like it stayed in the dish', 'There is some of it on the window now', 'You can smell it. You can also hear it'];
 export const BUMP = ['My neck!', 'That was a wall! That was a whole wall!', 'Is this your first time?', 'I can walk from here. Really.', 'You are paying for that, not me.'], FAST = ['There is no hurry!', 'I have a family!', 'Slower! Slower!'], CHAT = ['Nice car. Is it yours?', 'I used to drive this road with my eyes shut. Not as a driver.', 'Mind if I open a window?', 'You missed a mailbox back there. Good job.'];
-const PAY = { ride: 15, bring: 20, beast: 35, wreck: 25, realm: 45, tree: 30, pie: 30, guard: 40, aerial: 35 }, GRUDGE = ['I saw what you did. Stay away from me.', 'Not you. Anybody but you.', 'I have nothing to say to you.'], MOST = 999;
+const PAY = { ride: 15, bring: 20, beast: 35, wreck: 25, realm: 45, tree: 30, pie: 30, guard: 40, aerial: 35, catch: 40 }, GRUDGE = ['I saw what you did. Stay away from me.', 'Not you. Anybody but you.', 'I have nothing to say to you.'], MOST = 999;
 const road = (x, z) => { const o = roadsAt(x, z)[0]; return o?.r?.name || ''; };
 
 export class Favors {
@@ -88,7 +89,7 @@ export class Favors {
     const L = this.places(q, 130, 700); if (!L.length) return null; const [n, a] = pick(L), to = called(n);
     return { to, at: a, say: pick([`I have to be at ${to} and my car will not start. Could you drive me?`, `Are you going past ${to}? You are now, if you want to be nice.`, `My feet are killing me. Would you drive me to ${to}?`]), yes: 'Hop in, I will drive you' };
   }
-  make_bring() { const w = pick(WANTS.filter(w => w[0] !== this.was)); return { item: w[0], n: w[1], what: w[2], say: w[3], where: w[4], yes: 'I will find some' }; }
+  make_bring() { const w = pick(WANTS.filter(w => w[0] !== this.was && (w[0] !== 'fish' || this.W.fish?.spots.length))); return { item: w[0], n: w[1], what: w[2], say: w[3], where: w[0] === 'fish' && SPEC?.sea ? 'Rods stand at the end of the piers' : w[4], yes: 'I will find some' }; }
   // a place in the street some way off, where nobody stands in the walls
   spot(q, a, b) {
     for (let i = 0; i < 60; i++) { const an = random() * 2 * PI, d = a + random() * (b - a), x0 = q.x + sin(an) * d, z0 = q.z + cos(an) * d, o = roadsAt(x0, z0)[0]; if (o?.x === undefined || hypot(o.x - q.x, o.z - q.z) < a * .8) continue; if (lotAt(o.x, o.z, 2) || waterD(o.x, o.z) < 6) continue; return [o.x, o.z]; } return null;
@@ -110,6 +111,16 @@ export class Favors {
     return { to, at: a, dish, whom: who, left: 50 + d / 6.5, say: `I made ${dish} for ${who}, who is at ${to}, and it has to get there hot. Would you drive it over? Quickly. But flat. It has to stay flat.`, yes: 'Quick and flat. All right' };
   }
   make_guard(q) { if (!this.W.creatures?.enabled) return null; const i = min(3, (this.save.n / 4 | 0) + random() * 2 | 0); return { level: i, say: 'It is always around this time. Scratching, and then breathing. Would you stand here with me until it is over? I will not talk much.', yes: 'I will stay with you' }; }
+  // a bet about a fish: the kind and the weight count, so a small one is not enough
+  make_catch(q) {
+    const F = this.W.fish, s = F?.spots.map(s => [s, hypot(s.x - q.x, s.z - q.z)]).sort((a, b) => a[1] - b[1])[0]; if (!s || s[1] > 650) return null; const w = F.wish(), n = w.n.toLowerCase();
+    return { fish: w, at: [s[0].x, s[0].z], say: `My brother says that nobody pulls a ${n} of more than ${w.lb} pounds out of this water. Not any more. He says it every single evening. Would you go and prove him wrong?`, yes: 'One large fish. All right' };
+  }
+  do_catch(f) {
+    const c = this.W.fish?.last; if (f.step === 9 || !c || c === f.seen) return; f.seen = c; if (c.n !== f.fish.n) return;
+    if (c.lb > f.fish.lb) this.back(`${c.lb} lb. The brother will have to find another subject`); else this.goal(...this.betOn(f), f.at);
+  }
+  betOn(f) { const c = f.seen?.n === f.fish.n ? f.seen : null, n = f.fish.n.toLowerCase(); return [`Catch a ${n} of more than ${f.fish.lb} lb`, c ? `The last one had ${c.lb} lb. The large ones are further out` : `A rod stands at the end of the ${SPEC?.sea ? 'pier' : 'jetty'}. The large ones are further out`]; }
   make_aerial(q) { return makeAerial(this, q); }
   do_aerial(f, dt) { stepAerial(this, f, dt); }
   front(L) { const d = (L.l.e?.z1 || 6) + 3; return [L.x + sin(L.yaw) * d, L.z + cos(L.yaw) * d]; }
@@ -126,6 +137,7 @@ export class Favors {
     if (f.kind === 'bring') { f.ready = () => (this.W.store.pocket.get(f.item) || 0) >= f.n; this.tellBring(); }
     if (f.kind === 'beast') { this.W.creatures.preload?.([f.beast]); this.goal('Get rid of what is in the street', `${f.who} saw it from here. Bring something heavier than your fists`, f.at); }
     if (f.kind === 'aerial') startAerial(this, f);
+    if (f.kind === 'catch') { f.seen = this.W.fish.last; this.goal(...this.betOn({ fish: f.fish }), f.at); }
     if (f.kind === 'wreck') this.goal('Knock down the empty house', 'A sledgehammer, a car, grenades, a tank. Nobody is home', f.at);
     if (f.kind === 'tree') { this.ribbon(f); this.goal('Bring down the tree with the red ribbon', 'It falls toward the side you cut. An axe is in the toolbox (Q)', f.at); }
     if (f.kind === 'pie') { f.full = f.left; this.W.sfxRaw?.play('pickup', {}); f.sl = { x: 0, z: 0, vx: 0, vz: 0, v: null, rz: 0 }; still('casserole').then(m => { if (this.f !== f) return; f.pot = m; m.visible = false; this.W.scene.add(m); }).catch(e => console.warn('dish', e.message)); this.let(q); f.q = null; this.goal(this.pieGoal(f), 'Drive fast, and do not hit anything', f.at); }
@@ -164,7 +176,7 @@ export class Favors {
   done(q) {
     const f = this.f, W = this.W, S = this.save; if (!f) return; if (f.kind === 'bring') W.store.add(f.item, -f.n); if (f.kind === 'realm') W.store.add(f.item, -1);
     const rough = f.kind === 'ride' && f.bumps > 2, poor = f.kind === 'pie' && (f.bumps > 2 || f.left <= 0) || f.kind === 'tree' && f.hit; this.clear(); S.n = min(MOST, S.n + 1); S.rep = min(10, S.rep + (rough || poor ? 1 : 2)); if (f.face != null) S.who[f.face] = rough ? 'hurt' : f.kind; q.recalled = 1; this.was = f.item || this.was; this.keep(); this.hail = 45 + random() * 40; W.log.push(['favor done', f.kind]);
-    W.talk.close(); W.talk.tell(q, f.kind === 'ride' ? (rough ? 'We arrived. That is the best I can say about it.' : f.bumps ? 'A little rough, but here we are. Thank you.' : 'Smooth as butter. Thank you!') : f.kind === 'pie' ? (f.bumps > 2 ? `So this was ${f.dish}. I will need a spoon. And a towel.` : f.left <= 0 ? 'It is quite cold. I will say that it was hot. You say it, too.' : f.bumps ? 'Still hot! A bit to the left, but hot. Thank you!' : 'Hot, and flat! You drove like there was a baby in the car.') : f.kind === 'tree' ? (f.hit ? 'Well. It is down. So is some of the house. I will tell them it was a storm.' : 'Right between everything! Did you do this for a living?') : f.kind === 'guard' ? 'It is over. Listen. Nothing! I could kiss that silence.' : f.kind === 'aerial' ? 'A man just fell down some stairs, in full color. That is my program! Thank you.' : pick(THANKS), 4800); q.greet = 3;
+    W.talk.close(); W.talk.tell(q, f.kind === 'ride' ? (rough ? 'We arrived. That is the best I can say about it.' : f.bumps ? 'A little rough, but here we are. Thank you.' : 'Smooth as butter. Thank you!') : f.kind === 'pie' ? (f.bumps > 2 ? `So this was ${f.dish}. I will need a spoon. And a towel.` : f.left <= 0 ? 'It is quite cold. I will say that it was hot. You say it, too.' : f.bumps ? 'Still hot! A bit to the left, but hot. Thank you!' : 'Hot, and flat! You drove like there was a baby in the car.') : f.kind === 'tree' ? (f.hit ? 'Well. It is down. So is some of the house. I will tell them it was a storm.' : 'Right between everything! Did you do this for a living?') : f.kind === 'guard' ? 'It is over. Listen. Nothing! I could kiss that silence.' : f.kind === 'catch' ? 'Ha! Let me carry it past his window. Twice.' : f.kind === 'aerial' ? 'A man just fell down some stairs, in full color. That is my program! Thank you.' : pick(THANKS), 4800); q.greet = 3;
     if (!rough && !poor) W.store.give(pick(/beast|realm|guard/.test(f.kind) ? ['ammo_shotgun', 'ammo_rifle', 'ammo_pistol', 'bandage'] : ['pie', 'battery', 'bandage', 'ammo_pistol', 'pie']), [q.x, q.y + 1, q.z]);
     const pay = rough ? 5 : poor ? 10 : PAY[f.kind]; W.store.cash += pay; W.sfxRaw?.coins?.(); this.later(() => W.ui.toast(`${f.kind === 'pie' ? f.whom : f.who} paid you $${pay}. You have $${W.store.cash}`, 4500), 1.2); if (!rough) W.home?.present(f.who);
     if (S.n === 3) this.later(() => W.ui.card('Three favors', 'People know your name', 5200)); if (S.n === 6) this.later(() => { W.ui.card('Six favors', 'They left a car at your house', 5200); this.gift(); }); if (S.n === 12) this.later(() => W.ui.card('Twelve favors', `The friend of ${W.town.name || 'the town'}`, 5200));

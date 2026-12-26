@@ -45,7 +45,9 @@ for num,(X,Y),L in OUTFITS:
             g=lambda a,c:np.array(m[a],float).reshape(-1,c);P=g('position',3);P=ankle(P) if name=='legs' else P;ix=np.array(m['index']);keep=np.arange(len(P))
             if name=='arms':P,keep,ix=armpit(P,ix)
             N=g('normal',3);N=np.clip(np.round(N/np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9)*127),-127,127).astype(np.int8).view(np.uint8);u=g('uv',2);u=np.stack([(X+u[:,0]*2048)/4096,1-(Y+u[:,1]*2048)/4096],1)
-            R=np.concatenate([q(P,16000),q(u,32000),N,N,np.zeros((len(P),6),np.uint8),q(g('heavy',3),50000),g('boneA',1).astype(np.uint8),g('boneB',1).astype(np.uint8),np.round(g('weightB',1)*255).astype(np.uint8),np.full((len(P),1),200,np.uint8)],1);put(R[keep],ix,k=name,q=near,z=z+.2,b=bit,**({'l':lv} if lv else {}))
+            G=N;D=np.zeros((len(P),6),np.uint8)
+            if 'grip' in m:D=q(g('grip',3),50000);G=np.clip(np.round(g('gripNormal',3)*127),-127,127).astype(np.int8).view(np.uint8) # the hand closed round a gun, in the place of a woman's shape
+            R=np.concatenate([q(P,16000),q(u,32000),N,G,D,q(g('heavy',3),50000),g('boneA',1).astype(np.uint8),g('boneB',1).astype(np.uint8),np.round(g('weightB',1)*255).astype(np.uint8),np.full((len(P),1),200,np.uint8)],1);put(R[keep],ix,k=name,q=near,z=z+.2,b=bit,**({'l':lv} if lv else {}))
     for k in W:W[k].paste(Image.open(f'{here}/{num}/outfit_{num}_{k}.webp').convert('RGB'),(X,Y))
 js=json.dumps(dict(h,parts=parts,fine=SHIRT|TROUSERS|TEE|SHORTS|JACKET|SWEATER),separators=(',',':')).encode();js+=b' '*(-len(js)%4);open(f'{o}/people.bin','wb').write(struct.pack('<I',len(js))+js+blob)
 W['m']=W['m'].resize((2048,2048),Image.BOX)

@@ -1,13 +1,13 @@
 // Fishing: rods on every jetty, a cast into water and onto land, a missed bite, a fight won and lost, what is caught and what it is good for.
 const F=W.fish,bad=[],out=[],ok=(n,c,x)=>{if(!c)bad.push(n+' '+JSON.stringify(x??''));},run=async(n,f)=>{for(let i=0;i<n;i++){step(1);if(f?.()===true)return i;if(i%15===0)await sleep(1);}return n;};
 W.ui.playing=true;W.ui.menuOpen=false;W.ui.seen={guide:9,rift:1,start:1};W.god=true;W.animals.hold=1e9;W.creatures.max=0;W.people.max=0;F.save={n:0,best:0,kind:'',old:0};
-ok('jetties',F.spots.length>=4,F.spots.length);let spot;const onto=s=>{const k=F.place(s.x+Math.sin(s.yaw),s.z+Math.cos(s.yaw)).d>F.place(s.x,s.z).d?-1:1;return GAME.go(s.x+Math.sin(s.yaw)*k,s.z+Math.cos(s.yaw)*k,0,s.y+.1);};
-for(const s of F.spots){await onto(s);await run(70);const d=hyp(P.p.x-s.x,P.p.z-s.z);ok('stands on the jetty',!!s.g&&!P.swim&&d<2.4,[!!s.g,P.swim,d,s.x,s.z,s.y,P.p.y]);out.push(`rod at ${s.x.toFixed(0)}, ${s.z.toFixed(0)}: water ${F.place(s.x,s.z).in}`);if(!spot&&F.place(s.x,s.z).in==='lake')spot=s;}
+const salt=F.place(F.spots[0].x,F.spots[0].z).in==='sea';ok('jetties',F.spots.length>=(salt?3:4),F.spots.length);let spot;const onto=s=>{const dx=s.p.p[0]-s.x,dz=s.p.p[2]-s.z,l=hyp(dx,dz);return GAME.go(s.x+dx/l,s.z+dz/l,0,s.y+.1);};
+for(const s of F.spots){await onto(s);await run(70);const d=hyp(P.p.x-s.x,P.p.z-s.z);ok('stands on the jetty',!!s.g&&!P.swim&&d<2.4,[!!s.g,P.swim,d,s.x,s.z,s.y,P.p.y]);out.push(`rod at ${s.x.toFixed(0)}, ${s.z.toFixed(0)}: water ${F.place(s.x,s.z).in}`);if(!spot&&/lake|sea/.test(F.place(s.x,s.z).in))spot=s;}
 const face=(x,z)=>{GAME.look(Math.atan2(-(x-P.p.x),-(z-P.p.z)),0);};
 await onto(spot);await run(70);let use=null;const uses=()=>{const L=[];F.uses((p,l,a)=>L.push([l,a]));return L;};use=uses()[0];ok('take it',use?.[0]==='Take the fishing rod',use);use?.[1]();await run(5);ok('in hand',F.held&&F.g.visible);ok('gone from the bucket',!spot.r.visible);ok('can go back',uses()[0]?.[0]==='Put the rod back');
 const cast=async(n=40)=>{W.trig=1;W.held=true;await run(n);const p=F.on?.p;W.held=false;await run(1);const s=F.on?.step;await run(240,()=>F.on?.step!=='fly');return[p,s,F.on?.step];};
 // onto land first: back towards the shore
-const lk=W.town.water.lake;face(2*P.p.x-lk.x,2*P.p.z-lk.z);let c=await cast(5);out.push('onto land: '+c);ok('land is not water',c[1]==='fly'&&(F.on===null||F.place(F.on.x,F.on.z).d>0),c);F.stop();
+const lk=salt?[...Array(24)].map((_,i)=>({x:spot.x+Math.sin(i*.262)*30,z:spot.z+Math.cos(i*.262)*30})).sort((a,b)=>F.place(b.x,b.z).d-F.place(a.x,a.z).d)[0]:W.town.water.lake;face(2*P.p.x-lk.x,2*P.p.z-lk.z);let c=await cast(5);out.push('onto land: '+c);ok('land is not water',c[1]==='fly'&&(F.on===null||F.place(F.on.x,F.on.z).d>0),c);F.stop();
 const again=async()=>{face(lk.x,lk.z);for(let k=0;k<5;k++){const c=await cast(50);if(F.on?.step==='wait')return c;}return null;};
 c=await again();ok('float lies in the lake',c,F.on);const o=F.on,L=hyp(o.x-P.p.x,o.z-P.p.z);out.push(`cast ${L.toFixed(1)} m`);ok('far enough',L>8,L);ok('float seen',F.fl.visible&&F.ln.visible);
 // too early brings it in; waiting too long loses it
@@ -17,7 +17,7 @@ const fight=async(smart,q)=>{F.stop();if(!await again())return'no cast';await ru
 W.store.pocket.clear();const won=[];for(const q of[{n:'Sunfish',lb:.5,k:.35},{n:'Largemouth bass',lb:5,k:.7},{n:'Northern pike',lb:14,k:.95,m:'fish_pike'}]){const r=await fight(true,q);won.push(r);ok('careful wins '+q.n,r[0]==='show',r);}out.push('careful: '+won.join(' | '));
 ok('fish in the pocket',W.store.pocket.get('fish')===6,[...W.store.pocket]);ok('counted',F.save.n===3&&F.save.best===14,F.save);ok('trophy',W.home.save.got.fish);
 const hard=[];for(let i=0;i<3;i++)hard.push(await fight(false,{n:'Northern pike',lb:14,k:.95,m:'fish_pike'}));out.push('only pulling: '+hard.join(' | '));ok('only pulling breaks it',hard.filter(r=>r[0]==='lost').length>=2,hard);
-{const r=await fight(true,{n:'Old Walter',lb:61,k:.95,m:'fish_cat',old:1});out.push('Old Walter: '+r);if(r[0]==='show'){ok('Walter',F.save.old===1);ok('let go',W.store.pocket.get('fish')===6);}}
+{const r=await fight(true,{n:'Old Walter',lb:61,k:.95,m:'fish_cat',old:1});out.push('Old Walter: '+r);if(r[0]==='show'){ok('Walter',!!F.met);ok('let go',W.store.pocket.get('fish')===6);}}
 // what it is good for
 ok('food',W.craft.stock().food===12,W.craft.stock());ok('sells',W.shops.worth({buy:{food:1.5}},'fish')===7.5);const T=W.notes.todo().find(q=>q.id==='fish');ok('notebook',T?.done,T);ok('in the news',W.paper.day.fish?.n>0,W.paper.day);
 // what is chosen where

@@ -184,3 +184,13 @@ A favor of its own module, called by favors.js as `make_aerial`/`do_aerial`. Nee
 
 ## Climbing (src/climb.js)
 - Space with W held in front of anything between .55 and 2.15 m high: up on it when there is room to stand, else over it. Panes in the way break. `look()` finds the edge with rays only when Space is down, so it costs nothing otherwise. Test `climb` (ARG `every`: how many houses are left out).
+
+## The sled (`src/sled.js`)
+Only on a map whose SPEC has `piste` (a line of `[x, z]` from top to bottom; Stillwater Pass). `groom()` takes the grass off the run before the ground is made.
+`W.sled.on` is the ride (null when nobody rides); `step(dt)` moves the player instead of walking, `draw(a)` places the sled between two steps. Seen from
+outside the rider sits through `rider.js`: the ride has a `seat` and a `group`, like a car. Best time per map (`homm-sled-1`), times to beat in `TIMES`.
+Off in the story, the realm, the flat world and the battle royale. Test: `MAP=snow node tools/play.mjs sled`.
+
+## Sea fishing and the bet
+A map with `sea: 1` in its SPEC has sea fish (`SALT` in `src/fish.js`) and its own giant, the Harbormaster (`save.sea`; `W.fish.met` is right on every map). Rods stand on jetties and at the outer
+end of every pier. `W.fish.last` is the last catch, `W.fish.wish()` a fish somebody may ask for: the favor `catch` in `src/favors.js` is a bet on its kind and weight. Tests: `fish`, `favors` with `{"only":"catch"}`.
