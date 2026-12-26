@@ -39,10 +39,11 @@ export class Chop{
   // A plane of the world as the tree's own model sees it
   plane(C,a,b,c,d){const e=C.M.elements;return[a*e[0]+b*e[1]+c*e[2],a*e[4]+b*e[5]+c*e[6],a*e[8]+b*e[9]+c*e[10],a*e[12]+b*e[13]+c*e[14]+d];}
   // true when the blow brought it down
-  hit(e,p,n,d){const t=e.src,W=this.W;if(e.gone||!t||t.tree===undefined&&t.thing?.plant?.tree==null)return false;let C=this.cuts.get(t);if(!C)C=this.start(t);C.n++;
+  // clean: a blade that takes the whole trunk in one stroke
+  hit(e,p,n,d,clean){const t=e.src,W=this.W;if(e.gone||!t||t.tree===undefined&&t.thing?.plant?.tree==null)return false;let C=this.cuts.get(t);if(!C)C=this.start(t);C.n++;
     const y=cl(p.y,C.base.y+.3,C.base.y+Math.min(1.9,FOOT*C.s-.6)),f=v1.set(n.x,0,n.z);if(f.lengthSq()<.01)f.set(-d.x,0,-d.z);f.normalize();
     let c=C.notches.find(c=>c.f.dot(f)>.6&&Math.abs(c.y-y)<.3);if(!c){if(!C.notches.length)this.section(C,y);c={f:f.clone(),y,d:0};if(C.notches.length<5)C.notches.push(c);else c=C.notches.reduce((a,b)=>b.f.dot(f)>a.f.dot(f)?b:a);}
-    c.d=Math.min(C.r*1.72,c.d+cl(C.r*.165,.038,.08)*R(.85,1.15));this.weigh(C);this.shape(C);
+    c.d=Math.min(C.r*1.72,c.d+cl(C.r*.165,.038,.08)*R(.85,1.15));if(clean)c.d=C.r*1.72;this.weigh(C);this.shape(C);
     const at=v2.copy(C.mid).setY(c.y).addScaledVector(c.f,C.r);W.fx.chips(at,14,[.72,.55,.35],.028,3.4,c.f);W.fx.chips(at,4,[.2,.15,.1],.022,2.6,c.f);W.log.push(['chop',C.n,+C.left.toFixed(2)]);
     if(C.left<HOLD){this.fell(C,e);W.home?.first('tree');return true;}
     if(C.left<.62){C.to=.055*((.62-C.left)/.42)**1.5;W.sfxRaw.play(C.left<.36?'branch_snap':'house_creak',{p:A(at),v:1.1-C.left,rate:C.left<.36?.8:R(.62,.8)});if(!this.told){this.told=1;W.ui.toast('It will fall toward the cut. Mind where you stand',3200);}}

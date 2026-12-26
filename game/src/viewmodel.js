@@ -75,6 +75,11 @@ export const SWINGS = {
     wind: [{ t: .13, p: [.29, -.09, -.33], d: [.42, .8, .42], e: [-.45, .45, -.75], c: [.014, -.02, -.012] }, { t: .16, p: [.295, -.085, -.32], d: [.43, .77, .47], e: [-.45, .48, -.75], c: [.015, -.022, -.012] }, { t: .235, p: [.07, -.18, -.58], d: [-.2, .45, -.87], e: [-.62, -.7, -.3], c: [-.018, .015, .012], z: 'in' }],
     hit: [{ t: .05, p: [.065, -.185, -.59], d: [-.22, .42, -.88], e: [-.62, -.7, -.3], c: [-.026, .02, .015], z: 'stop' }, { t: .14, p: [.1, -.19, -.52], d: [-.1, .62, -.77], e: [-.6, -.5, -.5], c: [-.01, .005, .004] }],
     miss: [{ t: .07, p: [-.1, -.3, -.52], d: [-.84, -.05, -.54], e: [-.4, -.75, .55], c: [-.026, .035, .018], z: 'lin' }, { t: .13, p: [-.13, -.33, -.48], d: [-.93, -.2, -.3], e: [-.25, -.7, .65], c: [-.022, .035, .016], z: 'out' }, { t: .26, p: [.05, -.32, -.44], d: [-.5, .6, -.62], e: [-.5, -.3, -.6], c: [-.004, .008, .004] }] },
+  // light, so it is quick; held in front with the blade up. guard: right mouse button, the blade across the body
+  saber: { one: 1, dur: .5, at: .17, reach: 2.7, stop: .02, snd: .06, sw: 'saber_swing', kick: .3, rest: { p: [.17, -.27, -.44], d: [-.26, .86, -.44], e: [-.35, 0, -.9] }, guard: { p: [.2, -.2, -.46], d: [-.93, .34, -.14], e: [-.1, -.2, -.97] },
+    wind: [{ t: .09, p: [.3, -.12, -.36], d: [.55, .8, .2], e: [-.5, .4, -.75], c: [.01, -.018, -.01] }, { t: .17, p: [.08, -.2, -.56], d: [-.2, .42, -.88], e: [-.66, -.66, -.3], c: [-.016, .014, .01], z: 'in' }],
+    hit: [{ t: .05, p: [-.04, -.25, -.56], d: [-.62, .16, -.77], e: [-.5, -.74, .4], c: [-.022, .026, .014], z: 'lin' }, { t: .13, p: [-.1, -.29, -.5], d: [-.88, .1, -.46], e: [-.35, -.7, .6], c: [-.012, .02, .01], z: 'out' }],
+    miss: [{ t: .06, p: [-.08, -.27, -.53], d: [-.82, .05, -.56], e: [-.4, -.75, .55], c: [-.022, .03, .016], z: 'lin' }, { t: .14, p: [-.14, -.3, -.48], d: [-.95, .05, -.3], e: [-.25, -.7, .65], c: [-.016, .026, .012], z: 'out' }] },
   flashlight: { one: 1, fix: 1, dur: .56, at: .21, reach: 1.8, stop: .045, snd: .11, kick: .4, rest: { p: [.19, -.2, -.42], d: [-.04, .05, -1], e: [0, -1, 0] },
     wind: [{ t: .13, p: [.27, -.06, -.33], d: [.3, .9, .2], e: [-.3, .3, -.9], c: [.012, -.016, -.01] }, { t: .21, p: [.13, -.17, -.54], d: [-.38, .62, -.69], e: [-.5, -.8, -.2], c: [-.014, .012, .01], z: 'in' }],
     hit: [{ t: .05, p: [.125, -.175, -.55], d: [-.4, .58, -.71], e: [-.5, -.8, -.2], c: [-.022, .016, .012], z: 'stop' }],
@@ -82,7 +87,7 @@ export const SWINGS = {
 };
 const edge = (d, e) => { const y = V(...d).normalize(), z = V(...e).negate(); z.addScaledVector(y, -z.dot(y)).normalize(); return basis(y.clone().cross(z), y, z); };
 const keyOf = (S, k, r) => ({ t: k.t || 0, p: V(...k.p), q: k.q || edge(k.d, k.e), r: k.r || 0, c: V(...(k.c || [0, 0, 0])), z: k.z || 'io', a: k.a || 0 });
-for (const n in SWINGS) { const S = SWINGS[n]; S.rest = keyOf(S, S.rest); for (const l of ['wind', 'hit', 'miss']) S[l] = S[l].map(k => keyOf(S, k)); }
+for (const n in SWINGS) { const S = SWINGS[n]; S.rest = keyOf(S, S.rest); if (S.guard) S.guard = keyOf(S, S.guard); for (const l of ['wind', 'hit', 'miss']) S[l] = S[l].map(k => keyOf(S, k)); }
 // Fists: p the wrist, d = [pitch, yaw, roll] of the hand. Written for the right hand, mirrored for the left.
 const fk = (t, p, d, c, z) => ({ t, p: V(...p), q: euler(...d), c: V(...(c || [0, 0, 0])), z: z || 'io', r: 0 });
 export const PUNCH = {
@@ -148,7 +153,7 @@ export class ViewModel {
   reload(t) { this.rel = 0; this.relT = t; }
   step(dt, i) { // timing of swings; contact happens here, on the frame where the head arrives
     const c = this.charge; if (c) { this.charge += dt; if (!i.held && this.charge > .035) this.punch(this.charge > .24); else if (this.charge > 1) this.punch(true); }
-    const A = this.act; if (!A) return; if (A.stop > 0) { A.stop -= dt; return; } const S = A.S; if (!A.snd && S.snd != null && A.t + dt >= S.snd) { A.snd = 1; this.sound(this.id === 'hammer' || this.id === 'axe' ? 'swing_heavy' : 'swing_light'); }
+    const A = this.act; if (!A) return; if (A.stop > 0) { A.stop -= dt; return; } const S = A.S; if (!A.snd && S.snd != null && A.t + dt >= S.snd) { A.snd = 1; this.sound(S.sw ? S.sw : this.id === 'hammer' || this.id === 'axe' ? 'swing_heavy' : 'swing_light'); }
     A.t += dt; if (!A.done && A.t >= S.at) { A.t = S.at; A.done = 1; A.hit = this.impact(A.punch ? A.heavy ? 'heavy' : 'light' : this.id, S.reach); if (A.hit) { A.stop = S.stop; this.kv -= S.kick * 1.1; } }
     if (A.t >= S.dur) this.act = null; }
   // breast stroke: hands go out together in front, sweep apart and come back under the chest. What was held is put away meanwhile
@@ -173,7 +178,7 @@ export class ViewModel {
   }
   update(dt, i) { // i: P (player), aim, yaw/pitch, held, drive, zoom, eye, gun
     dt *= this.W?.animK || globalThis.W_?.animK || 1;
-    this.dt = dt; const { R, L, rig } = this, P = i.P, T = this.t += dt, id = this.id, drv = i.drive; this.step(dt, i); if (this.shot < 9) this.shot += dt; if (this.rel >= 0 && (this.rel += dt) > this.relT) this.rel = -1;
+    this.dt = dt; this.aiming = i.aim; const { R, L, rig } = this, P = i.P, T = this.t += dt, id = this.id, drv = i.drive; this.step(dt, i); if (this.shot < 9) this.shot += dt; if (this.rel >= 0 && (this.rel += dt) > this.relT) this.rel = -1;
     this.draw = damp(this.draw, 0, 9, dt); const move = drv ? 0 : clamp(P.sp / 3), run = this.run = damp(this.run, !drv && i.run && P.sp > 3.4 && !this.busy && this.rel < 0 && this.shot > .3 ? 1 : 0, 7, dt), aim = this.aim = damp(this.aim, i.aim && this.cur && !SWINGS[id] && id !== 'grenade' && this.rel < 0 && !(id === 'rifle' && this.shot < .8) && !SPEC[id]?.noAim && !(id === 'sniper' && this.shot < 1.2) ? 1 : 0, 12, dt);
     const dy = this.yaw == null ? 0 : Math.atan2(Math.sin(P.yaw - this.yaw), Math.cos(P.yaw - this.yaw)), dp = this.pitch == null ? 0 : P.pitch - this.pitch; this.yaw = P.yaw; this.pitch = P.pitch; const inv = dt > 0 ? .016 / dt : 0; this.sx = damp(this.sx, clamp(dy * inv * .5, -.045, .045), 10, dt); this.sy = damp(this.sy, clamp(dp * inv * .5, -.04, .04), 10, dt); this.air = damp(this.air, P.gr || drv ? 0 : clamp(-P.v.y * .012, -.05, .05), 8, dt);
     // spring that shakes the view after contact
@@ -197,6 +202,7 @@ export class ViewModel {
     if (!A && !this.charge) { this.last = null; this.W.fish?.grip(R, sw); } }
   tool(S, sw, run, body) {
     const { R, L, cur } = this, A = this.act, rest = S.rest, id0 = this.id; let o; if (A) { o = strikeAt(S, rest, A); this.c.copy(o.c); } else { o = along(rest, [], 0); }
+    if (S.guard) { const k = this.gd = damp(this.gd || 0, this.aiming && !A ? 1 : 0, 16, this.dt || .016); if (k > .002) { o.p.lerp(S.guard.p, k); o.q.slerp(S.guard.q, k); } }
     this.last = A ? snap(o) : null; const p = this.gp.copy(o.p).add(sw), q = this.gq.copy(o.q); if (run > .01 && !A) { q.premultiply(euler(-.25 * run, .3 * run, .2 * run)); p.y -= .05 * run; } if (this.draw > .01) q.premultiply(euler(-this.draw * .6, 0, -this.draw * .3));
     if (A) { const u = A.t - S.at, w = u < 0 ? EASE.io(clamp(1 + u / .13)) : A.hit ? EASE.io(clamp((S.dur - S.at - u) / (S.dur - S.at - S.hit[S.hit.length - 1].t))) : EASE.io(clamp(1 - u / .2)); if (u < 0 || A.near == null) A.near = this.near(); const head = S.one ? S.fix ? .11 : .43 : (id0 === 'axe' ? .48 : .6) - S.low, k = S.wind[S.wind.length - 1], z = -k.p.z + head * .9 + .02; p.z += clamp(z - A.near, -.16, .5) * w; }
     if (A?.hit && A.stop > 0) p.add(t1.set(Math.sin(this.t * 190) * .0025, Math.sin(this.t * 230) * .003, 0));

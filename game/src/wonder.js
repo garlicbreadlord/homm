@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { loft, plate, screw, guard, trigger, bore } from './weapons.js';
 import { pistolGrip, around, rail, at } from './gunsmith.js';
+import { BLADES } from './bonkers.js';
 const PI = Math.PI, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), blow = (u, d = .08) => u < d ? Math.sin(u / d * PI) : 0;
 const turn = (k, b, pts, y = 0, o = {}) => k.lathe(b, pts.map(([z, r]) => [r, z]), { r: [PI / 2, 0, 0], p: [0, y, 0], n: 26, ...o }); // [z, radius] from front to back
 const hoop = (k, b, r, t, y, z, o = {}) => k.add(b, new THREE.TorusGeometry(r, t, o.rs || 8, o.n || 28), { p: [0, y, z], ...o });
@@ -109,7 +110,6 @@ export const BUILD3 = {
   },
 };
 // The blade: a white-hot core in a coloured glow. Its length grows when it is switched on
-export const BLADES = [['Green', [.12, 1, .22]], ['Violet', [.62, .16, 1]], ['Gold', [1, .62, .1]], ['Ice', [.2, .72, 1]], ['Rose', [1, .1, .34]]];
 const glowMat = () => { const m = new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color(.1, 1, .2) }, uK: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec3 vN,vV;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-p.xyz;gl_Position=projectionMatrix*p;}', fragmentShader: 'uniform vec3 uC;uniform float uK;varying vec3 vN,vV;void main(){float f=abs(dot(normalize(vN),normalize(vV)));gl_FragColor=vec4(uC*uK*(f*f*f*2.6+f*.25),1.);}' }); m.userData.keep = 1; return m; };
 function addBlade(w) {
   const g = new THREE.Group(), core = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5, 5) }), glow = glowMat(); core.userData.keep = 1; g.name = 'blade'; g.position.y = .13; w.parts.blade = g; w.group.add(g);
