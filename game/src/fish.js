@@ -3,23 +3,31 @@
 // while the fish rests, let go while it runs. How much the line can take is seen in the rod and heard, there is no bar for it.
 //   W.fish = new Fish(W, scene)   update(dt) every frame, after the camera   uses(c)   click(): the button was pressed, true if it was for the rod
 //   rod: it is in the player's hands   on: null | {step: 'wind' | 'fly' | 'wait' | 'fight' | 'show', ...}   save: {n, best, kind, old}
+// On a map with SPEC.sea the open water has sea fish, and another giant (save.sea). wish(): a fish somebody may ask for, {n, lb}
 // Deeper water (further from the shore) has larger fish. Rain makes them bite sooner. The water of the Shadow Realm has something else in it.
 import * as THREE from 'three';
 import { still } from './creatures.js';
+import { SPEC } from './maps/index.js';
 import { TOWN, waterD, waterTop, lagoonAt, creekAt } from './town.js';
 const { hypot, sin, cos, atan2, min, max, abs, random, PI } = Math, V3 = THREE.Vector3, SAVE = 'homm-fish-1', LEN = 2.1, PTS = 18, FAR = 26, R = (a, b) => a + random() * (b - a), pick = a => a[random() * a.length | 0];
 // n: name, lb: how heavy, d: metres from the shore it stays beyond, in: where, w: how common, k: how hard it pulls
 const KINDS = [
   { n: 'Sunfish', lb: [.2, .8], d: 0, w: 4, k: .35, c: '#ffd890' }, { n: 'Yellow perch', lb: [.3, 1.4], d: 2, w: 3, k: .45, c: '#fff0a0' }, { n: 'Brook trout', lb: [.5, 3], d: 0, in: 'creek', w: 6, k: .6, c: '#d8b8a0' },
   { n: 'Largemouth bass', lb: [1.5, 7], d: 6, w: 3, k: .7, c: '#ffffff' }, { n: 'Northern pike', lb: [4, 16], d: 11, in: 'lake', w: 1.6, k: .85, m: 'fish_pike' }, { n: 'Channel catfish', lb: [3, 18], d: 9, w: 1.6, k: .8, m: 'fish_catfish' } ];
+// the open sea has its own: only on a map with SPEC.sea
+const SALT = [
+  { n: 'Mackerel', lb: [.4, 2.2], d: 0, w: 5, k: .5, c: '#8fc4d4' }, { n: 'Pollock', lb: [.8, 6], d: 2, w: 3, k: .55, c: '#c4d2b4' }, { n: 'Striped bass', lb: [2, 14], d: 6, w: 2.4, k: .78, c: '#e6eef6' },
+  { n: 'Ling', lb: [5, 24], d: 10, w: 1.5, k: .85, m: 'fish_pike', c: '#d8b88c' }, { n: 'Cod', lb: [3, 30], d: 8, w: 2, k: .8, m: 'fish_catfish', c: '#e2cc9a' } ];
 const JUNK = [['pan', 'A frying pan. The lake thinks ahead'], ['can', 'A can. Still closed. Still good, probably'], ['beer', 'A bottle. No letter in it'], ['watch', 'A watch. It says it is ten past four, and it is sure']];
-const OLD = { n: 'Old Walter', lb: [61, 61], k: .95, m: 'fish_cat', old: 1 }, LOST = ['It is gone. So is the worm', 'Too late. It says thank you for the worm', 'Nothing. But it was there'];
+const SEA = !!SPEC?.sea, WET = SEA ? SALT : KINDS, BOOT = SEA ? 'A frying pan. The sea thinks ahead' : '';
+const OLD = { n: 'Old Walter', lb: [61, 61], k: .95, m: 'fish_cat', old: 1 }, BIG = { n: 'The Harbormaster', lb: [94, 94], k: .97, m: 'fish_cat', c: '#a9b4b0', old: 1 }, LOST = ['It is gone. So is the worm', 'Too late. It says thank you for the worm', 'Nothing. But it was there'];
 const MODELS = ['fish_bass', 'fish_pike', 'fish_catfish', 'fish_cat'], items = lb => lb < 2 ? 1 : lb < 6 ? 2 : 3, v1 = new V3(), v2 = new V3(), v3 = new V3();
 
 export class Fish {
   constructor(W, scene) {
-    this.W = W; this.scene = scene; this.rod = null; this.on = null; this.t = 0; this.bend = 0; this.lift = 0; this.fm = {}; this.junk = {}; this.up = null; this.save = { n: 0, best: 0, kind: '', old: 0 }; try { const s = JSON.parse(localStorage.getItem(SAVE) || '{}'); for (const k of ['n', 'best', 'old']) if (s[k] > 0) this.save[k] = +s[k]; if (typeof s.kind === 'string') this.save.kind = s.kind; } catch { /* storage may be blocked */ }
-    this.spots = (TOWN.props || []).filter(p => p.k === 'jetty').map(p => { const l = p.l / 2 - .45, w = p.w / 2 - .24, s = sin(p.yaw), c = cos(p.yaw), e = [1, -1].map(q => ({ x: p.p[0] + s * l * q + c * w, z: p.p[2] + c * l * q - s * w })).sort((a, b) => waterD(a.x, a.z) - waterD(b.x, b.z))[0]; return { ...e, y: p.p[1] + .02, yaw: p.yaw, g: null }; });
+    this.W = W; this.scene = scene; this.rod = null; this.on = null; this.t = 0; this.bend = 0; this.lift = 0; this.fm = {}; this.junk = {}; this.up = null; this.save = { n: 0, best: 0, kind: '', old: 0 }; try { const s = JSON.parse(localStorage.getItem(SAVE) || '{}'); for (const k of ['n', 'best', 'old', 'sea']) if (s[k] > 0) this.save[k] = +s[k]; if (typeof s.kind === 'string') this.save.kind = s.kind; } catch { /* storage may be blocked */ }
+    const piers = (TOWN.props || []).filter(p => p.k === 'pier'); // a pier is several of them in a row: only its outer end counts
+    this.spots = (TOWN.props || []).filter(p => p.k === 'jetty' || p.k === 'pier').map(p => { const l = p.l / 2 - .45, w = p.w / 2 - (p.k === 'pier' ? .5 : .24), s = sin(p.yaw), c = cos(p.yaw), e = [1, -1].map(q => ({ x: p.p[0] + s * l * q + c * w, z: p.p[2] + c * l * q - s * w })).sort((a, b) => waterD(a.x, a.z) - waterD(b.x, b.z))[0]; return { ...e, y: p.p[1] + (p.k === 'pier' ? 1.53 : .02), yaw: p.yaw, g: null, p }; }).filter(s => s.p.k === 'jetty' || !piers.some(o => o !== s.p && hypot(o.p[0] - s.x, o.p[2] - s.z) < o.l / 2 + 1.5));
   }
   get free() { const W = this.W; return !W.story?.on && !W.flat?.on && !W.royale?.on; }
   get held() { const W = this.W; return !!this.rod && !W.drive && !W.player.swim && (!W.item || W.item.id === 'hands'); }
@@ -39,7 +47,7 @@ export class Fish {
   // a bucket with a rod in it, on the jetties close by
   stand() {
     const P = this.W.player.p, far = !this.free || this.W.realm?.on; for (const s of this.spots) {
-      const near = !far && hypot(s.x - P.x, s.z - P.z) < 55; if (near && !s.g) { const h = this.W.phys.ray(new V3(s.x, s.y + 1, s.z), new V3(0, -1, 0), 1.4, null); if (!h || h.e?.t === 'ground') continue; s.y = h.p.y; const g = s.g = new THREE.Group(), b = new THREE.Mesh(new THREE.CylinderGeometry(.13, .1, .24, 16, 1, true).translate(0, .12, 0), this.tin ||= this.mat('#7d8688', { side: THREE.DoubleSide, roughness: .45, metalness: .5 })); s.r = this.makeRod(); s.r.position.set(-.06, .02, 0); s.r.rotation.z = -.14; b.castShadow = true; g.add(b, s.r); g.position.set(s.x, s.y, s.z); g.rotation.y = s.yaw; this.scene.add(g); }
+      const near = !far && hypot(s.x - P.x, s.z - P.z) < 55; if (near && !s.g) { let h = null; for (const e of [0, .05, -.05]) h ||= this.W.phys.ray(new V3(s.x + sin(s.yaw) * e, s.y + 1, s.z + cos(s.yaw) * e), new V3(0, -1, 0), 1.4, null); /* there are gaps between the boards */ if (!h || h.e?.t === 'ground') continue; s.y = h.p.y; const g = s.g = new THREE.Group(), b = new THREE.Mesh(new THREE.CylinderGeometry(.13, .1, .24, 16, 1, true).translate(0, .12, 0), this.tin ||= this.mat('#7d8688', { side: THREE.DoubleSide, roughness: .45, metalness: .5 })); s.r = this.makeRod(); s.r.position.set(-.06, .02, 0); s.r.rotation.z = -.14; b.castShadow = true; g.add(b, s.r); g.position.set(s.x, s.y, s.z); g.rotation.y = s.yaw; this.scene.add(g); }
       else if (!near && s.g) { this.scene.remove(s.g); s.g.traverse(o => o.geometry?.dispose()); s.g = null; } if (s.g) s.r.visible = this.rod !== s; }
   }
   uses(c) {
@@ -60,11 +68,14 @@ export class Fish {
     const W = this.W, y = W.player.yaw, up = max(.25, min(.9, W.player.pitch + .5)), v = 5.5 + p * 8; this.tip(v1); this.on = { step: 'fly', t: 0, x: v1.x, y: v1.y, z: v1.z, vx: -sin(y) * cos(up) * v, vy: sin(up) * v, vz: -cos(y) * cos(up) * v }; W.sfx.play('swing_light', { v: .8, rate: 1.25 }); this.sound('reel_out', .5);
   }
   sound(n, v, rate = 1) { if (this.lpn !== n || !this.lp) { this.lp?.stop(.08); this.lp = n ? this.W.sfxRaw?.loop?.(n, { v }) || null : null; this.lpn = n; } this.lp?.set?.({ v, rate }); }
-  place(x, z) { const d = -waterD(x, z), l = lagoonAt(x, z), c = creekAt(x, z); return { d, in: c && c.d < .5 && !(l && l.d < .5) ? 'creek' : l && l.d < .5 ? 'lagoon' : 'lake' }; }
+  place(x, z) { const d = -waterD(x, z), l = lagoonAt(x, z), c = creekAt(x, z); return { d, in: c && c.d < .5 && !(l && l.d < .5) ? 'creek' : l && l.d < .5 ? 'lagoon' : SEA ? 'sea' : 'lake' }; }
+  get met() { return SEA ? this.save.sea : this.save.old; }
+  // a fish that somebody may ask for: common enough, and larger than most of its kind
+  wish() { const k = pick(WET.filter(k => k.lb[1] > 5 && !(k.in && k.in !== 'lake'))); return { n: k.n, lb: Math.round(k.lb[0] + (k.lb[1] - k.lb[0]) * .22) }; }
   // what is down there
   choose(x, z) {
-    const W = this.W, q = this.place(x, z); if (W.realm?.on) return { n: 'Something without a color', lb: 0, k: R(.6, .95), c: '#050508', dark: 1 }; if (!this.save.old && q.in === 'lake' && q.d > 14 && this.save.n >= 5 && random() < .3) return { ...OLD, lb: 61 }; if (random() < .1) { const j = pick(JUNK); return { junk: j, n: j[1], lb: 1, k: .12, c: '#4c4438' }; }
-    const L = KINDS.filter(k => q.d >= k.d && (!k.in || k.in === q.in)); let s = random() * L.reduce((a, k) => a + k.w, 0), k = L[0]; for (const m of L) if ((s -= m.w) <= 0) { k = m; break; } const u = min(1, random() ** 1.7 * (.55 + q.d / 24)); return { ...k, lb: k.lb[0] + (k.lb[1] - k.lb[0]) * u, k: k.k * (.75 + u * .35) };
+    const W = this.W, q = this.place(x, z); if (W.realm?.on) return { n: 'Something without a color', lb: 0, k: R(.6, .95), c: '#050508', dark: 1 }; if (!this.met && (q.in === 'lake' || q.in === 'sea') && q.d > 14 && this.save.n >= 5 && random() < .3) { const o = SEA ? BIG : OLD; return { ...o, lb: o.lb[0] }; } if (random() < .1) { const j = pick(JUNK); return { junk: j, n: j[0] === 'pan' && BOOT || j[1], lb: 1, k: .12, c: '#4c4438' }; }
+    const ask = W.favors?.f?.fish?.n, L = WET.filter(k => q.d >= k.d && (!k.in || k.in === q.in)), much = k => k.n === ask ? k.w * 3 : k.w; /* what somebody bets on is about */ let s = random() * L.reduce((a, k) => a + much(k), 0), k = L[0]; for (const m of L) if ((s -= much(m)) <= 0) { k = m; break; } const u = min(1, random() ** 1.7 * (.55 + q.d / 24)); return { ...k, lb: k.lb[0] + (k.lb[1] - k.lb[0]) * u, k: k.k * (.75 + u * .35) };
   }
   hook() {
     const W = this.W, o = this.on, P = W.player.p, q = this.choose(o.x, o.z); Object.assign(o, { step: 'fight', q, out: hypot(o.x - P.x, o.z - P.z), ten: .2, run: 0, turn: R(.7, 1.1), t: 0, side: random() < .5 ? 1 : -1 }); o.most = min(34, o.out + 11); W.splash({ x: o.x, y: o.y, z: o.z }, .3); W.shake?.(.02); W.log.push(['fish on', q.n]); if (!this.told) { this.told = 1; W.ui.toast('Hold the left mouse button to reel. Let go while it pulls, or the line breaks', 6000); }
@@ -77,8 +88,8 @@ export class Fish {
     const W = this.W, S = W.store, q = this.on.q, o = this.on; W.splash({ x: o.x, y: o.y, z: o.z }, .35); this.sound(null); this.on = { step: 'show', t: q.old ? 5 : 2.4, q }; this.hang(q);
     if (q.dark) { S.add('essence', 1); S.list?.(5); W.ui.toast('Shadow essence. It was looking at you', 4200); W.log.push(['fish', 'dark']); if (random() < .3) W.delay.push([2.5, () => { if (W.realm?.on) W.creatures?.spawn('lurker', o.x, o.z, { one: 1 }); }]); return; }
     if (q.junk) { S.add(q.junk[0], 1); S.list?.(5); W.ui.toast(q.n, 4200); W.log.push(['fish', 'junk']); return; }
-    const A = this.save, lb = Math.round(q.lb * 10) / 10, top = lb > A.best; A.n++; if (q.old) { A.old = 1; if (W.favors) { W.favors.save.rep = min(10, W.favors.save.rep + 1); W.favors.keep(); } } else { S.add('fish', items(lb)); S.list?.(5); } if (top) { A.best = lb; A.kind = q.n; } this.keep(); W.log.push(['fish', q.n, lb]); W.home?.first('fish');
-    if (q.old) { W.ui.card('Old Walter', 'Sixty-one pounds, and older than the jetty. You look at each other. You let him go', 7500); W.delay.push([4.6, () => W.splash({ x: o.x, y: o.y, z: o.z }, .9)]); } else W.ui.toast(`${q.n}, ${lb} lb${top && A.n > 1 ? '. Your biggest yet' : ''}`, 4200);
+    const A = this.save, lb = Math.round(q.lb * 10) / 10, top = lb > A.best; A.n++; if (q.old) { A[SEA ? 'sea' : 'old'] = 1; if (W.favors) { W.favors.save.rep = min(10, W.favors.save.rep + 1); W.favors.keep(); } } else { S.add('fish', items(lb)); S.list?.(5); } if (top) { A.best = lb; A.kind = q.n; } this.last = { n: q.n, lb }; this.keep(); W.log.push(['fish', q.n, lb]); W.home?.first('fish');
+    if (q.old) { W.ui.card(q.n, SEA ? 'Ninety-four pounds, with four other people\'s hooks in the lip. You look at each other. You let it go' : 'Sixty-one pounds, and older than the jetty. You look at each other. You let him go', 7500); W.delay.push([4.6, () => W.splash({ x: o.x, y: o.y, z: o.z }, .9)]); } else W.ui.toast(`${q.n}, ${lb} lb${top && A.n > 1 ? '. Your biggest yet' : ''}`, 4200);
   }
   // The models come with the first rod: a bass that is also every smaller fish, in other colors, a pike and an old catfish
   async load() { for (const k of MODELS) if (!this.fm[k]) this.fm[k] = still(k).then(m => { m.visible = false; m.castShadow = false; this.scene.add(m); return this.fm[k] = m; }).catch(e => { this.fm[k] = null; console.warn('fish', k, e.message); }); }
