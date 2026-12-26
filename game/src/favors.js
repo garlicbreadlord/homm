@@ -12,6 +12,7 @@ import { kerbSide } from './story.js';
 import { lotAt, roadsAt } from './town.js';
 import { waterD } from './townapi.js';
 import { still } from './creatures.js';
+import { makeAerial, startAerial, stepAerial, stopAerial, useAerial } from './aerial.js';
 const V3 = THREE.Vector3, { hypot, sin, cos, atan2, max, min, abs, round, PI, random } = Math, SAVE = 'homm-favors-1', pick = a => a[random() * a.length | 0], up1 = s => s.replace(/^./, c => c.toUpperCase());
 // Every face has a name, so the town can remember one
 const NAMES = ['Robin', 'Jules', 'Sam', 'Marty', 'Casey', 'Alex', 'Lou', 'Frankie'];
@@ -33,11 +34,11 @@ const BEASTS = [ // later ones are worse
 ];
 const THANKS = ['You are a lifesaver.', 'I owe you one. Here.', 'I knew I asked the right person.', 'Nobody else even stopped. Thank you.'], REMEMBER = {
   ride: 'Thanks again for the ride. I can almost feel my legs.', bring: 'There you are! I still owe you for the other day.', beast: 'I slept all night. That was your doing.', wreck: 'That street looks better without that house. Everybody says so.', realm: 'You really went in there for me. I tell everybody about it.',
-  tree: 'No more branches on the window at night. I sleep like that tree now. Lying down.', pie: 'They loved that pie, you know. They asked who drove.', guard: 'I still look out of the window at that hour. Nothing. Thanks to you.' };
-const KINDS = ['ride', 'bring', 'tree', 'beast', 'pie', 'wreck', 'guard', 'realm'];
+  tree: 'No more branches on the window at night. I sleep like that tree now. Lying down.', pie: 'They loved that pie, you know. They asked who drove.', guard: 'I still look out of the window at that hour. Nothing. Thanks to you.', aerial: 'A perfect picture, every evening. I have not been outside since. Well, now.' };
+const KINDS = ['ride', 'bring', 'tree', 'beast', 'pie', 'wreck', 'guard', 'realm', 'aerial'];
 const DISH = ['an apple pie', 'a lasagna', 'a chicken casserole', 'a tuna casserole'], SPILL = ['Something slides across the back seat', 'That did not sound like it stayed in the dish', 'There is some of it on the window now', 'You can smell it. You can also hear it'];
 export const BUMP = ['My neck!', 'That was a wall! That was a whole wall!', 'Is this your first time?', 'I can walk from here. Really.', 'You are paying for that, not me.'], FAST = ['There is no hurry!', 'I have a family!', 'Slower! Slower!'], CHAT = ['Nice car. Is it yours?', 'I used to drive this road with my eyes shut. Not as a driver.', 'Mind if I open a window?', 'You missed a mailbox back there. Good job.'];
-const PAY = { ride: 15, bring: 20, beast: 35, wreck: 25, realm: 45, tree: 30, pie: 30, guard: 40 }, GRUDGE = ['I saw what you did. Stay away from me.', 'Not you. Anybody but you.', 'I have nothing to say to you.'], MOST = 999;
+const PAY = { ride: 15, bring: 20, beast: 35, wreck: 25, realm: 45, tree: 30, pie: 30, guard: 40, aerial: 35 }, GRUDGE = ['I saw what you did. Stay away from me.', 'Not you. Anybody but you.', 'I have nothing to say to you.'], MOST = 999;
 const road = (x, z) => { const o = roadsAt(x, z)[0]; return o?.r?.name || ''; };
 
 export class Favors {
@@ -75,7 +76,8 @@ export class Favors {
   offer(q, kind) {
     if (this.f || !this.free) return null; if (!kind && !q.hailed && (q.asked || this.save.n && random() < .4)) return null;
     if (!this.bag.length) this.bag = [...KINDS].sort(() => random() - .5); if (this.bag[0] === this.last) this.bag.push(this.bag.shift());
-    for (const k of kind ? [kind] : [...this.bag]) { const o = this['make_' + k](q); if (o) { o.kind = k; return o; } } return null;
+    // what is left in the bag may not exist here, like houses to knock down in the city: then the bag is filled again
+    const L = kind ? [kind] : [...this.bag, ...KINDS.filter(k => !this.bag.includes(k) && k !== this.last).sort(() => random() - .5)]; for (const k of L) { const o = this['make_' + k](q); if (o) { o.kind = k; if (!kind && !this.bag.includes(k)) this.bag = [...KINDS].sort(() => random() - .5); return o; } } return null;
   }
   // named places to go to, near ones if there are any: [name, [x, z], distance]
   places(q, a_, b) {
@@ -108,6 +110,8 @@ export class Favors {
     return { to, at: a, dish, whom: who, left: 50 + d / 6.5, say: `I made ${dish} for ${who}, who is at ${to}, and it has to get there hot. Would you drive it over? Quickly. But flat. It has to stay flat.`, yes: 'Quick and flat. All right' };
   }
   make_guard(q) { if (!this.W.creatures?.enabled) return null; const i = min(3, (this.save.n / 4 | 0) + random() * 2 | 0); return { level: i, say: 'It is always around this time. Scratching, and then breathing. Would you stand here with me until it is over? I will not talk much.', yes: 'I will stay with you' }; }
+  make_aerial(q) { return makeAerial(this, q); }
+  do_aerial(f, dt) { stepAerial(this, f, dt); }
   front(L) { const d = (L.l.e?.z1 || 6) + 3; return [L.x + sin(L.yaw) * d, L.z + cos(L.yaw) * d]; }
   make_realm(q) {
     const W = this.W, r = W.realm?.nearest(q.x, q.z)?.r; if (!r || hypot(r.x - q.x, r.z - q.z) > 420) return null; const at = this.spot(r, 38, 75); if (!at) return null; const [item, what, why] = pick(LOST);
@@ -117,10 +121,11 @@ export class Favors {
   // ---------- taking it on
   take(q, o) {
     if (this.f || !o) return; const f = this.f = { ...o, id: q.id, who: this.name(q), q, face: this.key(q), home: { x: q.x, y: q.y, z: q.z, yaw: q.yaw, L: { ...q.L } }, step: 0, t: 0, bumps: 0 }; const i = this.bag.indexOf(f.kind); if (i >= 0) this.bag.splice(i, 1); this.last = f.kind; this.pin(q);
-    this.W.talk.tell(q, f.kind === 'ride' ? 'Lead the way.' : f.kind === 'pie' ? 'Go, go, go! It is steaming!' : f.kind === 'guard' ? 'Thank you. I will stand right behind you, if that is all right.' : pick(['Thank you. I will wait here.', 'You are very kind. I will be right here.'])); this.W.log.push(['favor', f.kind]); this.play('ui_place');
+    this.W.talk.tell(q, f.kind === 'ride' ? 'Lead the way.' : f.kind === 'pie' ? 'Go, go, go! It is steaming!' : f.kind === 'guard' ? 'Thank you. I will stand right behind you, if that is all right.' : f.kind === 'aerial' ? 'I will stand by the window and shout. I am good at that.' : pick(['Thank you. I will wait here.', 'You are very kind. I will be right here.'])); this.W.log.push(['favor', f.kind]); this.play('ui_place');
     if (f.kind === 'ride') { q.still = false; this.goal(`Drive ${f.who} to ${f.to}`, 'Any car will do. The toolbox (Q) has some too', null); }
     if (f.kind === 'bring') { f.ready = () => (this.W.store.pocket.get(f.item) || 0) >= f.n; this.tellBring(); }
     if (f.kind === 'beast') { this.W.creatures.preload?.([f.beast]); this.goal('Get rid of what is in the street', `${f.who} saw it from here. Bring something heavier than your fists`, f.at); }
+    if (f.kind === 'aerial') startAerial(this, f);
     if (f.kind === 'wreck') this.goal('Knock down the empty house', 'A sledgehammer, a car, grenades, a tank. Nobody is home', f.at);
     if (f.kind === 'tree') { this.ribbon(f); this.goal('Bring down the tree with the red ribbon', 'It falls toward the side you cut. An axe is in the toolbox (Q)', f.at); }
     if (f.kind === 'pie') { f.full = f.left; this.W.sfxRaw?.play('pickup', {}); f.sl = { x: 0, z: 0, vx: 0, vz: 0, v: null, rz: 0 }; still('casserole').then(m => { if (this.f !== f) return; f.pot = m; m.visible = false; this.W.scene.add(m); }).catch(e => console.warn('dish', e.message)); this.let(q); f.q = null; this.goal(this.pieGoal(f), 'Drive fast, and do not hit anything', f.at); }
@@ -151,7 +156,7 @@ export class Favors {
   // ---------- the end of it, one way or another
   clear() {
     const W = this.W, f = this.f; this.f = null; if (!f) return; if (W.map.mark?.favor) W.map.mark = null; W.ui.setGoal(null); if (f.g) { W.scene.remove(f.g); f.g.traverse(o => { o.geometry?.dispose(); if (!o.userData.keep) o.material?.dispose?.(); }); } if (f.l) { f.l.on = 0; f.l.gone = 1; const i = W.lights.indexOf(f.l); if (i >= 0) W.lights.splice(i, 1); }
-    if (f.pot) f.pot.removeFromParent();
+    if (f.pot) f.pot.removeFromParent(); if (f.kind === 'aerial') stopAerial(f);
     for (const c of f.foes || []) if (!c.gone && !c.dead) W.creatures.remove(c); const q = f.q; if (q?.pup?.car) this.out(q); this.let(q); this.let(f.to_); return f;
   }
   drop() { this.clear(); this.hail = 60; }
@@ -159,7 +164,7 @@ export class Favors {
   done(q) {
     const f = this.f, W = this.W, S = this.save; if (!f) return; if (f.kind === 'bring') W.store.add(f.item, -f.n); if (f.kind === 'realm') W.store.add(f.item, -1);
     const rough = f.kind === 'ride' && f.bumps > 2, poor = f.kind === 'pie' && (f.bumps > 2 || f.left <= 0) || f.kind === 'tree' && f.hit; this.clear(); S.n = min(MOST, S.n + 1); S.rep = min(10, S.rep + (rough || poor ? 1 : 2)); if (f.face != null) S.who[f.face] = rough ? 'hurt' : f.kind; q.recalled = 1; this.was = f.item || this.was; this.keep(); this.hail = 45 + random() * 40; W.log.push(['favor done', f.kind]);
-    W.talk.close(); W.talk.tell(q, f.kind === 'ride' ? (rough ? 'We arrived. That is the best I can say about it.' : f.bumps ? 'A little rough, but here we are. Thank you.' : 'Smooth as butter. Thank you!') : f.kind === 'pie' ? (f.bumps > 2 ? `So this was ${f.dish}. I will need a spoon. And a towel.` : f.left <= 0 ? 'It is quite cold. I will say that it was hot. You say it, too.' : f.bumps ? 'Still hot! A bit to the left, but hot. Thank you!' : 'Hot, and flat! You drove like there was a baby in the car.') : f.kind === 'tree' ? (f.hit ? 'Well. It is down. So is some of the house. I will tell them it was a storm.' : 'Right between everything! Did you do this for a living?') : f.kind === 'guard' ? 'It is over. Listen. Nothing! I could kiss that silence.' : pick(THANKS), 4800); q.greet = 3;
+    W.talk.close(); W.talk.tell(q, f.kind === 'ride' ? (rough ? 'We arrived. That is the best I can say about it.' : f.bumps ? 'A little rough, but here we are. Thank you.' : 'Smooth as butter. Thank you!') : f.kind === 'pie' ? (f.bumps > 2 ? `So this was ${f.dish}. I will need a spoon. And a towel.` : f.left <= 0 ? 'It is quite cold. I will say that it was hot. You say it, too.' : f.bumps ? 'Still hot! A bit to the left, but hot. Thank you!' : 'Hot, and flat! You drove like there was a baby in the car.') : f.kind === 'tree' ? (f.hit ? 'Well. It is down. So is some of the house. I will tell them it was a storm.' : 'Right between everything! Did you do this for a living?') : f.kind === 'guard' ? 'It is over. Listen. Nothing! I could kiss that silence.' : f.kind === 'aerial' ? 'A man just fell down some stairs, in full color. That is my program! Thank you.' : pick(THANKS), 4800); q.greet = 3;
     if (!rough && !poor) W.store.give(pick(/beast|realm|guard/.test(f.kind) ? ['ammo_shotgun', 'ammo_rifle', 'ammo_pistol', 'bandage'] : ['pie', 'battery', 'bandage', 'ammo_pistol', 'pie']), [q.x, q.y + 1, q.z]);
     const pay = rough ? 5 : poor ? 10 : PAY[f.kind]; W.store.cash += pay; W.sfxRaw?.coins?.(); this.later(() => W.ui.toast(`${f.kind === 'pie' ? f.whom : f.who} paid you $${pay}. You have $${W.store.cash}`, 4500), 1.2); if (!rough) W.home?.present(f.who);
     if (S.n === 3) this.later(() => W.ui.card('Three favors', 'People know your name', 5200)); if (S.n === 6) this.later(() => { W.ui.card('Six favors', 'They left a car at your house', 5200); this.gift(); }); if (S.n === 12) this.later(() => W.ui.card('Twelve favors', `The friend of ${W.town.name || 'the town'}`, 5200));
@@ -282,6 +287,6 @@ export class Favors {
 const o = relic(W, RELICS.includes(f.item) ? f.item : 'letters'); o.scale.setScalar(1.25); o.rotation.x = -PI / 2; o.updateMatrixWorld(true); o.position.y = h - .01 - new THREE.Box3().setFromObject(o).min.y; g.add(o); g.position.set(x, y, z); g.rotation.y = x * 7 % PI; W.scene.add(g); f.l = this.api.light({ x, y: y + 1, z, r: 9, i: 7, kind: 0, c: '#ffcf8a', prio: 5, on: 1 });
   }
   // what E does near it
-  uses(c) { const f = this.f, W = this.W; if (!f || f.kind !== 'realm' || f.got || !f.g?.visible) return; const p = f.g.position; c({ x: p.x, y: p.y + .52, z: p.z }, 'Take ' + this.their(f.what), () => { f.got = 1; W.store.give(f.item, [p.x, p.y + .5, p.z]); f.l.on = 0; f.side = null; W.creatures?.act && (W.creatures.act.t = min(W.creatures.act.t, W.t + 4)); }, .55, -.6); }
+  uses(c) { const f = this.f, W = this.W; if (f?.kind === 'aerial') { useAerial(this, f, c); return; } if (!f || f.kind !== 'realm' || f.got || !f.g?.visible) return; const p = f.g.position; c({ x: p.x, y: p.y + .52, z: p.z }, 'Take ' + this.their(f.what), () => { f.got = 1; W.store.give(f.item, [p.x, p.y + .5, p.z]); f.l.on = 0; f.side = null; W.creatures?.act && (W.creatures.act.t = min(W.creatures.act.t, W.t + 4)); }, .55, -.6); }
 }
 const S = new V3(), F = new V3(), R = new V3(), F4 = new THREE.Quaternion();

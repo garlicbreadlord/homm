@@ -3,7 +3,7 @@
 // so that a block of six floors costs about as much as two houses. Every floor and every roof can be reached on foot.
 import {B,mk} from './buildings.js';
 import {F,place,kit} from './furniture.js';
-import {foyer} from './foyer.js';
+import {foyer,offices,unfinished,guestroom} from './foyer.js';
 const PI=Math.PI,H2=PI/2,T=.2,TR={sup:'trim',nocol:1,hp:20,b:.004},pick=(r,a)=>a[Math.floor(r()*a.length)%a.length];
 
 // ------------------------------------------------------------------ the plain versions of what buildings.js makes finer
@@ -139,7 +139,7 @@ function tower(s){const o=TW[s.id0||s.plan],r=s.rng,w=o.W/2,d=o.D/2,F0=o.F,n=o.n
     fl.push({rooms,doors,ext,stair:S});mode.push(m)}
   b.volume({x0:-w,x1:w,z0:-d,z1:d,b:b0,F:F0,floors:fl,win:o.win,noCorner:1,noCeil:1});const top=b0+F0*n;b.deck(-w,w,-d,d,top,b.holeOf(S,F0),1.05);b.hut(S,F0,top+.06);
   for(const q of b.R){const m=mode[q.fl];if(q.k==='hall'||q.k==='closet'){b.prep(q);if(q.k==='hall'&&/stairs/.test(q.n)){b.lights.push({p:[1.1,q.y0+2.7,(q.z0+q.z1)/2],c:'#f0f0e8',i:9,r:7});b.add('box','plastic','#f0efe4',1.2,.06,.14,1.1,q.y0+3.05,(q.z0+q.z1)/2,{in:1,nocol:1,sup:'trim',hp:6,e:2.5,snd:'glass'})}else if(q.k==='hall')b.lightOf(q);continue}
-    if(q.k==='lobby'){foyer(b,q,o.hotel);tubes(b,q)}else live(b,q,m==='lobby'?'home':m==='office'?'home':m)}
+    if(q.k==='lobby'){foyer(b,q,o.hotel);tubes(b,q)}else if(m==='empty'){unfinished(b,q);tubes(b,q)}else if(q.k==='office'&&(q.x1-q.x0)*(q.z1-q.z0)>70){offices(b,q);tubes(b,q)}else if(o.hotel&&q.k==='bed'){guestroom(b,q);b.lightOf(q)}else live(b,q,m==='lobby'?'home':m==='office'?'home':m)}
   // lift doors by the core
   for(let i=0;i<n;i++){const y=b0+F0*i,x=c0+.62;for(const k of[0,1])b.bb('stainless','#b4b8ba',c0+.12+k*.42,c0+.52+k*.42,y+.01,y+2.1,cz+.062,cz+.085,{in:1,nocol:1,sup:'trim',hp:60,snd:'metal'})}
   const P=(m,k,x0,x1,y0,y1,z0,z1,e={})=>b.bb(m,k,x0,x1,y0,y1,z0,z1,{...TR,b:0,hp:60,...e});

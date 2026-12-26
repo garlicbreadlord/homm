@@ -422,6 +422,7 @@ for(const l of lots){const r=mul(l.seed+5),home=l.kind==='house',x=l.gar?l.gar.x
 MP?.cars?.({roads,lots,areas,car,pick,CARC,KD,r0,sideAt,along,crossAt,roadsAt,driveAt,bridgeAt,atan2,toW,cars});
 for(const l of lots)if(l.kind==='workshop'){const[u,v]=toW(l,1.95,1.05);cars.push({id:cars.length,kind:'sedan',color:'#3f6f78',p:[f3(u),f3(heightAt(u,v)),f3(v)],yaw:f3(l.yaw),lot:l.id})} // the one being worked on, in the bay
 for(const l of lots)if(l.plan==='firestation'){const[u,v]=toW(l,-.75,2.6);cars.push({id:cars.length,kind:'van',color:'#9c1512',own:1,p:[f3(u),f3(heightAt(u,v)),f3(v)],yaw:f3(l.yaw+Math.PI),lot:l.id})} // the rescue van, nose to the open door
+for(const l of lots)if(l.plan==='parking_garage')for(let k=0;k<12;k++){const h=(k*61+Math.abs(floor(l.x)))%97;if(h<30)continue;const s=k%2?1:-1,[u,v]=toW(l,-6.5+2.6*(k>>1),s*12.9);cars.push({id:cars.length,kind:['sedan','wagon','hatchback','sport','van','pickup'][h%6],color:['#24382c','#c9c4b5','#7a1f1f','#3a5a7c','#8c8f90','#1f2326'][(h>>2)%6],p:[f3(u),f3(heightAt(u,v)+.1),f3(v)],yaw:f3(l.yaw+(h%5?0:Math.PI)),lot:l.id})} // the ground floor of the garage
 for(const l of lots)if(l.plan==='motel')for(const[x,k,c]of[[-2.6,'wagon','#24382c'],[6.6,'sedan','#c9c4b5'],[11.2,'pickup','#7a1f1f']]){const[u,v]=toW(l,x,8.9);cars.push({id:cars.length,kind:k,color:c,p:[f3(u),f3(heightAt(u,v)),f3(v)],yaw:f3(l.yaw+(k==='sedan'?PI:0)),lot:l.id})}
 // ------------------------------------------------------------------ trees
 // k: index into this list, the same order as floraKit().trees
