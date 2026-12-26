@@ -226,6 +226,10 @@ void deco(int lb,vec3 an){
       float pe=R*(.60+.24*sin(f*3.14159)); o=r<R*.24?B:r<pe?mix(A,A.zyx,step(.5,fract(floor(t*pt)*.5))):r<R*.88?vec3(.90,.86,.72):B; ld=min(min(abs(r-R*.24),abs(r-pe)),min(abs(r-R*.88),abs(r-R))); if(r>R*.24&&r<pe)ld=min(ld,min(f,1.-f)*w); } else ld=min(ld,abs(r-R));
     o*=.72+.5*vn(p*9.+n*4.)+.12*vn(p*41.); gCol=o*smoothstep(.0045,.0045+aa,ld); gStain=vON.z<0.?1.:2.; } }
   else if(k==15){ if(an.z>.6){ vec3 r=reflect(normalize(vWP-cameraPosition),normalize((vec4(fZ,0.)*viewMatrix).xyz)); float w=smoothstep(.10,.0,abs(fract(atan(r.z,r.x)*.8)-.5)-.16)*bnd(r.y,-.05,.34,.05); gCol=mix(mix(vec3(.13,.10,.07),vec3(.36,.35,.33),smoothstep(-.42,-.30,r.y)),vec3(.95,1.,1.),w*uDay*.8); gMetal=0.; gRough=.12; gNm=vec2(0.); } } // a mirror: a plain room with a window, seen the way it would turn
+  else if(k==14&&n>.5){ if(an.z>.6){ // the back of shop shelving: pegboard between slotted posts, a coloured band along the top
+    float w=max(d3.x,d3.y),t=(.5-lp.y/vOS.y)*vOS.y; vec2 g=(fract(vec2(lp.x,t)/.05)-.5)*.05; float hole=1.-smoothstep(.0045-w*.5,.0045+w*.5,length(g)); hole=mix(hole,.025,smoothstep(.008,.022,w));
+    float px=abs(abs(fract(lp.x/.6+.5)-.5)*.6),post=1.-smoothstep(.014,.014+w,px); vec3 o=c*(1.-.72*hole*(1.-post)); o=mix(o,c*(.80-.35*bnd(fract(t/.03),.2,.75,.05+w/.03)*(1.-smoothstep(.003,.003+w,px))),post);
+    vec3 b=n<1.5?vec3(.05,.22,.11):n<2.5?vec3(.05,.15,.38):n<3.5?vec3(.55,.09,.04):n<4.5?vec3(.04,.27,.25):vec3(.24,.10,.05); o=mix(o,b,1.-smoothstep(.085,.085+w,t)); o=mix(o,vec3(.80,.78,.70),bnd(t,.094,.104,w)); gCol=o; gNm*=.3; gRough=.42; } }
   else if(k==14){ if(an.z>.6){ float x=lp.x/.19+s,f=fract(x); gCol=mix(c,vec3(.84,.82,.74),bnd(f,.12,.52,.02+d3.x/.19)); gCol=mix(gCol,vec3(.5,.05,.04),bnd(f,.2,.42,.02)*bnd(q.y,.3,.7,.1)); } }
 }
 #endif
