@@ -27,6 +27,7 @@ export class Tracks{
     const yaw=atan2(dx,dz);const px=x+cos(yaw)*.11*q.s,pz=z-sin(yaw)*.11*q.s;if(this.soft(px,pz,y))this.put(px,pz,yaw+q.s*.10,.26,.36,0);}
   roll(v){const w=v.wheelPos;if(!w?.length||v.own)return;let q=this.was.get(v);const c=v.group.matrixWorld.elements;let L=q||(this.was.set(v,q=[]),q);
     // the back wheels run in the ruts of the front ones, so one pair is enough
+    if(v.bars){const x=c[8]*.9+v.pos.x,z=c[10]*.9+v.pos.z,o=L[0];if(!o){L[0]={x,z};return;}const dx=x-o.x,dz=z-o.z,d=hypot(dx,dz);if(d<RUT)return;const mx=(x+o.x)/2,mz=(z+o.z)/2;o.x=x;o.z=z;if(d<5&&this.soft(mx,mz,v.pos.y-.3))this.put(mx,mz,atan2(dx,dz),.62,d*1.03,1);return;} // one broad belt
     let zr=-1e9;for(const p of w)zr=Math.max(zr,p[2]);let n=0;for(const p of w){if(p[2]<zr-.05)continue;const i=n++,x=c[0]*p[0]+c[8]*p[2]+v.pos.x,z=c[2]*p[0]+c[10]*p[2]+v.pos.z,o=L[i];if(!o){L[i]={x,z};continue;}
       const dx=x-o.x,dz=z-o.z,d=hypot(dx,dz);if(d<RUT)continue;const mx=(x+o.x)/2,mz=(z+o.z)/2;o.x=x;o.z=z;if(d<5&&this.soft(mx,mz,v.pos.y-.3))this.put(mx,mz,atan2(dx,dz),.36,d*1.03,1);}}
   update(){const W=this.W;if(W.snow<.5||W.realm?.on){if(this.m.visible){this.m.visible=false;this.clear();}return;}this.m.visible=true;const P=W.player;

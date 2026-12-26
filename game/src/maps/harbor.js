@@ -31,6 +31,7 @@ export const harbor={
     road('freight','FREIGHT RD','dock',[[88,106],[150,104],[240,104],[336,104]],{a:'quay',b:'quay'})},
   lake:{x:20,z:420,rx:900,rz:240,y:0,name:'Merrow Sound',at:[-86,TZ-6,0],sea:{z:0,half:460,far:2600,shore:172},ring:[[-450,172],...SHORE.slice(2,-2).map(p=>[p[0],p[1]]),[450,176],[450,450],[-450,450]]},
   // models drawn by scenery.js, their bows and the crane's jib at -z when yaw is 0. r: from how near they can be stood on and hit
+  cover:{seed:5,along:[['main',60,900,40],['quay',20,460,30],['freight',20,240,34],['moor',20,240,45]],fields:[[60,160,64,70,7],[215,186,220,18,7],[215,136,210,46,6],[-90,128,200,14,7]]},
   stands:[{k:'fishboat',x:-103.9,z:184,y:0,yaw:PI,r:90},{k:'fishboat',x:-32.2,z:158,y:0,yaw:0,r:90},{k:'fishboat',x:-154.2,z:166,y:0,yaw:PI,r:90},{k:'fishboat',x:-60,z:214,y:0,yaw:.5,r:90},{k:'tug',x:44,z:204.6,y:0,yaw:-PI/2,r:110},{k:'dockcrane',x:44,z:190,yaw:PI,r:120}],
   // distance to the shore, negative in the sea, from a table; close to the shore it is worked out exactly
   coast(vn,HALF){const n=HALF+1,D=new Float32Array(n*n),H=new Float32Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const[d,h]=near(i*2-HALF,j*2-HALF);D[j*n+i]=d;H[j*n+i]=h}

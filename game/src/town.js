@@ -1,6 +1,7 @@
 // The town: roads, lots, water, fields, ground shape and everything that stands outdoors. Data and
 // functions only. x runs east, z runs south, y is up, metres. The green on Main Street is at the origin.
 // Yards (fences, sheds, gardens) and woods are worked out only for the part of town somebody asks for.
+import {cover} from './maps/cover.js';
 import {PLANS,buildPlan} from './plans.js';
 import {SPEC as MP} from './maps/index.js'; // null in Hollow Pine; another map brings its own streets, land and lots
 const PI=Math.PI,SIZE=MP?MP.size:1500,HALF=SIZE/2,KS=SIZE/1500,{min,max,abs,hypot,floor,atan2,cos,sin}=Math;
@@ -420,6 +421,7 @@ for(const l of lots){const r=mul(l.seed+5),home=l.kind==='house',x=l.gar?l.gar.x
   if(l.kind==='workshop'){const[u,v]=toW(l,l.e.x1+2.2,0);if(okAt(u,v,1))car('sedan','#6b5a4a',u,v,l.yaw+.2,{wreck:1,lot:l.id})}}
 
 MP?.cars?.({roads,lots,areas,car,pick,CARC,KD,r0,sideAt,along,crossAt,roadsAt,driveAt,bridgeAt,atan2,toW,cars});
+if(MP?.cover)cover(MP,MP.cover,{byId,along,sideAt,crossAt,busy,hold,heightAt,lotAt,driveAt,bridgeAt,waterD,mul});
 for(const l of lots)if(l.kind==='workshop'){const[u,v]=toW(l,1.95,1.05);cars.push({id:cars.length,kind:'sedan',color:'#3f6f78',p:[f3(u),f3(heightAt(u,v)),f3(v)],yaw:f3(l.yaw),lot:l.id})} // the one being worked on, in the bay
 for(const l of lots)if(l.plan==='firestation'){const[u,v]=toW(l,-.75,2.6);cars.push({id:cars.length,kind:'van',color:'#9c1512',own:1,p:[f3(u),f3(heightAt(u,v)),f3(v)],yaw:f3(l.yaw+Math.PI),lot:l.id})} // the rescue van, nose to the open door
 for(const l of lots)if(l.plan==='parking_garage')for(let k=0;k<12;k++){const h=(k*61+Math.abs(floor(l.x)))%97;if(h<30)continue;const s=k%2?1:-1,[u,v]=toW(l,-6.5+2.6*(k>>1),s*12.9);cars.push({id:cars.length,kind:['sedan','wagon','hatchback','sport','van','pickup'][h%6],color:['#24382c','#c9c4b5','#7a1f1f','#3a5a7c','#8c8f90','#1f2326'][(h>>2)%6],p:[f3(u),f3(heightAt(u,v)+.1),f3(v)],yaw:f3(l.yaw+(h%5?0:Math.PI)),lot:l.id})} // the ground floor of the garage

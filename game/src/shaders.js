@@ -28,6 +28,7 @@ export const U={
   uL2:{value:v4(NL)}, // spot direction + cos outer, or room: cos yaw, sin yaw
   uL3:{value:v4(NL)}, // room box min relative to the light, cos inner
   uL4:{value:v4(NL)}, // room box max
+  uInH:{value:new THREE.Vector4(0,0,1,0)},uInE:{value:new THREE.Vector4(0,0,0,0)}, // the house one is in: middle and turn, and its walls
   uFogC:{value:new THREE.Color(.004,.005,.007)},uFogD:{value:.02},
   uSnow:{value:0},uGore:{value:new THREE.Vector4()},uWet:{value:.15},uTime:{value:0},uWind:{value:new THREE.Vector3(.8,.6,.35)},
   uAmb:{value:new THREE.Color(.012,.015,.02)},uAmbIn:{value:new THREE.Color(.006,.006,.007)},
@@ -120,7 +121,10 @@ centroid varying float vRm;
 #endif
 uniform highp sampler2DArray tC; uniform highp sampler2DArray tN;
 uniform vec4 uL0[NL]; uniform vec4 uL1[NL]; uniform vec4 uL2[NL]; uniform vec4 uL3[NL]; uniform vec4 uL4[NL];
-uniform vec3 uFogC; uniform float uFogD; uniform float uSnow; uniform float uWet; uniform vec3 uAmb; uniform vec3 uAmbIn; uniform float uIndoor;
+uniform vec4 uInH; uniform vec4 uInE;
+// no tree reaches through the wall into the room one is in
+#define INROOM if(uInE.y>uInE.x){ vec2 d=vWP.xz-uInH.xy,q=vec2(d.x*uInH.z-d.y*uInH.w,d.x*uInH.w+d.y*uInH.z); if(q.x>uInE.x&&q.x<uInE.y&&q.y>uInE.z&&q.y<uInE.w)discard; }
+ uniform vec3 uFogC; uniform float uFogD; uniform float uSnow; uniform float uWet; uniform vec3 uAmb; uniform vec3 uAmbIn; uniform float uIndoor;
 uniform vec3 uSunD; uniform vec3 uSunC; uniform vec3 uSkyU; uniform vec3 uSkyS; uniform vec3 uGnd; uniform vec3 uFogS; uniform vec3 uCldR; uniform sampler2D uSkyT; uniform sampler2D uNoiT; uniform mat4 uCsm[3]; uniform vec3 uCsmR; uniform vec4 uCld; uniform float uCsh; uniform float uLampK; uniform float uDay; uniform vec3 uWinC;
 uniform vec4 uW0[NW]; uniform vec4 uW1[NW]; uniform vec4 uW2[NW]; uniform vec4 uW3[NW]; uniform vec4 uW4[NW]; uniform vec4 uTorP; uniform vec4 uTorD; uniform vec4 uF0[16]; uniform vec4 uF1[16]; uniform vec4 uRealm;
 #ifdef M_PRIM
@@ -295,7 +299,8 @@ const FMAP=`
 }
 #endif
 #ifdef M_LEAF
-{ vec4 c=texture2D(tLeaf,vQ); 
+{ INROOM
+  vec4 c=texture2D(tLeaf,vQ); 
   float aa=(c.a-.42)/max(fwidth(c.a),.0001)+.5; if(aa<uCut)discard; diffuseColor=vec4(c.rgb*uTint*(1.05+.7*vRnd),clamp(aa,0.,1.)); gAO=vCol.r; gRough=.62; gUv=vQ; }
 #endif
 #ifdef M_GRASS
@@ -377,11 +382,18 @@ normal=normalize(mix(normal*faceDirection,up,.4));
 #endif
 vec3 wN=normalize((vec4(normal,0.)*viewMatrix).xyz);
 { float outd=1.-step(.25,gIn);
+  #ifdef CABIN
+  outd=0.; // the inside of a car stays dry
+  #endif
   // Rain and damp: darker, shinier. Snow: settles on what faces up.
   #ifndef M_GRASS
   float w=uWet*outd*(.35+.65*clamp(wN.y,0.,1.)); diffuseColor.rgb*=1.-.42*w; gRough=mix(gRough,gRough*.42,w);
   #endif
-  if(uSnow>0.){ float sn=uSnow*outd*smoothstep(.25,.75,wN.y+(vn(vWP.xz*1.7+vWP.y)*.5+vn(vWP.xz*9.)*.2-.35)*(1.6-uSnow));
+  if(uSnow>0.){
+  #ifdef VIEWMODEL
+  outd=0.; // no snow settles on what is in the hand
+  #endif
+  float sn=uSnow*outd*smoothstep(.25,.75,wN.y+(vn(vWP.xz*1.7+vWP.y)*.5+vn(vWP.xz*9.)*.2-.35)*(1.6-uSnow));
   #ifdef M_GRASS
   sn=uSnow*smoothstep(.1,.9,vH)*.8; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.21,.15),uSnow*.8);
   #endif
@@ -391,7 +403,7 @@ vec3 wN=normalize((vec4(normal,0.)*viewMatrix).xyz);
   sn*=gSn;
   #if defined(PEOPLE)||defined(CREATURE)
   sn*=.35*smoothstep(.55,.95,wN.y); // who moves shakes it off: a little stays on hats and shoulders
-  #elif defined(M_PLAIN)
+  #elif defined(M_PLAIN)||defined(M_PRIM)
   sn*=smoothstep(.8,1.15,length(vWP-cameraPosition)); // the player's own hands and what they hold
   #endif
   #ifdef ICE
