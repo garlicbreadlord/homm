@@ -1,4 +1,5 @@
 // Game loop: puts the town, lights, player, weapons, vehicles, weather and sound together.
+import{CLIMATE}from'./body.js';
 import{horizon}from'./horizon.js';
 import {mapFile,MAP_ID,SPEC as LAND} from './maps/index.js';
 import {Ice} from './ice.js';
@@ -504,6 +505,7 @@ async function boot(){
   const lap=(from,to,n)=>{let t=performance.now(),i=0;return async()=>{i++;if(performance.now()-t>24){ui.setProgress(from+(to-from)*Math.min(1,i/n));await nap();t=performance.now();}};};
   const fk=await inSteps(floraSteps(),lap(.6,.63,10));
   if(!touch)try{(W.models=await loadModels()).into(fk);}catch(e){console.warn('models',e);}
+  CLIMATE.cold=LAND?.snow?1:0;
   if(LAND?.snow)for(const t of fk.trees)if(!/pine|spruce|columnar/.test(t.name))t.leaves=t.leavesMid=t.leavesLod=t.leafMid=null; // winter: broad-leaved trees are bare
   // Blender models; without them the older shapes stay
   try{addWeapon('sniper',await loadSniper());}catch(e){console.warn('sniper',e);}try{W.handModel=await loadHands();}catch(e){console.warn('hands',e);}
