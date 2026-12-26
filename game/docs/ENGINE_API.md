@@ -190,3 +190,7 @@ Only on a map whose SPEC has `piste` (a line of `[x, z]` from top to bottom; Sti
 `W.sled.on` is the ride (null when nobody rides); `step(dt)` moves the player instead of walking, `draw(a)` places the sled between two steps. Seen from
 outside the rider sits through `rider.js`: the ride has a `seat` and a `group`, like a car. Best time per map (`homm-sled-1`), times to beat in `TIMES`.
 Off in the story, the realm, the flat world and the battle royale. Test: `MAP=snow node tools/play.mjs sled`.
+
+## Sea fishing and the bet
+A map with `sea: 1` in its SPEC has sea fish (`SALT` in `src/fish.js`) and its own giant, the Harbormaster (`save.sea`; `W.fish.met` is right on every map). Rods stand on jetties and at the outer
+end of every pier. `W.fish.last` is the last catch, `W.fish.wish()` a fish somebody may ask for: the favor `catch` in `src/favors.js` is a bet on its kind and weight. Tests: `fish`, `favors` with `{"only":"catch"}`.
