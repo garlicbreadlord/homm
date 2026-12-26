@@ -4,4 +4,4 @@ while(!Y.over&&n<60*470){const t=performance.now();step(1);cost+=performance.now
  for(const f of Y.all)if(f.up){ups.add(f.i);if(!f.up.go)tops.add(f.i);if(f.q&&!f.q.rag&&f.q.y<f.up.w.foot.y-1)lostY++;}if(n%60===0){const b=Y.all.filter(f=>f.q).length;bodies+=b;maxB=Math.max(maxB,b);}
  if(n%6===0){const Z=Y.next,dx=Z.x-P.p.x,dz=Z.z-P.p.z,d=Math.hypot(dx,dz);if(d>Math.max(4,Z.r*.5)){const x=P.p.x+dx/d*.5,z=P.p.z+dz/d*.5;GAME.teleport(x,z,0,Math.max(W.ter.h(x,z),W.people.floor(x,z)));}}}
 Y.struck=st;Y.out=out0;out.push('left each minute: '+curve.join(' '),'over at '+Math.round(Y.t)+' s, '+Y.alive+' left','hit '+hits+' times; bodies '+(bodies/(n/60)).toFixed(0)+' on average, '+maxB+' at most','went up '+ups.size+', reached a roof '+tops.size,'a step costs '+(cost/k).toFixed(2)+' ms here','beaten by '+JSON.stringify(by));
-if(lostY)bad.push('below the ground '+lostY);if(curve[2]>75||curve[4]<3)bad.push('pace '+curve);Y.leave();return{out,bad};
+if((by.dust||0)>12)bad.push('the dust took '+by.dust+': they do not run for the ring');if(lostY)bad.push('below the ground '+lostY);if(curve[2]>75||curve[4]<3)bad.push('pace '+curve);Y.leave();return{out,bad};
