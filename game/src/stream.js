@@ -5,7 +5,7 @@
 // The new level is always drawn before the old one dissolves, so there is never a gap.
 import {mapFile} from './maps/index.js';
 import * as THREE from 'three';
-import {patch} from './shaders.js';
+import {patch,U} from './shaders.js';
 import {F,lin,pack,packOne,expand,shapeOf,boxes,rot} from './lod.js';
 import {GONE} from './prims.js';
 import {loadBytes,unstep,handOver} from './blob.js';
@@ -66,6 +66,7 @@ function apart(b,o,n){let m=1e9;const x0=b[o],y0=b[o+1],z0=b[o+2],x1=b[o+3],y1=b
 const NOIN=new Float32Array([0,0,0,-1]);
 function geo(u8){const x=expand(u8),g=new THREE.InstancedBufferGeometry(),B=THREE.BufferAttribute;g.setAttribute('position',new B(x.P,3));g.setAttribute('normal',new B(x.N,4,true));g.setAttribute('aO',new B(x.O,4));g.setAttribute('aT',new B(x.T,4));g.setAttribute('aL',new B(x.L,4));g.setIndex(new B(x.I,1));
   const z=(n,v)=>{const a=new THREE.InstancedBufferAttribute(v,n);a.meshPerAttribute=1e6;g.setAttribute(n===4?'aI':'x',a);};z(4,NOIN);return handOver(g,'aI');}
+const NEAREST=(a,b)=>a.cd-b.cd;
 class Copies{ // one mesh drawn for many lots
   constructor(scene,g,mat,cast){this.cap=0;this.g=g;this.key=0;const m=this.m=new THREE.InstancedMesh(g,mat,1);m.frustumCulled=false;m.count=0;m.visible=false;m.renderOrder=-5;m.castShadow=cast;if(cast)m.layers.mask=13;m.receiveShadow=true;scene.add(m);this.scene=scene;}
   set(L,fk){let k=L.length;for(const l of L)k=(Math.imul(k,1000003)+l.i*256+(l[fk]*255|0))|0;if(k===this.key)return 0;this.key=k;const n=L.length,m=this.m;if(n>this.cap){const c=this.cap=Math.max(4,n*1.6|0);const mk=q=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(c*q),q);a.setUsage(THREE.DynamicDrawUsage);return a;};m.instanceMatrix=mk(16);this.g.setAttribute('iP0',this.p0=mk(4));this.g.setAttribute('iP1',this.p1=mk(4));}
@@ -106,7 +107,7 @@ export class Stream{
     this.ptile=new Map();for(const p of this.props){if(!p.sh)continue;const q=p.sh.tall?1:0,S=q?260:low?72:100,k=q+':'+Math.floor(p.x/S)+','+Math.floor(p.z/S);let t=this.ptile.get(k);if(!t)this.ptile.set(k,t={k,q,x:(Math.floor(p.x/S)+.5)*S,z:(Math.floor(p.z/S)+.5)*S,l:[],m:[],st:0});p.tile=t;t.l.push(p);}
     this.propR=[this.R.propM,this.R.tall].map(d=>({value:new V3(this.R.prop-12,this.R.prop-7,d)}));this.propMat=this.propR.map(r=>lodMat(low,r));this.propDepth=tileDepth();this.goneProps=[];
   }
-  lot(l,i){const h=this.lods.plans[l.plan],c=Math.cos(l.yaw),s=Math.sin(l.yaw);return{i,l,x:l.x,y:l.y,z:l.z,yaw:l.yaw,r:h.r,h:h.h,plan:l.plan,hd:h,B:null,up:0,mf:0,ff:0,sv:{doors:{},lt:{}},mat:[c,0,-s,0,0,1,0,0,s,0,c,0,l.x,l.y,l.z,1],pk:[0,1,2,3].map(k=>num(l.pal?.[PAL[k]])),pk4:num(l.pal?.accent)};}
+  lot(l,i){const h=this.lods.plans[l.plan],c=Math.cos(l.yaw),s=Math.sin(l.yaw);return{i,l,x:l.x,y:l.y,z:l.z,yaw:l.yaw,r:h.so>30?Math.hypot(l.e.x1-l.e.x0,l.e.z1-l.e.z0)/2:h.r,h:h.h,plan:l.plan,hd:h,so:h.so||0,hid:0,B:null,up:0,mf:0,ff:0,sv:{doors:{},lt:{}},mat:[c,0,-s,0,0,1,0,0,s,0,c,0,l.x,l.y,l.z,1],pk:[0,1,2,3].map(k=>num(l.pal?.[PAL[k]])),pk4:num(l.pal?.accent)};}
   plan(k){let p=this.plans[k];if(!p){const h=this.lods.plans[k];p=this.plans[k]={mid:new Copies(this.scene,geo(this.lods.at(h.m)),this.mat,false),ml:[]};}return p;}
   // Everything the first frames would otherwise make on the spot
   *warm(){for(const k in this.lods.plans){this.plan(k);yield;}yield*this.farTiles();}
@@ -143,7 +144,9 @@ export class Stream{
     for(let i=0;i<(m.doors||[]).length;i++)if(!m.doors[i].ext&&!L.sv.doors[i]){this.hooks.door(B,m.doors[i],i);yield;if(L.B!==B)return;}
     for(const u of m.use||[])B.uses.push({...u,wp:B.world(u.p),B,dead:u.grp&&B.dead&&(B.grp[u.grp]||[]).some(i=>B.dead[i])?1:0});yield;if(L.B!==B)return;
     (m.lights||[]).forEach((l,i)=>this.hooks.light(B,l,0,i));yield;this.wipe(B,bl);for(const[,b]of bl){W.prims.pre(b);yield;if(L.B!==B||!B.ready)return;}this.wipe(B,bl);for(const[,b]of bl)W.prims.show(b,1);for(const D of B.doors)D.show(1);B.gI.vis=1;B.inner=2;B.seen=null;}
-  empty(L){const B=L.B,W=this.W;if(!B||B.inner!==2)return;B.P.blocks.forEach((q,i)=>{if(q.g===2&&B.blocks[i]){W.prims.show(B.blocks[i],0);B.blocks[i]=null;}});for(const D of B.doors.filter(D=>!D.d.ext))this.hooks.undoor(D);B.doors=B.doors.filter(D=>D.d.ext);for(const l of B.lights.filter(l=>!l.ext))this.hooks.unlight(l);B.lights=B.lights.filter(l=>l.ext);for(const u of B.uses){u.dead=1;}B.uses=[];B.inner=0;B.gI.vis=0;
+  // The upper floors of a tower: only for somebody who is inside it or as high up as they are
+  *upper(L){const W=this.W,B=L.B;if(!B||B.inner!==2||B.hi)return;B.hi=1;const bl=yield*this.fill(B,[3],L.l.pal);if(L.B!==B||B.inner!==2)return;this.wipe(B,bl);for(const[i,b]of bl){B.blocks[i]=b;W.prims.pre(b);yield;if(L.B!==B||B.inner!==2){if(B.blocks[i]===b)B.blocks[i]=null;return;}W.prims.show(b,1);}B.seen=null;}
+  empty(L){const B=L.B,W=this.W;if(!B||B.inner!==2)return;B.P.blocks.forEach((q,i)=>{if(q.g>=2&&B.blocks[i]){W.prims.show(B.blocks[i],0);B.blocks[i]=null;}});for(const D of B.doors.filter(D=>!D.d.ext))this.hooks.undoor(D);B.doors=B.doors.filter(D=>D.d.ext);for(const l of B.lights.filter(l=>!l.ext))this.hooks.unlight(l);B.lights=B.lights.filter(l=>l.ext);for(const u of B.uses){u.dead=1;}B.uses=[];B.inner=0;B.hi=0;B.gI.vis=0;
     for(const i of B.cols)if(B.ps[i].in)this.uncol(B,i);}
   save(L){const B=L.B,S=L.sv;if(B.dead)S.dead=B.dead;if(B.hurts){S.v=(S.v||0)+1;B.hurts=0;}}
   // Leave a building. A damaged one waits until its distant mesh shows the damage.
@@ -160,6 +163,19 @@ export class Stream{
   *tile(t){const parts=[];for(const p of t.l)if(p.sh.m[1])parts.push({x:p.x,y:p.y,z:p.z,yaw:p.yaw,m:p.sh.x||(p.sh.x=expand(this.lods.at(p.sh.m))),c:[p.x,p.z,p.hurt?0:1],i:p.i,p});yield;
     if(!parts.length){t.st=2;return;}const g=yield*fuse(parts,'aC'),m=tileMesh(g,this.propMat[t.q]);for(const o of parts)if(o.p.hurt)for(let i=g.at.get(o.i)[0],k=i+o.m.n;i<k;i++)g.attributes.aC.array[i*3+2]=0;m.at=g.at;if(t.q){m.castShadow=true;m.customDepthMaterial=this.propDepth;m.layers.mask=13;}this.scene.add(m);t.m=[m];t.st=2;}
 
+  // What stands behind the houses nearer to the camera. Round the camera, for each of 360 directions, how high up the view is closed (as a slope), house
+  // by house from near to far. hid: 2 nothing of it can be seen; 1 only through the windows of a house close by, for which the simplest picture is enough.
+  conceal(cam){const cx=cam.position.x,cy=cam.position.y,cz=cam.position.z,N=360,S=this.sl||(this.sl=[new Float32Array(N),new Float32Array(N),new Float32Array(N)]),Q=this.byD||(this.byD=this.lots.filter(L=>L.so||L.h>4)),K=N/(2*Math.PI);S[0].fill(-9);S[1].fill(-9);S[2].fill(1e9);this.ex=cx;this.ey=cy;this.ez=cz;
+    for(const L of Q)L.cd=hyp(L.x-cx,L.z-cz);Q.sort((a,b)=>a.cd-b.cd);
+    for(const L of Q){L.hid=0;const e=L.l.e,d=L.cd;if(d>520)break;const R=Math.hypot(e.x1-e.x0,e.z1-e.z0)/2+1.5;if(d<R+3)continue;
+      const a=Math.atan2(L.z-cz,L.x-cx),w=Math.asin(Math.min(1,R/d)),up=(L.y+L.h+1-cy)/(d-R);let h0=1,h1=1;for(let i=Math.floor((a-w)*K),k=Math.ceil((a+w)*K);i<=k&&h1;i++){const j=(i%N+N)%N;if(S[0][j]<up){h0=0;if(S[1][j]<up)h1=0;}}L.hid=h0?2:h1?1:0;
+      if(!L.so||L.own||d>260||L.hid===2||L.sv.dead)continue;
+      // the walls themselves, without what sticks out: directions they close from edge to edge
+      const c=Math.cos(L.yaw),s=Math.sin(L.yaw),X=[e.x0+.3,e.x1-.3,e.x1-.3,e.x0+.3],Z=[e.z0+1,e.z0+1,e.z1-1.5,e.z1-1.5],px=[],pz=[];let lo=9,hi=-9;for(let i=0;i<4;i++){px[i]=L.x+X[i]*c+Z[i]*s-cx;pz[i]=L.z-X[i]*s+Z[i]*c-cz;let q=Math.atan2(pz[i],px[i])-a;q-=Math.round(q/(2*Math.PI))*2*Math.PI;if(q<lo)lo=q;if(q>hi)hi=q;}
+      const T=L.y+L.so-cy;if(T<=0)continue;let last=0;for(let i=Math.ceil((a+lo)*K),k=Math.floor((a+hi)*K);i<=k;i++){const t=i/K,ux=Math.cos(t),uz=Math.sin(t);let near=1e9;for(let m=0;m<4;m++){const n=(m+1)%4,ex=px[n]-px[m],ez=pz[n]-pz[m],D=ux*ez-uz*ex;if(Math.abs(D)<1e-9)continue;const f=(px[m]*ez-pz[m]*ex)/D,g=(px[m]*uz-pz[m]*ux)/D;if(f>0&&g>-.001&&g<1.001&&f<near)near=f;}
+        if(near<1e9&&last){const v=T/Math.max(near,last),j=((i-1)%N+N)%N;if(v>S[1][j]){S[1][j]=v;if(v>.04&&S[2][j]>1e8)S[2][j]=Math.max(near,last)+18;}if(!L.up&&!L.B&&v>S[0][j])S[0][j]=v;}last=near<1e9?near:0;}}}
+  // The same question for something small on the ground, such as a parked car: behind the first house that closes its direction?
+  masked(x,z,r,top){const S=this.sl;if(!S)return false;const N=360,K=N/(2*Math.PI),dx=x-this.ex,dz=z-this.ez,d=hyp(dx,dz);if(d<r+4||top>this.ey+1)return false;const a=Math.atan2(dz,dx),w=Math.asin(r/d);for(let i=Math.floor((a-w)*K),k=Math.ceil((a+w)*K);i<=k;i++){const j=(i%N+N)%N;if(S[2][j]>d-r)return false;}return true;}
   // Work for later, nearest first (made here, because a function made inside update()'s loops costs memory at every turn of them)
   later(L,g,p){L.q=1;this.jobs.push({L,p,g,end:()=>{L.q=0;}});}
   setOut(p,k){p.q=1;const S=this;this.jobs.push({p:k,g:(function*(){yield;if(!p.B)S.prop(p,propPieces(p.p));})(),end:()=>{p.q=0;}});}
@@ -167,18 +183,18 @@ export class Stream{
   // Ultra low: the finest level only close by. The two pictures of a level overlap, so nothing goes missing on the way
   light(on){const R=this.R,F=this.full||(this.full={...R});Object.assign(R,on?{near:30,out:40,mid:110,far:850,in:16,prop:30,propM:64,tall:170}:F);this.propMat.forEach((m,i)=>this.propR[i].value.set(R.prop-12,R.prop-7,i?R.tall:R.propM));}
   update(cam,P,fx,fz,hf,dt,ahead){const W=this.W,R=this.R,cx=cam.position.x,cz=cam.position.z;this.cone=Math.cos(Math.min(3.1,hf*.5+.16));this.fx=fx;this.fz=fz;
-    const near=W.near=[];let midN=0,farN=0;for(const k in this.plans)this.plans[k].ml.length=0;const tb=this.table.image.data;let ch=0;
+    if(this.city??=(U.uPane.value=this.lots.some(L=>L.so>40)?1:0))if((this.cn=(this.cn||0)+1)%2||W.snapF)this.conceal(cam);const near=W.near=[];let midN=0,farN=0;for(const k in this.plans)this.plans[k].ml.length=0;const tb=this.table.image.data;let ch=0;
     let px=P.x,pz=P.z;const fast=ahead.length?ahead[ahead.length-1]:null,high=Math.max(0,cam.position.y-P.y>6?0:P.y-W.ter.h(P.x,P.z)-22);
-    for(const L of this.lots){const dx=L.x-cx,dz=L.z-cz,d=hyp(dx,dz),e=d-L.r;let en=hyp(L.x-px,L.z-pz)-L.r;if(fast)en=Math.min(en,hyp(L.x-fast.x,L.z-fast.z)-L.r+8);en+=high;
+    for(const L of this.lots){const dx=L.x-cx,dz=L.z-cz,d=hyp(dx,dz),e=d-L.r;let en=hyp(L.x-px,L.z-pz)-L.r;if(fast)en=Math.min(en,hyp(L.x-fast.x,L.z-fast.z)-L.r+8);if(high)en+=Math.min(high,Math.max(0,P.y-L.y-L.h-12)); /* on top of a tower, that tower is near */
       if(!L.B){if(en<R.near&&!L.gone&&!L.ghost){const t=this.want(L.plan);L.en=en;if(t&&!L.q)this.later(L,this.raise(L,t),0);}}
-      else if(L.B.ready){L.en=en;if(en>R.out){L.up&&this.fell(L);}else{const B=L.B,want=R.in*(B.dead?1.7:1);if(en<want&&!B.inner&&!L.q)this.later(L,this.rooms(L),6);else if(en>want+9&&B.inner===2)this.empty(L);if(hyp(L.x-P.x,L.z-P.z)-L.r<7)near.push(B);}}
+      else if(L.B.ready){L.en=en;if(en>R.out){L.up&&this.fell(L);}else{const B=L.B,want=R.in*(B.dead?1.7:1);if(en<want&&!B.inner&&!L.q)this.later(L,this.rooms(L),6);else if(en>want+9&&B.inner===2)this.empty(L);else if(L.so&&B.inner===2&&!B.hi&&!L.q&&(W.inB===B||P.y>L.y+4))this.later(L,this.upper(L),3);if(hyp(L.x-P.x,L.z-P.z)-L.r<7)near.push(B);}}
       // which distant copy
-      const ds=dt*2.6;if(L.up){L.mf=Math.max(0,L.mf-ds);L.ff=Math.max(0,L.ff-ds);}else if(e<R.mid+(L.mf>=1?8:0)){L.mf=1;L.ff=Math.max(0,L.ff-ds);}else if(e<R.far){L.ff=1;L.mf=Math.max(0,L.mf-ds);}else L.mf=L.ff=0;
+      const ds=dt*2.6;if(L.up){L.mf=Math.max(0,L.mf-ds);L.ff=Math.max(0,L.ff-ds);}else if(!L.hid&&e<R.mid*(L.h>30?.5:1)+(L.mf>=1?8:0)){L.mf=1;L.ff=Math.max(0,L.ff-ds);}else if(e<R.far){L.ff=1;L.mf=Math.max(0,L.mf-ds);}else L.mf=L.ff=0;
       if(this.low){if(L.mf<1)L.mf=0;if(L.ff<1)L.ff=0;}
-      {const o=L.i*4,r=L.own?0:Math.round(L.ff*255),s=L.own||L.up?0:255,b=L.own?0:255;if(tb[o]!==r||tb[o+1]!==s||tb[o+2]!==b){if(tb[o+1]!==s)W.prims.fresh=1;tb[o]=r;tb[o+1]=s;tb[o+2]=b;ch=1;}if(L.ff)farN++;}
+      {const o=L.i*4,r=L.own||L.hid===2?0:Math.round(L.ff*255),s=L.own||L.up?0:255,b=L.own?0:255;if(tb[o]!==r||tb[o+1]!==s||tb[o+2]!==b){if(tb[o+1]!==s)W.prims.fresh=1;tb[o]=r;tb[o+1]=s;tb[o+2]=b;ch=1;}if(L.ff)farN++;}
       if(L.own){if(L.mf)L.own.ml.push(L);if(L.ff)L.own.fl.push(L);continue;}
       if(!L.mf||e>45&&(dx*fx+dz*fz)/d<this.cone-L.r/d)continue;this.plan(L.plan).ml.push(L);midN++;}
-    if(ch)this.table.needsUpdate=true;let up=0;for(const k in this.plans){const p=this.plans[k];up+=p.mid.set(p.ml,'mf');}
+    if(ch)this.table.needsUpdate=true;let up=0;for(const k in this.plans){const p=this.plans[k];if(this.city&&p.ml.length){p.ml.sort(NEAREST);p.mid.m.renderOrder=-5-Math.max(0,.9-(p.ml[0].cd||0)/400);}up+=p.mid.set(p.ml,'mf');} /* in a city near before far: what a tower hides is not painted */
     for(const L of this.lots)if(L.own){up+=L.own.mid.set(L.own.ml.length?[L]:NOP,'mf')+L.own.far.set(L.own.fl.length?[L]:NOP,'ff');L.own.ml.length=L.own.fl.length=0;}
     // street furniture near the player, and ahead of a fast car
     const c=[P,...ahead];this.pn=(this.pn||0)+1;let made=0;const rr=R.prop;for(let j=0;j<c.length;j++){const r=j?16:rr,o=c[j];for(let a=(o.x-r)>>4;a<=(o.x+r)>>4;a++)for(let b=(o.z-r)>>4;b<=(o.z+r)>>4;b++)for(const p of this.pg.get(a*4096+b)||NOP){if(p.B||p.q)continue;const d=hyp(p.x-o.x,p.z-o.z);if(d<r)this.setOut(p,d+(p.sh?.tall?0:4));}}

@@ -112,7 +112,7 @@ export class Prims{
     for(const k in S)if(!S[k].m.layers.test(L123))S[k].end();}
   // Pieces that throw a shadow into sun cascade i. c.hit(x,y,z,r) tells whether a ball does. inB: the building the player is in
   cascade(i,c,inB){const V=this.views[i];for(const k in V)V[k].begin();
-    for(const b of this.shown){if(b.k==='glass'||!b.q||b.r<0)continue;const B=b.site;if((i===1||this.lean&&!i)&&b.g===2&&B!==inB)continue;if(i===2&&!(B&&!B.isProp&&B.dead&&b.g===0))continue;if(!c.hit(b.x,b.y,b.z,b.r))continue;const L=V[/box|soft|drape/.test(b.k)?'panel':b.k];L.add(b.near,b.id);L.add(b.far,b.id);}
+    for(const b of this.shown){if(b.k==='glass'||!b.q||b.r<0)continue;const B=b.site;if((i===1||this.lean&&!i)&&b.g>=2&&B!==inB)continue;if(i===2&&!(B&&!B.isProp&&B.dead&&b.g===0))continue;if(!c.hit(b.x,b.y,b.z,b.r))continue;const L=V[/box|soft|drape/.test(b.k)?'panel':b.k];L.add(b.near,b.id);L.add(b.far,b.id);}
     for(const k in V)V[k].end();}
   stats(){return{slots:this.n,shown:this.live,uploaded:this.up};}
 }
