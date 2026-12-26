@@ -14,7 +14,7 @@ export const snow={
   cover:{seed:9,along:[['main',60,960,40],['shore',20,920,48],['farm',20,420,55],['mill',20,320,55],['lodge',20,400,60]]},
   rifts:[['Church arch',-103,-49],['Lodge arch',150,-128],['Lake arch',150,196],['Farm arch',330,150],['Ridge arch',-251,-242]],
   homes:[[/log_cabin|cab_loft/,180,'The log cabin'],[/farm_classic/,260,'The old farmhouse'],[/farm_gable/,420,'The new farmhouse']],
-  todo:['favor','home','hunt','sled','paper','realm','dinner','six','thief','company','cell','wall'],
+  todo:['favor','home','hunt','sled','paper','realm','dinner','six','thief','company','cell','wall','fish','walter'],
   kinds:{main:{w:10.5,walk:[0,2.6],mark:'double',kerb:1},lane:{w:5.8,mark:'none'},road:{w:7.2,mark:'none'}},
   lampEvery:{main:34,lane:92,road:92},
   roads(road,byId){

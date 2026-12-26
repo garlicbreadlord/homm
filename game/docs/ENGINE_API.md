@@ -194,3 +194,5 @@ Off in the story, the realm, the flat world and the battle royale. Test: `MAP=sn
 ## Sea fishing and the bet
 A map with `sea: 1` in its SPEC has sea fish (`SALT` in `src/fish.js`) and its own giant, the Harbormaster (`save.sea`; `W.fish.met` is right on every map). Rods stand on jetties and at the outer
 end of every pier. `W.fish.last` is the last catch, `W.fish.wish()` a fish somebody may ask for: the favor `catch` in `src/favors.js` is a bet on its kind and weight. Tests: `fish`, `favors` with `{"only":"catch"}`.
+On a frozen lake (`ice: 1`) there are holes instead of jetties (`spots` with `ice`, built by `hole()`): a click lets the line straight down (`lower()`), the fish is fought in the hole, and the giant is Grandmother
+(`save.ice`). `W.fish.where` says in words where this map's rods stand. Test: `MAP=snow node tools/play.mjs ice`.

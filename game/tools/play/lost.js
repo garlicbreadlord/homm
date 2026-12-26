@@ -9,7 +9,7 @@ W.map.mark=null;ok('says what is missing',/mark it on your map/.test(L.clue(q)||
 await W.realm.go(true);await run(90);W.realm.cool=1e9;let dark=0;
 for(const o of L.list){const a=(D.at-o.h+4)%4;await GAME.go(o.x+2,o.z,Math.PI/2);await run(30);if(a===0){D.rest=0;D.turn(o.q);await run(380);}ok('stays down '+o.name,o.up===0&&!W.lost.g);let g=0;while(D.at!==o.h&&g++<4){D.rest=0;D.turn(o.q);await run(375);}await run(120);const s=S.at(o.x,W.ter.h(o.x,o.z)+.5,o.z);dark+=s;ok('comes up '+o.name,o.up===1&&L.g,[o.up,D.at,o.h]);ok('something to look at '+o.name,L.g?.children.length>0);
  GAME.teleport(o.x+1.1,o.z,Math.PI/2);GAME.look(Math.PI/2,-.75);await run(12);ok('can be taken '+o.name,W.cand?.label===`Take ${L.what(o)}`,[W.cand?.label,L.what(o)]);const n=L.found;W.cand?.act();ok('taken '+o.name,L.found===n+1);await run(30);ok('gone '+o.name,!L.g);}
-ok('in the shadow',dark===8,dark);ok('kept',Object.keys(JSON.parse(localStorage.getItem('homm-lost-1'))).length===8);
+ok('in the shadow',dark===8,dark);ok('kept',Object.keys(L.save).length===8);
 W.creatures.clear();await W.realm.go(false);await run(120);await GAME.go(W.town.spawn.x,W.town.spawn.z,W.town.spawn.yaw);await run(200);
 const p=W.people.list.find(q=>q.hp>0&&!q.job&&!q.net&&!q.rag&&L.mine(q)),c0=W.store.cash,l=p&&L.opts(p);ok('can be given back',l?.length===1,l);W.talk.open(p);ok('first line',W.talk.list[0][1]==='lost');W.talk.say(W.talk.list[0]);ok('is back',L.n===1&&W.store.cash===c0+40&&!L.opts(p).length,[L.n,W.store.cash]);out.push(W.log.filter(l=>l[0]==='say').at(-1)[1]);
 ok('in the paper',W.paper.day.lost?.n===1);ok('one more on the wall',W.home.save.got[W.favors.name(p)]);

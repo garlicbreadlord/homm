@@ -89,7 +89,13 @@ export class Favors {
     const L = this.places(q, 130, 700); if (!L.length) return null; const [n, a] = pick(L), to = called(n);
     return { to, at: a, say: pick([`I have to be at ${to} and my car will not start. Could you drive me?`, `Are you going past ${to}? You are now, if you want to be nice.`, `My feet are killing me. Would you drive me to ${to}?`]), yes: 'Hop in, I will drive you' };
   }
-  make_bring() { const w = pick(WANTS.filter(w => w[0] !== this.was && (w[0] !== 'fish' || this.W.fish?.spots.length))); return { item: w[0], n: w[1], what: w[2], say: w[3], where: w[0] === 'fish' && SPEC?.sea ? 'Rods stand at the end of the piers' : w[4], yes: 'I will find some' }; }
+  // no map has every shop: a hint does not send anybody to one that is not there
+  sold(t) {
+    const L = this.W.stream.lots, here = p => L.some(l => l.l.plan === p), SHOP = { pharmacy: 'pharmacy', 'grocery store': 'grocery', bakery: 'bakery', bookshop: 'books', library: 'library', 'hardware store': 'hardware', laundry: 'laundry' };
+    if (/The bookshop and the library/.test(t)) { const b = here('books'), l = here('library'); return b && l ? t : t.replace(/ The bookshop and the library have some, too/, b ? ' The bookshop has some, too' : l ? ' The library has some, too' : ''); }
+    for (const n in SHOP) if (t.includes('the ' + n) && !here(SHOP[n])) t = t.replace(new RegExp(`,? or [^.]*the ${n}[^.]*`), ''); return t;
+  }
+  make_bring() { const w = pick(WANTS.filter(w => w[0] !== this.was && (w[0] !== 'fish' || this.W.fish?.spots.length))); return { item: w[0], n: w[1], what: w[2], say: w[3], where: w[0] === 'fish' ? this.W.fish.where : this.sold(w[4]), yes: 'I will find some' }; }
   // a place in the street some way off, where nobody stands in the walls
   spot(q, a, b) {
     for (let i = 0; i < 60; i++) { const an = random() * 2 * PI, d = a + random() * (b - a), x0 = q.x + sin(an) * d, z0 = q.z + cos(an) * d, o = roadsAt(x0, z0)[0]; if (o?.x === undefined || hypot(o.x - q.x, o.z - q.z) < a * .8) continue; if (lotAt(o.x, o.z, 2) || waterD(o.x, o.z) < 6) continue; return [o.x, o.z]; } return null;
@@ -120,7 +126,7 @@ export class Favors {
     const c = this.W.fish?.last; if (f.step === 9 || !c || c === f.seen) return; f.seen = c; if (c.n !== f.fish.n) return;
     if (c.lb > f.fish.lb) this.back(`${c.lb} lb. The brother will have to find another subject`); else this.goal(...this.betOn(f), f.at);
   }
-  betOn(f) { const c = f.seen?.n === f.fish.n ? f.seen : null, n = f.fish.n.toLowerCase(); return [`Catch a ${n} of more than ${f.fish.lb} lb`, c ? `The last one had ${c.lb} lb. The large ones are further out` : `A rod stands at the end of the ${SPEC?.sea ? 'pier' : 'jetty'}. The large ones are further out`]; }
+  betOn(f) { const c = f.seen?.n === f.fish.n ? f.seen : null, n = f.fish.n.toLowerCase(); return [`Catch a ${n} of more than ${f.fish.lb} lb`, c ? `The last one had ${c.lb} lb${SPEC?.ice ? '' : '. The large ones are further out'}` : SPEC?.ice ? this.W.fish.where : `A rod stands at the end of the ${SPEC?.sea ? 'pier' : 'jetty'}. The large ones are further out`]; }
   make_aerial(q) { return makeAerial(this, q); }
   do_aerial(f, dt) { stepAerial(this, f, dt); }
   front(L) { const d = (L.l.e?.z1 || 6) + 3; return [L.x + sin(L.yaw) * d, L.z + cos(L.yaw) * d]; }
