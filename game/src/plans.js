@@ -1,6 +1,7 @@
 // The town's building plans. A plan is one fixed layout; lots reuse it with their own colours.
 import {makeBuilding} from './buildings.js';
 import {URBAN_PLANS} from './urban.js';
+import {DOCK_PLANS} from './docks.js';
 // colours are written as paint-chart values; the textures darken a tint by about a third, so the big surfaces are lifted a little
 const lift=(c,k,g)=>{const v=[0,2,4].map(i=>parseInt(c.substr(i,2),16)/255),l=v[0]*.3+v[1]*.59+v[2]*.11;return'#'+v.map(x=>Math.round(Math.min(1,(x+(l-x)*g)*k)*255).toString(16).padStart(2,'0')).join('')};
 const pal=(...a)=>a.map(s=>{const[wall,trim,door,roof,accent]=s.split(' ');return{wall:lift(wall,1.12,.14),trim:'#'+trim,door:lift(door,1.15,.05),roof:lift(roof,1.12,.1),accent:lift(accent,1.12,.08)}});
@@ -180,7 +181,13 @@ const E={
  tw_hotel:{e:{x0:-9.3,x1:9.3,z0:-10,z1:11.4},front:0},
  parking_garage:{e:{x0:-15,x1:15,z0:-16,z1:16.3},front:0},
  site_frame:{e:{x0:-9,x1:14.4,z0:-9,z1:9.3},front:0},
- lookout:{e:{x0:-3.1,x1:3.1,z0:-3.3,z1:3.3},front:0}
+ lookout:{e:{x0:-3.1,x1:3.1,z0:-3.3,z1:3.3},front:0},
+ ship_star:{e:{x0:-42.3,x1:42.2,z0:-7.4,z1:12.2},front:-21},
+ quay_crane:{e:{x0:-9.3,x1:9.3,z0:-5.2,z1:5.2},front:0},
+ wh_grey:{e:{x0:-13.1,x1:13.1,z0:-9.5,z1:9.5},front:-6.7},
+ wh_blue:{e:{x0:-13.1,x1:13.1,z0:-9.5,z1:9.5},front:-6.7},
+ wh_red:{e:{x0:-13.1,x1:13.1,z0:-9.5,z1:9.5},front:-6.7},
+ light_tower:{e:{x0:-4.6,x1:4.6,z0:-4.6,z1:4.7},front:0}
 };
 // how the back yard is reached: a cedar, grey or painted deck, a roofed one, or a paved terrace
 const BK={foursq:{cover:1,dc:'#8c8880'},farm_classic:{cover:1,dc:'#8c8880'},col_center:{cover:1},col_porch:{cover:1,dc:'#9a9288'},tudor:{back:'patio'},medit:{back:'patio'},spanish:{back:'patio'},mid_low:{back:'patio'},mid_butterfly:{back:'patio'},modern_box:{back:'patio'},modern_shed:{dc:'#6a625a'},ranch_long:{back:'patio'},ranch_hip:{back:'patio'},ranch_small:{dc:'#8c8880'},ranch_ell:{dc:'#a87a5a'},split:{back:'patio'},col_brick:{back:'patio'},col_garage:{dc:'#8c8880'},cape:{dc:'#938e84'},cot_story:{back:'patio'},cot_ell:{dc:'#cfcac0'},craft_side:{dc:'#7a5a44'},craft_clip:{dc:'#8c8880'},vic_ell:{dc:'#8c8880'},folk:{dc:'#cfcac0'},fam_side:{dc:'#8c8880'},dutch:{dc:'#8c8880'},farm_gable:{cover:1,dc:'#938e84'},farm_long:{dc:'#8c8880'},log_cabin:{dc:'#7a5a40'}};
@@ -189,7 +196,7 @@ const EX=k=>E[k]||{e:{x0:-6,x1:6,z0:-6,z1:7},front:0};
 export const PLANS={};
 for(const k in H){const q=H[k],x=EX(k);PLANS[k]={spec:{type:'house',h:q.h},e:x.e,front:x.front,gar:x.gar||null,area:[q.t],w:q.w,pals:C[q.p]}}
 for(const k in O){const[t,p,w,spec]=O[k],x=EX(k),main=!/row|barn|shed|church/.test(k);PLANS[k]={spec,e:x.e,front:x.front,gar:x.gar||null,area:main?['main',...t]:t,w,pals:C[p]}}
-for(const[k,area,p]of URBAN_PLANS){const x=EX(k);PLANS[k]={spec:{type:'urban',style:k},e:x.e,front:x.front,gar:null,area,w:10,pals:C[p]}}
+for(const[k,area,p]of[...URBAN_PLANS,...DOCK_PLANS]){const x=EX(k);PLANS[k]={spec:{type:'urban',style:k},e:x.e,front:x.front,gar:null,area,w:10,pals:C[p]}}
 const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
 const rng=s=>()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0),((s^s>>>14)>>>0)/4294967296);
 // The same key always gives the same geometry; pal only changes colours. mirror flips it left to right.

@@ -3,6 +3,7 @@
 import {F,PALS,place,sndOf,kit,seedLooks,q_,LB} from './furniture.js';
 import {LI} from './texlist.js';
 import {URBAN,LITE} from './urban.js';
+import {DOCKS} from './docks.js';
 const PI=Math.PI,H2=PI/2,T=.2,TI=.12,SL=.22;
 const pick=(r,a)=>a[Math.floor(r()*a.length)%a.length];
 // newer texture layers fall back to the nearest one that is loaded
@@ -870,4 +871,4 @@ Object.assign(S,{
 function oldHouse(s){const q=STYLES[s.style],two=q.fl>1,W=two?9.6:q.garage?13.5:10,D=two?8.8:8.6;return{...s,pal:{wall:q.c,trim:q.t,door:q.d,roof:q.rc,accent:q.shut||q.d},h:{n:q.n,W,D,mirror:s.mirror,plan:two?'two':q.garage?'long':'one',st:{b:q.b,m:q.m,rk:q.rk,win:q.win,shut:q.shut?1:0},roof:{type:q.roof,p:q.p||.4,e:Math.min(q.o||.4,.7),ax:'x',vent:'louver'},...(q.porch?{porch:{x0:-W/2+.3,x1:W/2-.3,dp:2}}:{}),...(q.chim?{chim:{x:-1.5,z:-1}}:{}),wings:q.garage&&s.garage?[{s:two?'x1':'x0',at:-.6,w:6.2,d:4,k:'garage'}]:[]}}}
 export const KINDS=['house','row',...Object.keys(S)];
 // spec:{id,type:'house'|'row'|store kind,style,rng,garage,mirror,txt,w,d}
-export function makeBuilding(spec){spec={...spec,rng:spec.rng||(()=>.5)};if(spec.type==='house'&&!spec.h)spec=oldHouse(spec);if(spec.h)return home(spec);if(spec.type==='row')return row(spec);if(spec.type==='urban')return URBAN[spec.style](spec);if(!S[spec.type])throw new Error('unknown building '+spec.type);return S[spec.type](spec)}
+export function makeBuilding(spec){spec={...spec,rng:spec.rng||(()=>.5)};if(spec.type==='house'&&!spec.h)spec=oldHouse(spec);if(spec.h)return home(spec);if(spec.type==='row')return row(spec);if(spec.type==='urban')return(URBAN[spec.style]||DOCKS[spec.style])(spec);if(!S[spec.type])throw new Error('unknown building '+spec.type);return S[spec.type](spec)}
