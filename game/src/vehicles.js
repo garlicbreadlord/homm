@@ -223,6 +223,9 @@ const SPEC = {
   bus: { L: 11, W: 2.5, H: 3.06, sill: .36, belt: 1.32, nose: 1.2, tail: 1.3, cowl: -5.2, roofF: -4.9, roofR: 5.0, deck: 5.2, wb: 5.9, fo: 2.35, R: .5, tw: .35, mass: 9500, cut: [.04, .3], panel: 1, doors: [-4.86, -3.92], lamps: 'round', rim: 'steel', color: '#2d4a6e', inBuilt: { seat: [-.60, 2.06, -4.13, .86, 1.36], wheel: [-.60, 1.50, -4.68, -.8] } }, // its shape, seats and dash are the model's (wagon.js)
   police: { L: 4.95, W: 1.86, H: 1.46, sill: .25, belt: .91, nose: .8, tail: .89, cowl: -.8, roofF: -.1, roofR: 1.05, deck: 1.58, wb: 2.9, fo: .95, R: .34, tw: .215, mass: 1750, cut: [.03, .4, .9, .97], doors: [-.74, .3, 1.18], lamps: 'quad', rim: 'steel', color: '#d6d6d0', bench: 1, police: 1 },
 };
+// Two cars that people know, all of them the model's (tools/cars): the 911 of 1989 to 1994 with the wide body, and the Countach of 1985
+SPEC.p964 = { ...SPEC.sport, L: 4.25, W: 1.775, H: 1.31, sill: .2, belt: .87, nose: .6, tail: .75, cowl: -.5, roofF: -.05, roofR: .6, deck: 1.2, wb: 2.272, fo: .87, R: .318, tw: .23, mass: 1470, doors: [-.86, .4], lamps: 'round', color: '#a3160f', inBuilt: { seat: [-.355, 1.09, .05, .20, .43, .06], wheel: [-.355, .80, -.33, -.38] } };
+SPEC.countach = { ...SPEC.sport, L: 4.14, W: 2, H: 1.07, sill: .17, belt: .8, nose: .42, tail: .88, cowl: -.9, roofF: -.28, roofR: .3, deck: .5, wb: 2.5, fo: .92, R: .31, tw: .285, mass: 1490, doors: [-.84, .2], color: '#a3130d', inBuilt: { seat: [-.375, .87, .0, .20, .26, .36], wheel: [-.375, .66, -.42, -.42] } };
 SPEC.plow = { ...SPEC.boxtruck, color: '#c8641c', mass: 5200 }; // the box truck with a blade and a salt spreader (the model's)
 SPEC.taxi = { ...SPEC.sedan, color: '#f0b01e' }; // the sedan with a roof sign, lettering and a partition; its colour is in the picture
 export const VEHICLE_KINDS = [...Object.keys(SPEC), 'tractor'], EXTRA = {}; // EXTRA: kinds made elsewhere (army.js), kind -> color => vehicle

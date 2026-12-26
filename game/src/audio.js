@@ -348,12 +348,13 @@ function SYNTH() {
   const ENG = {
     sedan: { deg: EV(4), prim: [0, .0006, .0004, .0011], pipe: .0148, fb: .62, res: [92, 188, 410], cut: 1500, rough: .07, noise: .35, tick: .1, gr: .7 },
     sport: { deg: EV(6), prim: [0, .0003, .0007, .0002, .0005, .0008], pipe: .0105, fb: .7, res: [128, 285, 640], cut: 3000, rough: .04, noise: .3, tick: .06, gr: 1.2 },
+    v12: { deg: EV(12), prim: [0, .0005, .0002, .0008, .0003, .0006, .0001, .0009, .0004, .0007, .0002, .0005], pipe: .0118, fb: .68, res: [112, 248, 560], cut: 3300, rough: .04, noise: .34, tick: .07, gr: 1.25 }, // two banks of six
     van: { deg: EV(8), prim: [0, .0042, .0004, .0003, .0046, .0006, .0044, .0002], pipe: .0172, fb: .66, res: [68, 142, 330], cut: 1250, rough: .08, noise: .35, tick: .07, gr: .8 },
     diesel: { deg: EV(6), prim: [0, .0008, .0003, .0011, .0005, .0014], pipe: .0125, fb: .6, res: [54, 112, 260], cut: 1300, rough: .13, noise: .55, tick: .34, gr: 1.1 },
     tank: { deg: EV(12), prim: [0, .0014, .0003, .0021, .0008, .0017, .0005, .0024, .0002, .0012, .0019, .0007], pipe: .0205, fb: .66, res: [41, 86, 205], cut: 1050, rough: .15, noise: .6, tick: .22, gr: 1.4 },
     tractor: { deg: EV(3), prim: [0, .0005, .0011], pipe: .0085, fb: .5, res: [58, 124, 300], cut: 1700, rough: .16, noise: .5, tick: .45, gr: 1.1 }
   };
-  const RPM = { diesel: [620, 1150, 1800, 2500], tank: [560, 1050, 1700, 2400], sedan: [780, 1900, 3600, 5800], sport: [900, 2400, 4600, 7600], van: [680, 1600, 2900, 4600], tractor: [520, 1000, 1600, 2300] };
+  const RPM = { diesel: [620, 1150, 1800, 2500], tank: [560, 1050, 1700, 2400], sedan: [780, 1900, 3600, 5800], sport: [900, 2400, 4600, 7600], v12: [880, 2300, 4400, 7300], van: [680, 1600, 2900, 4600], tractor: [520, 1000, 1600, 2300] };
   for (const k in ENG) RPM[k].forEach((rpm, ri) => def(`eng_${k}_${ri}`, 1, () => {
     const E = ENG[k], cyc = 120 / rpm, N = Math.max(8, Math.round(2 / cyc)), L = Math.round(N * cyc * SR), T = L * 2, x = new Float32Array(T), flow = new Float32Array(T), n = E.deg.length, str = E.deg.map(() => R(1 - E.rough, 1 + E.rough));
     const w = Math.min(.0085, .34 * cyc / n + .0022), wn = w * SR | 0, tk = .0014 * SR | 0; let drift = 0;
@@ -955,7 +956,7 @@ export class Sfx {
 
   // vehicle: sedan wagon pickup van sport police tractor. rpm and load 0..1, speed in m/s, skid 0..1
   engine(kind) {
-    const k = { sedan: 'sedan', wagon: 'sedan', police: 'van', sport: 'sport', van: 'van', pickup: 'van', tractor: 'tractor', jeep: 'sedan', hatchback: 'sedan', offroader: 'van', boxtruck: 'diesel', plow: 'diesel', snowmobile: 'sport', bus: 'diesel', truck: 'diesel', tank: 'tank' }[kind] || 'sedan', R = { diesel: [620, 1150, 1800, 2500], tank: [560, 1050, 1700, 2400], sedan: [780, 1900, 3600, 5800], sport: [900, 2400, 4600, 7600], van: [680, 1600, 2900, 4600], tractor: [520, 1000, 1600, 2300] }[k];
+    const k = { sedan: 'sedan', wagon: 'sedan', police: 'van', sport: 'sport', van: 'van', pickup: 'van', tractor: 'tractor', jeep: 'sedan', hatchback: 'sedan', offroader: 'van', boxtruck: 'diesel', plow: 'diesel', snowmobile: 'sport', bus: 'diesel', p964: 'sport', countach: 'v12', truck: 'diesel', tank: 'tank' }[kind] || 'sedan', R = { diesel: [620, 1150, 1800, 2500], tank: [560, 1050, 1700, 2400], sedan: [780, 1900, 3600, 5800], sport: [900, 2400, 4600, 7600], v12: [880, 2300, 4400, 7300], van: [680, 1600, 2900, 4600], tractor: [520, 1000, 1600, 2300] }[k];
     const L = R.map((_, i) => this.loop(`eng_${k}_${i}`, { v: 0 })), air = this.loop('eng_intake', { v: 0 }), road = this.loop('road', { v: 0 }), skid = this.loop('skid', { v: 0 }); let sm = 0, off = false, p0 = null, t0 = 0, up = 0;
     return {
       rise: s => { t0 = this.ctx?.currentTime || 0; up = s; },   // comes in under the sound of the start
