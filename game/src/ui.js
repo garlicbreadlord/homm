@@ -348,7 +348,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   }
   drawGrid() {
     const q = this.$.q.value.trim().toLowerCase();
-    const list = this.items.filter(i => (q ? i.name.toLowerCase().includes(q) : i.tab === this.tab));
+    const list = this.items.filter(i => (q ? (i.name + ' ' + (i.aka || '')).toLowerCase().includes(q) : i.tab === this.tab));
     this.$.grid.replaceChildren(...list.map(it => {
       const b = document.createElement('button'); b.className = 'item'; b.append(this.icon(it)); const n = document.createElement('span'); n.textContent = it.name; b.append(n);
       b.onpointerdown = e => this.dragStart(e, it, -1); b.onclick = () => { if (!this._dragged) this.tapItem(it); }; b.ondblclick = () => this.closeMenu(); return b;

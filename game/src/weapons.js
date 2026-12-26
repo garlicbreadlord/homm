@@ -16,10 +16,15 @@ const DEF = {
   wood: { col: '#74452a', ro: .5, me: 0, rep: 3.4, grain: 1 }, ash: { col: '#9a7646', ro: .66, me: 0, rep: 3, grain: 1 }, black: { col: '#1a1b1c', ro: .74, me: 0, rep: 9 },
   olive: { col: '#454a30', ro: .7, me: .1, rep: 5, chips: 1 }, red: { col: '#7c1c17', ro: .55, me: .1, rep: 5, chips: 1 }, brass: { col: '#b98d40', ro: .32, me: .62, rep: 8 },
   jacket: { col: '#2b3941', ro: .72, me: 0, rep: 9, weave: 1 }, glove: { col: '#2c2620', ro: .7, me: 0, rep: 11, leather: 1 }, denim: { col: '#33425a', ro: .9, me: 0, rep: 14, weave: 1 }, boot: { col: '#4a3422', ro: .6, me: 0, rep: 8, leather: 1 }, hide: { col: '#6a4a30', ro: .72, me: 0, rep: 11, leather: 1 }, knit: { col: '#26292c', ro: .98, me: 0, rep: 24, weave: 1 },
+  chrome: { col: '#b4b9bd', ro: .2, me: .72, rep: 6 }, gunmetal: { col: '#4a4f55', ro: .42, me: .5, rep: 7 }, graphite: { col: '#2a2d32', ro: .55, me: .2, rep: 7 }, copper: { col: '#a8623a', ro: .34, me: .6, rep: 8 }, enamel: { col: '#a32018', ro: .26, me: .05, rep: 5 }, cream: { col: '#d9cfb4', ro: .4, me: 0, rep: 6 },
+  yellow: { col: '#c08a1c', ro: .5, me: .05, rep: 5, chips: 1 }, velvet: { col: '#7a2430', ro: .95, me: 0, rep: 12, weave: 1 }, glass: { glass: 1 }, void: { glow: [0, 0, 0] },
+  lit_green: { glow: [.25, 3, .5] }, lit_violet: { glow: [1.5, .45, 3.4] }, lit_plum: { glow: [2.1, .3, 3] }, lit_mint: { glow: [.3, 2.8, 1.7] }, lit_blue: { glow: [.5, 1.5, 3.4] }, lit_gold: { glow: [3.2, 1.7, .35] }, lit_white: { glow: [2.4, 2.7, 3] },
 };
 const MATS = {};
 export function weaponMaterial(n) {
   if (MATS[n]) return MATS[n];
+  if (DEF[n].glow) { const m = new THREE.MeshBasicMaterial({ vertexColors: true }); m.color.setRGB(...DEF[n].glow); m.userData = { keep: 1, lit: m.color.clone() }; m.name = 'weapon_' + n; return m; } // one for each gun, as it brightens and dims
+  if (DEF[n].glass) { const m = new THREE.MeshStandardMaterial({ color: '#cfe0e4', roughness: .06, transparent: true, opacity: .26, depthWrite: false, vertexColors: true }); m.name = 'weapon_' + n; return MATS[n] = m; }
   const d = DEF[n], S = 256, [c, g] = canvas(S), [o, h] = canvas(S); seed = 77 + n.length * 131 + n.charCodeAt(0);
   g.fillStyle = d.col; g.fillRect(0, 0, S, S); h.fillStyle = `rgb(255,${d.ro * 255 | 0},${d.me * 255 | 0})`; h.fillRect(0, 0, S, S);
   const blob = (q, x, y, r, col, a) => { for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) { const X = x + dx, Y = y + dy; if (X + r < 0 || X - r > S || Y + r < 0 || Y - r > S) continue; const w = q.createRadialGradient(X, Y, 0, X, Y, r); w.addColorStop(0, `rgba(${col},${a})`); w.addColorStop(1, `rgba(${col},0)`); q.fillStyle = w; q.fillRect(X - r, Y - r, 2 * r, 2 * r); } };
