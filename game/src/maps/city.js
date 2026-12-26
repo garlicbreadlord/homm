@@ -10,7 +10,7 @@ const inCity=(x,z)=>x>-98&&x<262&&abs(z)<236||x>-262&&x<-196&&abs(z)<166||x>PK.x
 const AVN=['RIVERSIDE AVE','FIRST AVE','SECOND AVE','HILL AVE'],STN=['NORTH ST','ALDER ST','CANAL ST','MARKET ST','FOUNDRY ST','BAKER ST','SOUTH ST'];
 export const city={
   id:'city',name:'Harrow',about:'A dense river city: towers, alleys, fire escapes and rooftops',size:800,start:'st2',spawn:{x:77.4,z:61.4,yaw:.02},
-  rifts:[['Canal Street arch',62,-66],['Square arch',118,54],['Riverside arch',-113,64],['Hill arch',214,112],['Dock arch',-214,92]],
+  rifts:[['Canal Street arch',53,-44],['Square arch',118,54],['Riverside arch',-113,64],['Hill arch',236,86],['Dock arch',-214,92]],
   homes:[[/row_brown/,150,'The brownstone'],[/row_greek/,240,'The house with the columns'],[/wu_flats/,420,'The walk-up']],
   todo:['favor','home','paper','realm','dinner','six','thief','company','cell','film'],
   match:{x:20,z:0,r:345,high:290},
