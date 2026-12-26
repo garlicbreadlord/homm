@@ -6,14 +6,15 @@
 import * as THREE from 'three';
 import {patch} from './shaders.js';
 import {SKIN} from './vehicles.js';
+import {snowmobile} from './snowmobile.js';
 import {dentGeo,undent,ownGeo} from './dent.js';
 const V3=THREE.Vector3,OPEN=1.13,WH=['fl','fr','rl','rr'],clamp=(v,a,b)=>v<a?a:v>b?b:v,A=p=>({x:p.x,y:p.y,z:p.z}),v1=new V3(),v2=new V3(),q1=new THREE.Quaternion(),C0=new THREE.Color();
 export const PAINT=['#34493d','#a89468','#2d4a6e','#7a2620','#8b8f8d','#5a3b28','#3d6066','#cfc6b0','#2a2d31'],TONE=1.8;
 // Where the lamps sit: x, y, z of the right one, width, height; head, then tail
-const LAMPS={wagon:[[.625,.627,-2.462,.2,.105],[.772,.76,2.462,.09,.15]],sedan:[[.625,.627,-2.462,.2,.105],[.772,.76,2.462,.09,.15]],taxi:[[.625,.627,-2.462,.2,.105],[.772,.76,2.462,.09,.15]],pickup:[[.66,.80,-2.63,.2,.13],[.80,.90,2.63,.09,.2]],hatchback:[[.59,.64,-2.03,.19,.105],[.73,.77,2.03,.09,.15]],sport:[[.64,.55,-2.27,.2,.08],[.72,.66,2.29,.2,.08]],van:[[.68,.7,-2.61,.18,.13],[.85,.85,2.6,.09,.2]],offroader:[[.62,.78,-2.03,.16,.14],[.78,.9,2.0,.09,.18]],boxtruck:[[.74,.82,-2.96,.19,.14],[.92,.92,2.95,.09,.18]],bus:[[.82,.865,-5.53,.42,.17],[1.0,.80,5.52,.13,.13]]};
-const LID={wagon:[.8,1.02,-.75,2.05,.8],van:[.92,1.18,-1.5,1.4,.9],boxtruck:[1.0,1.28,-1.5,.95,.98],pickup:[.8,1.55,-.45,.38,.82,1]};
+const LAMPS={wagon:[[.625,.627,-2.462,.2,.105],[.772,.76,2.462,.09,.15]],sedan:[[.625,.627,-2.462,.2,.105],[.772,.76,2.462,.09,.15]],taxi:[[.625,.627,-2.462,.2,.105],[.772,.76,2.462,.09,.15]],pickup:[[.66,.80,-2.63,.2,.13],[.80,.90,2.63,.09,.2]],hatchback:[[.59,.64,-2.03,.19,.105],[.73,.77,2.03,.09,.15]],sport:[[.64,.55,-2.27,.2,.08],[.72,.66,2.29,.2,.08]],van:[[.68,.7,-2.61,.18,.13],[.85,.85,2.6,.09,.2]],offroader:[[.62,.78,-2.03,.16,.14],[.78,.9,2.0,.09,.18]],boxtruck:[[.74,.82,-2.96,.19,.14],[.92,.92,2.95,.09,.18]],plow:[[.74,.82,-2.96,.19,.14],[.92,.92,3.44,.09,.18]],snowmobile:[[.13,.80,-1.33,.14,.08],[.12,.68,1.41,.12,.05]],bus:[[.82,.865,-5.53,.42,.17],[1.0,.80,5.52,.13,.13]]};
+const LID={plow:[1.0,1.28,-1.5,.95,.98],wagon:[.8,1.02,-.75,2.05,.8],van:[.92,1.18,-1.5,1.4,.9],boxtruck:[1.0,1.28,-1.5,.95,.98],pickup:[.8,1.55,-.45,.38,.82,1]};
 let made=0;
-export function carSkins(W,M,tex,AO){for(const k of M.info.cars)skin(k,W,M,tex,AO);}
+export function carSkins(W,M,tex,AO){if(M.info.snowmobile)snowmobile(M.info.snowmobile);for(const k of M.info.cars)skin(k,W,M,tex,AO);}
 function skin(kind,W,M,tex,AO){
   const O=M.info[kind].origin,NM=WH.filter(n=>O['door_'+n]),LP=LAMPS[kind],geo=k=>M.geo(kind+'.p.'+k,'color2'),t={c:tex(kind+'_c',1),n:tex(kind+'_n'),r:tex(kind+'_r')};
   // some bodies come with a lid at the height of the windows; it would lie on the driver's lap. The pickup's own bench goes too: the coded one is there
@@ -35,11 +36,12 @@ function skin(kind,W,M,tex,AO){
   const lampM=(c,k)=>new THREE.MeshStandardMaterial({color:0x111111,emissive:c,emissiveIntensity:k,roughness:.4});const headM=lampM('#fff1d6',9),tailM=lampM('#ff0a06',.7),stopM=lampM('#ff0a06',2.4);
 
   const NF=islands().length;
-  SKIN[kind]=raw=>{const v=raw();if(kind==='boxtruck')v.size=M.info[kind].size.slice();const body=v.body,inner=v.inBuilt?v.steerMesh:v.meshes.interior,mesh=(k,m,p)=>{const o=new THREE.Mesh(k.startsWith('glass')?pane0(k):geo(k),m);o.name=k==='body'?'paint':k;o.userData.k=k;o.castShadow=o.receiveShadow=true;p.add(o);return o;};
+  SKIN[kind]=raw=>{const v=raw();if(kind==='boxtruck')v.size=M.info[kind].size.slice();if(kind==='plow')v.size=[2.3,2.32,8.3]; /* the blade is out in front */const body=v.body,inner=v.inBuilt?v.steerMesh:v.meshes.interior,mesh=(k,m,p)=>{const o=new THREE.Mesh(k.startsWith('glass')?pane0(k):geo(k),m);o.name=k==='body'?'paint':k;o.userData.k=k;o.castShadow=o.receiveShadow=true;p.add(o);return o;};
     for(const k of['paint','trim','glass','head','tail'])if(v.meshes[k]){body.remove(v.meshes[k]);v.meshes[k].geometry.dispose();}
     let tint=PAINT[made++%PAINT.length];const pm=()=>paint(tint),B=mesh('body',pm(),body),G=mesh('glass',glassM,body);G.renderOrder=2;
     const doors=NM.map((n,i)=>{const g=new THREE.Group();g.position.fromArray(O['door_'+n]);body.add(g);const m=mesh('door_'+n,pm(),g),p=mesh('glass_'+n,glassM,g);p.renderOrder=2;return{n,i,g,m,p,sg:n[1]==='r'?1:-1,ang:0,to:0,av:0,free:0,off:null,hold:0};});
-    WH.forEach((n,i)=>{const w=v.wheels[i];w.clear();mesh('wheel_'+n,pm(),w);});
+    if(v.bars){const s=mesh('steer',pm(),v.steerMesh);s.rotation.x=Math.PI/2;v.skis=['ski_l','ski_r'].map(k=>{const s=mesh(k,pm(),body);s.position.fromArray(O[k]);return s;});}
+    else WH.forEach((n,i)=>{const w=v.wheels[i];w.clear();mesh('wheel_'+n,pm(),w);});
     const lamp=(x,y,z,w,h,m)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);o.position.set(x,y,z);if(z<0)o.rotation.y=Math.PI;o.visible=false;o.name='lamp';o.userData.cs=false;body.add(o);return o;};
     const heads=[-1,1].map(s=>lamp(s*LP[0][0],...LP[0].slice(1),headM)),tails=[-1,1].map(s=>lamp(s*LP[1][0],...LP[1].slice(1),tailM));
     const panes=[...islands().map(q=>({m:G,vs:q.vs,center:q.center,size:q.size})),...doors.map(D=>{const g=pane0('glass_'+D.n);g.computeBoundingBox();const c=g.boundingBox.getCenter(new V3());return{m:D.p,D,at:c,vs:[...Array(g.attributes.position.count).keys()],center:c.clone().add(D.g.position),size:g.boundingBox.getSize(new V3())};})].map(p=>({...p,broken:false,crack:0}));
@@ -51,7 +53,7 @@ function skin(kind,W,M,tex,AO){
       ownPart(i){if(i===0)own(B);else if(i===1)own(G);else if(doors[i-2]&&!doors[i-2].off){own(doors[i-2].m);own(doors[i-2].p);}},
       meshes:{paint:B,interior:inner},
       plain:raw,
-      setPaint(hex){if(hex&&hex!=='#ffffff')tint=hex;v.tint=tint;const m=pm();for(const o of[B,...doors.map(D=>D.m),...v.wheels.map(w=>w.children[0])])o.material=m;},
+      setPaint(hex){if(hex&&hex!=='#ffffff')tint=hex;v.tint=tint;const m=pm();for(const o of[B,...doors.map(D=>D.m),...(v.bars?[v.steerMesh.children[0],...v.skis]:v.wheels.map(w=>w.children[0]))])o.material=m;},
       setLights(on,brake){if(lamps[0]!==on){lamps[0]=on;for(const o of heads)o.visible=!!on;}const b=brake?2:on?1:0;if(lamps[1]!==b){lamps[1]=b;for(const o of tails){o.visible=b>0;o.material=b>1?stopM:tailM;}}},
       nearestPane(pt){let b=-1,d=1e9;panes.forEach((p,i)=>{const q=p.center.distanceTo(pt);if(!p.broken&&!p.D?.off&&q<d){d=q;b=i;}});return b;},
       // the first blow mostly cracks a pane; the next takes it out
@@ -71,9 +73,9 @@ function skin(kind,W,M,tex,AO){
         for(const D of doors){if(D.off){const i=W.des.live.indexOf(D.off);if(i>=0)W.des.drop(i);W.scene.remove(D.g);D.g.matrixAutoUpdate=true;D.g.visible=true;D.g.scale.set(1,1,1);D.g.position.fromArray(O['door_'+D.n]);body.add(D.g);D.off=null;}D.ang=D.to=D.av=D.free=D.hold=0;D.g.rotation.set(0,0,0);}v.bent=0;v.ajar=0;},
       useDoor(i,open=!doors[i].to){const D=doors[i];if(!D||D.off)return;D.free=0;D.to=open?OPEN:0;D.hold=0;if(open||D.ang>.02)v.ajar=1;W.sfx.play(open?'cardoor_open':'cardoor_close',{p:A(world(D.g.position)),v:open?1:.35});},
       // the driver getting in or out: opens, then shuts by itself (main.js makes the sounds)
-      swing(i,t){const D=doors[i];if(D.off)return;D.free=0;D.to=OPEN;D.ang=Math.max(D.ang,.35);D.hold=t;D.still=1;v.ajar=1;},
+      swing(i,t){const D=doors[i];if(!D||D.off)return;D.free=0;D.to=OPEN;D.ang=Math.max(D.ang,.35);D.hold=t;D.still=1;v.ajar=1;},
       doorAt(p){const l=v.group.worldToLocal(v1.copy(p));if(!O.door_fl){for(const D of doors){const o=D.g.position;if(!D.off&&l.y>.2&&l.y<v.size[1]-.4&&Math.abs(l.x-o.x)<.8&&l.z>o.z-.06&&l.z<o.z+1.2)return D.i;}return-1;} /* the bus has its doors on one side */const z0=O.door_fl[2];if(l.y<.2||l.y>v.size[1]-.02||l.z<z0-.06||l.z>(NM[2]?O.door_rl[2]+.91:z0+1)||Math.abs(l.x)<.45)return-1;const i=(NM[2]&&l.z>=O.door_rl[2]?2:0)+(l.x>0?1:0);return doors[i].off?-1:i;},
-      tick(dt){const inside=v===W.drive&&W.camMode,gm=inside?inM:v===W.drive||v.remote?outM:glassM;if(G.material!==gm)for(const o of v.glass)if(!v.burnt)o.material=gm;
+      tick(dt){if(v.skis)for(const s of v.skis)s.rotation.y=v.steer||0;const inside=v===W.drive&&W.camMode,gm=inside?inM:v===W.drive||v.remote?outM:glassM;if(G.material!==gm)for(const o of v.glass)if(!v.burnt)o.material=gm;
         for(const D of doors)if(D.off){const b=D.off.body;if(!b||!W.des.live.includes(D.off)){if(!D.lost){D.lost=1;W.scene.remove(D.g);}continue;}const t=b.translation(),r=b.rotation();D.g.matrix.compose(v1.set(t.x,t.y,t.z),q1.set(r.x,r.y,r.z,r.w),v2.set(1,1,1));D.g.matrixWorldNeedsUpdate=true;}
         if(!v.ajar&&!doors.some(D=>D.free))return;const lv=v.body3?.linvel();let ax=0,az=0;if(lv&&dt>0){if(last){v1.set((lv.x-last.x)/dt,0,(lv.z-last.z)/dt).applyQuaternion(q1.copy(v.group.quaternion).invert());ax=clamp(-v1.x,-30,30);az=clamp(v1.z,-30,30);}last={x:lv.x,z:lv.z};}
         let open=0;for(const D of doors){if(D.off)continue;if(D.free){D.av+=(Math.cos(D.ang)*ax*-D.sg*1.2+Math.sin(D.ang)*az*1.2-Math.sin(D.ang)*Math.abs(v.fs||0)*.35-D.av*1.1)*dt;D.ang+=D.av*dt;if(D.ang>OPEN){D.ang=OPEN;if(D.av>1.5)W.sfx.impact('metal',.25,{p:A(world(D.g.position))});D.av*=-.3;}else if(D.ang<.03){D.ang=.03;if(D.av<-1.2)W.sfx.play('cardoor_close',{p:A(world(D.g.position)),v:.5});D.av*=-.35;}}

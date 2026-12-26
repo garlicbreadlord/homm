@@ -377,11 +377,18 @@ normal=normalize(mix(normal*faceDirection,up,.4));
 #endif
 vec3 wN=normalize((vec4(normal,0.)*viewMatrix).xyz);
 { float outd=1.-step(.25,gIn);
+  #ifdef CABIN
+  outd=0.; // the inside of a car stays dry
+  #endif
   // Rain and damp: darker, shinier. Snow: settles on what faces up.
   #ifndef M_GRASS
   float w=uWet*outd*(.35+.65*clamp(wN.y,0.,1.)); diffuseColor.rgb*=1.-.42*w; gRough=mix(gRough,gRough*.42,w);
   #endif
-  if(uSnow>0.){ float sn=uSnow*outd*smoothstep(.25,.75,wN.y+(vn(vWP.xz*1.7+vWP.y)*.5+vn(vWP.xz*9.)*.2-.35)*(1.6-uSnow));
+  if(uSnow>0.){
+  #ifdef VIEWMODEL
+  outd=0.; // no snow settles on what is in the hand
+  #endif
+  float sn=uSnow*outd*smoothstep(.25,.75,wN.y+(vn(vWP.xz*1.7+vWP.y)*.5+vn(vWP.xz*9.)*.2-.35)*(1.6-uSnow));
   #ifdef M_GRASS
   sn=uSnow*smoothstep(.1,.9,vH)*.8; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.21,.15),uSnow*.8);
   #endif

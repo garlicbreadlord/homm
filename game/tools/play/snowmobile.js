@@ -1,0 +1,8 @@
+// The snowmobile and the snowplow (MAP=snow): where they stand, how fast on snow, on the lake and on a slope, whether they stay upright in turns.
+const bad=[],out=[];W.ui.playing=true;const R=W.fleet.recs,sl=R.filter(r=>r.kind==='snowmobile'),pl=R.filter(r=>r.kind==='plow');out.push(`${sl.length} snowmobiles, ${pl.length} plows`,...sl.concat(pl).map(r=>`${r.kind} ${r.x.toFixed(0)} ${r.z.toFixed(0)}`));if(sl.length<6||pl.length<2)bad.push('too few');
+const up=v=>1-2*(v.q.x*v.q.x+v.q.z*v.q.z),spd=v=>Math.hypot(v.body3.linvel().x,v.body3.linvel().z),run=(v,n,i)=>{input({mx:0,...i});let m=1,t=0;for(let k=0;k<n;k++){step(1);m=Math.min(m,up(v));t=Math.max(t,spd(v));}return{up:+m.toFixed(2),top:+t.toFixed(1),end:+spd(v).toFixed(1)};};
+const at=async(kind,x,z,yaw)=>{if(W.drive)GAME.exitCar();await GAME.go(x,z,yaw);const v=GAME.addCar(kind,null,x+2,z,yaw);step(40);GAME.enterCar(v);step(10);return v;},say=(n,r,ok)=>{out.push(n+' '+JSON.stringify(r));if(!ok)bad.push(n+' '+JSON.stringify(r));};
+let v=await at('snowmobile',-120,140,-Math.PI/2),r=run(v,300,{my:1});say('lake, 5 s straight',r,r.top>14&&r.up>.9);r=run(v,240,{my:1,mx:1});say('lake, full turn',r,r.up>.55);r=run(v,300,{my:-1,mx:0});say('brakes',r,r.end<9);
+for(const k of['snowmobile','plow','sedan']){v=await at(k,250,300,0);r=run(v,300,{my:1});say(k+' on a field',r,k==='sedan'||r.top>(k==='plow'?6:12)&&r.up>.75);r=run(v,200,{my:1,mx:.8});say(k+' field turn',r,k==='sedan'||r.up>.5);}
+v=await at('snowmobile',201,-206,Math.atan2(-36,62));const y=v.pos.y;r=run(v,300,{my:1});say('up the piste, climbed '+(v.pos.y-y).toFixed(1),r,v.pos.y-y>4);input({my:0});step(120);GAME.exitCar();step(60);out.push('off it at height '+(P.p.y-W.ter.h(P.p.x,P.p.z)).toFixed(2));
+return{bad,out};

@@ -11,6 +11,7 @@ export const snow={
   snow:1,ice:1,exact:1,piste:PISTE, // exact: a tag may name one plan
   noJetties:1,noReeds:1,
   match:{x:0,z:10,r:400,high:270},
+  cover:{seed:9,along:[['main',60,960,40],['shore',20,920,48],['farm',20,420,55],['mill',20,320,55],['lodge',20,400,60]]},
   rifts:[['Church arch',-108,-52],['Lodge arch',150,-128],['Lake arch',150,196],['Farm arch',330,150],['Ridge arch',-250,-250]],
   homes:[[/log_cabin|cab_loft/,180,'The log cabin'],[/farm_classic/,260,'The old farmhouse'],[/farm_gable/,420,'The new farmhouse']],
   todo:['favor','home','hunt','sled','paper','realm','dinner','six','thief','company','cell','wall'],
@@ -52,6 +53,11 @@ export const snow={
   tree:(k,c)=>c<.62?2:c<.88?0:c<.96?5:6,
   parks:areas=>areas.filter(a=>a.k==='green').map(a=>[a,5,0]),
   exits:[['main',0],['main',1]],
+  // snowmobiles where people live far out and by the lake, plows at the fire station, the gas station and on the pass
+  cars({car,lots,toW,roads,sideAt,atan2,along}){const by=Object.fromEntries(roads.map(r=>[r.id,r])),RED=['#9c1f1a','#24415e','#2f4a35','#1e1f22','#b8741c'];let n=0;
+    const sled=(x,z,yaw)=>car('snowmobile',RED[n++%5],x,z,yaw,{own:1});for(const l of lots){const P=/^lodge/.test(l.plan)?[[0,0],[1.9,.2],[3.8,-.1]]:/^lookout/.test(l.plan)?[[0,0]]:/^cab_loft|^farm_/.test(l.plan)&&l.seed%2?[[0,0]]:[];for(const[a,b]of P){const[x,z]=toW(l,l.e.x1+2.2+a,l.e.z1-1.5+b);sled(x,z,l.yaw+PI+.1*b)}}
+    for(const[a,k]of[[1.45,0],[1.49,1],[3.05,0],[5.5,0]]){const x=LK.x+cos(a)*(LK.rx+7),z=LK.z+sin(a)*(LK.rz+7);sled(x,z,a+k*.2)}
+    for(const[id,s,side]of[['main',330,1],['main',by.main.len-300,-1],['lodge',95,1],['farm',150,1]]){const p=along(by[id],s),q=sideAt(by[id],s,side,-1.5);car('plow','#c8641c',q.x,q.z,atan2(-p.dx*side,-p.dz*side),{own:1})}},
   streets({roads,byId,lots,areas,prop,sideAt,toW,other,crossAt,mul,waterD,f3}){
     const r=mul(7719),any=a=>a[floor(r()*a.length)];
     for(const side of[-1,1]){let n=0;for(let s=byId.main.len*.31;s<byId.main.len*.7;s+=9+r()*7){const p=sideAt(byId.main,s,side,.7);if(other(byId.main,p,3))continue;const k=n++%6===2?'hydrant':any(['bin','bench','newsbox','planter','postbox','aframe']);prop(k,p.x,p.z,p.yaw+(/newsbox|postbox|bench/.test(k)?PI:0),k==='aframe'?{txt:any(['HOT SOUP','COCOA 1.50','SKI WAX','COME ON IN'])}:{},k==='bench'?.95:.45)}}
