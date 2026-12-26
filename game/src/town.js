@@ -536,6 +536,8 @@ export function*kerbSteps(){if(_kerbs)return;const K=[],seen=new Set(),id=(x,z)=
 // ------------------------------------------------------------------
 // start on the pavement of Maple Avenue where the way ahead is clear and houses stand on both sides
 const sp=(()=>{const r=byId[MP?MP.start:'maple'];let b=null,bs=-1;for(let s=r.len*.25;s<r.len*.75;s+=2.5)for(const d of[1,-1]){const side=1,off=r.walk[0]+r.walk[1]*.5,q=sideAt(r,s,side,off);let ok=okAt(q.x,q.z,.3)||driveAt(q.x,q.z);if(!ok)continue;let c=0;for(let k=1;k<18;k++){const f=sideAt(r,s+d*k,side,off);if(!busy(f.x,f.z,.35))c++;else break}const n=lotsNear(along(r,s+d*28).x,along(r,s+d*28).z,34).length;if(c+n*3>bs){bs=c+n*3;b=[q,(p=>({dx:p.dx*d,dz:p.dz*d}))(along(r,s))]}}return b||[sideAt(r,60,1,3),along(r,60)]})();
+{ // some of the sports cars are the two that people know; the two nearest to where the player starts are one of each
+  const S=cars.filter(c=>c.kind==='sport'&&!c.wreck),o=MP?.spawn||sp[0],d=c=>hypot(c.p[0]-o.x,c.p[2]-o.z);S.sort((a,b)=>d(a)-d(b));let m=0;S.forEach((c,i)=>{if(i>1&&i%4)return;const n=m++&1,k=n&&MP?.id==='snow'?0:n;c.kind=k?'countach':'p964';c.color=(k?['#a3130d','#c4c3bd','#141416','#bd970f','#16306a']:['#c4a212','#a3160f','#17181a','#4a1238','#16343a'])[(m-1>>1)%5];c.own=1;});}
 export const TOWN={size:SIZE,name:MP?MP.name:'Hollow Pine',id:MP?MP.id:'town',crowd:MP?.crowd||1,match:MP?MP.match:{x:0,z:0,r:410,high:270},paved:MP?.paved?.(),roads,lots,lamps,streetProps:props,cars,wires,drives,decals,crossings,areas,parking,bridges,farms,
   get props(){return this._p||(this._p=[...props,...lots.flatMap(l=>yardOf(l).props)])},
   lagoons,

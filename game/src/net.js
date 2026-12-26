@@ -124,7 +124,7 @@ export class Net {
   }
   me() { return this.room?.peers?.().find(q => q.sameTab)?.peer; }
   fired(p, e) {
-    const W = this.W, id = txt(e[2], 20), g = this.api.GUNS[id], o = new V3(num(e[3], -SIZE, SIZE), num(e[4], -60, 400), num(e[5], -SIZE, SIZE)), d = new V3(num(e[6], -1, 1), num(e[7], -1, 1), num(e[8], -1, 1)); if (!g || g.melee || d.lengthSq() < .5 || o.distanceTo(W.cam.position) > 260) return; d.normalize(); const m = o.clone().addScaledVector(d, .9);
+    const W = this.W, id = txt(e[2], 20), g = this.api.GUNS[id], o = new V3(num(e[3], -SIZE, SIZE), num(e[4], -60, 400), num(e[5], -SIZE, SIZE)), d = new V3(num(e[6], -1, 1), num(e[7], -1, 1), num(e[8], -1, 1)); if (!g || g.melee || d.lengthSq() < .5 || o.distanceTo(W.cam.position) > 260) return; d.normalize(); if (g.odd) return W.bonk?.seen(id, o, d); const m = o.clone().addScaledVector(d, .9);
     W.sfxRaw.gun(g.proj === 'rocket' ? 'launcher' : g.shot === 'shell' ? 'glauncher' : id, { p: [m.x, m.y, m.z] }); W.flash?.(m, [1, .78, .45], 40, 12, .05); W.fx.p(m, { x: d.x * 2, y: d.y * 2, z: d.z * 2 }, { size: .2, grow: .6, life: .06, col: [1, .72, .35], a: .9, k: 1 }); W.fx.p(m, { x: d.x * 190, y: d.y * 190, z: d.z * 190 }, { size: .045, grow: 0, life: .3, col: [1.6, .9, .3], a: .8, k: 1, drag: 0 });
     if (!g.proj && g.shot !== 'shell') { const h = W.phys.ray(o, d, 140, null); if (h && h.e?.t !== 'person') { W.sfxRaw.play('bullet_' + (W.sfxRaw.meta?.has('bullet_' + (h.e?.p?.snd || 'dirt')) ? h.e?.p?.snd || 'dirt' : 'dirt'), { p: [h.p.x, h.p.y, h.p.z] }); W.fx.dust(h.p, 3, .18, [.5, .47, .42], .7); } }
   }

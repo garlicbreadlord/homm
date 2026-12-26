@@ -9,7 +9,8 @@ for S in sys.argv[1:]:
         n = os.path.basename(f)[:-7]; w = Image.open(f).size[0]; h = max(256, w // 2)
         rd = lambda k, s: np.asarray(Image.open(os.path.join(S, f'{n}_{k}.webp')).convert('RGB').filter(ImageFilter.MaxFilter(3 if k == 'm' else 1)).resize((s, s), Image.BOX)).astype(np.float32) / 255
         out = lambda a, k, q: Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8), 'RGB').save(os.path.join(G, f'{n}_{k}.webp'), quality=q, method=6)
-        a = rd('n', h); xy = a[..., :2] * 2 - 1; m = rd('m', h); c = rd('c', w)
+        a = rd('n', h); xy = a[..., :2] * 2 - 1; l = np.sqrt((xy ** 2).sum(-1, keepdims=True)); xy = xy * np.clip((l - .012) / .02, 0, 1); a[..., :2] = xy * .5 + .5 # next to nothing is flat, or smooth paint shows the squares of the packed picture
+        m = rd('m', h); c = rd('c', w)
         j = os.path.join(S, n.replace('_far', '') + '.json'); lv = json.load(open(j)).get('livery')
         if lv: # one fixed colour: it goes into the picture at full size, so lettering stays sharp; 1.8 is TONE in wagon.js
             lin = lambda q: np.where(q <= .04045, q / 12.92, ((q + .055) / 1.055) ** 2.4); p = np.asarray(Image.open(os.path.join(S, f'{n}_m.webp')).convert('RGB')).astype(np.float32)[..., :1] / 255; t = lin(np.array([int(lv[i:i + 2], 16) / 255 for i in (1, 3, 5)])) * 1.8

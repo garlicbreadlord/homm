@@ -3,12 +3,13 @@
 // reload = [seconds, place, push along the gun] for each hand, parts(c) = moving parts of this frame.
 import * as THREE from 'three';
 import { loft, plate, screw, guard, trigger, serr, bore } from './weapons.js';
+import { BUILD3, ICON3, SPEC3 } from './wonder.js';
 const PI = Math.PI, V3 = THREE.Vector3, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, io = t => t * t * (3 - 2 * t);
 export const at = (t, ks) => { let p = ks[0]; for (const k of ks) { if (t < k[0]) return lerp(p[1], k[1], io(clamp((t - p[0]) / (k[0] - p[0])))); p = k; } return p[1]; };
 const ring = (n, f) => { for (let i = 0; i < n; i++) f(i / n * 2 * PI, i); };
-const around = (k, b, n, r, y, z, s, o = {}) => ring(n, a => k.box(b, s, [0, 0, 0], { rad: .001, ...o, m: new THREE.Matrix4().makeRotationZ(a + (o.off || 0)).setPosition(0, y, z).multiply(new THREE.Matrix4().makeTranslation(0, r, 0)) }));
-const pistolGrip = (k, b = 'black', w = .028) => { plate(k, b, [[-.018, .012], [-.022, -.02], [-.044, -.088], [-.038, -.098], [.004, -.1], [.012, -.092], [.02, -.04], [.03, -.012], [.032, .012]], w, 0, { bev: .006, bs: 3 }); for (let i = 0; i < 8; i++) k.both(s => k.box('black', [.0014, .0026, .028], [s * w * .5, -.03 - i * .0075, .01 + i * .0022], { sharp: 1, r: [.28, 0, 0], color: '#666666' })); };
-const rail = (k, y, z0, z1, x = 0) => { k.box('black', [.017, .004, z1 - z0], [x, y, (z0 + z1) / 2], { rad: .001 }); for (let z = z0 + .006; z < z1 - .004; z += .0105) k.box('black', [.021, .0045, .0055], [x, y + .0035, z], { sharp: 1 }); };
+export const around = (k, b, n, r, y, z, s, o = {}) => ring(n, a => k.box(b, s, [0, 0, 0], { rad: .001, ...o, m: new THREE.Matrix4().makeRotationZ(a + (o.off || 0)).setPosition(0, y, z).multiply(new THREE.Matrix4().makeTranslation(0, r, 0)) }));
+export const pistolGrip = (k, b = 'black', w = .028) => { plate(k, b, [[-.018, .012], [-.022, -.02], [-.044, -.088], [-.038, -.098], [.004, -.1], [.012, -.092], [.02, -.04], [.03, -.012], [.032, .012]], w, 0, { bev: .006, bs: 3 }); for (let i = 0; i < 8; i++) k.both(s => k.box('black', [.0014, .0026, .028], [s * w * .5, -.03 - i * .0075, .01 + i * .0022], { sharp: 1, r: [.28, 0, 0], color: '#666666' })); };
+export const rail = (k, y, z0, z1, x = 0) => { k.box('black', [.017, .004, z1 - z0], [x, y, (z0 + z1) / 2], { rad: .001 }); for (let z = z0 + .006; z < z1 - .004; z += .0105) k.box('black', [.021, .0045, .0055], [x, y + .0035, z], { sharp: 1 }); };
 const vents = (k, x, y, z0, n, step, h = .008, l = .02) => { for (let i = 0; i < n; i++) k.both(s => k.box('black', [.0016, h, l], [s * x, y, z0 - i * step], { rad: .002, color: '#1a1a1a' })); };
 const bullet = (k, p, r, l, o = {}) => { const z = p[2]; k.rod('brass', r, r, l * .62, [p[0], p[1], z + l * .19], { n: o.n || 10 }); k.rod('brass', r * .35, r * .78, l * .38, [p[0], p[1], z - l * .31], { n: o.n || 10, color: '#c98a5a' }); };
 const peep = (k, y, z, r = .006, b = 'blued') => { k.add(b, new THREE.TorusGeometry(r, .0021, 6, 18), { p: [0, y, z] }); k.box(b, [.012, .008, .008], [0, y - r - .004, z], { rad: .001 }); };
@@ -189,3 +190,4 @@ export const SPEC = {
     parts(c) { const { M, vm } = c, f = c.P * .14; M.limbT.rotation.x = f; M.limbB.rotation.x = -f; for (const [g, s, l] of [[M.strT, 1, M.limbT], [M.strB, -1, M.limbB]]) { vA.set(0, s * .165, .115).applyAxisAngle(new V3(1, 0, 0), l.rotation.x).add(l.position); string(g, vA.clone(), new V3(0, c.ny, c.nz)); }
       const on = c.t >= .44 || c.t < 0 && c.ammo > 0 && c.u > .02; M.arrow.visible = on; if (c.t >= 0 && c.t < .85) { M.arrow.position.copy(c.rh.p).sub(c.p).applyQuaternion(qA.copy(c.q).invert()); M.arrow.rotation.set(at(c.t, [[0, -.9], [.44, -.7], [.8, 0]]), at(c.t, [[0, .5], [.44, .3], [.8, 0]]), 0); } else { M.arrow.position.set(0, c.ny, c.nz); M.arrow.rotation.set(0, 0, 0); } } },
 };
+Object.assign(BUILD2, BUILD3); Object.assign(ICON2, ICON3); Object.assign(SPEC, SPEC3);
