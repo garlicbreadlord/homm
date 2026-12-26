@@ -73,8 +73,10 @@ export function toolboxItems(W){const items=propItems(),have=new Set(items.map(i
   const FA={ceil:[2.6],tube:[2.6],pendant:[2.6],hangsign:[2.6,'OPEN'],crate:[0]},add=i=>{if(!have.has(i.id)){have.add(i.id);items.push(i);}};
   for(const k of Object.keys(FU.F)){const mk=r=>FU.F[k](r,FU.PALS[r()*FU.PALS.length|0],...(FA[k]||[])),it={id:'f_'+k,name:nm(k),tab:'props',still:1,make:()=>mk(r),pic:()=>mk(seeded(k)).ps};const old=items.find(i=>i.id===it.id);if(old)Object.assign(old,{name:it.name,still:1,pic:it.pic});else add(it);}
   // street and yard: every kind, looking as it does where the town first uses it
+  // what a map has none of still needs a size
+  const SIZE={pier:{l:12,w:3.2},jetty:{l:8,w:1.6},bridge:{l:12,w:9,rw:7,g:0,walk:1}};
   const ex={};for(const p of world.TOWN.props)ex[p.k]??=p;const street=(id,name,p)=>add({id:'s_'+id,name,tab:'street',still:1,make:()=>world.propPieces(p,'o')});
-  for(const k of world.PROP_KINDS)if(k!=='fence')street(k,nm(k,'s_'),{...ex[k],k,tilt:0,p:[0,0,0],yaw:0});
+  for(const k of world.PROP_KINDS)if(k!=='fence')street(k,nm(k,'s_'),{...SIZE[k],...ex[k],k,tilt:0,p:[0,0,0],yaw:0});
   for(const[s,c,n,w]of[['picket','#f0ece0','White picket fence',2.4],['board','#8a6a48','Tall board fence',2.4],['rail','#7a6248','Rail fence',2.4],['iron','#1c2022','Iron fence',2.4]])street('fence_'+s,n,{k:'fence',sty:s,c,w});
   for(const kind of['town','road']){const l={...world.TOWN.lamps.find(l=>(l.kind==='town')===(kind==='town')),p:[0,0,0],yaw:0,on:1,deco:kind==='town'?1:0};add({id:'s_lamp_'+kind,name:kind==='town'?'Town street lamp':'Road lamp',tab:'street',still:1,make:()=>{const o=world.lampPieces(l,'o');return{pieces:o.pieces,lights:[{p:o.head,c:l.c,i:l.i,r:l.r}]};}});}
   // plants
