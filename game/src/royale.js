@@ -12,6 +12,7 @@ import { CHEST, HEAD, HAR } from './body.js';
 import { lay } from './holdgun.js';
 import { Jumpers, canopy } from './jumpers.js';
 import { Heights } from './heights.js';
+import { across } from './across.js';
 
 const { hypot, sin, cos, min, max, abs, PI, random, atan2, floor, sqrt, exp } = Math, V3 = THREE.Vector3, cl = (v, a = 0, b = 1) => min(b, max(a, v)), R = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.length)];
 const COUNT = 99, HIGH = 270, NEAR = 95, KEEP = 118, SIGHT = 300, SEE = 95, AGGRO = 3;
@@ -189,14 +190,7 @@ export class Royale {
     const L = []; for (let e = best; e; e = e[3]) L.push(e[2]); L.reverse(); if (L.length > 1 && hypot(L[1].x - f.x, L[1].z - f.z) < hypot(L[1].x - L[0].x, L[1].z - L[0].z)) L.shift(); /* not back to where they have just been */ f.path = L;
   }
   // across the gardens and round the houses, two metres at a time: as near to a place as one can get on foot
-  cut(f, x, z) {
-    const S = 2, x0 = f.x, z0 = f.z, n = Math.ceil((hypot(x - x0, z - z0) + 24) / S), w = n * 2 + 1, was = new Map(), O = [[0, 0]], key = (i, j) => (i + n) * w + j + n, dist = (i, j) => hypot(x0 + i * S - x, z0 + j * S - z), P = this.W.people; if (n > 48) return this.path(f, x, z);
-    was.set(key(0, 0), null); let best = [0, 0], bd = dist(0, 0); const free = (i, j) => { const u = x0 + i * S, v = z0 + j * S; return !lotAt(u, v, .7) && !P.hitOb(u, v, .45) && waterD(u, v) > 1; };
-    for (let k = 0; k < O.length && k < 2600; k++) { const [i, j] = O[k], d = dist(i, j); if (d < bd) { bd = d; best = O[k]; if (d < S) break; } for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const p = i + a, q = j + b, c = key(p, q); if (abs(p) > n || abs(q) > n || was.has(c)) continue; if (!free(p, q)) { was.set(c, 0); continue; } was.set(c, O[k]); O.push([p, q]); } }
-    const L = []; for (let e = best; e; e = was.get(key(...e))) L.push({ x: x0 + e[0] * S, z: z0 + e[1] * S, cut: 1 }); L.reverse(); // only the corners are kept, where one cannot see any further
-    const R_ = []; for (let i = 0; i < L.length - 1;) { let j = i + 1; while (j < L.length - 1 && j - i < 14 && this.open(L[i], L[j + 1])) j++; R_.push(L[j]); i = j; } f.path = R_; f.node = null; return bd;
-  }
-  open(a, b) { const d = hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / .8); for (let i = 1; i < n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n; if (lotAt(x, z, .5) || this.W.people.hitOb(x, z, .4) || waterD(x, z) < 1) return false; } return true; }
+  cut(f, x, z) { const c = across(this.W, f, { x, z }); if (!c) return this.path(f, x, z); f.path = c.path; f.node = null; return c.left; }
   // somebody who stays in a house for long gets a grenade against the wall, and there is no wall any more
   flush(f) {
     const W = this.W, q = f.q, P = W.player, d = hypot(P.p.x - q.x, P.p.z - q.z); if (!(this.camp > 16) || this.t < this.nade || d > 17 || d < 5 || !f.gun || !this.api.throwIt) return; this.nade = this.t + R(12, 20);

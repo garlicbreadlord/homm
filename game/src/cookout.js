@@ -1,5 +1,5 @@
-// People over for dinner. Whoever owns a house has a grill in the front yard, and everybody they helped and never hurt comes when asked.
-// The guests walk up from the street, stand around, talk about what the player did for them and eat what the player hunted. In the end they
+// People over for dinner. Whoever owns a house has a grill in the front yard, and everybody comes when asked.
+// The guests walk up from the street, stand around, talk and eat what the player hunted. In the end they
 // line up for a picture, taken by the player, which hangs on a wall at home and is in the next newspaper.
 //   W.cookout = new Cookout(W, scene)   update(dt)   uses(c)   friends(): [0..7]   start()   shoot(canvas), after a frame when `due`
 //   on: {list: [{q, i, x, z, face, here}], step: 'come' | 'here' | 'line', fed}   save: {n, who, pic}
@@ -7,17 +7,8 @@ import * as THREE from 'three';
 import { propPieces } from './world.js';
 import { lotAt, roadsAt } from './town.js';
 import { NAMES } from './lost.js';
-const { hypot, sin, cos, atan2, min, max, random, PI, ceil, abs } = Math, V3 = THREE.Vector3, SAVE = 'homm-cookout-1', FEW = 2, STAY = 300, AFTER = 60, pick = a => a[random() * a.length | 0], wrap = a => atan2(sin(a), cos(a));
-const FOR = {
-  ride: ['You drove me across town, so I walked here. It seemed safer.', 'I still tell people about that ride. My sister does not believe the part with the fence.'],
-  bring: ['You brought me what I had run out of. So I brought something, too. It is salad. I am sorry.', 'I came hungry. You know what my kitchen looks like.'],
-  beast: ['I sleep with the window open again. That was you.', 'I looked down the street before I left the house. Nothing there! I still ran.'],
-  wreck: ['I have sun in my kitchen now, since that house is gone. Nice house you have here, by the way. Do not get ideas.', 'I heard you own a house now. I hope you treat it better than the last one.'],
-  tree: ['I walked past that stump on the way. It is a very good stump.', 'You bring down trees and you grill. Is there a third thing?'],
-  pie: ['I would have brought a pie, but I know how you drive.', 'Everybody here knows you as the one with the pie. That is better than most names.'],
-  guard: ['I do not like standing outside. But with you here it is all right.', 'If something comes out of the bushes, that one is yours again.'],
-  realm: ['You went in there for me. So of course I came.', 'I walked around the arch on the way here. All the way around.'],
-  lost: ['You found it. I had stopped looking. I just wanted to say that again.', 'I have it with me. I do not let go of it any more.'] };
+const { hypot, sin, cos, atan2, min, max, random, PI, ceil, abs } = Math, V3 = THREE.Vector3, SAVE = 'homm-cookout-1', STAY = 300, AFTER = 60, pick = a => a[random() * a.length | 0], wrap = a => atan2(sin(a), cos(a));
+const HERE = ['I brought something, too. It is salad. I am sorry.', 'I came hungry. You should see my kitchen.', 'Nice house you have here. I counted the walls. All of them!', 'I would have brought a pie, but I had to walk.', 'I walked around the arch on the way here. All the way around.', 'I looked down the street before I left the house. Nothing there! I still ran.', 'I do not like standing outside. But with a grill it is all right.', 'Is it true that you hunted this yourself? No, do not tell me. I would like to eat it.'];
 const YUM = ['That smells like when I was nine.', 'You caught this yourself? With those hands?', 'Is there more? I am asking for a friend. I am the friend.', 'Best thing I have eaten all week, and I own a cookbook.', 'Mine is a little black. I like it a little black.'];
 const CHAT = [['Did you bring anything?', 'Myself.', 'Again?'], ['Nice house.', 'It has all of its walls. In this town that is something.'], ['I did not know you two knew each other.', 'Everybody knows everybody. That is what is wrong with this place.'], ['Is that smoke normal?', 'It is a barbecue.', 'I know. I am asking.'], ['We should do this every week.', 'We say that every time.', 'This is the first time.'], ['I had a dream about this yard.', 'What happened?', 'This, more or less.'], ['Whose radio is that?', 'I thought it was yours.']];
 const read = () => { try { const s = JSON.parse(localStorage.getItem(SAVE) || '{}') || {}; return { n: max(0, s.n | 0), who: Array.isArray(s.who) ? s.who.filter(i => NAMES[i]) : [], pic: /^data:image\/jpeg;base64,/.test(s.pic) ? s.pic : null }; } catch { return { n: 0, who: [], pic: null }; } };
@@ -27,9 +18,7 @@ export class Cookout {
   get free() { const W = this.W; return !W.story?.on && !W.flat?.on && !W.royale?.on && !W.net?.on && W.people?.on && W.people.max !== 0; }
   get n() { return this.on?.list.length || 0; } // the street has that many fewer
   keep() { try { localStorage.setItem(SAVE, JSON.stringify(this.save)); } catch { /* storage may be blocked or full */ } }
-  // what somebody would come for, or null
-  why(i) { const W = this.W, s = W.favors?.save.who[i]; return s === 'hurt' ? null : W.lost?.save[NAMES[i]] === 2 ? 'lost' : FOR[s] ? s : null; }
-  friends() { return NAMES.map((n, i) => i).filter(i => this.why(i)); }
+  friends() { return NAMES.map((n, i) => i); }
 
   // ---------- where everybody stands
   ok(x, z) { const W = this.W; return !lotAt(x, z, .45) && !W.people.hitOb(x, z, .3) && !roadsAt(x, z).some(o => o.e < .4) && !(W.wet(x, W.ter.h(x, z) + .05, z) > 0) && abs(W.ter.h(x, z) - this.rec.y) < .7; }
@@ -48,7 +37,7 @@ export class Cookout {
 
   // ---------- the evening
   start() {
-    const W = this.W, F = this.friends(), r = this.rec; if (F.length < FEW) { W.ui.toast(F.length ? `Only ${NAMES[F[0]]} would come. Help somebody else, too` : 'Nobody would come. People come to whoever helped them. Walk up to anybody and press E', 6000); return false; }
+    const W = this.W, F = this.friends(), r = this.rec;
     if (this.last === W.paper?.no) { W.ui.toast('They have only just gone home. Ask them again when the next Courier is out', 5000); return false; }
     const S = this.ring(F.length), N = W.people.nav.N.filter(n => { const d = hypot(n.x - r.x, n.z - r.z); return !n.off && d > 14 && d < 48; }), cam = W.cam.position, way = (n, s) => { let c = 0; const m = ceil(hypot(n.x - s.x, n.z - s.z) / .5); for (let k = 1; k < m; k++) { const x = n.x + (s.x - n.x) * k / m, z = n.z + (s.z - n.z) * k / m; if (lotAt(x, z, .3)) return 99; if (W.people.hitOb(x, z, .25)) c++; } return c; };
     const from = N.filter(n => way(n, r) < 99).sort((a, b) => W.people.seen(a.x, a.z, cam) - W.people.seen(b.x, b.z, cam) || hypot(a.x - r.x, a.z - r.z) - hypot(b.x - r.x, b.z - r.z)); if (!S.length || !from.length) { W.ui.toast('There is no room for guests here', 4000); return false; }
@@ -56,7 +45,7 @@ export class Cookout {
     this.lp = [W.sfxRaw?.loop?.('radio', { p: [r.x, r.y + 1, r.z], v: .5 }), W.sfxRaw?.loop?.('fire', { p: [r.x, r.y + .9, r.z], v: .12, rate: 1.3 })].filter(Boolean); W.sfx.play('stove_click', { p: new V3(r.x, r.y + .9, r.z) }); W.log.push(['cookout on', F.length]); W.ui.toast(`You lit the grill. ${this.on.wait.length === NAMES.length ? 'Everybody is' : this.on.wait.length + ' people are'} on the way${S.length < F.length ? '. The yard does not hold more' : ''}`, 5000); return true;
   }
   arrive(o) {
-    const W = this.W, k = this.why(o.i) || 'bring', q = W.people.spawn(o.from.x, o.from.z, { who: o.i, yaw: atan2(-(o.x - o.from.x), -(o.z - o.from.z)) }); if (!q) return; Object.assign(q, { party: 1, called: NAMES[o.i], asked: 1, recalled: 1, read: 1, about: pick(FOR[k]), keep: 1, walk0: q.pace, pace: 2.1 }); o.q = q; this.on.list.push(o); this.send(o);
+    const W = this.W, q = W.people.spawn(o.from.x, o.from.z, { who: o.i, yaw: atan2(-(o.x - o.from.x), -(o.z - o.from.z)) }); if (!q) return; Object.assign(q, { party: 1, called: NAMES[o.i], asked: 1, about: HERE[o.i], keep: 1, walk0: q.pace, pace: 2.1 }); o.q = q; this.on.list.push(o); this.send(o);
   }
   send(o) { const q = o.q; q.leave(); Object.assign(q, { sx: o.x, sz: o.z, sy: o.face, state: 'toSeat', till: this.W.t + 60, still: false, stuck: 0 }); o.here = 0; }
   settle(o) { const q = o.q; o.here = 1; q.leave(); q.state = 'stand'; q.still = true; q.vx = q.vz = 0; q.pace = q.walk0; }
@@ -68,7 +57,7 @@ export class Cookout {
   chat(q) { if (!q.party) return null; const L = CHAT.filter(c => c !== this.said); return this.said = pick(L); }
   feed() {
     const W = this.W, S = W.store, e = this.on, r = this.rec, id = S.pocket.get('meat') ? 'meat' : 'fish', n = S.pocket.get(id) || 0; if (!n || !e) return; n > 1 ? S.pocket.set(id, n - 1) : S.pocket.delete(id); e.fed++; W.sfx.play('flame_out', { p: new V3(r.x, r.y + .9, r.z), v: .5 }); for (let i = 0; i < 7; i++) this.smoke(.34); W.log.push(['cookout meat', e.fed]);
-    if (e.fed === 1 && W.favors) { W.favors.save.rep = min(10, W.favors.save.rep + 1); W.favors.keep(); } W.delay.push([4, () => { if (this.on !== e) return; W.player.hp = min(1, W.player.hp + .4); const L = e.list.filter(o => o.here && o.q.hp > 0 && !o.q.rag); if (L.length) W.talk.tell(pick(L).q, pick(YUM)); }]);
+    W.delay.push([4, () => { if (this.on !== e) return; W.player.hp = min(1, W.player.hp + .4); const L = e.list.filter(o => o.here && o.q.hp > 0 && !o.q.rag); if (L.length) W.talk.tell(pick(L).q, pick(YUM)); }]);
   }
   smoke(a = .16) { const r = this.rec, R = () => random() - .5; this.W.fx.puff({ x: r.x + R() * .25, y: r.y + 1.12, z: r.z + R() * .25 }, { x: .25 + R() * .2, y: .7 + random() * .5, z: R() * .3 }, { size: .16, grow: 3.4, life: 2.4 + random(), a, tone: .8 }); }
 

@@ -55,7 +55,7 @@ export class Ladder {
   say(q, k) {
     if (k !== 'ladder:ask' && k !== 'ladder:back') return false; const W = this.W, T = W.talk, a = this.save.at;
     if (k === 'ladder:ask') { T.tell(q, a ? this.hint + '.' : 'Lost? Lent! To the library, in spring. I have written to them. They wrote back that I should whisper. Whoever brings me that ladder gets a hundred dollars.', a ? 4500 : 8000); if (!a) this.step(1); T.open(q); return true; }
-    if (a !== HAND) return true; T.close(); T.tell(q, 'Where was it? ... Behind the... No. No, I looked there. I looked there FIRST. Keep it, please. I would only lose it again.', 8000); this.step(HOME); W.store.cash += PAY; W.sfxRaw?.coins?.(); const F = W.favors; F.save.rep = min(10, F.save.rep + 2); F.keep(); W.log.push(['ladder back']);
+    if (a !== HAND) return true; T.close(); T.tell(q, 'Where was it? ... Behind the... No. No, I looked there. I looked there FIRST. Keep it, please. I would only lose it again.', 8000); this.step(HOME); W.store.cash += PAY; W.sfxRaw?.coins?.(); W.log.push(['ladder back']);
     W.delay.push([2.5, () => W.ui.toast(`They gave you $${PAY}. ${W.home?.lot ? 'The ladder is at your house' : 'The ladder will be at your house, once you have one'}`, 6000)]); return true;
   }
   step(n) { const W = this.W; this.save.at = n; this.keep(); this.away(); const L = this.now()?.[0]; W.log.push(['ladder', n]); if (n < HAND && L && !(W.map.mark?.story)) W.map.mark = { x: L.x + sin(L.yaw) * (n === WALL ? L.l.e.z0 - 1 : L.l.e.z1 + 1), z: L.z + cos(L.yaw) * (n === WALL ? L.l.e.z0 - 1 : L.l.e.z1 + 1), ladder: 1 }; else if (W.map.mark?.ladder) W.map.mark = null; }
