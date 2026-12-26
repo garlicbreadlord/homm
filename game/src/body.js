@@ -3,7 +3,7 @@
 // parts, so elbows and knees bend smoothly. All people share one mesh: a small data texture holds each person's parts and colours.
 import * as THREE from 'three';
 import {patch} from './shaders.js';
-import {FRIENDS,PART,NB,JOINT,PARENT,BIT,GEAR,WARM,gear,CURL,MARKS,MK,EY,wears,HIPS,CHEST,HEAD,UAL,UAR,FAL,FAR,HAL,HAR,THL,THR,SHL,SHR,FTL,FTR,ROW,TW,VDEF,VP,POSE,VERT,FP,NRM,LIT,FIN,buildFigure,textures} from './figure.js';
+import {FRIENDS,PART,NB,JOINT,PARENT,BIT,GEAR,WARM,gear,CURL,MARKS,MK,EY,wears,headbits,skirts,HIPS,CHEST,HEAD,UAL,UAR,FAL,FAR,HAL,HAR,THL,THR,SHL,SHR,FTL,FTR,ROW,TW,VDEF,VP,POSE,VERT,FP,NRM,LIT,FIN,buildFigure,textures} from './figure.js';
 export * from './figure.js';
 const {sin,cos,abs,min,max,PI,exp,hypot,sqrt,sign,floor}=Math,cl=(v,a=0,b=1)=>min(b,max(a,v)),mixf=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t);},damp=(a,b,k,dt)=>a+(b-a)*(1-exp(-k*dt));
 const L1=.425,L2=.4;
@@ -30,13 +30,13 @@ export const CLIMATE={cold:0}; // on the snow map nobody goes out in shorts or a
 export function lookOf(o={},r){const L=randomLook(r,o.sex==='woman'?1:o.sex==='man'?0:o.f);for(const k in L)if(o[k]!=null)L[k]=o[k];L.vest=o.vest;L.pack=o.pack;L.helmet=o.helmet;L.gear=o.gear;L.warm=o.warm;if(WORK[o.work]){const w=WORK[o.work];for(const k in w)L[k]=o[k]??w[k];L.bits=L.bits&~CLOTHES|BIT.trousers|BIT[o.work]|(o.work==='fire'||o.work==='apron'&&L.bits&BIT.tee?BIT.tee:BIT.shirt);if(o.work!=='apron')L.pattern=0;}if(o.plaid){L.bits=L.bits&~(BIT.tee|BIT.jacket|BIT.sweater|BIT.shorts|BIT.skirt|BIT.blouse)|BIT.shirt|BIT.trousers;L.top='#8a2420';L.pattern=2;L.bottom=BOT[0];} /* the player: the sleeves seen in the first person */if(CLIMATE.cold&&!o.plaid&&L.warm==null){const n=floor((r||Math.random)()*8);L.warm=n<5?3:n<6?1:n<7?2:0;if((r||Math.random)()<.6)L.warm|=4;L.hat=WOOL[floor((r||Math.random)()*WOOL.length)];if(L.warm&4)L.outer=PADDED[floor((r||Math.random)()*PADDED.length)];}if(CLIMATE.cold&&!o.work&&!o.plaid){let b=L.bits;if(b&(BIT.tee|BIT.blouse))b=b&~(BIT.tee|BIT.blouse)|((L.who||0)%3?BIT.jacket:BIT.sweater);if(b&(BIT.shorts|BIT.skirt))b=b&~(BIT.shorts|BIT.skirt)|BIT.trousers;L.bits=b&~BIT.sunhat;}if(FRIENDS){const q=FRIENDS[L.who%FRIENDS.length];L.skin=q.skin;L.hair=q.hair;L.eye=q.eye||L.eye;L.f=0;L.old=false;L.bits&=~BIT.skirt;}if(o.bottom!=null||o.bits!=null||o.work)L.denim=!(L.bits&BIT.skirt)&&[BOT[0],BOT[1],BOT[7]].includes(L.bottom)?1:0;return L;}
 
 // ------------------------------------------------------------------ drawing: one mesh for everybody near, one for everybody far, one for shadows
-const PEOPLE=112,HEADBITS=[32,64,128,4096,8192,1<<14,1<<15,1<<16].reduce((a,b)=>a|b);
+const PEOPLE=112;
 const _c=new THREE.Color();
 export const PARTS_GL={VP,VERT,FP,NRM,LIT,FIN}; // for tools/figure.mjs
 export class Crowd{
   constructor(scene,low){this.tex=new THREE.DataTexture(this.d=new Float32Array(TW*PEOPLE*4),TW,PEOPLE,THREE.RGBAFormat,THREE.FloatType);this.tex.needsUpdate=true;this.free=Array.from({length:PEOPLE},(_,i)=>PEOPLE-1-i);const uni={tP:{value:this.tex},...textures()};this.uni=uni;
-    this.mat=patch(new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8,metalness:0,side:THREE.DoubleSide,alphaToCoverage:true}),'plain',{PEOPLE:1},uni,{key:'people',vp:VP,vert:VERT,fp:FP,nrm:NRM,lit:LIT,fin:FIN});
-    this.depth=new THREE.MeshDepthMaterial();this.depth.onBeforeCompile=s=>{s.uniforms.tP=uni.tP;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+VDEF).replace('#include <begin_vertex>','#include <begin_vertex>\n'+POSE('transformed',''));};this.depth.customProgramCacheKey=()=>'peopleDepth';
+    this.mat=patch(new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8,metalness:0,side:THREE.DoubleSide,alphaToCoverage:true}),'plain',{PEOPLE:1},uni,{key:'people',vp:VP,vert:skirts(VERT),fp:FP,nrm:skirts(NRM),lit:LIT,fin:FIN});
+    this.depth=new THREE.MeshDepthMaterial();this.depth.onBeforeCompile=s=>{s.uniforms.tP=uni.tP;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+VDEF).replace('#include <begin_vertex>','#include <begin_vertex>\n'+skirts(POSE('transformed','')));};this.depth.customProgramCacheKey=()=>'peopleDepth';
     const far=buildFigure(0),near=low?far:buildFigure(1);this.geo=near;this.marks=new Uint8Array(PEOPLE);this.tris=[near.index.count/3,far.index.count/3];this.scene=scene;this.low=low;this.wear=new Uint32Array(PEOPLE);this.pool=[];this.use=0;
     this.far=this.mesh(far,0);this.shadow=this.mesh(far,1);}
   mesh(src,cast){const g=new THREE.InstancedBufferGeometry();g.index=src.index;for(const k in src.attributes)g.setAttribute(k,src.attributes[k]);g.setAttribute('aId',new THREE.InstancedBufferAttribute(new Float32Array(PEOPLE),1).setUsage(THREE.DynamicDrawUsage));g.instanceCount=0;const m=new THREE.Mesh(g,this.mat);m.frustumCulled=false;m.receiveShadow=true;m.customDepthMaterial=this.depth;m.castShadow=!!cast;if(cast)m.layers.mask=2|4;m.visible=false;m.name='people';this.scene.add(m);return m;}
@@ -67,7 +67,7 @@ export class Crowd{
   // the mouth 0..1 open, and where the eyes turn from straight ahead (radians)
   face(i,open,x=0,y=0){const o=(i*TW+ROW+7)*4;this.d[o+3]=open;this.d[o+4]=x*.0135;this.d[o+5]=y*.0135;}
   // near and far: lists of slots to draw; sh: slots that throw a shadow
-  show(near,far,sh){this.use++;let N=near;if(!this.low){for(const m of this.pool){m.list.length=0;}for(const i of near)this.worn(this.cut?.[i]?(this.wear[i]&~HEADBITS&~(FRIENDS?GEAR.helmet|WARM.hat:0))>>>0:this.bare?.[i]?(this.wear[i]&~HEADBITS)>>>0:this.wear[i],FRIENDS&&this.mid?.[i]?1:0).list.push(i);for(const m of this.pool)this.fill(m,m.list);N=null;}for(const[m,l]of[[N&&(this.nearAll||=this.mesh(this.geo,0)),near],[this.far,far],[this.shadow,sh]]){if(m)this.fill(m,l);}this.tex.needsUpdate=true;}
+  show(near,far,sh){this.use++;let N=near;const HEADBITS=headbits();if(!this.low){for(const m of this.pool){m.list.length=0;}for(const i of near)this.worn(this.cut?.[i]?(this.wear[i]&~HEADBITS&~(FRIENDS?GEAR.helmet|WARM.hat:0))>>>0:this.bare?.[i]?(this.wear[i]&~HEADBITS)>>>0:this.wear[i],FRIENDS&&this.mid?.[i]?1:0).list.push(i);for(const m of this.pool)this.fill(m,m.list);N=null;}for(const[m,l]of[[N&&(this.nearAll||=this.mesh(this.geo,0)),near],[this.far,far],[this.shadow,sh]]){if(m)this.fill(m,l);}this.tex.needsUpdate=true;}
   fill(m,l){m.visible=l.length>0;if(!m.visible)return;const a=m.geometry.attributes.aId;for(let i=0;i<l.length;i++)a.array[i]=l[i];a.needsUpdate=true;m.geometry.instanceCount=l.length;}
 }
 
