@@ -169,7 +169,7 @@ export class Stream{
   update(cam,P,fx,fz,hf,dt,ahead){const W=this.W,R=this.R,cx=cam.position.x,cz=cam.position.z;this.cone=Math.cos(Math.min(3.1,hf*.5+.16));this.fx=fx;this.fz=fz;
     const near=W.near=[];let midN=0,farN=0;for(const k in this.plans)this.plans[k].ml.length=0;const tb=this.table.image.data;let ch=0;
     let px=P.x,pz=P.z;const fast=ahead.length?ahead[ahead.length-1]:null,high=Math.max(0,cam.position.y-P.y>6?0:P.y-W.ter.h(P.x,P.z)-22);
-    for(const L of this.lots){const dx=L.x-cx,dz=L.z-cz,d=hyp(dx,dz),e=d-L.r;let en=hyp(L.x-px,L.z-pz)-L.r;if(fast)en=Math.min(en,hyp(L.x-fast.x,L.z-fast.z)-L.r+8);en+=high;
+    for(const L of this.lots){const dx=L.x-cx,dz=L.z-cz,d=hyp(dx,dz),e=d-L.r;let en=hyp(L.x-px,L.z-pz)-L.r;if(fast)en=Math.min(en,hyp(L.x-fast.x,L.z-fast.z)-L.r+8);if(high)en+=Math.min(high,Math.max(0,P.y-L.y-L.h-12)); /* on top of a tower, that tower is near */
       if(!L.B){if(en<R.near&&!L.gone&&!L.ghost){const t=this.want(L.plan);L.en=en;if(t&&!L.q)this.later(L,this.raise(L,t),0);}}
       else if(L.B.ready){L.en=en;if(en>R.out){L.up&&this.fell(L);}else{const B=L.B,want=R.in*(B.dead?1.7:1);if(en<want&&!B.inner&&!L.q)this.later(L,this.rooms(L),6);else if(en>want+9&&B.inner===2)this.empty(L);if(hyp(L.x-P.x,L.z-P.z)-L.r<7)near.push(B);}}
       // which distant copy

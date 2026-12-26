@@ -6,10 +6,10 @@ const YD=newYards(),STOPS=[];
 const {min,max,abs,hypot,sin,cos,floor,PI,atan2}=Math;
 const AV=[-85,25,135,245],ST=[-220,-147,-73,0,73,147,220],WEST=-240; // centre lines
 const SQ={x:80,z:36.5,w:92,d:56},PK={x:-113,z:0,w:32,d:250},GAR={x:190,z:-110};
-const inCity=(x,z)=>x>-98&&x<262&&abs(z)<236||x>-262&&x<-196&&abs(z)<166||x>PK.x-16&&x<-90&&abs(z)<140;
+const inCity=(x,z)=>x>-98&&x<286&&abs(z)<248||x>-262&&x<-196&&abs(z)<166||x>PK.x-16&&x<-90&&abs(z)<140;
 const AVN=['RIVERSIDE AVE','FIRST AVE','SECOND AVE','HILL AVE'],STN=['NORTH ST','ALDER ST','CANAL ST','MARKET ST','FOUNDRY ST','BAKER ST','SOUTH ST'];
 export const city={
-  id:'city',name:'Harrow',about:'A dense river city: towers, alleys, fire escapes and rooftops',size:800,start:'st2',spawn:{x:77.4,z:61.4,yaw:.02},
+  id:'city',name:'Harrow',about:'A crowded river city: skyscrapers, alleys, fire escapes and rooftops',size:800,start:'st2',spawn:{x:77.4,z:61.4,yaw:.02},
   rifts:[['Canal Street arch',53,-44],['Square arch',118,54],['Riverside arch',-113,64],['Hill arch',236,86],['Dock arch',-214,92]],
   homes:[[/row_brown/,150,'The brownstone'],[/row_greek/,240,'The house with the columns'],[/wu_flats/,420,'The walk-up']],
   todo:['favor','home','paper','realm','dinner','six','thief','company','cell','film','fish'],
@@ -36,8 +36,8 @@ export const city={
   stands:[{k:'subway',x:122.2,z:24,yaw:0},{k:'subway',x:37.8,z:50,yaw:PI},{k:'newsstand',x:58,z:62.2,yaw:0},{k:'newsstand',x:101,z:10.8,yaw:PI}],
   areas(area){area('plaza',SQ.x,SQ.z,SQ.w,SQ.d);area('park',PK.x,-73,PK.w,122);area('park',PK.x,73,PK.w,122);area('court',190,-184,62,20)},
   mx:x=>-236+(x+215)/520*478,
-  busy:x=>x>-228&&x<242,
-  lots({fill,one,back,byId,sAt,area,lots}){
+  busy:x=>x>-228&&x<252,
+  lots({fill,one,back,byId,sAt,area,lots,tryLot}){
     const W={set:2.06,gap:.03,back:.4,reach:9},len=id=>byId[id].len;
     // towers first: round the square and up the hill, so that one of them closes every long view
     one('main',sAt('main',80,0),-1,'tw_glass',{set:2.2,gap:.1,back:0});one('st4',sAt('st4',108,73),1,'tw_deco',{set:2.2,gap:.1,back:.4});one('st4',sAt('st4',54,73),1,'tw_hotel',{set:2.2,gap:.1,back:.4});
@@ -48,14 +48,27 @@ export const city={
     one('st5',sAt('st5',84,147),-1,'cinema',{set:3.2,gap:.1,back:.4});one('st1',sAt('st1',-24,-147),-1,'library',{set:3.4,gap:1,back:.5});one('st4',sAt('st4',-28,73),-1,'police',{set:3.3,gap:.3,back:.4});one('main',sAt('main',190,0),1,'bank',{set:3.2,gap:.1,back:.4});
     one('dock0',sAt('dock0',WEST,-34),-1,'firestation',{set:5,gap:1,back:1});one('dock1',sAt('dock1',WEST,112),1,'workshop',{set:5,gap:1,back:1});one('dock1',sAt('dock1',WEST,80),-1,'gas',{set:4,gap:1,back:.6});one('dock0',sAt('dock0',WEST,-70),1,'church',{set:4,gap:1,back:.6});
     one('st0',sAt('st0',190,-220),-1,'school',{set:6,gap:2,back:2});one('st6',sAt('st6',-20,220),1,'church',{set:5,gap:2,back:2});one('st6',sAt('st6',190,220),1,'townhall',{set:6,gap:2,back:2});
-    // then every street wall is filled, house against house
-    const big=['walkup','walkup','walkup','bar','walkup'],mix=['walkup','walkup','books','walkup','walkup','grocery'],low=['walkup','walkup','laundry','walkup','hardware','walkup'],cafe=['walkup','walkup','cafe','walkup','pharmacy','walkup','walkup','bakery'];
-    fill('main',1,sAt('main',AV[0],0),sAt('main',AV[3],0),cafe,W);fill('main',-1,sAt('main',AV[0],0),sAt('main',AV[3],0),big,W);
-    [1,2,4,5].forEach((i,n)=>{const id='st'+i,a=sAt(id,AV[0],ST[i]);for(const sd of[1,-1])fill(id,sd,a,len(id)-6,[big,mix,cafe,low][(n+(sd>0))%4],W)});
-    fill('st0',1,0,0,mix,W);fill('st6',-1,0,0,low,W);fill('st0',-1,0,0,['walkup','row','row','walkup'],{...W,back:1});fill('st6',1,0,0,['walkup','walkup','row','row'],{...W,back:1});
-    // where the alleys leave room, a narrow house looks down the avenue
+    // Tall houses on every corner of every block, lit from two sides, the highest round the square; then the walk-ups and lofts between them.
+    // Nowhere may a low shop break the row but for the few of each kind the town needs.
+    const hash=(a,b,c)=>{const v=sin(a*12.9898+b*78.233+c*37.719)*43758.5453;return v-floor(v)},near=(x,z)=>hypot((x-80)/1.15,z-10);let last='';
+    const TALL=['hr_glass','hr_deco','hr_bronze','hr_white'],MID=['hr_pre','hr_white','hr_conc','hr_bronze','hr_apt','hr_deco'],EDGE=['hr_apt','hr_pre','hr_conc','hr_apt','hr_proj'];
+    const kind=(x,z,n)=>{const q=near(x,z),L=q<115?TALL:q<205?MID:EDGE;let k=floor(hash(x,z,n)*L.length);if(L[k]===last)k=(k+1)%L.length;return last=L[k]};
+    const at=(id,x,z,side,step,plans)=>{for(const p of plans)for(let j=0;j<16;j++){const l=tryLot(byId[id],sAt(id,x+step*j*.6,z),side,p,{...W,set:2.06,gap:.03,back:.4,tag:'highrise'});if(l)return l}return null};
+    const small=['hr_loft','hr_narrow','hr_walk','hr_sliver'];
+    ST.forEach((z,i)=>{const id=i===3?'main':'st'+i;for(let k=0;k<3;k++)for(const e of[0,1]){const x=e?AV[k+1]-19.6:AV[k]+19.6;for(const sd of[1,-1]){const p=kind(x,z,sd);at(id,x,z,sd,e?-1:1,[p,'hr_bronze','hr_apt',...small])}}});
+    const row=[['walkup','hr_loft','walkup','hr_walk','cafe','hr_narrow','walkup','hr_loft','hr_apt','walkup','pharmacy','hr_sliver','walkup','bakery'],['hr_narrow','walkup','hr_loft','bar','walkup','hr_pre','walkup','hr_walk','hr_sliver'],['walkup','hr_walk','walkup','books','hr_loft','walkup','hr_narrow','grocery','walkup','hr_apt'],['walkup','hr_sliver','walkup','laundry','hr_loft','walkup','hr_walk','hardware','walkup','hr_narrow']];
+    const plug=(id,sd,a,b)=>{for(const t of['hr_walk','hr_narrow','hr_sliver','wu_pawn'])fill(id,sd,a,b,t,{...W,reach:1.2})}; // what is left between two of them is closed with the widest that goes in
+    const wall=(id,sd,a,b,L)=>{fill(id,sd,a,b,L,W);plug(id,sd,a,b)};
+    wall('main',1,sAt('main',AV[0],0),sAt('main',AV[3],0),row[0]);wall('main',-1,sAt('main',AV[0],0),sAt('main',AV[3],0),row[1]);
+    [1,2,4,5].forEach((i,n)=>{const id='st'+i,a=sAt(id,AV[0],ST[i]);for(const sd of[1,-1])wall(id,sd,a,len(id)-6,row[(n+(sd>0))%4])});
+    wall('st0',1,0,0,row[2]);wall('st6',-1,0,0,row[3]);
+    // the outer sides of the last streets: terraces between tall houses, so that no street ends in the hills
+    fill('st0',-1,0,0,['hr_proj','row','row','walkup','hr_apt','row','hr_loft','walkup'],{...W,back:1});plug('st0',-1,0,0);fill('st6',1,0,0,['hr_apt','walkup','row','row','hr_proj','walkup','row','hr_narrow'],{...W,back:1});plug('st6',1,0,0);
+    for(let i=0;i<6;i++){const id='av3_'+i;fill(id,-1,-8,byId[id].len+8,[['hr_pre','walkup','hr_loft'],['hr_apt','hr_walk','walkup'],['hr_conc','walkup','hr_narrow']][i%3],W);plug(id,-1,-8,byId[id].len+8);fill(id,1,-8,byId[id].len+8,[['hr_pre','walkup','hr_loft'],['hr_apt','hr_walk','walkup'],['hr_conc','walkup','hr_narrow']][i%3],W);plug(id,1,-8,byId[id].len+8)}
+    // gaps along the avenues, where the alleys come out
     for(let k=0;k<4;k++)for(let i=0;i<6;i++)for(const sd of[1,-1])fill('av'+k+'_'+i,sd,0,0,['barber','florist'],{...W,reach:3,count:1});
-    for(const id of['dock0','dock1'])for(const sd of[1,-1])fill(id,sd,0,0,['thrift','row','row','bar','diner'],{...W,gap:.6});fill('main',1,sAt('main',-232,0),sAt('main',-196,0),low,W);fill('main',-1,sAt('main',-232,0),sAt('main',-196,0),low,W)},
+    // the west bank: housing blocks and warehouses
+    for(const id of['dock0','dock1'])for(const sd of[1,-1]){fill(id,sd,0,0,['hr_proj','thrift','hr_loft','row','walkup','hr_apt','diner','hr_walk','row','bar'],{...W,gap:.3});plug(id,sd,0,0)}fill('main',1,sAt('main',-232,0),sAt('main',-196,0),['walkup','hr_loft'],W);fill('main',-1,sAt('main',-232,0),sAt('main',-196,0),['hr_loft','walkup'],W)},
   light:(r,t)=>t.kind==='main'&&r.kind==='av'||r.kind==='av'&&/st[245]/.test(t.id),
   // paved everywhere between the houses; a little green in the park and on the square
   ground(x,z,o,a,vn){if(a?.k==='plaza'){const u=abs(x-SQ.x),v=abs(z-SQ.z);return u>8&&v>9&&u<38&&v<21?'grass_ground':'sidewalk'}if(a?.k==='park')return abs(x-PK.x-3*sin(z/17))<1.7?'gravel':'grass_ground';if(a?.k==='court')return'asphalt';
@@ -98,6 +111,6 @@ export const city={
   cars({roads,car,pick,CARC,KD,r0,sideAt,along,crossAt,roadsAt,driveAt,bridgeAt}){
     // city buses wait at the stops
     for(const[x,z,yaw]of STOPS)car('bus',null,x,z,yaw);
-    for(const r of roads)if(/^(av|st)$/.test(r.kind))for(let s=15;s<r.len-14;s+=6.9)for(const side of[-1,1]){if(r0()>.36||crossAt(r,s,6))continue;const p=along(r,s),q=sideAt(r,s,side,-1.12);if(STOPS.some(b=>hypot(b[0]-q.x,b[1]-q.z)<9.5)||roadsAt(q.x,q.z).some(o=>o.r!==r&&o.e<6)||bridgeAt(q.x,q.z,4))continue;const t=r0();car(t<.10?'boxtruck':t<.28?'taxi':pick(KD),t>=.10&&t<.28?null:pick(CARC),q.x,q.z,atan2(-p.dx*side,-p.dz*side))}
+    for(const r of roads)if(/^(av|st)$/.test(r.kind))for(let s=15;s<r.len-14;s+=6.9)for(const side of[-1,1]){if(r0()>.66||crossAt(r,s,6))continue;const p=along(r,s),q=sideAt(r,s,side,-1.12);if(STOPS.some(b=>hypot(b[0]-q.x,b[1]-q.z)<9.5)||roadsAt(q.x,q.z).some(o=>o.r!==r&&o.e<6)||bridgeAt(q.x,q.z,4))continue;const t=r0();car(t<.08?'boxtruck':t<.36?'taxi':pick(KD),t>=.08&&t<.36?null:pick(CARC),q.x,q.z,atan2(-p.dx*side,-p.dz*side))}
     for(const[x,z,yaw,k]of YD.bays)car(k||pick(KD),pick(CARC),x,z,yaw)}
 };

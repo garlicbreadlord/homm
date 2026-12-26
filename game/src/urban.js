@@ -4,6 +4,7 @@
 import {B,mk} from './buildings.js';
 import {F,place,kit,q_} from './furniture.js';
 import {foyer,offices,unfinished,guestroom} from './foyer.js';
+import {HR,HR_PLANS,makeHighrise} from './highrise.js';
 const PI=Math.PI,H2=PI/2,T=.2,TR={sup:'trim',nocol:1,hp:20,b:.004},pick=(r,a)=>a[Math.floor(r()*a.length)%a.length];
 
 // ------------------------------------------------------------------ the plain versions of what buildings.js makes finer
@@ -216,5 +217,5 @@ function lookout(s){const w=2.9,d=3.1,F0=3.2,n=4,b0=.05,b=mk({...s,pal:null},'st
   const q=b.R[n];b.prep(q);for(const[f,x,z,a]of[['table',1.4,-1.6,0],['crate',2,1.4,.3],['stool',1.4,-.6,0]])if(F[f])b.center(q,F[f](s.rng||b.r,b.P),x,z,a);
   b.lights.push({p:[0,y+2.3,0],c:'#ffd9a0',i:9,r:8});b.h=y+4;b.grow(-w-.2,w+.2,-d-.2,d+.2);b.front=0;return b.done()}
 
-export const URBAN={};for(const k in WU)URBAN[k]=s=>walkup({...s,plan:k});for(const k in TW)URBAN[k]=s=>tower({...s,plan:k});URBAN.parking_garage=garage;URBAN.site_frame=site;URBAN.lookout=lookout;
-export const URBAN_PLANS=[...Object.keys(WU).map(k=>[k,['walkup',k],WU[k].m==='brick'?'brickc':WU[k].m==='stone'?'limestone':'stuccoc']),...Object.keys(TW).map(k=>[k,['tower',k],TW[k].m==='brick'?'brickc':'limestone']),['parking_garage',['garage'],'limestone'],['site_frame',['site'],'limestone'],['lookout',['lookout'],'limestone']];
+export const URBAN={};for(const k in WU)URBAN[k]=s=>walkup({...s,plan:k});for(const k in TW)URBAN[k]=s=>tower({...s,plan:k});URBAN.parking_garage=garage;URBAN.site_frame=site;URBAN.lookout=lookout;{const f=makeHighrise({shop,dressShop,tubes,WALLS});for(const k in HR)URBAN[k]=s=>f({...s,plan:k})}
+export const URBAN_PLANS=[...Object.keys(WU).map(k=>[k,['walkup',k],WU[k].m==='brick'?'brickc':WU[k].m==='stone'?'limestone':'stuccoc']),...Object.keys(TW).map(k=>[k,['tower',k],TW[k].m==='brick'?'brickc':'limestone']),['parking_garage',['garage'],'limestone'],['site_frame',['site'],'limestone'],['lookout',['lookout'],'limestone'],...HR_PLANS];
