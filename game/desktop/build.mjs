@@ -8,7 +8,7 @@ const run = (c, a, o = {}) => { const r = spawnSync(c, a, { stdio: 'inherit', ..
 const stop = t => { console.error(t); process.exit(1); };
 
 // ---- the game itself, built fresh
-const pd = path.join(root, 'private'), need = ['people.bin', ...[...'cnmh'].map(k => `people_${k}.webp`), ...[...'01234567'].map(i => `face_${i}.webp`)].filter(f => !fs.existsSync(path.join(pd, f)));
+const pd = path.join(root, 'private'), need = ['people.bin', ...[...'cnmh'].map(k => `people_${k}.webp`), ...[...'012345678'].map(i => `face_${i}.webp`)].filter(f => !fs.existsSync(path.join(pd, f)));
 if (need.length && !process.env.NO_FACES) stop(`game/private lacks ${need.join(', ')}. See README.md here, or set NO_FACES=1 to build without the friends.`);
 run('node', [path.join(root, 'tools', 'build.mjs')]);
 
