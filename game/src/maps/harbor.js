@@ -30,6 +30,8 @@ export const harbor={
     road('quay','QUAY RD','dock',[[92,66],[88,110],[92,150],[120,172],[210,172],[306,172],[332,150],[336,100],[330,26]],{a:'main',b:'main'});
     road('freight','FREIGHT RD','dock',[[88,106],[150,104],[240,104],[336,104]],{a:'quay',b:'quay'})},
   lake:{x:20,z:420,rx:900,rz:240,y:0,name:'Merrow Sound',at:[-86,TZ-6,0],sea:{z:0,half:460,far:2600,shore:172},ring:[[-450,172],...SHORE.slice(2,-2).map(p=>[p[0],p[1]]),[450,176],[450,450],[-450,450]]},
+  // models drawn by scenery.js, their bows and the crane's jib at -z when yaw is 0. r: from how near they can be stood on and hit
+  stands:[{k:'fishboat',x:-103.9,z:184,y:0,yaw:PI,r:90},{k:'fishboat',x:-32.2,z:158,y:0,yaw:0,r:90},{k:'fishboat',x:-154.2,z:166,y:0,yaw:PI,r:90},{k:'fishboat',x:-60,z:214,y:0,yaw:.5,r:90},{k:'tug',x:44,z:204.6,y:0,yaw:-PI/2,r:110},{k:'dockcrane',x:44,z:190,yaw:PI,r:120}],
   // distance to the shore, negative in the sea, from a table; close to the shore it is worked out exactly
   coast(vn,HALF){const n=HALF+1,D=new Float32Array(n*n),H=new Float32Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const[d,h]=near(i*2-HALF,j*2-HALF);D[j*n+i]=d;H[j*n+i]=h}
     const tab=(A,x,z)=>{const f=max(0,min(n-1.001,(x+HALF)/2)),g=max(0,min(n-1.001,(z+HALF)/2)),i=floor(f),j=floor(g),u=f-i,v=g-j,o=j*n+i;return(A[o]*(1-u)+A[o+1]*u)*(1-v)+(A[o+n]*(1-u)+A[o+n+1]*u)*v};
@@ -52,6 +54,8 @@ export const harbor={
     fill('freight',-1,18,-14,['wh_grey','wh_blue','wh_red','wh_blue'],{set:9,gap:5,back:3,reach:6});one('main',sAt('main',372,20),1,'workshop',{set:8,gap:4});
     one('main',sAt('main',392,20),-1,'gas',{set:6,gap:4});one('main',sAt('main',176,34),-1,'police',{set:6,gap:3,back:3});one('main',sAt('main',212,34),-1,'firestation',{set:7,gap:3,back:3});one('main',sAt('main',300,30),-1,'motel',{set:12,gap:4});
     one('light',L('light')+1,1,'lighthouse',{set:5,gap:2,back:2,wd:3});one('light',L('light')-34,-1,'cot_shingle',{set:8,gap:4,wd:4});
+    // the harbor office, on the water side
+    one('main',M(-182),1,'cot_shingle',{set:7,gap:2,back:2,wd:-99});
     // the front: shops look at the harbor over the road, nothing stands on the water side
     one('hill',sAt('hill',-150,40),-1,'church',{set:7,gap:3,back:3});one('main',M(-60),-1,'townhall',{set:7,gap:2,back:3});
     fill('main',-1,M(-206),M(-158),['bar','cafe','hardware','row'],S);fill('main',-1,M(-142),M(-84),['diner','row','books','grocery','row','bakery'],S);fill('main',-1,M(-36),M(26),['bar','row','cafe','laundry','postoffice','row','barber'],S);
@@ -81,24 +85,31 @@ export const harbor={
       for(let k=0;k<n;k++){const t=(k+.5)/n;put('quaywall',a[0]+dx*t+nx*.1,a[1]+dz*t+nz*.1,yaw,{w:f3(L/n),v:L<14?2:k%3===1?1:0})}}
     for(const[x,z]of[[-176,TZ],[-64,TZ],[8,TZ],[60,PZ],[330,PZ],[-200,290]])put('quaysteps',x,z+1.8,0);for(const z of[164,186])put('quaysteps',24-1.8,z,PI*1.5);
     // piers of the fishing harbor and the boats at them
-    let v=0;for(const[x,l]of[[-150,44],[-108,52],[-28,36]]){for(let k=0;k<l/12;k++)put('pier',x,TZ+1+(k+.5)*12,0,{l:12,w:3.2});const n=floor(l/12);for(let k=0;k<n;k++)for(const s of[-1,1])if(r()<.72)put('trawler',x+s*3.7,TZ+9+k*12+r()*2,r()<.5?0:PI,{v:v++%4});
+    let v=0;for(const[x,l]of[[-150,44],[-108,52],[-28,36]]){for(let k=0;k<l/12;k++)put('pier',x,TZ+1+(k+.5)*12,0,{l:12,w:3.2});const n=floor(l/12);for(let k=0;k<n;k++)for(const s of[-1,1]){const X=x+s*3.7,Z=TZ+9+k*12+r()*2;if(r()<.72&&!harbor.stands.some(q=>abs(q.x-X)<5&&abs(q.z-Z)<11.8))put('trawler',X,Z,r()<.5?0:PI,{v:v++%4})}
       for(let k=0;k<3;k++)put(any(['lobsterpots','woodcrates']),x+(k%2?1:-1)*.8,TZ+6+k*13,PI/2,{v:k},LY+1.53)}
-    for(const[x,z,y]of[[-60,214,.5],[-180,226,-.7],[70,262,1.9]])put('trawler',x,z,y,{v:v++%4});
+    for(const[x,z,y]of[[-180,226,-.7],[70,262,1.9]])put('trawler',x,z,y,{v:v++%4});
     for(const x of[-172,-60,12])put('jetty',x+4.6,TZ+5.6,0,{w:1.8,l:8},LY+.38),put('rowboat',x+6.8,TZ+6,.1,{},LY-.05);
     // the promenade
     for(let x=-190;x<18;x+=8+r()*4){const k=any(['bench','lobsterpots','bench','planter','bin','lobsterpots','woodcrates']);P(k,x,TZ-(k==='bench'?4.5:k==='lobsterpots'?3.2:6),k==='bench'?0:r()*.4,{v:floor(r()*9)},1.1)}
     // the fish market, tables outside, nets of pots by the piers, a row of planters that keeps the cars off
     for(let x=-186;x<20;x+=7.5)if(r()<.8)prop('planter',x,118.4,0,{v:floor(r()*3),force:1},.7);
-    for(let i=0;i<7;i++){const x=-48+i*5.2;P('fishstall',x,TZ-12.5,i%2?PI:0,{v:i},1.7)}for(const x of[-168,-161,-154,-124,-117])P('cafetable',x,TZ-14+r()*2,r()*6,{},1.1);
+    for(let i=0;i<7;i++){const x=-48+i*5.2;P('fishstall',x,TZ-12.5,i%2?PI:0,{v:i},1.7)}for(const x of[-166,-160,-154,-100,-94])P('cafetable',x,TZ-14+r()*2,r()*6,{},1.1);
     for(const x of[-142,-139.5,-100,-97.5,-36,-20])P(r()<.5?'woodcrates':'lobsterpots',x,TZ-2.6,r(),{v:floor(r()*9)},1);for(const x of[-134,2])P('hydrant',x,TZ-20,0,{},.3);
+    {const h=[-128,127.4];P('markethall',...h,0,{},4);for(const u of[-8,-4,0,4,8])for(const w of[-3.6,3.6])hold(h[0]+u,h[1]+w,1.6);for(let i=0;i<6;i++)P('fishstall',h[0]-7.8+(i%3)*5.2*1.5,h[1]+(i<3?-1.9:1.9),i<3?0:PI,{v:i},1.3)}
+    for(const[x,z,y,v]of[[-176,131,.1,0],[-168,133.5,0,1],[-108,133,.05,2],[-98,134,-.1,0],[-14,134,0,1],[-4,131.5,.15,2],[8,134,0,0]])P('netrack',x,z,y,{v},2.2);
+    for(const[x,z]of[[-114,134.6],[-116.4,134.4],[-146,133.5],[-171.5,136],[-89,134.5],[-8.6,135.6],[14,135],[16.3,134.6]])P('lobsterpots',x,z,r()*.3,{v:floor(r()*9)},1);for(const x of[-184,-150,-104,-72,-12,18])P('floodmast',x,TZ-2.2,0,{},.5);
     P('townsign',-92,TZ-6,PI,{txt:'PORT MERROW'},1.8);P('flagpole',-84,TZ-6,0,{},.4);P('statue',-60,TZ-7,PI,{},1.3);
     // container blocks: three double rows, lanes between them, a gap every few stacks to slip through
     for(const[z0,n0]of[[119,0],[135,1],[151,2]])for(const dz of[-1.28,1.28])for(let x=136,i=0;x<318;i++){if((i+n0*2)%6===5){x+=4.2+r()*2;continue}const n=r()<.16?1:r()<.55?2:3,op=n<3&&r()<.32?(r()<.5?1:-1):0;if(r()<.09){x+=6.4;continue}
       P('container',x+3,z0+dz,0,{n,v:floor(r()*8),...(op?{open:op}:{})},2.6);for(const u of[-2,2])hold(x+3+u,z0+dz,1.7);x+=6.35}
-    for(const[x,z,y,n]of[[52,182,.1,2],[52,176,.1,1],[56,150,PI/2,2],[62,150,PI/2,1],[340,124,PI/2,2],[106,140,PI/2,1],[106,133,PI/2,2],[300,190,0,1],[180,191,0,1]]){P('container',x,z,y,{n,v:floor(r()*8),...(n===1?{open:1}:{})},2.6)}
+    for(const[x,z,y,n]of[[52,182,.1,2],[52,176,.1,1],[56,150,PI/2,2],[62,150,PI/2,1],[29,160,PI/2,2],[29,167,PI/2,1],[340,124,PI/2,2],[106,140,PI/2,1],[106,133,PI/2,2],[325,191,0,1],[180,191,0,1]]){P('container',x,z,y,{n,v:floor(r()*8),...(n===1?{open:1}:{})},2.6)}
     // between the warehouses and on the apron
     for(const l of lots)if(l.plan.startsWith('wh_')){for(const s of[-1,1]){const[u,w]=toW(l,s*11.4,l.e.z1+2);P(any(['pallets','woodcrates']),u,w,l.yaw+r()*.3,{},.9)}const[u,w]=toW(l,l.e.x1+2.4,-3);if(okAt(u,w,1))P('dumpster',u,w,l.yaw+PI/2,{c:'#4a4f56'},1.2)}
     for(let i=0;i<26;i++){const x=110+r()*220,z=any([110.5,127,143,160.5,192])+r()*.8;if(okAt(x,z,1))P(any(['pallets','woodcrates','barrier','cone','pallets','dumpster']),x,z,r()*6,{c:'#4a4f56'},1)}
+    // the yard by the old crane: trailers, the stacker, blocks along the lane
+    for(const[x,z,y,v]of[[36,132,0,0],[41,132,0,2],[46,132,0,-1],[56,132,0,1],[66,172,PI/2,3],[160,196.5,PI/2,-1]])P('boxtrailer',x,z,y,{v},3.4);for(const[x,z,y]of[[40,168,-.6],[120,150,PI/2]])P('reachstacker',x,z,y,{},4);
+    for(const[x,z,y]of[[32,149,0],[44,149,0],[66,160,PI/2],[34,181,.1],[58,183,PI/2],[128,180,0],[152,181,0],[250,181,0],[276,180,0]])P('blocks',x,z,y,{},2.4);for(const[x,z]of[[28,176],[50,164],[52,160],[62,140],[30,140],[68,192],[28,194]])P(any(['pallets','woodcrates']),x,z,r()*6,{},.9);
+    for(const[x,z]of[[26,146],[70,146],[30,198]])P('floodmast',x,z,0,{},.5);
     for(const x of[122,178,234,290,322])P('floodmast',x,163.6,0,{},.5);
     // furniture along the shops, camps, hay and boats pulled ashore
     let n=0;for(let s=byId.main.len*.27;s<byId.main.len*.54;s+=9+r()*6)for(const side of[-1]){const p=sideAt(byId.main,s,side,.7);if(other(byId.main,p,3))continue;const k=any(['bin','planter','newsbox','aframe','postbox','bench']);prop(k,p.x,p.z,p.yaw+(/news|post|bench/.test(k)?PI:0),k==='aframe'?{txt:any(['FISH AND CHIPS','OYSTERS 2.00','BAIT','CRAB ROLLS'])}:{v:n++%3},k==='bench'?.95:.45)}
@@ -108,7 +119,8 @@ export const harbor={
   cars({car,roads,lots,toW,pick,CARC,KD,r0,sideAt,crossAt,along,atan2}){
     const byId=Object.fromEntries(roads.map(r=>[r.id,r]));
     for(const l of lots)if(l.plan.startsWith('wh_')&&r0()<.75){const[u,v]=toW(l,(r0()<.5?-1:1)*6.7,l.e.z1+5.2);car('boxtruck',pick(['#e8e4d8','#5f7f92','#8a4a3a']),u,v,l.yaw+(r0()<.5?0:PI),{})}
+    for(let i=0;i<6;i++)if(i!==2)car(pick(KD),pick(CARC),-82.6+i*2.9,121.6,i%3?0:PI,{});
     for(const id of['rope','gull','hill'])for(let s=16;s<byId[id].len-14;s+=11){if(r0()>.3||crossAt(byId[id],s,6))continue;const p=along(byId[id],s),q=sideAt(byId[id],s,1,-1.1);car(pick(KD),pick(CARC),q.x,q.z,atan2(-p.dx,-p.dz),{})}},
   // parking bays and the lanes of the crane rails, in white
-  paint:()=>{const L=[];for(const z of[178.6,193.4])L.push([[118,z],[326,z]]);for(let x=100;x<=124;x+=2.8)L.push([[x,118],[x,123]]);return L}
+  paint:()=>{const L=[];for(const z of[178.6,193.4])L.push([[118,z],[326,z]]);for(let x=100;x<=124;x+=2.8)L.push([[x,118],[x,123]]);for(let i=0;i<=6;i++)L.push([[-84+i*2.9,119],[-84+i*2.9,124.2]]);for(let x=33.5;x<62;x+=5)L.push([[x,127],[x,137]]);for(const z of[143,155])L.push([[27,z],[70,z]]);for(const x of[40.6,47.4])L.push([[x,176],[x,199]]);return L}
 };

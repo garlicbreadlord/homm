@@ -139,7 +139,7 @@ varying vec3 vCol; varying float vH;
 #ifdef M_TERRAIN
 varying vec2 vSt; uniform sampler2D tSpA; uniform sampler2D tSpB;
 #endif
-float gIn=0.; float gRough=.8; float gMetal=0.; vec2 gNm=vec2(0.); vec2 gUv=vec2(0.); float gEm=0.; float gAO=1.; float gShade=0.; float gSpec=1.; float gSoft=0.; float gFleck=0.; float gLip=0.; float gWetA=0.; float gThin=0.; float gFlat=0.; vec3 gGlow=vec3(0.);
+float gIn=0.; float gRough=.8; float gMetal=0.; vec2 gNm=vec2(0.); vec2 gUv=vec2(0.); float gEm=0.; float gAO=1.; float gShade=0.; float gSpec=1.; float gSoft=0.; float gFleck=0.; float gLip=0.; float gWetA=0.; float gThin=0.; float gFlat=0.; float gSn=1.; vec3 gGlow=vec3(0.);
 float mTile(float l){return TILES;}
 mat3 tbnOf(vec3 p,vec3 N,vec2 uv){vec3 q0=dFdx(p),q1=dFdy(p);vec2 s0=dFdx(uv),s1=dFdy(uv);vec3 a=cross(q1,N),b=cross(N,q0);vec3 T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y;float d=max(dot(T,T),dot(B,B));float s=d<1e-18?0.:inversesqrt(d);return mat3(T*s,B*s,N);}
 uniform sampler2D tVn; uniform float uFast; uniform float uBias; uniform float uCut; uniform float uShd; uniform int uNL;
@@ -388,6 +388,7 @@ vec3 wN=normalize((vec4(normal,0.)*viewMatrix).xyz);
   #ifdef TRACK
   sn=0.;
   #endif
+  sn*=gSn;
   #ifdef ICE
   sn=uSnow*smoothstep(.47,.60,vn(vWP.xz*.052+3.)*.62+vn(vWP.xz*vec2(.21,.33)+8.)*.26+vn(vWP.xz*1.9)*.12);
   #endif

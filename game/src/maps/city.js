@@ -31,6 +31,8 @@ export const city={
   creekW:(x,z,vn)=>8.6+1.2*vn(x/40+5,z/40+8),
   land:(x,z,vn,sm)=>2.6*sm(-120,260,x)+1.2*sm(-190,-270,x)+(vn(x/170+4,z/170+9)-.5)*1.5+sm(270,400,max(abs(x),abs(z)))*7,
   rough:(x,z,{noise,a,roadD,sm})=>inCity(x,z)?0:(noise(x/38+40,z/38+2)-.5)*.9+(a>0?a*42*(.4+noise(x/90+8,z/90+21))*(.05+.95*sm(8,90,roadD(x,z))):0),
+  // drawn by scenery.js. They look at -z when yaw is 0
+  stands:[{k:'subway',x:122.2,z:24,yaw:0},{k:'subway',x:37.8,z:50,yaw:PI},{k:'newsstand',x:58,z:62.2,yaw:0},{k:'newsstand',x:101,z:10.8,yaw:PI}],
   areas(area){area('plaza',SQ.x,SQ.z,SQ.w,SQ.d);area('park',PK.x,-73,PK.w,122);area('park',PK.x,73,PK.w,122);area('court',190,-184,62,20)},
   mx:x=>-236+(x+215)/520*478,
   busy:x=>x>-228&&x<242,
@@ -68,6 +70,9 @@ export const city={
   parks:areas=>areas.filter(a=>a.k==='park').map(a=>[a,13,3]).concat(areas.filter(a=>a.k==='plaza').map(a=>[a,10,4])),
   exits:[['main',0],['main',1],['north',1]],
   streets({roads,byId,lots,areas,prop,props,sideAt,along,other,toW,hold,busy,okAt,lotAt,roadsAt,heightAt,f3,mk,mul,crossAt,LY,fence}){
+    // room for the subway entrances and newsstands, before anything else is put down
+    for(const q of city.stands){const w=q.k==='subway'?[3.5,4.8]:[1.4,1];for(const a of[-1,0,1])for(const b of[-1,0,1]){const[u,v]=toW(q,a*w[0]*.66,b*w[1]*.75);hold(u,v,q.k==='subway'?1.5:1)}if(q.k==='newsstand'){const[u,v]=toW(q,0,-2.8);hold(u,v,2.2)}
+      else{const[u,v]=toW(q,3.5,0);props.push({k:'subwaypad',p:[q.x,f3(heightAt(u,v)),q.z],yaw:f3(q.yaw)})}}
     const r=mul(5511),any=a=>a[floor(r()*a.length)];
     // pavements: what a city leaves standing at the kerb
     for(const q of roads){if(!q.walk||q.id==='main'||q.id==='north')continue;for(const side of[-1,1]){let n=0;for(let s=13+r()*5;s<q.len-12;s+=8.5+r()*6){const p=sideAt(q,s,side,.75);if(other(q,p,3)||crossAt(q,s,3.4))continue;const k=n++%7===3?'hydrant':any(['bin','newsbox','bench','bin','planter','bikerack','postbox','aframe','bin','phonebox']);

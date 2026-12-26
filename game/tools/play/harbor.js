@@ -10,4 +10,6 @@ await flights('light_tower',.1,3.4,7,-1.325,2.5,-3.2);
 await flights('ship_star',3.6,2.8,4,-38.92,1.9,-4.6);
 await flights('wh_red',.1,3.1,1,12.15,5.4,0);
 {const w=(x,z,X,Z,y,n)=>walk({world:a=>({x:a[0],y:a[1],z:a[2]})},[x,y,z],[X,y,Z],n);await GAME.go(-64,136,0);let r=w(-59.6,141.8,-66.7,141.8,-.4,700);out.push('steps out of the water '+JSON.stringify(r));if(r.y<1.3)bad.push('steps '+JSON.stringify(r));r=w(-108,138,-108,186,2.1,1600);out.push('pier '+JSON.stringify(r));if(r.left>.6||r.y<1.2)bad.push('pier '+JSON.stringify(r));}
+// decks of the boats, between the legs of the old crane
+for(const q of W.scenery.recs.filter(r=>/^(fishboat|tug|dockcrane)$/.test(r.k))){const c=Math.cos(q.yaw),s=Math.sin(q.yaw),B={world:a=>({x:q.x+a[0]*c+a[2]*s,y:q.y+a[1],z:q.z-a[0]*s+a[2]*c})},[a,b,y]=q.k==='tug'?[[0,1,8],[-2.6,1,3.2],.75]:q.k==='fishboat'?[[0,1,4.6],[1.7,1,.4],.65]:[[-1.5,.1,-8],[-1.5,.1,8],0];const w=B.world(a);await GAME.go(w.x,w.z,0,w.y+.3);step(30);const r=walk(B,a,b,500);out.push(q.k+' '+JSON.stringify(r));if(r.left>.7||Math.abs(r.y-q.y-y)>.25)bad.push(q.k+' '+JSON.stringify(r));}
 return{bad,out};
