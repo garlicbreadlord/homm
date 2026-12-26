@@ -31,7 +31,9 @@ export class Views {
       cam.position.copy(p).applyQuaternion(g.quaternion).add(g.position); cam.quaternion.copy(g.quaternion).multiply(tq.setFromEuler(te.set(this.pitch, this.yaw, 0, 'YXZ'))); }
     else {
       if (orbit) { if (this.idle > 2.5) this.orb += dt * .16; } this.cy = this.cy == null ? y0 : this.cy + Math.atan2(Math.sin(y0 - this.cy), Math.cos(y0 - this.cy)) * (1 - Math.exp(-(orbit ? 1.5 : 5) * dt));
-      const yy = this.cy + this.yaw + (orbit ? this.orb : 0), far = m === 'far', dist = L * .5 + (far ? 6.8 : orbit ? 3.6 : 3.1), el = clamp((far ? .3 : orbit ? .16 : .2) - this.pitch, -.12, 1.35), o = g.position.clone(); o.y += h * (orbit ? .6 : .92); const dir = new V3(Math.sin(yy) * Math.cos(el), Math.sin(el), Math.cos(yy) * Math.cos(el)), d = this.free(o, dir, dist, v.body3); this.D = this.D == null || d < this.D ? d : damp(this.D, d, 4, dt); // in at once, out slowly
+      // going forwards the view swings a little ahead of the car, to where the turn leads; without this it trails behind and shows the outside of the bend
+      const av = v.body3.angvel?.().y || 0; this.lead = damp(this.lead || 0, orbit || (v.fs || 0) < 2 ? 0 : clamp(av * .3, -.32, .32), 5, dt);
+      const yy = this.cy + this.lead + this.yaw + (orbit ? this.orb : 0), far = m === 'far', dist = L * .5 + (far ? 6.8 : orbit ? 3.6 : 3.1), el = clamp((far ? .3 : orbit ? .16 : .2) - this.pitch, -.12, 1.35), o = g.position.clone(); o.y += h * (orbit ? .6 : .92); const dir = new V3(Math.sin(yy) * Math.cos(el), Math.sin(el), Math.cos(yy) * Math.cos(el)), d = this.free(o, dir, dist, v.body3); this.D = this.D == null || d < this.D ? d : damp(this.D, d, 4, dt); // in at once, out slowly
       cam.position.copy(o).addScaledVector(dir, this.D); cam.position.y = Math.max(cam.position.y, W.ter.h(cam.position.x, cam.position.z) + .28); o.y += orbit ? 0 : far ? .5 : .25; cam.up.set(0, 1, 0); cam.lookAt(o); }
     this.lens(dt, (W.fov || 75) - (orbit ? 18 : 0) + clamp(Math.abs(v.fs || 0) / 40) * 14, 3); }
 }
