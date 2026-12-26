@@ -2,7 +2,7 @@
 // W.people.spawn(x,z,{sex,top,...,still}) puts one there, clear() sends all away, max limits the number (null: the town decides).
 import {ride,seen} from './rider.js';
 import * as THREE from 'three';
-import {TOWN,along,roadsAt,lotAt,waterD,bridgeAt,deckAt} from './town.js';
+import {TOWN,along,roadsAt,lotAt,waterD,bridgeAt,pavedAt,deckAt} from './town.js';
 import {Crowd,Pose,lookOf,HITS,JOINT,PART,PARENT,NB,TW,HIPS,CHEST,HEAD,UAL,UAR,FAL,FAR,HAL,HAR,THL,THR,SHL,SHR,FTL,FTR} from './body.js';
 import {HitMethods} from './hits.js';
 import {FRIENDS,HR,BIT} from './figure.js';
@@ -76,7 +76,7 @@ export class People{
     const ph=W.phys,ray=ph.ray.bind(ph);ph.ray=(o,d,m,skip)=>{const h=ray(o,d,m,skip),q=this.ray(o,d,h?h.t:m,skip);return q||h;};
     const de=W.des,bl=de.blast.bind(de);de.blast=(p,r,k=1)=>{const q=p.clone?.()||p;bl(p,r,k);this.blast(q,r,k);};
   }
-  floor(x,z){const b=bridgeAt(x,z,-.3);return b?deckAt(x,z)+.02:this.W.ter.h(x,z)+(this.W.ter.lift?.(x,z)||0)+.012;}
+  floor(x,z){const q=pavedAt(x,z);if(q!=null)return q+.012;const b=bridgeAt(x,z,-.3);return b?deckAt(x,z)+.02:this.W.ter.h(x,z)+(this.W.ter.lift?.(x,z)||0)+.012;}
   hitOb(x,z,m){for(let i=floor((x-1.5)/CELL);i<=floor((x+1.5)/CELL);i++)for(let j=floor((z-1.5)/CELL);j<=floor((z+1.5)/CELL);j++)for(const o of this.obst.get(i*4096+j)||[])if((o.x-x)**2+(o.z-z)**2<(o.r+m)**2)return o;return null;}
   // ---- for other modules and the toolbox
   spawn(x,z,o={}){if(this.crowd.free.length<1){const v=this.list.filter(p=>!p.mine).sort((a,b)=>this.dist(b)-this.dist(a))[0]||this.list[0];if(!v)return null;this.remove(v);}const p=new Person(this,x,z,{mine:true,...o});if(o.y!=null)p.y=o.y;this.list.push(p);this.place(p);return p;}
