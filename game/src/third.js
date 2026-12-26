@@ -18,9 +18,10 @@ export class Third {
     // with a tool in the hands the body faces where the player looks, otherwise where it walks
     const q = m.body, u = q.pup, sp = P.sp || 0, vx = P.p.x - P.pp.x, vz = P.p.z - P.pp.z, id = W.item?.id, arm = id && id !== 'hands' || m.sw > 0 || W.in.aim; let to = this.yaw;
     if (arm || this.mode === 2 && sp < .3) to = P.yaw; else if (sp > .4 && hypot(vx, vz) > .002) to = atan2(-vx, -vz); else if (abs(wrap(P.yaw - this.yaw)) > 1.1) to = P.yaw;
-    this.yaw += wrap(to - this.yaw) * (1 - Math.exp(-(arm ? 18 : 10) * dt));
+    if (W.sled?.on) to = W.sled.on.yaw; this.yaw += wrap(to - this.yaw) * (1 - Math.exp(-(arm ? 18 : 10) * dt));
     if (W.net && W.net.swings !== this.n) { this.n = W.net.swings; m.sw = .42; } m.sw = max(0, m.sw - dt);
-    u.x = P.p.x; u.y = P.p.y - (P.swim ? 1.1 : 0); u.z = P.p.z; u.yaw = this.yaw; u.v = min(6, sp); u.arm = arm ? 1 : 0; u.gun = id; u.aim = W.in.aim || W.held || W.t < (W.next || 0) + .6 || sp < 3.6 ? 1 : 0; m.rm = W.reload > 0 ? max(m.rm || 0, W.reload) : 0; u.load = m.rm ? 1 - W.reload / m.rm : W.band?.on ? Math.min(1, W.band.t / 2.8) : 0; if (u.load) u.aim = 0; u.pitch = m.pitch = P.pitch; u.sw = m.sw; m.item = id || ''; q.duck = P.crouched || W.in.crouch ? .2 : 0; q.hp = 100;
+    u.x = P.p.x; u.y = P.p.y - (P.swim ? 1.1 : 0); u.z = P.p.z; u.yaw = this.yaw; u.v = min(6, sp); u.arm = arm ? 1 : 0; u.gun = id; u.aim = W.in.aim || W.held || W.t < (W.next || 0) + .6 || sp < 3.6 ? 1 : 0; m.rm = W.reload > 0 ? max(m.rm || 0, W.reload) : 0; u.load = m.rm ? 1 - W.reload / m.rm : W.band?.on ? Math.min(1, W.band.t / 2.8) : 0; if (u.load) u.aim = 0; u.pitch = m.pitch = P.pitch; u.sw = m.sw; m.item = id || ''; q.duck = P.crouched || W.in.crouch || W.sled?.on ? .2 : 0; q.hp = 100;
+    if (W.sled?.on) { u.car = W.sled.on; u.turn = (W.sled.on.st || 0) * .5; }
     // the body moves with the steps of the game, the picture in between
     const dx = x - q.x, dy = y - (P.swim ? 1.1 : 0) - q.y, dz = z - q.z, B = q.pose.P; if (q.slot >= 0 && abs(dx) < 2 && abs(dz) < 2 && abs(dy) < 2) { for (const p of B) { p.x += dx; p.y += dy; p.z += dz; } q.pose.write(M.crowd.d, q.slot, q.s); }
     W.net?.tool(m); for (const p of B) if (abs(dx) < 2 && abs(dz) < 2 && abs(dy) < 2) { p.x -= dx; p.y -= dy; p.z -= dz; } return q;

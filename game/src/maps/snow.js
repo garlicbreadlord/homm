@@ -8,12 +8,12 @@ const PISTE=[[292,-318],[232,-262],[196,-200],[178,-142]],pisteD=(x,z)=>{let b=1
 const TOWN_=(x,z)=>x>-205&&x<205&&z>-70&&z<28||x>-120&&x<95&&z<70&&z>0; // the village itself: no wood between the houses
 export const snow={
   id:'snow',name:'Stillwater Pass',about:'A mountain village under snow: a frozen lake, cabins, long views and tracks to follow',size:1000,start:'main',spawn:{x:14,z:33.5,yaw:2.95},
-  snow:1,ice:1,exact:1, // exact: a tag may name one plan
+  snow:1,ice:1,exact:1,piste:PISTE, // exact: a tag may name one plan
   noJetties:1,noReeds:1,
   match:{x:0,z:10,r:400,high:270},
   rifts:[['Church arch',-108,-52],['Lodge arch',150,-128],['Lake arch',150,196],['Farm arch',330,150],['Ridge arch',-250,-250]],
   homes:[[/log_cabin|cab_loft/,180,'The log cabin'],[/farm_classic/,260,'The old farmhouse'],[/farm_gable/,420,'The new farmhouse']],
-  todo:['favor','home','hunt','paper','realm','dinner','six','thief','company','cell','wall'],
+  todo:['favor','home','hunt','sled','paper','realm','dinner','six','thief','company','cell','wall'],
   kinds:{main:{w:10.5,walk:[0,2.6],mark:'double',kerb:1},lane:{w:5.8,mark:'none'},road:{w:7.2,mark:'none'}},
   lampEvery:{main:34,lane:92,road:92},
   roads(road,byId){
