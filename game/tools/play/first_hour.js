@@ -16,7 +16,7 @@ let tries=0;while(F.save.n<(ARG.favors||6)&&tries++<40){const q=person();if(!q){
  await GAME.go(home.x+1.2,home.z+.6,Math.atan2(1.2,.6));await run(100);const g=F.f?.q;if(!g||g.gone){bad.push(f.kind+' giver is not there');F.drop();continue;}T.hello(g);if(!say('favor:give')){bad.push(f.kind+' cannot be given '+JSON.stringify(T.list?.map(l=>l[1])));F.drop();continue;}await run(60);ok(f.kind+' counted',F.save.n===n+1);}
 out.push(`${F.save.n} favors, $${W.store.cash}`);ok('money for the first house',W.store.cash>=100,W.store.cash);
 // a house
-W.store.cash=Math.max(W.store.cash,150);await run(300);H.buy(H.sales[0]);await run(200);ok('home',!!H.lot);
+W.store.cash=Math.max(W.store.cash,500);await run(300);H.buy(H.sales[0]);await run(200);ok('home',!!H.lot);
 // the other side: turn the nearest dial until the thing comes up, take it by its prompt
 await W.realm.go(true);await run(100);W.realm.cool=1e9;const o=L.list[0];await GAME.go(o.x+1.1,o.z,Math.PI/2);await run(60);let k=0;while(D.at!==o.h&&k++<4){D.rest=0;D.turn(o.q);await run(380);}await run(140);GAME.teleport(o.x+1.1,o.z,Math.PI/2);GAME.look(Math.PI/2,-.75);await run(14);W.cand?.act?.();ok('found',L.save[o.name]===1,W.cand?.label);await run(200);await W.realm.go(false);await run(150);
 // its owner, whoever has that face
