@@ -1,6 +1,6 @@
 // The people who work in the shops: one behind each till while the player is near. They sell what their shop is for and buy
-// what the player found, made or hunted, in the dollars that W.store.cash counts. A town that likes the player gives a
-// discount, a town that does not serves nobody, and a hand in the till is noticed.
+// what the player found, made or hunted, in the dollars that W.store.cash counts. A hand in the till is noticed, and
+// forgotten a moment later.
 //   W.shops = new Shops(W)   update(dt)   hello(q)   opts(q)   say(q, k)   n: how many are out (people.js makes room for them)
 // Where they stand comes from the till: its drawer opens towards whoever works it. A place without a till has a use 'staff'.
 import * as THREE from 'three';
@@ -39,7 +39,7 @@ const CAP = {}; for (const S of Object.values(SHOPS)) for (const g of S.sell) if
 // what they wear for it: an apron in this colour over a pale shirt, or a uniform
 const APRON = { grocery: '#2f6f4a', hardware: '#7c5a34', bakery: '#e8dcc4', cafe: '#4a3428', diner: '#b03028', bar: '#1f2226', barber: '#26303a', workshop: '#5a4a34' }, UNIFORM = { police: 'police', firestation: 'fire' };
 const wear = k => APRON[k] ? { work: 'apron', outer: APRON[k], top: pick(['#e9e6de', '#b9d0d8', '#8a8f94', '#c9b48a', '#5f7fa3']) } : UNIFORM[k] ? { work: UNIFORM[k] } : { top: SHOPS[k].top };
-const NEAR = 30, FAR = 42, THEFT = ['Hey! Hands out of my register!', 'I saw that! Put it back!'], ANGRY = ['You are not buying anything here today. Thief.', 'I count my money every night. I know what is missing.'], SHUT = ['We are closed. For you.', 'I have heard about you. Please leave.'];
+const NEAR = 30, FAR = 42, THEFT = ['Hey! Hands out of my register!', 'I saw that! Put it back!'];
 const hash = s => { let h = 7; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 
 export class Shops {
@@ -80,19 +80,18 @@ export class Shops {
   // back to the till after a shove, and no peeping over the counter while it is loud
   tend(o, dt) {
     const q = o.q, s = o.s; if (q.gone || q.rag || q.hp <= 0 || q.fear > 0 || q.duck > 0) return; const dx = s.x - q.x, dz = s.z - q.z, d = hypot(dx, dz); if (d > .06 && q.state === 'stand') { const k = min(1, dt * .9 / d); q.x += dx * k; q.z += dz * k; }
-    if (o.angry > 0) o.angry -= dt; if (q.state === 'stand' && d < .1) q.yaw += Math.atan2(Math.sin(s.yaw - q.yaw), Math.cos(s.yaw - q.yaw)) * min(1, dt * 3);
+    if (q.state === 'stand' && d < .1) q.yaw += Math.atan2(Math.sin(s.yaw - q.yaw), Math.cos(s.yaw - q.yaw)) * min(1, dt * 3);
   }
   theft(B) {
-    const W = this.W; for (const o of this.out.values()) { const q = o.q; if (o.B !== B || q.hp <= 0 || q.rag || q.gone) continue; o.angry = 240; q.wronged = 0; W.favors?.wrong(q); W.talk.close(); W.talk.tell(q, pick(THEFT)); q.state = 'greet'; q.face = atan2(-(W.player.p.x - q.x), -(W.player.p.z - q.z)); q.greet = 3; W.log.push(['theft']); }
+    const W = this.W; for (const o of this.out.values()) { const q = o.q; if (o.B !== B || q.hp <= 0 || q.rag || q.gone) continue; o.till = 1; q.wronged = 0; W.favors?.wrong(q); o.till = 0; W.talk.close(); W.talk.tell(q, pick(THEFT)); q.state = 'greet'; q.face = atan2(-(W.player.p.x - q.x), -(W.player.p.z - q.z)); q.greet = 3; W.log.push(['theft']); }
   }
 
   // ---------- talking, called by talk.js
-  get loved() { return !!this.W.favors?.loved; }
-  price(g) { return g.p && max(1, round(g.p * (this.loved ? .8 : 1))); }
+  price(g) { return g.p && max(1, round(g.p)); }
   worth(S, id) { const w = WORTH[id], b = S.buy; if (!b) return 0; const v = VAL[id] ?? (w ? MAT[w[0]] * w[1] : 0); return min(CAP[id] ?? 1e9, v * (id in b ? b[id] : w && b[w[0]] || 0) * (S.k || 1)); }
   wares(S) { const W = this.W, f = W.favors?.f; return [...W.store.pocket].filter(([id]) => f?.item !== id).map(([id, n]) => [id, n, Math.floor(this.worth(S, id) * n)]).filter(l => l[2] > 0).sort((a, b) => b[2] - a[2]).slice(0, 7); }
   hello(q) {
-    const W = this.W, T = W.talk, o = q.job, no = o.angry > 0 ? ANGRY : W.favors?.save.rep <= -3 ? SHUT : null; W.people.greet(q.ent(1)); T.tell(q, no ? pick(no) : pick(o.S.hi), 3200); if (no) T.close(); else T.open(q);
+    const W = this.W, T = W.talk, o = q.job; W.people.greet(q.ent(1)); T.tell(q, pick(o.S.hi), 3200); T.open(q);
   }
   opts(q) { const S = q.job.S, L = []; if (S.sell.length) L.push(['What do you have?', 'shop:sell']); if (S.buy) L.push(['I have something to sell', 'shop:buy']); return [...L, ['How is work?', 'shop:life'], ['Seen anything strange lately?', 'odd'], ['How do I get to...', 'way'], ['Goodbye', 'bye']]; }
   show(q, list) { const T = this.W.talk; T.q = q; T.list = [...list, ['Something else', 'back']]; T.draw(); }
@@ -101,7 +100,7 @@ export class Shops {
   say(q, k, x) {
     if (!q.job || typeof k !== 'string' || !k.startsWith('shop:')) return false; const W = this.W, T = W.talk, S = q.job.S, st = W.store, tell = (t, ms) => T.tell(q, t, ms);
     if (k === 'shop:life') { tell(S.life, 4600); T.open(q); }
-    if (k === 'shop:sell') { tell(`${this.loved ? 'For you, a little less. ' : ''}You have $${st.cash}.`, 5000); this.menu(q); }
+    if (k === 'shop:sell') { tell(`You have $${st.cash}.`, 5000); this.menu(q); }
     if (k === 'shop:buy') { const n = this.wants(q); tell(n ? 'Let me see. I can give you this much.' : `Nothing in your pockets for me. I pay for ${this.kinds(S)}.`, 4600); if (!n) T.open(q); }
     if (k === 'shop:get') {
       const p = this.price(x); if (st.cash < p) { tell(`That is $${p}. You are $${p - st.cash} short.`); return true; } st.cash -= p; W.sfx.play('register', { p: q.pos }); W.log.push(['buy', x.id || x.g || x.n, p]); if (x.once) q.job.had = 1;

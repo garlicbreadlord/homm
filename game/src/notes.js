@@ -1,4 +1,4 @@
-// The player's notebook, on J: the eight people of the town and how one stands with each of them, and what there is to do that has
+// The player's notebook, on J: the eight people of the town and what each of them has lost, and what there is to do that has
 // not been done yet, with a word on how to begin. What is done is crossed out. It only looks things up; every line belongs to the part
 // of the game that it is about.
 //   W.notes = new Notes(W)   toggle()   people()   todo(): [{id, t, done, h, n}]   update(dt)
@@ -7,7 +7,6 @@ import { NAMES, THINGS } from './lost.js';
 import { TOTAL } from './home.js';
 import { NEWS } from './paper.js';
 const { min } = Math, SAVE = 'homm-notes-1', FEW = 8;
-const STANDS = { ride: 'Got where they were going, thanks to you', bring: 'You found what they were out of', beast: 'Sleeps better since you dealt with that thing', wreck: 'Likes the street better without that house', realm: 'You went to the other side for them', tree: 'Has no tree over the bedroom any more', pie: 'You drove their cooking across town', guard: 'You stood by them when it came', hurt: 'Keeps a hand on the door when you come' };
 
 export class Notes {
   constructor(W) {
@@ -20,7 +19,7 @@ export class Notes {
 
   // ---------- what it says
   people() {
-    const W = this.W, who = W.favors?.save.who || {}, lost = W.lost; return NAMES.map((name, i) => { const s = lost?.save[name], what = THINGS[name][1], told = lost?.told.has(name); return { name, know: !!who[i] || !!s || !!told, t: s === 1 ? `You have ${what}. It belongs here` : who[i] === 'hurt' ? STANDS.hurt : s === 2 ? `Has ${what} back` : told ? `Misses ${what}` : STANDS[who[i]] || 'You have not helped each other yet' }; });
+    const lost = this.W.lost; return NAMES.map(name => { const s = lost?.save[name], what = THINGS[name][1], told = lost?.told.has(name); return { name, know: !!s || !!told, t: s === 1 ? `You have ${what}. It belongs here` : s === 2 ? `Has ${what} back` : `Misses ${what}` }; });
   }
   todo() {
     const W = this.W, H = W.home, F = W.favors, got = H?.save.got || {}, cash = W.store.cash, cheap = H?.sales.length ? min(...H.sales.map(q => q.price)) : 0, r = W.realm?.nearest(W.player.p.x, W.player.p.z)?.r, lost = W.lost?.n || 0, all = THINGS && NAMES.length, wall = H?.n || 0;
@@ -35,12 +34,12 @@ export class Notes {
       { id: 'realm', t: 'Walk into a black arch and come out again', done: !!got.realm, h: r ? `The nearest is the ${r.name}. Shadows hide you in there` : 'Shadows hide you in there' },
       { id: 'dial', t: 'Find out what the sundials are for', done: !!this.flags.dial, h: 'They stand on open ground, on the other side of the arches' },
       { id: 'lost', t: 'Find what everybody has lost', n: `${lost} of ${all}`, done: lost === all, h: 'Ask people if they have seen anything strange' },
-      { id: 'dinner', t: 'Have people over for dinner', n: H?.lot ? `${W.cookout?.friends().length || 0} would come` : '', done: W.cookout?.save.n > 0, h: H?.lot ? 'The grill is in your front yard. Bring meat, and take a picture' : 'You need a house first, and people who like you' },
+      { id: 'dinner', t: 'Have people over for dinner', done: W.cookout?.save.n > 0, h: H?.lot ? 'The grill is in your front yard. Bring meat, and take a picture' : 'You need a house first' },
       ...(W.stone?.open ? [{ id: 'stone', t: 'Find the stone that Wren threw away', done: !!W.stone.got, h: 'South, in the woods around Turquoise Lagoon. You will not see it. Listen' }] : []),
       { id: 'ladder', t: 'Find out who has the ladder', done: !!W.ladder?.done, h: W.ladder?.hint || '' },
       { id: 'six', t: 'Do six favors', n: `${min(6, F?.save.n || 0)} of 6`, done: F?.save.n >= 6, h: 'People like that have been given a car' },
       { id: 'thief', t: 'Catch a thief', done: !!this.flags.thief, h: 'Now and then one runs out of a shop with the money' },
-      { id: 'company', t: 'Stand side by side with a friend', done: !!this.flags.company, h: 'Ask somebody you have helped to come with you. They ride along, and they do not run from monsters' },
+      { id: 'company', t: 'Stand side by side with a friend', done: !!this.flags.company, h: 'Ask somebody to come with you. They ride along, and they do not run from monsters' },
       { id: 'cell', t: 'Leave a cell without waiting', done: !!this.flags.cell, h: 'Officer Hale has two. He does not care about walls, only about people and tills' },
       { id: 'film', t: 'See yourself in a film', done: !!this.flags.film, h: 'The Roxy shows the news. First be in it' },
       { id: 'queen', t: 'See what lives under Dry Wash', done: !!this.flags.queen, h: 'It is large. Bring more than an axe' },
@@ -55,7 +54,7 @@ export class Notes {
     const book = mk('div', 'notes'), left = mk('section'), right = mk('section'), ul = mk('ul'), dl = mk('dl'), T = this.todo(), open = T.filter(q => !q.done), done = T.filter(q => q.done);
     for (const q of open.slice(0, FEW)) { const li = mk('li'), h = mk('b', '', q.t); if (q.n) h.append(mk('i', '', q.n)); li.append(h, mk('span', '', q.h)); ul.append(li); } for (const q of done) { const li = mk('li', 'done'); li.append(mk('b', '', q.t)); ul.append(li); }
     const P = this.people(), known = P.filter(p => p.know), rest = P.filter(p => !p.know).map(p => p.name); for (const p of known) { const d = mk('div'); d.append(mk('dt', '', p.name), mk('dd', '', p.t)); dl.append(d); }
-    if (rest.length) { const d = mk('div', 'new'); d.append(mk('dt', '', rest.length > 1 ? `${rest.slice(0, -1).join(', ')} and ${rest.at(-1)}` : rest[0]), mk('dd', '', known.length ? 'You have not helped each other yet' : 'You have not helped anybody yet. They are the ones on the sidewalk')); dl.append(d); }
+    if (rest.length) { const d = mk('div', 'new'); d.append(mk('dt', '', rest.length > 1 ? `${rest.slice(0, -1).join(', ')} and ${rest.at(-1)}` : rest[0]), mk('dd', '', 'Ask them if they have seen anything strange. Everybody has lost something')); dl.append(d); }
     left.append(mk('h2', '', open.length ? 'Still to do' : 'All done'), ul); right.append(mk('h2', '', 'People'), dl); if (known.length < 6) this.photos(right, known.length < 3 ? 2 : 1); book.append(left, right, mk('footer', '', `$${W.store.cash} in your pocket. J to put this away`)); e.replaceChildren(book); e.hidden = false; u.sheet = this; u.releaseAll(); u.root.classList.add('in-map');
   }
   // the last things that were filmed, stuck in as photographs

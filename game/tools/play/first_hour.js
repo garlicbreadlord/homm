@@ -3,7 +3,7 @@
 {const m={};Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:k=>m[k]??null,setItem:(k,v)=>{m[k]=String(v);}}});}
 const F=W.favors,T=W.talk,H=W.home,L=W.lost,D=W.dial,bad=[],out=[],toasts=[],ok=(n,c,x)=>{if(!c)bad.push(n+' '+JSON.stringify(x??''));},run=async(n,f)=>{for(let i=0;i<n;i++){step(1);P.hp=1;if(f?.()===true)return i;if(i%15===0)await sleep(1);}return n;};
 const t0=W.ui.toast.bind(W.ui);W.ui.toast=(t,...a)=>{toasts.push([+W.t.toFixed(0),t]);return t0(t,...a);};
-W.ui.touch=false;W.ui.playing=true;W.ui.seen={};W.store.cash=0;W.store.pocket=new Map([['battery',1]]);F.save={n:0,rep:0,who:{}};H.save.got={};L.save={};
+W.ui.touch=false;W.ui.playing=true;W.ui.seen={};W.store.cash=0;W.store.pocket=new Map([['battery',1]]);F.save={n:0};H.save.got={};L.save={};
 const say=k=>{const i=T.list?.findIndex(l=>l[1]===k);if(!(i>=0&&i<9))return false;T.key({code:'Digit'+(i+1)});return true;},person=()=>W.people.list.filter(q=>q.hp>0&&!q.job&&!q.guest&&!q.net&&!q.rag&&!(q.fear>0)&&q!==F.f?.q).sort((a,b)=>hyp(a.x-P.p.x,a.z-P.p.z)-hyp(b.x-P.p.x,b.z-P.p.z))[0];
 const to=async q=>{GAME.teleport(q.x+1.2,q.z+.6,Math.atan2(1.2,.6));await run(20);};await run(200);const s0={...W.town.spawn};
 const goals=new Set();for(let k=0;k<7;k++){const g=W.guide.up;if(g)goals.add(g.t);await run(30);}ok('guide speaks',goals.size,[...goals]);W.guide.set(9);

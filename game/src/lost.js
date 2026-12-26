@@ -55,8 +55,8 @@ export class Lost {
     return THINGS[o.name][3] + ' I will mark it on your map. You would have to look from the other side.';
   }
   say(q, k) {
-    if (k !== 'lost') return false; const W = this.W, T = W.talk, o = this.mine(q); if (!o || this.save[o.name] !== 1) return true; this.save[o.name] = 2; this.keep(); T.close(); T.tell(q, THINGS[o.name][4], 6000); q.greet = 5; q.recalled = 1;
-    W.store.cash += PAY; W.sfxRaw?.coins?.(); const F = W.favors; F.save.rep = min(10, F.save.rep + 1); if (F.key(q) != null) F.save.who[F.key(q)] = 'realm'; F.keep(); W.home?.present(o.name); W.log.push(['lost', o.name, this.n]);
+    if (k !== 'lost') return false; const W = this.W, T = W.talk, o = this.mine(q); if (!o || this.save[o.name] !== 1) return true; this.save[o.name] = 2; this.keep(); T.close(); T.tell(q, THINGS[o.name][4], 6000); q.greet = 5;
+    W.store.cash += PAY; W.sfxRaw?.coins?.(); W.home?.present(o.name); W.log.push(['lost', o.name, this.n]);
     this.later(() => W.ui.toast(`${o.name} gave you $${PAY}. ${this.n} of ${NAMES.length} lost things are back`, 5000), 1.4); if (this.all) this.later(() => { W.ui.card('Nothing is lost any more', 'The shadows know you now. They hide you even while your flashlight is on', 8000); }, 7); return true;
   }
   later(f, t) { this.W.delay.push([t, () => { if (this.free) f(); }]); }
