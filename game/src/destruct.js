@@ -121,7 +121,7 @@ export class Destruct{
     B.lost=[];if(!fall.length){this.hanging(B);return;}
     fall.sort((a,b)=>ps[a].p[1]-ps[b].p[1]);if(now()-T0>.5)this.todo.push(()=>{if(!B.out)this.bring(B,fall);});else this.bring(B,fall);}
   // finding what falls and letting it fall are two steps' work in a large house
-  bring(B,fall){const G=B.G,ps=B.ps;let n=Math.min(fall.length,this.w.q.low?10:16);let big=0,at=null;const t0=now();
+  bring(B,fall){const G=B.G,ps=B.ps;let n=Math.min(fall.length,(this.w.q.low?10:16)*Math.min(3,Math.max(1,B.n/2500))|0);let big=0,at=null;const t0=now();
     for(let k=0;k<n;k++){if(now()-t0>this.ms){n=k;break;}const e=B.ent(fall[k]);if(e.dead)continue;at=at||e.wp;big+=e.p.s[0]*e.p.s[1]*e.p.s[2];const dir=V2.set((Math.random()-.5)*.4,-.4,(Math.random()-.5)*.4).clone();if(e.p.grp&&!G.st[e.i])this.loose(e,e.wp,dir,.4);else this.break(e,e.wp,dir,.35,true);}
     if(big>.25&&at&&this.t-(this.boom||0)>.12){this.boom=this.t;this.w.sfx.breakSnd('wood',Math.min(4,1+big*2),{p:at});this.w.fx.dust(at,10,1.6);this.w.shake(Math.min(.5,big*.2),at);}
     this.pend.add(B);B.when=this.t+.045+Math.random()*.05;
@@ -130,7 +130,7 @@ export class Destruct{
   // When a building has settled, whatever still hangs in the air on nothing comes down too: lamps, pictures, shelves, doors
   hanging(B){const G=B.G,ps=B.ps;if(!B.air){const d=B.dead;B.fl||=(function*(){const f=yield*floating(G,ps,d);G.air||=yield*floating(G,ps,null);return f;})();const t0=performance.now();let r;while(!(r=B.fl.next()).done)if(performance.now()-t0>1.5){this.pend.add(B);B.when=this.t;return;}B.fl=null;const f=r.value;B.air=[];for(let i=0;i<B.n;i++)if(f[i]&&!B.isDead(i)&&(!G.air[i]||this.bare(B,i,f)))B.air.push(i);B.air.sort((a,b)=>ps[a].p[1]-ps[b].p[1]);
       for(const D of B.doors||[]){if(D.dead)continue;const h=D.wc(),q=B.local(h),w=D.d.w/2+.25;let held=0;for(let i=0;i<B.n&&!held;i++){if(B.isDead(i)||f[i]||ps[i].sup==='floor'||ps[i].sup==='found')continue;const b=i*6,b_=G.bb;held=b_[b]<q[0]+w&&b_[b+3]>q[0]-w&&b_[b+2]<q[2]+w&&b_[b+5]>q[2]-w&&b_[b+1]<q[1]+.7&&b_[b+4]>q[1]-.6;}if(!held)this.w.breakDoor(D,V2.set(Math.random()-.5,0,Math.random()-.5).clone(),.6);}}
-    let k=0;const t1=now();while(B.air.length&&k<12&&now()-t1<this.ms){const i=B.air.shift();if(B.isDead(i))continue;k++;const e=B.ent(i),dir=V2.set(0,-.3,0).clone();if(e.p.grp&&!G.st[i])this.loose(e,e.wp,dir,.2);else this.break(e,e.wp,dir,.2,true);
+    let k=0;const t1=now();while(B.air.length&&k<12*Math.min(4,Math.max(1,B.n/2500))&&now()-t1<this.ms){const i=B.air.shift();if(B.isDead(i))continue;k++;const e=B.ent(i),dir=V2.set(0,-.3,0).clone();if(e.p.grp&&!G.st[i])this.loose(e,e.wp,dir,.2);else this.break(e,e.wp,dir,.2,true);
       if(!e.dead){for(const x of e.p.grp?B.grpEnts(e.p.grp):[e])this.remove(x);for(const u of B.uses||[])if(u.grp&&u.grp===e.p.grp)u.dead=1;for(const l of B.lights)if(l.d.grp&&l.d.grp===e.p.grp)l.on=0,l.dead=1;}}
     if(B.air.length){this.pend.add(B);B.when=this.t+.06;}else B.air=null;}
   // Drawn a little apart from what carries it: does anything stand within reach of it still?

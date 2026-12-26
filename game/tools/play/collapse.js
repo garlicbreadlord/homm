@@ -8,7 +8,7 @@ for(const pl of some){const L=lots().find(l=>l.plan===pl);if(!L)continue;const e
  for(const how of['walls','side','rocket']){P.hp=1;W.des.live.slice().forEach(()=>W.des.drop(0));const B=await visit(L,0,e.z1+9);GAME.repair();step(2);if(!L.B)continue;const C=L.B,b0=top(C),fl=C.b.rooms?.length?Math.min(...C.b.rooms.filter(r=>r.max[1]>2.5).map(r=>r.max[1])):3,t0=performance.now();let mx=0;
   if(how==='rocket')for(const x of[-.5,0,.5]){const w=C.world([x*C.box[0]*1.6,1.2,C.box[2]-.4]);W.des.blast(new P.p.constructor(w.x,w.y,w.z),5.5,1.1);for(let i=0;i<40;i++){const t=performance.now();step(1);mx=Math.max(mx,performance.now()-t);}}
   else for(let i=0;i<C.n;i++){const p=C.ps[i];if(p.sup!=='wall'||p.p[1]>fl||C.isDead(i)||how==='side'&&p.p[2]<C.box[2]-1.2)continue;const en=C.ent(i);if(!en.dead)W.des.break(en,en.wp,{x:0,y:0,z:0},.5,true);}
-  let mxl=0;for(let i=0;i<900;i++){const t=performance.now();step(1);mx=Math.max(mx,performance.now()-t);mxl=Math.max(mxl,W.des.live.length);}
+  let mxl=0;for(let i=0;i<(ARG.steps||900);i++){const t=performance.now();step(1);mx=Math.max(mx,performance.now()-t);mxl=Math.max(mxl,W.des.live.length);}
   if(ARG.up){const u={};for(let i=0;i<C.n;i++)if(!C.isDead(i)&&C.ps[i].p[1]>fl+.5){const q=(C.ps[i].fk||C.ps[i].sup)+' '+C.ps[i].m;(u[q]||=[]).push(C.ps[i].p.map(v=>+v.toFixed(1)).join());}for(const q in u)await say('     up '+q+' x'+u[q].length+' '+u[q].slice(0,3).join(' | '));}
   const isl=island(C),k={};for(const i of isl)k[(C.ps[i].fk||C.ps[i].sup||C.ps[i].kind||'?')+' '+C.ps[i].m]=(k[(C.ps[i].fk||C.ps[i].sup||C.ps[i].kind||'?')+' '+C.ps[i].m]||0)+1;if(isl.length>4)bad++;
   let below=0;for(const d of W.des.live){const t=d.body.translation();if(t.y<W.ter.h(t.x,t.z)-.7)below++;}
