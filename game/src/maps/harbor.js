@@ -13,7 +13,7 @@ export const harbor={
   id:'harbor',name:'Port Merrow',about:'A container port and a fishing town: cranes to climb, a cargo ship, piers, open sea',size:900,start:'main',spawn:{x:-70,z:123,yaw:PI-.5},
   exact:1,noJetties:1,noReeds:1,sea:1, // sea: what bites here is not from a lake
   match:{x:10,z:20,r:360,high:260},
-  rifts:[['Church arch',-118,16],['Crane arch',306,150],['Moor arch',-250,-250],['Lighthouse arch',-262,210],['Farm arch',230,-190]],
+  rifts:[['Church arch',-118,16],['Crane arch',305,158],['Moor arch',-250,-250],['Lighthouse arch',-262,210],['Farm arch',230,-190]],
   homes:[[/^row\//,170,'The narrow house'],[/farm_classic/,260,'The old farmhouse'],[/cottage|cot_|cape/,300,'The cottage on the hill']],
   todo:['favor','home','hunt','paper','realm','dinner','six','thief','company','cell','wall','fish','walter'],
   kinds:{main:{w:10,walk:[0,3],mark:'double',kerb:1},dock:{w:9,mark:'edge'},hill:{w:6.6,walk:[.1,1.9],mark:'none',kerb:1},lane:{w:5.6,mark:'none'},road:{w:7.2,mark:'dash'}},
