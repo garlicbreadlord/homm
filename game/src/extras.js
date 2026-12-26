@@ -89,7 +89,7 @@ export function kerbs(scene,list,ter){
   tiles.clear();return{tiles:out,update(c,far=170){for(const o of out){const s=o.geometry.boundingSphere;o.visible=Math.hypot(s.center.x-c.x,s.center.z-c.z)<far+s.radius;}for(const o of ter.sl||[]){const s=o.geometry.boundingSphere;o.visible=Math.hypot(s.center.x-c.x,s.center.z-c.z)<80+s.radius;}}};}
 // The land past the edge of the map: the edge drawn on outwards, rising into wooded hills, with the roads that leave town.
 export function beyond(scene,W,ter){
-  const h=ter.half,D=[-.4,.6,14,45,75,100,130,175],P=[],N=[],U=[],C=[],I=[],n=ter.q.low?300:600,put=(x,z)=>{P.push(x,ter.h(x,z)-.03,z);U.push(x/2.5,z/2.5);C.push(1,0,.5,1);N.push(0,1,0);};
+  const h=ter.half,D=[-.4,.6,14,45,75,100,130,175],P=[],N=[],U=[],C=[],I=[],n=ter.q.low?300:600,sea=W.water?.lake?.sea&&W.water.lake,hy=(x,z)=>{const y=ter.h(x,z);if(!sea)return y;const d=sea.d(x,z);return d<30?Math.min(y,sea.y+Math.max(-5,.4+d*.16)):y;},put=(x,z)=>{P.push(x,hy(x,z)-.03,z);U.push(x/2.5,z/2.5);C.push(1,0,.5,1);N.push(0,1,0);};
   const mesh=(P,N,U,C,I,m)=>{const g=new THREE.BufferGeometry(),A=(k,a,q)=>g.setAttribute(k,new THREE.Float32BufferAttribute(a,q));A('position',P,3);A('normal',N,3);A('uv',U,2);A('color2',C,4);g.setIndex(I);g.computeVertexNormals();const o=new THREE.Mesh(handOver(g),m);o.receiveShadow=true;scene.add(o);return o;};
   // one mesh for each side, so that only the sides in view are drawn
   const mo=patch(new THREE.MeshStandardMaterial({side:THREE.DoubleSide}),'layer',{},{uLayer:{value:LI.forest_floor},uTint:{value:new THREE.Color(1.9,1.95,1.45)}},{key:'out'});

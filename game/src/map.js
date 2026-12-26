@@ -27,7 +27,7 @@ export class TownMap{
     // small trees where the woods are thick
     let h=7;const rnd=()=>((h=Math.imul(h^h>>>15,h|1)+0x6D2B79F5|0)>>>0)/4294967296;g.fillStyle=C.tree;g.beginPath();for(let z=-H+6;z<H;z+=13)for(let x=-H+6;x<H;x+=13){const X=x+rnd()*9,Z=z+rnd()*9,i=(X+H)/st|0,j=(Z+H)/st|0;if((fr[j*n+i]||0)<.55)continue;const r=1.5+rnd()*1.3;g.moveTo(X+r,Z);g.arc(X,Z,r,0,PI*2);}g.fill();
     for(const c of this.creeks){for(const[col,w]of[[C.shore,Math.max(c.w,5)+2.4],['#8bbbd0',Math.max(c.w,5)]]){g.strokeStyle=col;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();poly(g,c.p);g.stroke();}}
-    for(const L of this.waters){const ring=[];for(let i=0;i<120;i++){const a=i/120*PI*2;let r=1;if(L.d){let lo=.4,hi=1.7;for(let k=0;k<14;k++){const m=(lo+hi)/2;L.d(L.x+Math.cos(a)*L.rx*m,L.z+Math.sin(a)*L.rz*m)>0?hi=m:lo=m;}r=(lo+hi)/2;}ring.push([L.x+Math.cos(a)*L.rx*r,L.z+Math.sin(a)*L.rz*r]);}
+    for(const L of this.waters){const ring=L.ring?L.ring.map(p=>[...p]):[];if(!L.ring)for(let i=0;i<120;i++){const a=i/120*PI*2;let r=1;if(L.d){let lo=.4,hi=1.7;for(let k=0;k<14;k++){const m=(lo+hi)/2;L.d(L.x+Math.cos(a)*L.rx*m,L.z+Math.sin(a)*L.rz*m)>0?hi=m:lo=m;}r=(lo+hi)/2;}ring.push([L.x+Math.cos(a)*L.rx*r,L.z+Math.sin(a)*L.rz*r]);}
       g.beginPath();poly(g,ring,1);g.fillStyle=C.water;g.fill();g.save();g.clip();g.strokeStyle='rgba(255,255,255,.35)';for(const w of[16,8]){g.lineWidth=w;g.beginPath();poly(g,ring,1);g.stroke();}g.restore();g.strokeStyle=C.shore;g.lineWidth=1.5;g.beginPath();poly(g,ring,1);g.stroke();}
     await nap?.();
     const mkk=this.mk=low?1:2,M=this.small=mk(S*mkk,S*mkk),m=M.getContext('2d');m.drawImage(G,0,0,M.width,M.height);m.setTransform(mkk,0,0,mkk,H*mkk,H*mkk);this.lines(m,2);
