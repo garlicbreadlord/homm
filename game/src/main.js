@@ -1,5 +1,5 @@
 // Game loop: puts the town, lights, player, weapons, vehicles, weather and sound together.
-import{CLIMATE}from'./body.js';
+import{CLIMATE}from'./body.js';import{GLOVES}from'./handmodel.js';
 import{horizon}from'./horizon.js';
 import {mapFile,MAP_ID,SPEC as LAND} from './maps/index.js';
 import {Ice} from './ice.js';
@@ -77,6 +77,7 @@ import {carPic} from './toolbox.js';
 import {Creative} from './creative.js';
 import {Console} from './console.js';
 import {Signs,wires,water,kerbs,beyond} from './extras.js';
+import {grow as growTubs,Tubs} from './tubs.js';
 import {Water} from './water.js';
 import {People} from './people.js';import {Creatures} from './creatures.js';
 import {Blood} from './blood.js';
@@ -190,7 +191,7 @@ W.insideOf=insideOf;W.rooms=new Rooms(W);
 
 // ------------------------------------------------------------------ materials of imported models
 const pm=new Map();
-function adopt(g,vm){g.traverse(o=>{if(!o.isMesh)return;const cab=!vm&&o.name==='interior',f=m=>{if(m.userData.keep)return m;const k=m.uuid+(vm?'v':cab?'c':'');let n=pm.get(k);if(!n){n=m.isMeshStandardMaterial?(vm||cab||m.userData.uni?m.clone():m):m;if(n.isMeshStandardMaterial&&!m.userData.own)patch(n,'plain',{...(vm?{VIEWMODEL:1,...(m.name==='hands'?{HANDS:1}:{})}:cab?{CABIN:1}:{})});pm.set(k,n);pm.set(n.uuid+(vm?'v':cab?'c':''),n);}return n;};o.material=Array.isArray(o.material)?o.material.map(f):f(o.material);o.castShadow=!vm&&!o.material.transparent;o.receiveShadow=true;if(vm)o.frustumCulled=false;});return g;}
+function adopt(g,vm){g.traverse(o=>{if(!o.isMesh)return;const cab=!vm&&o.name==='interior',f=m=>{if(m.userData.keep)return m;const k=m.uuid+(vm?'v':cab?'c':'');let n=pm.get(k);if(!n){n=m.isMeshStandardMaterial?(vm||cab||m.userData.uni?m.clone():m):m;if(n.isMeshStandardMaterial&&!m.userData.own)patch(n,'plain',{...(vm?{VIEWMODEL:1,...(m.name==='hands'?{HANDS:1}:{})}:cab?{CABIN:1}:{})});m.after?.(n);pm.set(k,n);pm.set(n.uuid+(vm?'v':cab?'c':''),n);}return n;};o.material=Array.isArray(o.material)?o.material.map(f):f(o.material);o.castShadow=!vm&&!o.material.transparent;o.receiveShadow=true;if(vm)o.frustumCulled=false;});return g;}
 
 // ------------------------------------------------------------------ vehicles
 function bodyOf(v,rec){const y=rec.y??W.ter.h(rec.x,rec.z)+.12;W.phys.ground([{x:rec.x,z:rec.z}],1);scene.add(v.group);const p=W.phys.vehicle(v,rec.x,y,rec.z,rec.yaw||0);if(rec.q)p.b.setRotation(rec.q,true);v.body3=p.b;v.ctl=p.c;v.kind=rec.kind;v.steer=0;v.hp=v.hp0?v.hp:300;v.hp0=1;v.sp=0;v.rpm=.1;v.sgn=1;v.frozen=0;v.settled=v.calm=0;v.inw=v.flood=0;v.fuse=v.fire=0;v.lv=null;v.cs=undefined;v.pos=arr(rec.x,y,rec.z);v.q=new THREE.Quaternion().copy(p.b.rotation());v.pp=v.pos.clone();v.pq=v.q.clone();v.wa=v.wheelPos.map(()=>0);v.wl=v.wheelPos.map(()=>.2);
@@ -439,7 +440,7 @@ function frame(dt,render=true){
     // fit in, and the rest is let go: a breath of slow motion and not a row of slower and slower frames.
     const most=Math.max(2,Math.min(6,Math.floor(10/(stepMs+.01))));let n=0;while(acc>=1/60&&n<most){const s0=performance.now();fixed(1/60);stepMs+=(Math.min(20,performance.now()-s0)-stepMs)*.25;acc-=1/60;n++;}if(acc>=1/60)acc%=1/60;W.steps=n;}const a=acc*60;
   tick('view',()=>{W.sled?.draw(a);view(a,dt);});W.realm?.update(W.paused?0:dt);if(!W.paused){W.dial?.update(dt);W.shade?.update(dt);W.lost?.update(dt);W.ball?.draw(dt);W.fish?.update(W.play?dt*W.slow:0);}tick('cars',()=>{for(const v of W.cars)drawCar(v,a,dt);W.army.bolts();W.stand?.update();W.scenery?.update();});tick('crowd',()=>{W.people?.draw();W.pals?.draw();});tick('monsters',()=>W.creatures?.draw(a,W.play&&!W.paused?dt*W.slow:0));tick('inside',()=>{W.inB=insideOf(cam.position);if(W.inB!==inWas)walls(inWas=W.inB);if(W.inB)dl.home=W.inB;W.rooms.update(dt);});W.indoor=damp(W.indoor||0,W.inB?1:0,5,dt);U.uIndoor.value=W.indoor;if(U.uDay.value>.5)U.uLampK.value=Math.max(U.uLampK.base||0,.27*W.indoor);U.uTime.value=W.t;
-  nearby(dt);tick('plants',()=>{W.scat.update(cam.position,W.fx_,W.fz_,W.hf);W.ter.update(cam.position,W.fx_,W.fz_,W.hf);W.kerbs?.update(cam.position,W.q.low||W.q.lite?70:190);W.worn?.update(cam.position);});tick('upload',()=>{W.prims.step=W.drive?2:.75;W.prims.flush(cam,dl.isDay?0:26);});shades();
+  nearby(dt);tick('plants',()=>{W.tubs?.update();W.scat.update(cam.position,W.fx_,W.fz_,W.hf);W.ter.update(cam.position,W.fx_,W.fz_,W.hf);W.kerbs?.update(cam.position,W.q.low||W.q.lite?70:190);W.worn?.update(cam.position);});tick('upload',()=>{W.prims.step=W.drive?2:.75;W.prims.flush(cam,dl.isDay?0:26);});shades();
   W.third.as(()=>{W.creative?.tick(dt);W.console?.tick(dt);});if(W.play&&!W.paused){W.story?.update(dt);if(W.flat?.on)W.flat.update();else if(W.royale?.on)W.royale.update(dt*W.slow);else{W.guide?.update(dt);W.favors?.update(dt);W.shops?.update(dt);W.guests?.update(dt);W.thief?.update(dt);W.law?.update(dt);W.home?.update(dt);W.cookout?.update(dt);W.stone?.update(dt);W.ladder?.update(dt);W.clock?.update(dt);W.paper?.update(dt);W.roxy?.update(dt);W.notes?.update(dt);W.animals?.update(dt);}}W.score?.update(dt);if(W.play)W.net?.update(dt);const pu=W.ter.push;pu[0].set(P.p.x,P.p.z,.75,W.drive?0:1);W.cars.filter(c=>c.near).slice(0,3).forEach((c,i)=>{pu[i+1].set(c.pos.x,c.pos.z,2.2,2);const q=c.group.quaternion,S=c.size;W.ter.carB[i].set(1-2*(q.y*q.y+q.z*q.z),2*(q.w*q.y-q.x*q.z),S?S[0]*.47:0,S?S[2]*.46:0);});
   tick('lights',()=>lightsUpdate(dt));tick('fx',()=>W.fx.update(dt*(W.paused?0:W.slow),(x,z)=>W.ter.h(x,z)));tick('sun',()=>mood(dt));
   P.noise=Math.max(0,P.noise-dt*1.1);P.hurtT+=dt;if(P.hurtT>4)P.hp=W.royale?.on?(P.hp<.5&&!W.royale.down?Math.min(.5,P.hp+dt*.06):P.hp):Math.max(P.hp,Math.min(touch?1:.5,P.hp+dt*.2));P.black=Math.max(0,(P.black||0)-dt*.8);post.fu.uFade.value=1-(P.black||0);post.fu.uHurt.value=damp(post.fu.uHurt.value,(1-P.hp)*.55,5,dt);post.fu.uFlash.value=damp(post.fu.uFlash.value,0,5,dt);
@@ -507,11 +508,11 @@ async function boot(){
   const lap=(from,to,n)=>{let t=performance.now(),i=0;return async()=>{i++;if(performance.now()-t>24){ui.setProgress(from+(to-from)*Math.min(1,i/n));await nap();t=performance.now();}};};
   const fk=await inSteps(floraSteps(),lap(.6,.63,10));
   if(!touch)try{(W.models=await loadModels()).into(fk);}catch(e){console.warn('models',e);}
-  CLIMATE.cold=LAND?.snow?1:0;
+  CLIMATE.cold=GLOVES.value=LAND?.snow?1:0;
   if(LAND?.snow)for(const t of fk.trees)if(!/pine|spruce|columnar/.test(t.name))t.leaves=t.leavesMid=t.leavesLod=t.leafMid=null; // winter: broad-leaved trees are bare
   // Blender models; without them the older shapes stay
   try{addWeapon('sniper',await loadSniper());}catch(e){console.warn('sniper',e);}try{W.handModel=await loadHands();}catch(e){console.warn('hands',e);}
-  W.town=await town.load(lap(.63,.68,130));await nap();if(W.models)W.town.under.push(...weeds(town));if(!W.q.low)W.town.under.push(...tufts(town,W.models));
+  W.town=await town.load(lap(.63,.68,130));await nap();if(W.models)W.town.under.push(...weeds(town));W.town.under.push(...growTubs());W.tubs=new Tubs(W);if(!W.q.low)W.town.under.push(...tufts(town,W.models));
   // ---- made by other files: keep these calls together
   if(LAND?.piste)groom(w,LAND.piste,town.SIZE);const T=W.ter=new Terrain(scene,w,town.SIZE,town,fk,W.q,R);
   // ----

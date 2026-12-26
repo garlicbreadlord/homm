@@ -132,7 +132,7 @@ export class Home {
 
   // ---------- every frame
   update(dt) {
-    const W = this.W, P = W.player; if (this.nap) { const a = this.nap; a.t += dt; P.black = min(1, a.t / .8); if (a.t > 1.5) { this.nap = null; P.hp = 1; W.shops?.shut.clear(); const f = W.favors; if (f?.save.rep < 0) { f.save.rep++; f.keep(); } this.api.setWorld('time', 'morning'); W.ui.toast('You slept until morning', 4200); W.log.push(['slept']); } }
+    const W = this.W, P = W.player; if (this.nap) { const a = this.nap; a.t += dt; P.black = min(1, a.t / .8); if (a.t > 1.5) { this.nap = null; P.hp = 1; W.shops?.shut.clear(); this.api.setWorld('time', 'morning'); W.ui.toast('You slept until morning', 4200); W.log.push(['slept']); } }
     if ((this.t -= dt) > 0) return; this.t = .5; if (!this.free) return;
     if ((this.st -= .5) <= 0) { this.st = 2; const s = this.count(); if (s !== this.purse) write(PURSE, this.purse = s); if (this.lot && !W.net?.on && !W.realm?.on) { this.park(); if (!this.back) { const t = this.stuff(); if (t !== this.had) write(STUFF, this.had = t); } } }
     const x = W.drive ? W.drive.pos.x : P.p.x, z = W.drive ? W.drive.pos.z : P.p.z; for (const q of this.sales) { const d = hypot(q.rec.x - x, q.rec.z - z), want = q.L !== this.lot && d < 130; if (want && !q.rec.B) W.stream.prop(q.rec, { pieces: q.pieces.map(p => ({ ...p, p: [...p.p], s: [...p.s] })) }, 1); else if (q.rec.B && (q.L === this.lot || d > 150)) W.stream.unprop(q.rec); }

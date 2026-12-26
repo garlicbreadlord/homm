@@ -10,6 +10,7 @@ export function cover(spec,{along,fields=[],spots=[],wrecks=4,seed=1},T){const{b
   const pts=(k,x,z,yaw)=>{const l=k==='cov_barrier'?1.2:k==='cov_wreck'?1.7:0,s=sin(yaw),c=cos(yaw);return l?[[x,z],[x+s*l,z+c*l],[x-s*l,z-c*l]]:[[x,z]]};
   const put=(k,x,z,yaw,flat=.14)=>{const P=pts(k,x,z,yaw),m=k==='cov_wreck'?1.3:k==='cov_dumpster'?1.2:.75,y=heightAt(x,z);for(const[u,v]of P)if(busy(u,v,m)||lotAt(u,v,1.6)||waterD(u,v)<1.5||abs(heightAt(u,v)-y)>flat)return 0;
     if(out.some(o=>Math.hypot(o.x-x,o.z-z)<SIZE[k]+SIZE[o.k]))return 0;for(const[u,v]of P)hold(u,v,m*.8);out.push({k,x,z,yaw});n[k]=(n[k]||0)+1;return 1};
+  for(const[,x,z]of spec.rifts||[])hold(x,z,5); // the black arches stay free on both sides
   for(const[k,x,z,yaw]of spots)put(k,x,z,yaw);
   for(const[x,z,w,d,c]of fields)for(let i=0,g=0,l=[];i<400&&g<c;i++){const u=x+(r()-.5)*w,v=z+(r()-.5)*d,a=floor(r()*4)*PI/2+(r()-.5)*.3;if(l.some(o=>Math.hypot(o[0]-u,o[1]-v)<max(9,Math.sqrt(w*d/c)*.6)))continue;
     if(!put(g%3===2?'cov_pallets':'cov_barrier',u,v,a))continue;l.push([u,v]);g++;const t=a+PI/2,e=g%2?[2.1,1.5]:[1.5,-2.1],X=u+sin(a)*e[0]+cos(a)*e[1],Z=v+cos(a)*e[0]-sin(a)*e[1];put(g%2?'cov_pallets':'cov_barrier',X,Z,t+(r()-.5)*.3)}

@@ -3,7 +3,7 @@
 //   offices(b,q)      an open floor of desks in groups of four, with a table to meet at
 //   unfinished(b,q)   a floor between tenants: stud walls, plasterboard, paint
 //   guestroom(b,q)    a hotel room
-import {F,kit} from './furniture.js';
+import {F,kit,q_} from './furniture.js';
 
 const LOOK={office:{stone:'#a9a59a',wood:'#4a3020',seat:['#2f4a5c','#5c6468'],rug:[3.6,2.6]},hotel:{stone:'#8c5a44',wood:'#5a2c20',seat:['#6a2430','#7a5a34'],rug:[3.6,2.6]}};
 
@@ -32,7 +32,12 @@ export function foyer(b,q,hotel){b.prep(q);const r=b.r,P=b.P,L=LOOK[hotel?'hotel
   for(const s of[-1,1]){const x=cx+s*W*.375,m=z(.54);b.center(q,F.rug(r,P,...L.rug),x,m,0,{force:1});
     b.center(q,F.sofa(r,P,2.1),x,m-1.35,0);b.center(q,F.sofa(r,P,2.1),x,m+1.35,Math.PI);b.center(q,F.coffee(r,P),x,m,0);
     b.center(q,planter(r,P),cx+s*C,z(.52),Math.PI/2);b.center(q,planter(r,P),cx+s*2.7,q.k1-.5,0)}
-  for(const[n,o,...a]of[['picture',{s:'x0'},1.3,.85],['picture',{s:'x1'},1.3,.85],['picture',{s:'z0'},1.1,.75],['picture',{s:'z0'},1.1,.75],['clock',{s:'z0'}],['watercooler',{s:'x0'}],['plant',{corner:1}],['plant',{corner:1}]])b.along(q,F[n](r,P,...a),o)}
+  for(const[n,o,...a]of[['picture',{s:'x0'},1.3,.85],['picture',{s:'x1'},1.3,.85],['picture',{s:'z0'},1.1,.75],['picture',{s:'z0'},1.1,.75],['clock',{s:'z0'}],['watercooler',{s:'x0'}],['plant',{corner:1}],['plant',{corner:1}]])b.along(q,F[n](r,P,...a),o);
+  // stone round the walls, the house's name in brass over the desk, a beam between the columns
+  b.panels(q,1.3,'marble',hotel?'#b08a74':'#8e9490','#a98c54');const y=q.y0+H,t={in:1,sup:'trim',nocol:1,hp:40,b:.004};
+  b.bb('wood_grain',L.wood,cx-2.6,cx+2.6,y-.92,y-.3,q.k0,q.k0+.05,t);b.add('box','metal_brushed','#d0ac64',5,.46,.02,cx,y-.61,q.k0+.065,{...t,txt:b.name,tc:'#241810',snd:'metal'});
+  for(const s of[-1,1])b.bb('plaster','#d8d2c4',cx+s*C-.2,cx+s*C+.2,y-.2,y-.01,q.k0,q.k1,t);
+  for(const s of[-1,1])b.along(q,F.wallsign(q_,P,hotel?(s<0?'BAR':'DINING ROOM'):(s<0?'MAIL ROOM':'DIRECTORY'),1.3,.24,'#2a2622','#e8d8a8',2.45),{s:s<0?'x0':'x1'})}
 
 const some=(b,q,L)=>{b.prep(q);for(const[n,o,...a]of L)b.along(q,F[n](b.r,b.P,...a),o||{})};
 const columns=(b,q)=>{const W=q.i1-q.i0,D=q.k1-q.k0,cx=(q.i0+q.i1)/2,H=q.y1-q.y0;for(const s of[-1,1])for(const u of[.3,.74]){const k=kit(.6,.6,H);k.b('plaster','#cfcbc0',.56,H,.56,0,0,0,{hp:900,sup:'wall'});k.b('rubber','#3a3c3e',.6,.12,.6,0,0,0,{nocol:1,hp:60});b.center(q,k,cx+s*W*.25,q.k0+D*u,0,{m:0})}};
@@ -69,4 +74,5 @@ export function unfinished(b,q){b.prep(q);const r=b.r,P=b.P,W=q.i1-q.i0,D=q.k1-q
 
 export function guestroom(b,q){b.prep(q);const r=b.r,P=b.P,big=(q.i1-q.i0)*(q.k1-q.k0)>26;
   some(b,q,[['bed',0,1.5],['night'],...(big?[['bed',0,1.5],['night']]:[]),['dresser'],['tv',{mid:1}],['wardrobe'],['desk'],['armchair'],['floorlamp',{corner:1}],['picture',0,.9,.6],['picture',0,.7,.5],['mirror']].filter(e=>F[e[0]]));
-  if(big){b.center(q,F.rug(r,P,2.6,1.8),(q.i0+q.i1)/2,(q.k0+q.k1)/2,0,{force:1});b.seek(q,F.round(r,P,.8),0,{m:.5})}}
+  if(big){b.center(q,F.rug(r,P,2.6,1.8),(q.i0+q.i1)/2,(q.k0+q.k1)/2,0,{force:1});b.seek(q,F.round(r,P,.8),0,{m:.5})}
+  b.untangle(q)} // nothing may stand in the way of the door

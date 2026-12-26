@@ -17,7 +17,7 @@ export class Thief {
     const W = this.W, P = W.drive ? W.drive.pos : W.player.p, S = W.shops, A = S?.constructor.ALL || {}, L = W.stream.lots.filter(L => TILL[L.l.plan] && L.B?.ready && !L.gone && S.open(A[L.l.plan]) && !((S.shut.get(L) || 0) > W.t) && W.inB !== L.B).filter(L => { const [x, z] = this.front(L), d = hypot(x - P.x, z - P.z); return d > 16 && d < 60; }); return L.length ? pick(L) : null;
   }
   start(L) {
-    const W = this.W, [x, z] = this.front(L), q = W.people.spawn(x, z, { top: '#23262b', yaw: L.yaw + Math.PI }); if (!q) return null; q.thief = 1; q.asked = 1; q.read = 1; q.scare({ x: L.x, z: L.z }, CHASE, 1); const e = this.on = { q, L, step: 'run', t: 0, sum: TILL[L.l.plan] };
+    const W = this.W, [x, z] = this.front(L), q = W.people.spawn(x, z, { top: '#23262b', yaw: L.yaw + Math.PI }); if (!q) return null; q.thief = 1; q.asked = 1; q.scare({ x: L.x, z: L.z }, CHASE, 1); const e = this.on = { q, L, step: 'run', t: 0, sum: TILL[L.l.plan] };
     W.ui.subtitle?.(pick(['Stop! Thief! Somebody stop them!', 'My money! They took the money!', 'Hey! HEY! Come back with that!']), 4200); W.people.voice(q, 'voice_scream', 1); W.sfx.play('shop_bell', { p: q.pos.clone(), v: 1 }); W.log.push(['thief', L.l.plan]);
     if (!this.busy) this.goal(`Catch the thief from ${this.called(L)}`, 'Run them down. They are fast, but you are faster', q.x, q.z); else W.ui.toast(`Somebody is running from ${this.called(L)} with the money`, 5000); return e;
   }
@@ -32,10 +32,10 @@ export class Thief {
   // ---------- at the counter
   opts(q) { const e = this.on; return e?.step === 'mine' && q.job?.L === e.L ? [[`Here is your money, all $${e.sum} of it`, 'thief:back']] : []; }
   say(q, k) {
-    if (k !== 'thief:back') return false; const W = this.W, e = this.on, F = W.favors; if (!e) return true; const pay = max(10, round(e.sum * .4)); this.clear(); W.store.cash += pay; F.save.rep = min(10, F.save.rep + 2); F.keep(); q.job.angry = 0; W.talk.close();
-    W.talk.tell(q, pick(['All of it? You counted it, and you still came back? Here. That is for you.', 'I had already said goodbye to that money. Thank you. Take this, please.']), 5200); W.sfxRaw?.coins?.(); W.log.push(['thief back', e.L.l.plan]); W.delay.push([1.4, () => W.ui.toast(`They gave you $${pay}. People will hear about this`, 4500)]); return true;
+    if (k !== 'thief:back') return false; const W = this.W, e = this.on; if (!e) return true; const pay = max(10, round(e.sum * .4)); this.clear(); W.store.cash += pay; W.talk.close();
+    W.talk.tell(q, pick(['All of it? You counted it, and you still came back? Here. That is for you.', 'I had already said goodbye to that money. Thank you. Take this, please.']), 5200); W.sfxRaw?.coins?.(); W.log.push(['thief back', e.L.l.plan]); W.delay.push([1.4, () => W.ui.toast(`They gave you $${pay}`, 4500)]); return true;
   }
-  kept() { const W = this.W, e = this.on, F = W.favors; this.clear(); W.store.cash += e.sum; F.save.rep = max(-10, F.save.rep - 2); F.keep(); W.log.push(['thief kept', e.L.l.plan]); W.ui.toast(`You kept the $${e.sum}. Somebody saw it`, 5000); }
+  kept() { const W = this.W, e = this.on; this.clear(); W.store.cash += e.sum; W.log.push(['thief kept', e.L.l.plan]); W.ui.toast(`You kept the $${e.sum}. Somebody saw it`, 5000); }
 
   // ---------- every frame
   update(dt) {

@@ -14,14 +14,20 @@ export const BIT={tee:1,jacket:2,sweater:4,shorts:8,skirt:16,head0:32,head1:64,h
 const TUCK=BIT.police|BIT.fire,WORK=TUCK|BIT.apron,HEADS=[0,1,2,3,4,5,6,7].reduce((a,i)=>a|BIT['head'+i],0),TOPS=BIT.tee|BIT.jacket|BIT.sweater|BIT.shirt|BIT.blouse;
 // Other heads may lie in people.bin (tools/people/friends.py): then everybody has one of those, and the hair that belongs to it
 // What a fighter has on, over any clothes (tools/people/kit.py); L.vest, L.pack, L.helmet, all in the colour L.gear. They take the bits of beard, sun hat and glasses, which nobody with a friend's face wears.
-export const GEAR={vest:256,pack:1024,helmet:2048};const FWD=1<<14|1<<15; // the two heads that are carried further forward
+export const GEAR={vest:256,pack:1024,helmet:2048};export const WARM={hat:1<<17,scarf:1<<20}; // for the cold: a knitted hat and a scarf in the colour L.hat, gloves with either. L.warm: 1 hat, 2 scarf, 4 a padded jacket. They take the bits of the pony tail and the blouse
+const FWD=1<<14|1<<15; // the two heads that are carried further forward
 export const gear=L=>FRIENDS?(L.vest?GEAR.vest:0)|(L.pack?GEAR.pack:0)|(L.helmet?GEAR.helmet:0):0;
+const warm=L=>FRIENDS&&L.warm?(L.warm&1&&!L.helmet?WARM.hat:0)|(L.warm&2&&!L.vest?WARM.scarf:0):0;
+export const covered=L=>L.helmet||FRIENDS&&L.warm&1?1:0; // the hair above the rim is under something
 // the hair above a helmet's rim is under the helmet: the same rim as in kit.py. p: a point of the head, s: how the head is carried
 export const HAT='bool hat(vec3 p,float s){float z=(p.z+.004+s*.036)/.12;z=clamp(z,-1.,1.);return p.y>1.6365+(z<0.?.048:-.036)*z*z;}\n';
 export const CURL=BIT.cap; // hands closed round something: a bit of the older heads too, set only in the picture of the person (Crowd.grip)
 export const carried=w=>FACE[(w||0)%FACE.length]&FWD?1:0;
-export let FRIENDS=null,FINE=0;const FACE=[32,64,128,4096,8192,1<<14,1<<15,1<<16],OWN=BIT.beard|BIT.glasses|BIT.sunhat|BIT.cap|BIT.short|BIT.messy|BIT.long|BIT.bob|BIT.pony;
-export const wears=L=>{let b=L.bits;if(FRIENDS){b=b&~(HEADS|OWN|BIT.skirt|BIT.blouse);if(b&WORK)b=b&~(BIT.jacket|BIT.sweater|BIT.shorts|(b&BIT.police?BIT.tee:0));if(!(b&TOPS))b|=BIT.shirt;if(!(b&BIT.shorts))b|=BIT.trousers;if(FINE){if(!(b&TOPS&FINE))b=b&~TOPS|BIT.shirt;if(b&BIT.shorts&~FINE)b=b&~BIT.shorts|BIT.trousers;} /* only clothes of the newer, finer kind (tools/people/outfit.py), as far as there are any */return(b|gear(L)|FACE[(L.who||0)%FACE.length])>>>0;}if(!(b&HEADS))b|=L.f?BIT.head4:BIT.head0;if(!(b&TOPS))b|=BIT.shirt;if(!(b&(BIT.shorts|BIT.skirt)))b|=BIT.trousers;return b>>>0;};
+export let FRIENDS=null,FINE=0;const FACE=[32,64,128,4096,8192,1<<14,1<<15,1<<16,BIT.skirt], /* nobody wears a skirt with those heads, so the ninth has its bit */
+  OWN=BIT.beard|BIT.glasses|BIT.sunhat|BIT.cap|BIT.short|BIT.messy|BIT.long|BIT.bob|BIT.pony;
+export const headbits=()=>FRIENDS?FACE.reduce((a,b)=>a|b):FACE.slice(0,8).reduce((a,b)=>a|b);
+export const skirts=s=>FRIENDS?s.replaceAll('(has&16)','0'):s; // the ninth head's bit is no skirt to the shader
+export const wears=L=>{let b=L.bits;if(FRIENDS){b=b&~(HEADS|OWN|BIT.skirt|BIT.blouse);if(b&WORK)b=b&~(BIT.jacket|BIT.sweater|BIT.shorts|(b&BIT.police?BIT.tee:0));if(!(b&TOPS))b|=BIT.shirt;if(!(b&BIT.shorts))b|=BIT.trousers;if(FINE){if(!(b&TOPS&FINE))b=b&~TOPS|BIT.shirt;if(b&BIT.shorts&~FINE)b=b&~BIT.shorts|BIT.trousers;} /* only clothes of the newer, finer kind (tools/people/outfit.py), as far as there are any */return(b|gear(L)|warm(L)|FACE[(L.who||0)%FACE.length])>>>0;}if(!(b&HEADS))b|=L.f?BIT.head4:BIT.head0;if(!(b&TOPS))b|=BIT.shirt;if(!(b&(BIT.shorts|BIT.skirt)))b|=BIT.trousers;return b>>>0;};
 // what is painted how: 0 shirt, 1 head, 2 skin, 3 trousers and skirts, 4 straw, 5 frame of glasses, 6 hair, 7 shoes, 8 jacket, 9 eyes, 10 lashes, 11 cap
 let DATA=null,TEX=null;
 export async function loadFigure(){if(DATA)return;const b=await loadBytes('people.png'),n=new DataView(b.buffer,b.byteOffset).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n))),d=b.subarray(4+n),S=32;FRIENDS=h.friends||null;FINE=h.fine||0;
@@ -112,6 +118,7 @@ export const NRM=`{ float zn=floor(vZ+.5),r1=.85,ns=1.,dist=length(vViewPosition
 
 if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>(nw?(has&${TUCK})!=0?.985:.93:.79)||zn<.5&&((has&${TUCK})!=0&&p.y<.972||(has&16)!=0&&(p.y<.78||!gl_FrontFacing&&p.y<1.12)||!nw&&(has&2)!=0&&(side>.14||p.z>-.01&&p.y<1.36)))discard; // hidden under what hangs over it
  if(zn<.5||zn>2.5&&zn<3.5||zn>7.5&&zn<8.5||zn>10.5&&zn<11.5){ // cloth
+  gSn*=smoothstep(1.26,1.36,p.y); // snow stays on the shoulders: it lay as white slits behind the knees and in patches on bent arms
   vec3 dy=zn<.5?pTop.rgb:zn<3.5?pBot.rgb:zn<9.?pOut.rgb:pHat.rgb;float pat=zn<.5?mod(pTop.w,8.):0.,kd=pBot.w;if((has&2)!=0)pat=pat==3.?0.:pat;vec2 u=nw?vT*4.24:vec2(side>.15?p.z+.31:p.x,p.y);
   vec3 dots=vec3(.88,.85,.8);float dt=0.;
   if(pat>3.5||zn>2.5&&zn<3.5&&mod(floor(kd/4.),2.)>.5){ // rows of dots round the body, a whole number in each; measured on the cloth as it hangs, so they stay round
@@ -133,6 +140,8 @@ if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>(nw?(has&${TUCK})!=0?.985:.93:.79)||zn<.5&&(
    float sg=vn(t*vec2(.013,.25))*.5+vn(t*vec2(.25,.013))*.5;c*=1.+(sg-.5)*mix(.10,.26,dn)*smoothstep(9.,2.,dist);}
   else{float w=sin((u.x+u.y*.5)*3300.)*sin((u.y-u.x*.4)*3300.);c*=1.+.05*w*fine;}
   if(!nw&&zn<.5&&(has&4)!=0)c*=1.+.16*(abs(fract(u.x*170.+.25*sin(u.y*900.))-.5)-.25)*2.*fine; // knitted
+  if(zn>7.5&&zn<8.5&&mod(floor(kd/2.),2.)>.5&&vZ-zn<.24){ // a padded jacket: rolls of down with a seam between
+   float s_=abs(fract(p.y*15.5+.012*sin(u.x*60.))-.5)*2.,q_=pow(clamp(1.-s_,0.,1.),.45),g=smoothstep(1.2,.3,fwidth(p.y*15.5)*2.),pk=vn(vec2(u.x*170.,p.y*42.));bump+=(q_*.0050+(1.-q_)*pk*.0024)*g*smoothstep(26.,9.,dist);c*=mix(1.,(.62+.46*q_)*(1.-.16*(1.-q_)*pk),g);rk=.52;}
   if(nw&&vZ-zn>.24)c*=.6;c*=dy;c=mix(c,dot(dy,vec3(.33))>.35?vec3(.30,.27,.23):vec3(.62,.59,.53),k.r);r1=nw?rk:mix(.88,.4,k.r);
   if((has&${BIT.fire})!=0&&zn>2.5&&zn<3.5){float b=abs(p.y-.30);if(b<.040){float t=smoothstep(.0205,.0195,b);c=mix(vec3(.62,.66,.05),vec3(.60,.62,.62),t)*(.85+.2*dot(c,vec3(.33)));r1=mix(.7,.38,t);}} // the bright bands of a fireman's trousers
   if((has&16)!=0&&zn>2.5&&zn<3.5)gAO*=mix(.72,1.,smoothstep(1.0,.8,p.y));
@@ -143,6 +152,9 @@ if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>(nw?(has&${TUCK})!=0?.985:.93:.79)||zn<.5&&(
   c*=pSkin.rgb;float mot=vn(p.xy*70.+p.zz*50.)*.6+vn(p.xy*190.+p.zz*90.)*.4;c*=mix(vec3(1.),mix(vec3(.98,.93,.93),vec3(1.03,.88,.85),pale),mot*.55);if(nw)c*=vec3(1.,.90,.85);r1=nw?rk*.55+.10*mot+.12:.50+.10*mot;ns=.95;gSk=1.;gSoft=1.;
   vec2 po=pores(p,dist,bump);if(zn>1.5)bump*=.3;r1+=po.x*.16-po.y*.05;c*=1.-po.x*.07;
   if(nw&&p.y<.172){float an=atan(p.x-(p.x>0.?.092:-.092),p.z-.008),rb=.5+.5*sin(an*46.),cf=smoothstep(.150,.153,p.y);c=(sd<.55?vec3(.60,.59,.57):sd<.78?vec3(.17,.175,.185):vec3(.028,.029,.033))*mix(.93+.14*vn(vec2(an*90.,p.y*2600.)),.74+.34*rb,cf*fine)*mix(1.,.55,smoothstep(.1705,.172,p.y))*mix(.55,1.,smoothstep(.088,.125,p.y));r1=.95;gSk=0.;gSkT=0.;bump=(rb*cf*.0004)*fine;} // socks
+  if((has&${WARM.hat|WARM.scarf})!=0&&zn>1.5&&(side>.15||p.y<.86&&p.y>.3)){ // gloves
+   vec3 g_=mix(vec3(.022,.021,.021),pHat.rgb*.55,step(.6,sd));vec2 t=p.xy*vec2(330.,300.)+p.zz*vec2(330.,0.);float f=smoothstep(1.1,.35,max(length(dFdx(t)),length(dFdy(t)))),a=fract(t.x)-.5,y=fract(t.y+abs(a)*1.2)-.5,k_=(1.-a*a*3.)*(1.-y*y*2.4);
+   c=g_*mix(1.,mix(.6,1.2,k_),f)*(.85+.3*vn(p.xy*60.+p.zz*40.));bump=(k_-.6)*.0003*f;nm=vec2(0.);r1=.93;gSk=0.;gSkT=0.;gSoft=0.;}
   if(zn<1.5){
    float oil=smoothstep(.034,.010,side)*step(p.z,-.04)*smoothstep(1.585,1.61,p.y);r1=mix(r1,.36,oil*.6);c*=mix(vec3(1.),vec3(1.05,.95,.94),pale*exp(-pow((p.y-1.612)/.018,2.))*smoothstep(.075,.03,side));
    c*=1.-.22*pale*step(.70,sd)*smoothstep(.62,.74,vn(p.xy*410.+3.))*smoothstep(1.63,1.61,p.y)*smoothstep(1.57,1.59,p.y); // freckles
@@ -157,6 +169,14 @@ if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>(nw?(has&${TUCK})!=0?.985:.93:.79)||zn<.5&&(
   vec2 m=(vT-.5)*.05;float tx=abs(m.x)/.0062,yb=.0032-m.x*m.x*5.+.0012*step(1.,tx)*step(tx,2.);c=vec3(.035,.010,.009);float tg=length((m-vec2(0.,-.0115))/vec2(.013,.0075));c=mix(c,vec3(.23,.075,.065)*(.75+.25*smoothstep(.0,.0015,abs(m.x))),smoothstep(1.,.75,tg));
   float th=smoothstep(yb-.0006,yb,m.y)*smoothstep(.0175,.0155,abs(m.x));c=mix(c,vec3(.50,.45,.37)*(1.-.45*smoothstep(.42,.5,abs(fract(tx)-.5)))*(1.-.55*smoothstep(.006,.017,abs(m.x))),th);}}
  else if(zn<6.5){if(st.a<.42||(has&${BIT.sunhat|BIT.cap})!=0&&p.y>1.70)discard;float g=pow(st.r,1.5);c=pHair.rgb*(.22+1.7*g)*clamp((vZ-5.8)*2.5,0.,1.);r1=.95;gHr=1.;gSoft=1.;nm=vec2((st.r-.4)*.5,0.);if(!gl_FrontFacing)normal=-normal;}
+ else if(zn>13.5&&vT.x>.8125){ // knitted wool; uv.y: 0 the hat, .3 the scarf, .6 the brim, 1 where it is turned in
+  float an=p.y>1.54?atan(p.x,-p.z)*.118:p.x,e_=smoothstep(.62,1.,vT.y),sd=fract(pHat.r*7.3+pBot.g*13.7+pSkin.g*5.1);nm=vec2(0.);c=pHat.rgb;r1=.95;
+  if(vT.x>.875){if(sd<.45)discard;float f_=vn(p.xy*260.+p.zz*190.)*.6+vn(p.xz*620.+p.yy*300.)*.4;c=mix(c,vec3(.72,.70,.65),step(.72,sd))*(.45+.95*f_);bump=f_*.0022*fine;}
+  else{bool sc=vT.y<.58&&p.y<1.54;float st_=sc?(p.y<1.42?p.y*17.:an*13.):p.y*20.;if(sd>.5)c=mix(c,sd>.75?vec3(.70,.67,.60):c*.32,smoothstep(.30,.27,abs(fract(st_)-.5))*(vT.y>.45&&!sc?0.:1.)); // half of them have stripes
+   vec2 t=vec2(an,p.y)*vec2(210.,170.);float px=max(length(dFdx(t)),length(dFdy(t))),f=smoothstep(1.1,.3,px),a=fract(t.x)-.5,y=fract(t.y+abs(a)*1.3)-.5,k_=(1.-a*a*3.2)*(1.-y*y*2.4);c*=mix(1.,mix(.55,1.14,k_),f*.85);bump=(k_-.6)*.0005*f;
+   if(vT.y>.45&&!sc){float rb=abs(fract(an*95.)-.5)*2.,g=smoothstep(.9,.25,fwidth(an*95.));c*=mix(1.,.58+.55*rb,g);bump+=rb*.0011*g;}
+   if(sc&&p.y<1.42)c*=mix(1.,.55+.45*step(.35,fract(p.x*190.)),smoothstep(.75,.95,vT.y));
+   c*=(.88+.24*vn((p.xy+p.zz)*38.))*mix(1.,.55,e_);}}
  else if(zn>13.5&&vT.x>.5625){ // a fighter's things; uv.y: 1 at a rim
   float m=floor(vT.x*16.),e_=smoothstep(.55,.95,vT.y),gr=vn(p.xy*420.+p.zz*330.),wv=.90+.20*vn(vec2((p.x+p.z)*1500.,p.y*1500.))*fine;nm=vec2(0.);c=pHat.rgb;
   float row=abs(fract(p.y*26.3)-.5),fw=max(fwidth(p.y)*26.3,.02),band=smoothstep(.30-fw,.30+fw,row)*smoothstep(6.,2.5,dist);
@@ -168,11 +188,12 @@ if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>(nw?(has&${TUCK})!=0?.985:.93:.79)||zn<.5&&(
   if(m<.5){c=vec3(.017,.015,.014)*(.8+.4*gr);r1=.56;}else if(m<1.5){c=vec3(.46,.29,.07)*mix(1.,.35,smoothstep(.05,.0,abs(vT.y-.47))+smoothstep(.04,.0,abs(vT.y-.90))*.8)*(1.-.35*smoothstep(.1,.0,abs(fract(atan(p.y-1.303,p.x+.079)*3.82)-.5)-.1)*step(.55,vT.y)*step(vT.y,.84));r1=.22;}else if(m<2.5){c=vec3(.55,.55,.54);r1=.24;}else if(m<3.5){c=pBot.rgb*.7*wv;r1=.7;}else if(m<4.5){c=vec3(.014,.015,.016);r1=.5;}
   else if(m<5.5){c=mix(vec3(.42,.022,.018),vec3(.34,.018,.015),smoothstep(.08,.0,abs(abs(vT.y-.5)-.38)))*wv;r1=.8;}else if(m<7.5){c=pOut.rgb*(.88+.20*vn((p.xy+p.zz)*26.))*wv*mix(1.,.80,smoothstep(.55,.95,vT.y)*smoothstep(1.,.93,vT.y));r1=.9;}
   else{c=mix(vec3(.60,.42,.12),pBot.rgb*.8,smoothstep(.05,.22,vT.y));c=mix(c,vec3(.60,.42,.12),smoothstep(.0085,.0075,length(p.yz-vec2(1.296,.004)))*step(.9,vT.y));r1=.75;}}
- else if(zn>12.5){if((has&${GEAR.helmet})!=0&&hat(p,(has&${FWD})!=0?1.:0.))discard;st=texture2D(pH,vT,-1.4);/* a small picture closes the gaps between the strands: take a larger one, and let the tips run out thin */float tp=vT.x<.83?smoothstep(.62,.12,vT.y):0.;st.a-=tp*.30*(.35+.65*fract(sin(floor(vT.x*150.)*12.99)*437.5));diffuseColor.a=clamp((st.a-.42)/max(fwidth(st.a),.02)+.5,0.,1.);if(diffuseColor.a<.1)discard;c=pHair.rgb*pow(st.r,2.)*1.25*clamp((vZ-12.8)*2.5,.15,1.);r1=.95;gHr=1.;gSoft=1.;nm=vec2((st.r-.4)*.4,0.);if(!gl_FrontFacing)normal=-normal;}
- else if(zn>11.5){r1=clamp(nt.z,.35,.95);gSk=smoothstep(.72,.58,nt.z);gSoft=1.;float nk=smoothstep(1.545,1.503,p.y)*smoothstep(-.085,-.06,p.z);if(nk>0.&&dist<9.){float lu=dot(pSkin.rgb,vec3(.33));c=mix(c,pSkin.rgb*vec3(1.07,.92,.87)*mix(vec3(.99,.98,.98),vec3(1.,.965,.955),smoothstep(.10,.5,lu)),nk);r1=mix(r1,.55,nk);gSk=mix(gSk,1.,nk);} // a head whose picture holds its own colours
+ else if(zn>12.5){if((has&${GEAR.helmet|WARM.hat})!=0&&hat(p,(has&${FWD})!=0?1.:0.))discard;st=texture2D(pH,vT,-1.4);/* a small picture closes the gaps between the strands: take a larger one, and let the tips run out thin */float tp=vT.x<.83?smoothstep(.62,.12,vT.y):0.;st.a-=tp*.30*(.35+.65*fract(sin(floor(vT.x*150.)*12.99)*437.5));diffuseColor.a=clamp((st.a-.42)/max(fwidth(st.a),.02)+.5,0.,1.);if(diffuseColor.a<.1)discard;c=pHair.rgb*pow(st.r,2.)*1.25*clamp((vZ-12.8)*2.5,.15,1.);r1=.95;gHr=1.;gSoft=1.;gSn=.22;nm=vec2((st.r-.4)*.4,0.);if(!gl_FrontFacing)normal=-normal;}
+ else if(zn>11.5){if((has&${GEAR.helmet|WARM.hat})!=0&&hat(p-vec3(0.,.022,0.),(has&${FWD})!=0?1.:0.))discard;r1=clamp(nt.z,.35,.95);gSk=smoothstep(.72,.58,nt.z);gSoft=1.;float nk=smoothstep(1.545,1.503,p.y)*smoothstep(-.085,-.06,p.z);if(nk>0.&&dist<9.){float lu=dot(pSkin.rgb,vec3(.33));c=mix(c,pSkin.rgb*vec3(1.07,.92,.87)*mix(vec3(.99,.98,.98),vec3(1.,.965,.955),smoothstep(.10,.5,lu)),nk);r1=mix(r1,.55,nk);gSk=mix(gSk,1.,nk);} // a head whose picture holds its own colours
   vec2 po=pores(p,dist,bump);bump*=gSk;float oil=smoothstep(.034,.010,side)*step(p.z,-.06)*smoothstep(1.57,1.60,p.y),lp=smoothstep(.36,.52,(c.r-c.g)/max(c.r,.01))*smoothstep(.034,.026,side)*smoothstep(1.525,1.535,p.y)*smoothstep(1.572,1.562,p.y)*step(p.z,-.07);
   r1=mix(r1,mix(r1-.03,.36,oil*.5)+po.x*.16-po.y*.05,gSk);c*=1.-po.x*.07*gSk;r1=mix(r1,.33,lp*.7);bump+=lp*smoothstep(1.8,.8,dist)*(vn(vec2(p.x*1500.,p.y*160.))-.5)*.00005;
-  vec4 E=pt(${EY});float ey=smoothstep(8.,4.5,dist);if(E.x!=0.&&ey>0.&&p.y>1.60&&p.z<-.045){ // the eyes, drawn anew over the painted ones
+  vec4 E=pt(${EY});float ey=smoothstep(20.,11.,dist),ef=smoothstep(3.6,7.,dist)*smoothstep(60.,30.,dist);if(ef>0.&&E.x!=0.&&p.y>1.60&&p.z<-.045){vec2 e=p.xy-(p.x<0.?E.xy:E.zw);c*=1.-ef*(.50*exp(-dot(e/vec2(.0125,.0042),e/vec2(.0125,.0042)))+.22*exp(-pow(e.x/.019,2.)-pow((e.y-.006)/.008,2.)));} // from a few steps away the lashes and the shade of the brow are all one sees of an eye: too thin for the pixels, so they are laid on
+  if(E.x!=0.&&ey>0.&&p.y>1.60&&p.z<-.045){ // the eyes, drawn anew over the painted ones
    vec2 e=p.xy-(p.x<0.?E.xy:E.zw),g=e-pEye.xy;ey*=smoothstep(.42,.36,textureLod(pN,vT,1.5).z)*smoothstep(1.,.86,length(e/vec2(.0185,.0098)));float l=length(g),l0=length(e),px=length(fwidth(p.xy))*.6+.0001;vec3 ir=upk(floor(pTop.w/8.));float an=atan(g.y,g.x),fi=.62+.76*vn(vec2(an*11.,l*700.))*(.6+.8*vn(vec2(an*27.,2.)));
    vec3 w=vec3(.41,.37,.35)*mix(.45,1.,smoothstep(.0062,.0005,e.y))*mix(.62,1.,smoothstep(.0145,.0075,abs(e.x)));vec3 q=mix(mix(c,w,.6),w,smoothstep(.0085,.0068,l0));
    float il=smoothstep(.0059+px,.0059-px,l);ir*=fi*mix(1.5,.45,smoothstep(.0036,.0058,l))*mix(.55,1.,smoothstep(.0052,.0005,e.y));ir*=1.+.9*smoothstep(.001,-.004,g.y)*smoothstep(.0022,.0032,l);q=mix(q,ir,il);q=mix(q,vec3(.004),smoothstep(.0021+px,.0021-px,l));

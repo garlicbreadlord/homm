@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const { hypot, sin, cos, abs, PI, random, atan2, sqrt, max, min } = Math, pick = a => a[random() * a.length | 0], wrap = a => atan2(sin(a), cos(a));
-const OVER = { wu_deli: 'the deli', wu_pizza: 'the pizza place', wu_pawn: 'the pawn shop', wu_clothes: 'the clothes shop', wu_noodle: 'the noodle shop', wu_tools: 'the tool shop', wu_records: 'the record shop', wu_flats: 'the Alden, the tall one with the flats' };
+export const OVER = { wu_deli: 'the deli', wu_pizza: 'the pizza place', wu_pawn: 'the pawn shop', wu_clothes: 'the clothes shop', wu_noodle: 'the noodle shop', wu_tools: 'the tool shop', wu_records: 'the record shop', wu_flats: 'the Alden, the tall one with the flats' };
 const WORSE = ['Worse!', 'No! Now it is all snow!', 'The other way! The other other way!', 'Now I get the weather. In Portuguese!', 'I can see you up there, but I can not see the picture!'], BETTER = ['Better!', 'I see somebody! They have a hat, or two heads!', 'Go on! Go on!', 'That is a face! Or a ham!'], CLOSE = ['Nearly! A tiny bit!', 'Almost! Do not breathe!'], THERE = ['There! Stop! Do not touch it! Do not even look at it!'];
 
 export function makeAerial(F, q) {

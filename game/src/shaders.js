@@ -143,7 +143,7 @@ varying vec3 vCol; varying float vH;
 #ifdef M_TERRAIN
 varying vec2 vSt; uniform sampler2D tSpA; uniform sampler2D tSpB;
 #endif
-float gIn=0.; float gRough=.8; float gMetal=0.; vec2 gNm=vec2(0.); vec2 gUv=vec2(0.); float gEm=0.; float gAO=1.; float gShade=0.; float gSpec=1.; float gSoft=0.; float gFleck=0.; float gLip=0.; float gWetA=0.; float gThin=0.; float gFlat=0.; float gSn=1.; vec3 gGlow=vec3(0.);
+float gIn=0.; float gRough=.8; float gMetal=0.; vec2 gNm=vec2(0.); vec2 gUv=vec2(0.); float gEm=0.; float gAO=1.; float gShade=0.; float gSpec=1.; float gSoft=0.; float gFleck=0.; float gLip=0.; float gWetA=0.; float gThin=0.; float gFlat=0.; float gSnL=1.,gSn=1.; vec3 gGlow=vec3(0.);
 float mTile(float l){return TILES;}
 mat3 tbnOf(vec3 p,vec3 N,vec2 uv){vec3 q0=dFdx(p),q1=dFdy(p);vec2 s0=dFdx(uv),s1=dFdy(uv);vec3 a=cross(q1,N),b=cross(N,q0);vec3 T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y;float d=max(dot(T,T),dot(B,B));float s=d<1e-18?0.:inversesqrt(d);return mat3(T*s,B*s,N);}
 uniform sampler2D tVn; uniform float uFast; uniform float uBias; uniform float uCut; uniform float uShd; uniform int uNL;
@@ -226,6 +226,10 @@ void deco(int lb,vec3 an){
       float pe=R*(.60+.24*sin(f*3.14159)); o=r<R*.24?B:r<pe?mix(A,A.zyx,step(.5,fract(floor(t*pt)*.5))):r<R*.88?vec3(.90,.86,.72):B; ld=min(min(abs(r-R*.24),abs(r-pe)),min(abs(r-R*.88),abs(r-R))); if(r>R*.24&&r<pe)ld=min(ld,min(f,1.-f)*w); } else ld=min(ld,abs(r-R));
     o*=.72+.5*vn(p*9.+n*4.)+.12*vn(p*41.); gCol=o*smoothstep(.0045,.0045+aa,ld); gStain=vON.z<0.?1.:2.; } }
   else if(k==15){ if(an.z>.6){ vec3 r=reflect(normalize(vWP-cameraPosition),normalize((vec4(fZ,0.)*viewMatrix).xyz)); float w=smoothstep(.10,.0,abs(fract(atan(r.z,r.x)*.8)-.5)-.16)*bnd(r.y,-.05,.34,.05); gCol=mix(mix(vec3(.13,.10,.07),vec3(.36,.35,.33),smoothstep(-.42,-.30,r.y)),vec3(.95,1.,1.),w*uDay*.8); gMetal=0.; gRough=.12; gNm=vec2(0.); } } // a mirror: a plain room with a window, seen the way it would turn
+  else if(k==14&&n>.5){ if(an.z>.6){ // the back of shop shelving: pegboard between slotted posts, a coloured band along the top
+    float w=max(d3.x,d3.y),t=(.5-lp.y/vOS.y)*vOS.y; vec2 g=(fract(vec2(lp.x,t)/.05)-.5)*.05; float hole=1.-smoothstep(.0045-w*.5,.0045+w*.5,length(g)); hole=mix(hole,.025,smoothstep(.008,.022,w));
+    float px=abs(abs(fract(lp.x/.6+.5)-.5)*.6),post=1.-smoothstep(.014,.014+w,px); vec3 o=c*(1.-.72*hole*(1.-post)); o=mix(o,c*(.80-.35*bnd(fract(t/.03),.2,.75,.05+w/.03)*(1.-smoothstep(.003,.003+w,px))),post);
+    vec3 b=n<1.5?vec3(.05,.22,.11):n<2.5?vec3(.05,.15,.38):n<3.5?vec3(.55,.09,.04):n<4.5?vec3(.04,.27,.25):vec3(.24,.10,.05); o=mix(o,b,1.-smoothstep(.085,.085+w,t)); o=mix(o,vec3(.80,.78,.70),bnd(t,.094,.104,w)); gCol=o; gNm*=.3; gRough=.42; } }
   else if(k==14){ if(an.z>.6){ float x=lp.x/.19+s,f=fract(x); gCol=mix(c,vec3(.84,.82,.74),bnd(f,.12,.52,.02+d3.x/.19)); gCol=mix(gCol,vec3(.5,.05,.04),bnd(f,.2,.42,.02)*bnd(q.y,.3,.7,.1)); } }
 }
 #endif
@@ -414,13 +418,15 @@ vec3 wN=normalize((vec4(normal,0.)*viewMatrix).xyz);
   #ifdef KN
   { float lu=(vWP.x+vWP.z)*.8; sn=uSnow*.80*smoothstep(.47,.66,vn(vec2(lu*1.5+vWP.y*.5,vWP.y*1.5-lu*.4))*.55+vn(vec2(lu*3.9+4.,vWP.y*4.3))*.45+(gAO-.6)*.25); }
   #else
-  sn*=.10+.80*smoothstep(.42,.64,vn(vQ*7.+vWP.xz*3.)*.6+vn(vWP.xz*2.3+vWP.y*1.7)*.4+(gAO-.6)*.3);
+  { vec3 gn=normalize(cross(dFdx(vWP),dFdy(vWP))),tc=cameraPosition-vWP; gn*=sign(dot(gn,tc)); // the side one sees: snow lies on top, from below the twig stays green
+    float l=clamp(dot(diffuseColor.rgb,vec3(.30,.55,.15))*9.,0.,1.),m=vn(vQ*vec2(6.,5.)+floor(vRnd*9.)*3.7)*.5+vn(vQ*17.)*.22+vn(vec2(vWP.x+vWP.z,vWP.y*1.3+vWP.x-vWP.z)*.8)*.28;
+    gSnL=.55+.45*l; sn=uSnow*outd*(.06+.84*smoothstep(.43,.65,m+(gAO-.6)*.25+(l-.45)*.38))*mix(mix(.22,.62,smoothstep(5.,24.,length(tc))),1.,smoothstep(-.45,.25,gn.y)); }
   #endif
   #endif
   #ifdef M_TERRAIN
   { sn*=1.-.75*smoothstep(.4,.7,(gSpec-.1)/.9)*smoothstep(.3,.7,vn(vWP.xz*.9)); }
   #endif
-  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.86),sn); gRough=mix(gRough,.72,sn); gMetal*=1.-sn; }
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.79,.86)*gSnL,sn); gRough=mix(gRough,.72,sn); gMetal*=1.-sn; }
 }
 `;
 const SHADE=`

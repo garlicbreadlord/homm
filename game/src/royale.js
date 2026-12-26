@@ -12,6 +12,7 @@ import { CHEST, HEAD, HAR } from './body.js';
 import { lay } from './holdgun.js';
 import { Jumpers, canopy } from './jumpers.js';
 import { Heights } from './heights.js';
+import { across } from './across.js';
 
 const { hypot, sin, cos, min, max, abs, PI, random, atan2, floor, sqrt, exp } = Math, V3 = THREE.Vector3, cl = (v, a = 0, b = 1) => min(b, max(a, v)), R = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.length)];
 const COUNT = 99, HIGH = 270, NEAR = 95, KEEP = 118, SIGHT = 300, SEE = 95, AGGRO = 3;
@@ -54,7 +55,7 @@ export class Royale {
     Object.assign(this, { t: 0, kills: 0, down: 0, over: 0, safe: 0, camp: 0, nade: 0, ahead: 0, calm: 0, vest: 0, place: 0, slow: 0, tick: 0, feed: [], ring: 0, crates: [], phase: 'air', shot: 0, said: 0, hurtBy: null, stat: { crates: 0, far: 0, blows: 0, patched: 0, with: new Set(), done: [] } }); W.player.hp = 1; W.player.tough = W.player.swift = 0;
     // the first ring lies round the middle of the town, each next one somewhere inside the last, its middle always on a pavement
     const N = this.nav = this.joined(), a = random() * 6.3; this.seen = new Int32Array(W.people.nav.N.length); this.mark = 0;
-    const S = this.site; this.R0 = S.r; this.high = S.high; this.zone = { x: S.x + cos(a) * S.r * .1, z: S.z + sin(a) * S.r * .1, r: S.r }; this.next = this.after(this.zone, this.radius(0)); this.left = RINGS[0][0] + 25; this.shrink = 0;
+    const S = this.site; this.R0 = S.r; this.high = S.high; this.zone = { x: S.x + cos(a) * S.r * .1, z: S.z + sin(a) * S.r * .1, r: S.r }; this.next = this.after(this.zone, this.radius(0)); this.left = RINGS[0][0] + 25; this.shrink = 0; this.ringAt = 0;
     loadPickups().then(() => { this.models = 1; for (const l of this.loot) if (!this.api.GUNS[l.id]) this.lift(l); }).catch(e => console.error('pickups', e)); // what is already shown is made again with its model
     this.people(N); this.spread(N); this.look(); this.panel(true);
     const b = random() * 6.3, x = this.zone.x + cos(b) * S.r * .37, z = this.zone.z + sin(b) * S.r * .37; this.api.teleport(x, z, atan2(x - this.zone.x, z - this.zone.z), S.high); W.player.pitch = -.55; this.fall = { v: 4, open: 0, vx: 0, vz: 0 }; W.jumped = 1;
@@ -98,7 +99,7 @@ export class Royale {
   // ---------- what lies about: along the pavements from the start, and in the rooms of every house one comes near
   spread(N) {
     const L = N.filter(n => hypot(n.x - this.zone.x, n.z - this.zone.z) < this.R0 && waterD(n.x, n.z) > 2), had = []; this.rooms = new Set(); let n = 0;
-    for (let k = 0; k < 3000 && n < 170; k++) { const a = pick(L); if (had.some(h => hypot(h.x - a.x, h.z - a.z) < 13)) continue; had.push(a); this.lay(this.what(), a.x + R(-.4, .4), null, a.z + R(-.4, .4)); n++; }
+    for (let k = 0; k < 5000 && n < 170; k++) { const a = pick(L), gap = k < 3000 ? 13 : 7; /* a map with few ways lays the rest closer together */ if (had.some(h => hypot(h.x - a.x, h.z - a.z) < gap)) continue; had.push(a); this.lay(this.what(), a.x + R(-.4, .4), null, a.z + R(-.4, .4)); n++; }
   }
   what(k = random()) { const r = random(); if (r < .56) { const t = k < .5 ? 0 : k < .8 ? 1 : k < .95 ? 2 : 3; return { id: pick(TIERS[t]), t }; } return r < .74 ? { id: 'ammo', t: 0 } : r < .86 ? { id: 'bandage', t: 1 } : r < .96 ? { id: 'vest', t: 2 } : { id: 'grenade', t: 1 }; }
   lay(w, x, y, z, am) { const l = { ...w, x, y: y ?? this.W.people.floor(x, z), z, yaw: random() * 6.3, am, g: null }; this.loot.push(l); return l; }
@@ -189,14 +190,7 @@ export class Royale {
     const L = []; for (let e = best; e; e = e[3]) L.push(e[2]); L.reverse(); if (L.length > 1 && hypot(L[1].x - f.x, L[1].z - f.z) < hypot(L[1].x - L[0].x, L[1].z - L[0].z)) L.shift(); /* not back to where they have just been */ f.path = L;
   }
   // across the gardens and round the houses, two metres at a time: as near to a place as one can get on foot
-  cut(f, x, z) {
-    const S = 2, x0 = f.x, z0 = f.z, n = Math.ceil((hypot(x - x0, z - z0) + 24) / S), w = n * 2 + 1, was = new Map(), O = [[0, 0]], key = (i, j) => (i + n) * w + j + n, dist = (i, j) => hypot(x0 + i * S - x, z0 + j * S - z), P = this.W.people; if (n > 48) return this.path(f, x, z);
-    was.set(key(0, 0), null); let best = [0, 0], bd = dist(0, 0); const free = (i, j) => { const u = x0 + i * S, v = z0 + j * S; return !lotAt(u, v, .7) && !P.hitOb(u, v, .45) && waterD(u, v) > 1; };
-    for (let k = 0; k < O.length && k < 2600; k++) { const [i, j] = O[k], d = dist(i, j); if (d < bd) { bd = d; best = O[k]; if (d < S) break; } for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const p = i + a, q = j + b, c = key(p, q); if (abs(p) > n || abs(q) > n || was.has(c)) continue; if (!free(p, q)) { was.set(c, 0); continue; } was.set(c, O[k]); O.push([p, q]); } }
-    const L = []; for (let e = best; e; e = was.get(key(...e))) L.push({ x: x0 + e[0] * S, z: z0 + e[1] * S, cut: 1 }); L.reverse(); // only the corners are kept, where one cannot see any further
-    const R_ = []; for (let i = 0; i < L.length - 1;) { let j = i + 1; while (j < L.length - 1 && j - i < 14 && this.open(L[i], L[j + 1])) j++; R_.push(L[j]); i = j; } f.path = R_; f.node = null; return bd;
-  }
-  open(a, b) { const d = hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d / .8); for (let i = 1; i < n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n; if (lotAt(x, z, .5) || this.W.people.hitOb(x, z, .4) || waterD(x, z) < 1) return false; } return true; }
+  cut(f, x, z) { const c = across(this.W, f, { x, z }); if (!c) return this.path(f, x, z); f.path = c.path; f.node = null; return c.left; }
   // somebody who stays in a house for long gets a grenade against the wall, and there is no wall any more
   flush(f) {
     const W = this.W, q = f.q, P = W.player, d = hypot(P.p.x - q.x, P.p.z - q.z); if (!(this.camp > 16) || this.t < this.nade || d > 17 || d < 5 || !f.gun || !this.api.throwIt) return; this.nade = this.t + R(12, 20);
@@ -262,7 +256,7 @@ export class Royale {
     const W = this.W, q = f.q, P = this.where, ex = q.x, ez = q.z, G = ARMS[f.gun], reach = G ? min(SEE, G[1] * 1.25) : 16; let b = null, bs = 1e9; if (f.foe && f.foe !== 'me' && (f.foe.dead || hypot(f.foe.x - ex, f.foe.z - ez) > SEE * 1.3)) f.foe = null;
     const dp = hypot(P.x - ex, P.z - ez), many = this.after_ || 0; if (!this.down && this.phase !== 'air' && (this.t > this.safe + (W.am[W.item?.id] ? 0 : 15) || f.foe === 'me') && dp < reach * (W.player.noise > .8 ? 1.3 : W.player.crouched || W.in.crouch ? .6 : 1) && (f.foe === 'me' || many < (this.t < 120 ? AGGRO - 1 : AGGRO) || dp < 12)) { const front = cos(atan2(-(P.x - ex), -(P.z - ez)) - q.yaw) > -.1 || W.player.noise > .8 || dp < 6 || f.foe === 'me'; if (front && this.clear(f)) { b = 'me'; bs = dp * (f.foe === 'me' ? .5 : .85); f.seenT = W.t; } }
     if (f.foe === 'me' && b !== 'me' && W.t - (f.seenT || 0) < 5) { b = 'me'; bs = dp * .9; } // lost from sight, not forgotten
-    for (const o of this.all) { if (o === f || o.dead || o.air) continue; const d = hypot(o.x - ex, o.z - ez); if (d < (o === f.foe ? reach : min(reach, this.t < 80 ? 9 + this.t * .3 : 99, this.ahead < 0 && this.alive > 6 ? 16 : 99)) && d < bs && (f.up || o.up ? !this.heights.hid(this.at(f), this.at(o)) : !W.people.wall(ex, ez, o.x, o.z))) { bs = d; b = o; } } if (b !== f.foe) f.on = 0; f.foe = b;
+    for (const o of this.all) { if (o === f || o.dead || o.air) continue; const d = hypot(o.x - ex, o.z - ez) * (o === f.foe ? .65 : 1); /* whoever is being aimed at stays the target unless somebody comes much closer */ if (d < (o === f.foe ? reach : min(reach, this.t < 80 ? 9 + this.t * .3 : 99, this.ahead < 0 && this.alive > 6 ? (this.ahead < -1 ? 10 : 16) : 99)) && d < bs && (f.up || o.up ? !this.heights.hid(this.at(f), this.at(o)) : !W.people.wall(ex, ez, o.x, o.z))) { bs = d; b = o; } } if (b !== f.foe) f.on = b && f.foe ? min(f.on || 0, .4) : 0; f.foe = b;
   }
   at(f) { return { x: f.x, y: f.q ? f.q.y : this.W.people.floor(f.x, f.z), z: f.z }; }
   clear(f) { const W = this.W, q = f.q, P = W.drive ? W.drive.pos : W.player.p, y = P.y + (W.drive ? 1 : W.player.eye - .15); A.set(q.x, q.y + 1.55, q.z); D.set(P.x - A.x, y - A.y, P.z - A.z); const d = D.length(); if (d < .8) return true; if (!W.inB && (f.up || this.heights.perch ? this.heights.hid(q, { x: P.x, y: P.y, z: P.z }) : W.people.wall(A.x, A.z, P.x, P.z))) return false; D.multiplyScalar(1 / d); const h = W.phys.ray(A.clone(), D.clone(), d - .4, q); return !h || h.e?.t === 'car' && h.e.v === W.drive || h.e?.p?.g; }
@@ -271,27 +265,36 @@ export class Royale {
     if (q.hp <= 0) { if (!f.dead) this.out(f, W.t - (f.byT ?? -99) < 30 ? f.by : W.t - (W.next || 0) < 5 ? 'me' : 'An accident'); return; }
     if (q.rag || q.state === 'rise' || q.state === 'crawl') { this.heights.floored(f); q.arms = null; this.hold(f); return; } q.state = 'led'; q.fear = 0; q.greet = 0; q.still = true; this.heights.again(f);
     if (this.heights.step(f, dt)) { q.duck = 0; q.arms = f.gun ? { arm: 1, gun: f.gun, aim: 0, two: G?.[4], pitch: -.45, sw: 0 } : null; this.hold(f); return; }
-    if ((f.think -= dt) < 0) { f.think = R(.18, .32); this.mind(f); } const me = f.foe === 'me', o = me ? P : f.foe, cd = f.cd -= dt; q.duck = 0;
-    if (o && G) {
+    if ((f.think -= dt) < 0) { f.think = R(.18, .32); this.mind(f); f.late = !f.up && this.late(f); } const me = f.foe === 'me', o = me ? P : f.foe, cd = f.cd -= dt; q.duck = 0;
+    if (o && G && !(f.late && hypot(o.x - q.x, o.z - q.z) > 5)) {
       const dx = o.x - q.x, dz = o.z - q.z, d = hypot(dx, dz) || 1, yaw = atan2(-dx, -dz), ty = me ? P.y + (W.drive ? .9 : W.player.eye - .35) : (o.q ? o.q.y : q.y) + 1.2; f.on = (f.on || 0) + dt; q.arms = { arm: 1, gun: f.gun, aim: 1, two: G[4], pitch: atan2(ty - q.y - 1.35, d), sw: 0, kick: f.kick = max(0, (f.kick || 0) - dt * 7) }; l.yaw = yaw; if (d > 8 && f.crouch) q.duck = .2;
       // steps aside while shooting, goes nearer when the gun does not reach, behind something when hurt or loading
       if ((f.move = (f.move || 0) - dt) < 0) { f.move = R(.7, 1.8); f.crouch = !f.up && d > 22 && random() < .3; if (f.up) this.heights.place(f, me ? { x: P.x, y: P.y, z: P.z } : this.at(o)); let best = null, bs = -1e9; const want = G[1] * .55, hide = q.hp < 45 || f.load > 0; for (let i = f.up ? 9 : 0; i < 9; i++) { const a = random() * 6.3, k = i ? R(2, 7) : 0, x = q.x + cos(a) * k, z = q.z + sin(a) * k; if (lotAt(x, z, .5) || waterD(x, z) < 1 || W.people.hitOb(x, z, .4)) continue; const n = hypot(o.x - x, o.z - z), s = -abs(n - want) * .12 + random() * 1.2 + (hide && W.people.wall(x, z, o.x, o.z) ? 4 : 0) - (hypot(x - this.zone.x, z - this.zone.z) > this.zone.r - 2 ? 6 : 0) - (k ? 0 : .6); if (s > bs) { bs = s; best = [x, z]; } } if (best) { l.x = best[0]; l.z = best[1]; } }
       const m = hypot(l.x - q.x, l.z - q.z); l.v = m < .4 || f.crouch ? 0 : d > G[1] ? 4.2 : 2.6; if (!f.up && d > G[1] && !(W.people.wall(q.x, q.z, o.x, o.z))) { l.x = o.x; l.z = o.z; }
       if (f.load > 0) { f.load -= dt; q.arms.pitch = -.7; q.arms.aim = 0; q.arms.load = cl(1 - f.load / (RELOAD[f.gun] || 1.9)); } else if (cd <= 0 && d < G[1] * 1.15 && f.on > .7 + (1 - f.skill) * .9) { if (!me || W.t - f.seenT < .7) this.shoot(f, o, me, d, ty); else f.cd = .25; } this.hold(f); return;
     }
-    if (o) { f.wrap = 0; if (!G && this.fists(f, o, me, l, dt)) { this.hold(f); return; } } else { f.away = 0; f.from = null; if (this.bind(f, l, dt)) { this.hold(f); return; } }
-    if (!f.goal && !(f.away > 0) && (f.look = (f.look || 0) - dt) < 0) { f.look = R(.5, 1); f.goal = f.crate && !f.crate.up && hypot(f.crate.x - q.x, f.crate.z - q.z) < 26 && !W.people.wall(q.x, q.z, f.crate.x, f.crate.z) ? f.crate : this.spot(f, f.gun ? 15 : 24); if (f.goal) { f.goal.by = f; f.gt = 0; } }
-    q.arms = f.gun ? { arm: 1, gun: f.gun, aim: 0, two: G?.[4], pitch: -.45, sw: 0 } : null; if (!this.fetch(f, l, dt)) { if (!f.up) this.travel(f, l, dt); } this.hold(f);
+    if (o) { f.wrap = 0; if (!G && this.fists(f, o, me, l, dt)) { this.hold(f); return; } } else if (!f.late) { f.away = 0; f.from = null; if (this.bind(f, l, dt)) { this.hold(f); return; } }
+    if (f.late) { if (f.goal) { if (f.goal.by === f) f.goal.by = null; f.goal = null; } f.wrap = 0; f.rest = 0; } else if (!f.goal && !(f.away > 0) && (f.look = (f.look || 0) - dt) < 0) { f.look = R(.5, 1); f.goal = f.crate && !f.crate.up && hypot(f.crate.x - q.x, f.crate.z - q.z) < 26 && !W.people.wall(q.x, q.z, f.crate.x, f.crate.z) ? f.crate : this.spot(f, f.gun ? 15 : 24); if (f.goal) { f.goal.by = f; f.gt = 0; } }
+    q.arms = f.gun ? { arm: 1, gun: f.gun, aim: 0, two: G?.[4], pitch: -.45, sw: 0 } : null; if (f.late || !this.fetch(f, l, dt)) { if (!f.up) this.travel(f, l, dt); } this.hold(f);
+  }
+  // no time left for a fight, a bandage or a gun on the floor: the dust is here, or it will be before they are inside
+  late(f) { const Z = this.zone, N = this.next; if (hypot(f.x - Z.x, f.z - Z.z) > Z.r - 3) return true; return !!this.shrink && (hypot(f.x - N.x, f.z - N.z) - N.r) * 1.5 / 4.6 > this.left; }
+  // a new ring makes old ways wrong; one after the other, so that not everybody looks for a way in the same moment
+  reroute(f) { if (f.ringed === this.ring || this.t < (this.ringAt || 0) + f.i * .04) return; f.ringed = this.ring; const e = f.path?.[f.path.length - 1], N = this.next; if (e && !f.crate && !(f.away > 0) && hypot(e.x - N.x, e.z - N.z) > N.r) { f.path = null; f.rest = 0; } }
+  // out of the dust the short way, over the lawns instead of round by the road; one of them a step, for the search is not free
+  dash(f) {
+    const N = this.next, dx = f.x - N.x, dz = f.z - N.z, d = hypot(dx, dz), k = max(1, N.r) * .7 / (d || 1); if (this.dashed === this.t || this.t < (f.dash || 0) || d < N.r) return; this.dashed = this.t; f.dash = this.t + 4; f.stuck = 0;
+    const was = f.path, node = f.node, to = d - N.r * .7, e = to > 60 ? 60 / to : 1, bd = this.cut(f, f.x + (N.x + dx * k - f.x) * e, f.z + (N.z + dz * k - f.z) * e); if (bd > min(to, 60) * .6) { f.path = was; f.node = node; }
   }
   travel(f, l, dt) {
-    const q = f.q; if (f.climb && this.heights.toFoot(f, l, dt)) return; if (f.rest > 0) { f.rest -= dt; l.v = 0; if (f.rest <= 0) f.path = null; return; } if (!f.path?.length && f.hunt > this.t) { this.flush(f); if (!f.path?.length) f.rest = .8; return; } if (!f.path?.length) { if (this.heights.look(f)) return; this.aim(f); if (f.path?.length && !f.node) while (f.path.length > 1 && hypot(f.path[1].x - q.x, f.path[1].z - q.z) < hypot(f.path[0].x - q.x, f.path[0].z - q.z)) f.path.shift(); return; }
-    const n = f.path[0], d = hypot(n.x - q.x, n.z - q.z), out = hypot(q.x - this.zone.x, q.z - this.zone.z) > this.zone.r - 6; if (d < 1.1) { f.node = n.cut ? null : n; f.path.shift(); f.stuck = 0; return; } l.x = n.x; l.z = n.z; l.v = f.away > 0 ? 5 : out || this.shrink || f.crate || f.hunt > this.t ? 4.6 : 3.3; l.yaw = null; f.stuck = (f.stuck || 0) + dt; if (f.stuck > 6) { f.stuck = 0; f.node = null; f.path = null; }
+    this.reroute(f); if (f.late) this.dash(f); const q = f.q; if (f.climb && this.heights.toFoot(f, l, dt)) return; if (f.rest > 0) { f.rest -= dt; l.v = 0; if (f.rest <= 0) f.path = null; return; } if (!f.path?.length && f.hunt > this.t) { this.flush(f); if (!f.path?.length) f.rest = .8; return; } if (!f.path?.length) { if (this.heights.look(f)) return; this.aim(f); if (f.path?.length && !f.node) while (f.path.length > 1 && hypot(f.path[1].x - q.x, f.path[1].z - q.z) < hypot(f.path[0].x - q.x, f.path[0].z - q.z)) f.path.shift(); return; }
+    const n = f.path[0], d = hypot(n.x - q.x, n.z - q.z), out = hypot(q.x - this.zone.x, q.z - this.zone.z) > this.zone.r - 6; if (d < 1.1) { f.node = n.cut ? null : n; f.path.shift(); f.stuck = 0; return; } l.x = n.x; l.z = n.z; l.v = f.away > 0 || f.late ? 5 : out || this.shrink || f.crate || f.hunt > this.t ? 4.6 : 3.3; l.yaw = null; f.stuck = (f.stuck || 0) + dt; if (f.stuck > 6) { f.stuck = 0; f.node = null; f.path = null; }
   }
   shoot(f, o, me, d, ty) {
     const W = this.W, q = f.q, G = ARMS[f.gun], P = W.player, mz = this.muzzle(f); f.n = (f.n || 0) + 1; f.kick = 1; f.cd = f.n % G[2] ? (f.gun === 'double' ? .3 : .11) : G[3] * R(.8, 1.4); if (f.n >= (G[2] > 1 ? G[2] * 4 : 6)) { f.n = 0; f.load = RELOAD[f.gun] || 1.9; }
     W.sfxRaw.gun(f.gun, { p: [mz.x, mz.y, mz.z], occl: W.inB ? .35 : 0 }); q.pose.fx -= .05; D.set(o.x - mz.x, ty - mz.y, o.z - mz.z).normalize(); if (q.vis !== false && hypot(mz.x - W.cam.position.x, mz.z - W.cam.position.z) < 80) { W.flash(mz, [1, .78, .45], 30, 10, .05); W.fx.p(mz, { x: D.x * 2, y: D.y * 2, z: D.z * 2 }, { size: .15, grow: .6, life: .05, col: [1, .72, .35], a: .9, k: 1 }); }
     // the chance to hit: worse with the distance, at somebody who runs or ducks, and right after they were noticed
-    let c = (.30 + .5 * f.skill) * exp(-d / (G[1] * 1.15)) * cl(.35 + f.on * .4); if (me) c *= (1 - .42 * cl((P.sp || 0) / 5)) * (P.crouched || W.in.crouch ? .75 : 1) * (W.drive ? .5 : 1) * .9; else c *= cl(this.ahead ?? 1, .15, 1); const hit = random() < c;
+    let c = (.30 + .5 * f.skill) * exp(-d / (G[1] * 1.15)) * cl(.35 + f.on * .4); if (me) c *= (1 - .42 * cl((P.sp || 0) / 5)) * (P.crouched || W.in.crouch ? .75 : 1) * (W.drive ? .5 : 1) * .9; else c *= cl(this.ahead ?? 1, .15, 1) * exp(min(0, this.ahead ?? 0) * 1.1); /* a match that runs ahead of its plan slows down, the more the further: or nobody is left for the last rings */ const hit = random() < c;
     if (!hit) { const e = .02 + 1.1 / (d + 3); D.x += R(-e, e); D.y += R(-e, e) * .7; D.z += R(-e, e); D.normalize(); } W.fx.p(mz, { x: D.x * 170, y: D.y * 170, z: D.z * 170 }, { size: .04, grow: 0, life: min(.35, d / 170 + .02), col: [1.6, .9, .3], a: .8, k: 1, drag: 0 });
     if (me) {
       if (hit && this.clear(f)) { const k = G[0] / 100 * .40 * (f.gun === 'shotgun' || f.gun === 'double' ? cl(1.3 - d / 16, .2) : 1); this.struck(f, d); if (W.drive) { W.hurtCar(W.drive, G[0] * .5, new V3(P.p.x, P.p.y + 1, P.p.z), D.clone()); W.hurt(k * .5, q.pos, f.name); } else W.hurt(this.soak(k), q.pos, f.name); return; }
@@ -310,7 +313,7 @@ export class Royale {
       // what they find in the houses, where nobody watches them
       if ((!f.gun || f.rank < 4) && (!f.q || !f.open && f.d > 40)) if ((f.find -= dt) < 0) { f.find = R(40, 110); const k = random(), g = pick(TIERS[k < .5 ? 0 : k < .85 ? 1 : k < .97 ? 2 : 3].filter(i => ARMS[i])); if (g && RANK[g] > f.rank) { f.gun = g; f.rank = RANK[g]; } if (random() < .35) f.vest = 100; } if (f.hp < 100 && W.t - (f.hit || 0) > 8 && !f.q) f.hp = min(100, f.hp + dt * 4);
       if (hypot(f.x - Z.x, f.z - Z.z) > Z.r) { const d = RINGS[min(this.ring, RINGS.length - 1)][3] * 100 * dt * .6; if (f.q) { f.q.hp -= d; if (f.q.hp <= 0) { f.by = null; f.byT = W.t; f.q.fall({ x: 0, y: 0, z: 0 }, null, null, 0, { tone: .4 }); } } else { f.hp -= d; if (f.hp <= 0) { this.out(f, null); continue; } } }
-      if (f.q) { this.wear(f); continue; } if (f.rest > 0) { f.rest -= dt; if (f.rest <= 0) f.path = null; } else if (f.path?.length) this.walk(f, this.shrink || f.hunt > t || f.crate || hypot(f.x - this.next.x, f.z - this.next.z) > this.next.r ? 4.4 : 2.9, dt); else if ((this.paths = (this.paths || 0) + 1) < 7) this.aim(f);
+      if (f.q) { this.wear(f); continue; } this.reroute(f); if (f.rest > 0) { f.rest -= dt; if (f.rest <= 0) f.path = null; } else if (f.path?.length) this.walk(f, this.shrink || f.hunt > t || f.crate || hypot(f.x - this.next.x, f.z - this.next.z) > this.next.r ? 4.4 : 2.9, dt); else if ((this.paths = (this.paths || 0) + 1) < 7) this.aim(f);
     }
     this.paths = 0; this.after_ = me; this.heights.update(); this.draw_in(me, dt);
     for (let i = 0; i < L.length; i++) { const f = L[i]; if (f.dead || f.air || f.q || !f.gun) continue; for (let j = 0; j < L.length; j++) { const o = L[j]; if (i === j || o.dead || o.air || o.q) continue; const d = hypot(o.x - f.x, o.z - f.z); if (d > 48 || d > ARMS[f.gun][1]) continue; if (pace > .1 && !this.shrink && !f.crate && !(f.hunt > t) && hypot(f.x - this.next.x, f.z - this.next.z) < this.next.r) f.rest = max(f.rest || 0, .6); /* they stop to fight, but not for ever, and not where the dust is coming */ if (random() < .34 * pace * dt * (.5 + f.skill) * (.6 + f.rank * .1)) this.wound(o, R(28, 75), f); if (!f.dead) this.noise(f); break; } }
@@ -325,10 +328,10 @@ export class Royale {
       if (on) f.sawT = this.t; f.open = on || this.t - (f.sawT ?? -99) < 6; f.score = d * (d < 34 ? .2 : f.open ? .35 : 1) * (f.q ? .7 : 1) * (f.foe === 'me' ? .3 : 1);
       if (f.q) { if (d > (f.open ? SIGHT + 25 : KEEP)) this.bare(f); else have++; }
     }
-    if (up) return; const want = L.filter(f => !f.q && !f.dead && !f.air && (f.d < NEAR || f.open) && (f.d > 34 || this.t < 40 || !W.people.seen(f.x, f.z, C))).sort((a, b) => a.score - b.score).slice(0, 8);
+    if (up) return; const want = L.filter(f => !f.q && !f.dead && !f.air && (f.d < NEAR || f.open) && (f.d > 34 || this.t < 40 || !W.people.seen(f.x, f.z, C) || (f.bare_ = (f.bare_ || 0) + 1) > 1 || f.foe === 'me')).sort((a, b) => a.score - b.score).slice(0, 8);
     for (const f of want) {
       if (have >= cap) { const o = L.filter(o => o.q && !o.dead && o.d > (o.open ? 60 : 34) && o.foe !== 'me').sort((a, b) => b.score - a.score)[0]; if (!o || o.score < f.score) break; this.bare(o); have--; }
-      if (this.dress(f)) have++;
+      if (this.dress(f)) { have++; f.bare_ = 0; } // nobody near stays unseen: better that they pop in than that nothing is there to shoot at
     }
   }
   // Shots bring others along, and when nothing has happened to the player for a while, somebody comes looking
@@ -351,7 +354,7 @@ export class Royale {
   dress_wall() { const Z = this.zone, w = this.wall; w.position.set(Z.x, -12, Z.z); w.scale.set(max(.01, Z.r), 95, max(.01, Z.r)); w.material.uniforms.uR.value = this.R0 * .6; w.material.uniforms.uT.value = this.t; w.material.uniforms.uB.value = /night/.test(this.W.time) ? .12 : /dusk|dawn/.test(this.W.time) ? .5 : .95; }
   close(dt) {
     const Z = this.zone, S = RINGS[this.ring]; if (!S) return; this.left -= dt; if (!this.shrink) { if (this.left <= 0) { this.shrink = 1; this.left = S[1]; this.from = { ...Z }; this.W.ui.toast('The dust is closing in', 3000); this.W.sfxRaw.play('explosion_far', { v: .5 }); } }
-    else { const k = cl(1 - this.left / S[1]), a = this.from, b = this.next; Z.x = a.x + (b.x - a.x) * k; Z.z = a.z + (b.z - a.z) * k; Z.r = a.r + (b.r - a.r) * k; if (k >= 1) { this.shrink = 0; this.ring++; const n = RINGS[this.ring]; if (n) { this.next = this.after(Z, this.radius(this.ring)); this.left = n[0]; if (n[2] > 0) this.supply(); } else this.left = 0; } }
+    else { const k = cl(1 - this.left / S[1]), a = this.from, b = this.next; Z.x = a.x + (b.x - a.x) * k; Z.z = a.z + (b.z - a.z) * k; Z.r = a.r + (b.r - a.r) * k; if (k >= 1) { this.shrink = 0; this.ring++; this.ringAt = this.t; const n = RINGS[this.ring]; if (n) { this.next = this.after(Z, this.radius(this.ring)); this.left = n[0]; if (n[2] > 0) this.supply(); } else this.left = 0; } }
     const P = this.where; this.outside = hypot(P.x - Z.x, P.z - Z.z) > Z.r; if (this.outside && !this.down && !this.over && this.phase !== 'air') { this.ouch = (this.ouch || 0) + dt; if (this.ouch > 1) { this.ouch = 0; this.hurtBy = null; this.W.hurt(RINGS[min(this.ring, RINGS.length - 1)][3], null, 'The dust'); if (random() < .4) this.W.fx.dust(new V3(P.x, P.y + 1.4, P.z), 8, 2, [.6, .5, .38], 2); } } else this.ouch = 0;
   }
 

@@ -1,0 +1,7 @@
+// Somebody who comes along finds the way: round houses, fences and water, from many places near the start
+const out=[],bad=[];W.ui.playing=true;W.ui.seen={guide:9,rift:1,start:1};W.creatures.max=0;W.animals.hold=1e9;W.law&&(W.ui.settings.law=false);W.people.max=0;W.people.clear();
+const s=W.town.spawn,N=W.people.nav.N.filter(n=>!n.off&&hyp(n.x-s.x,n.z-s.z)<130);let ok=0,late=[],n=0,cost=0,worst=0,seed=ARG.seed||1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const fo=W.people.follow;if(fo)W.people.follow=function(...a){const t=performance.now(),r=fo.apply(this,a),e=performance.now()-t;cost+=e;worst=Math.max(worst,e);return r;};
+for(let k=0;k<(ARG.n||24);k++){const a=N[rnd()*N.length|0],L=N.filter(b=>{const d=hyp(a.x-b.x,a.z-b.z);return d>18&&d<40;});if(!L.length)continue;const b=L[rnd()*L.length|0];await GAME.go(a.x,a.z,0);step(20);const q=W.people.spawn(b.x,b.z,{still:1});if(!q)continue;n++;Object.assign(q,{tail:1,mine:true,still:false,brave:1,state:'tail'});let i=0;
+ for(;i<60*40&&!q.gone&&hyp(q.x-P.p.x,q.z-P.p.z)>3;i++){step(1);P.hp=1;if(i%20===0)await sleep(0);}const d=hyp(q.x-P.p.x,q.z-P.p.z);if(d<=3)ok++;else late.push(`${b.x.toFixed()},${b.z.toFixed()} to ${a.x.toFixed()},${a.z.toFixed()}: ${d.toFixed()} m short`);if(!q.gone)W.people.remove(q);step(2);}
+W.people.follow=fo;out.push(`${ok} of ${n} came`,`worst look for a way ${worst.toFixed(1)} ms`,...late);if(ok<n*.85)bad.push(`only ${ok} of ${n} came`);return{out,bad};

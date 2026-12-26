@@ -1,4 +1,4 @@
-// Company: somebody the player has helped comes along when asked, gets into the car beside them, and does not run when a monster comes.
+// Company: somebody comes along when asked, gets into the car beside them, and does not run when a monster comes.
 // They fetch what they have at hand, a bat or a pan, and hit it. It can turn on them; then they go down, get up, and have had enough after
 // two such blows. Nobody dies of it. The large ones they leave to the player, and an arch is where they wait.
 //   W.pals = new Company(W, scene)   join(q), leave(q): Talk calls these   friend(q)   update(dt)
@@ -17,13 +17,13 @@ const GO = ['Leave them alone!', 'Not on my street!', 'Get away from there!', 'I
 export class Company {
   constructor(W, scene) { this.W = W; this.scene = scene; this.list = []; this.kept = []; this.t = 0; }
   get free() { const W = this.W; return !W.story?.on && !W.flat?.on && !W.royale?.on && !W.net?.on; }
-  friend(q) { const F_ = this.W.favors, k = F_?.key(q), w = k == null ? null : F_.save.who[k]; return !!w && w !== 'hurt' && !q.wronged; }
+  friend(q) { return this.W.favors?.key(q) != null; }
   of(q) { return this.list.find(o => o.q === q); }
 
   // ---------- comes along, stays
   join(q) {
     if (this.of(q)) return true; if (!this.free || this.W.realm?.on) return false; if (this.list.length >= MOST) { this.W.talk.tell(q, FULL); return false; }
-    q.leave?.(); Object.assign(q, { tail: 1, state: 'tail', mine: true, still: false, fear: 0 }); const o = { q, pal: this.friend(q), step: 'walk', foe: null, hurt: 0, cd: 0, wait: 0, said: this.W.t + 20, full: q.hp }; if (o.pal) q.pal = 1; this.list.push(o); this.W.log.push(['company', o.pal ? 'friend' : 'other']); return true;
+    q.leave?.(); Object.assign(q, { tail: 1, state: 'tail', mine: true, still: false, fear: 0, wronged: 0 }); const o = { q, pal: this.friend(q), step: 'walk', foe: null, hurt: 0, cd: 0, wait: 0, said: this.W.t + 20, full: q.hp }; if (o.pal) q.pal = 1; this.list.push(o); this.W.log.push(['company', o.pal ? 'friend' : 'other']); return true;
   }
   leave(q) {
     const i = this.list.findIndex(o => o.q === q), o = this.list[i]; if (!o) return; this.list.splice(i, 1); if (q.pup?.car && !q.gone) this.W.favors.out(q); this.drop(o); q.pal = 0; q.arms = null; if (o.g) this.scene.remove(o.g);
