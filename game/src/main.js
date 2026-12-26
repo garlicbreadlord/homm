@@ -111,7 +111,7 @@ const R=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-pe
 R.outputColorSpace=THREE.LinearSRGBColorSpace;R.toneMapping=THREE.NoToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;R.info.autoReset=false;R.autoClear=false;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(75,1,.06,1700);scene.add(cam);scene.userData.low=touch;
 {const g=R.getContext(),e=g.getExtension('WEBGL_provoking_vertex');if(e)e.provokingVertexWEBGL(e.FIRST_VERTEX_CONVENTION_WEBGL);else if(touch)GLX.smooth=1;} // Apple's chips take flat values from the first corner; asking for the last costs a copy of every index list
-const post=new Post(R,touch);W.lost=post.check();if(W.lost)console.warn('drawing without',W.lost);W.post=post;W.cam=cam;W.scene=scene;W.R=R;
+const post=new Post(R,touch);{const l=post.check();if(l)console.warn('drawing without',l);};W.post=post;W.cam=cam;W.scene=scene;W.R=R;
 const dl=W.dl=new Daylight(R,scene,{low:touch,post});
 const flash=new THREE.SpotLight(0xf2f5ff,0,60,.78,.9,2);const FC=flash.color.toArray();flash.castShadow=true;flash.shadow.mapSize.setScalar(touch?512:1024);flash.shadow.camera.near=.12;flash.shadow.bias=-.0006;flash.shadow.normalBias=.02;scene.add(flash,flash.target);
 const lampS=new THREE.SpotLight(0xffffff,0,24,1.22,.35,2);lampS.castShadow=true;lampS.shadow.mapSize.setScalar(touch?512:1024);lampS.shadow.camera.near=.5;lampS.shadow.bias=-.0012;lampS.shadow.normalBias=.03;lampS.shadow.autoUpdate=false;scene.add(lampS,lampS.target);
