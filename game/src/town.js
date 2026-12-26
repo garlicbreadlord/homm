@@ -173,6 +173,9 @@ function fill(id,side,s0,s1,tags,o){if(mute)return 0;const r=byId[id],recent=[];
     // walk forward until it fits, trying a slightly deeper or shallower front
     for(let t=0;t<(o.reach??14)&&!l;t+=1){const c=s+(side>0?(P.e.x1+g):hw)+t;if(c>s1)break;l=tryLot(r,c,side,pl,{...o,tag,set:o.set+(o.vary?R0()*o.vary:0)});if(l){s=c+(side>0?hw:(P.e.x1+g))+.05}}
     if(l){n++;recent.push(pl);if(recent.length>4)recent.shift()}else s+=(o.reach??14)*.5;if(o.count&&n>=o.count)break}return n}
+// a building on a spot of its own, away from any road: the castle's parts stand where the map says. y: its floor, else the ground there
+const putLot=(plan,x,z,yaw,o={})=>{const P=PLANS[plan],e=P.e,l={plan,x,z,yaw,e,front:P.front||0,gar:null,kind:P.spec.type,road:roads[0].id,s:0,side:1,setback:30,tag:o.tag||plan,pz:{x0:e.x0-.6,x1:e.x1+.6,z0:e.z0-.6,z1:e.z1+.6},y0:o.y??land(x,z)},C=cornersE(l,l.pz),B=boxOf(C);
+  l.C=C;gridAdd(lg,B[0]-9,B[1]+9,B[2]-9,B[3]+9,l);l.id='b'+lots.length;lots.push(l);l.pi=lots.length%P.pals.length;l.pal=P.pals[l.pi];l.seed=1000+lots.length*37;return l};
 const one=(id,at,side,tag,o={})=>{if(mute)return null;const r=byId[id];for(let k=0;k<60;k++){const s=at+(k%2?1:-1)*Math.ceil(k/2)*1.5,l=tryLot(r,s,side,choose(tag,[]),{gap:2,back:3,set:5,tag,...o});if(l)return l}return null};
 // s on Main Street for a given x
 const mx=x=>nearOn(byId.main,[MP?MP.mx(x):x,0]).s,sAt=(id,x,z)=>byId[id]?nearOn(byId[id],[x,z]).s:0;
@@ -213,7 +216,7 @@ H('school',['suburb','bungalow'],{set:8.4,vary:1,gap:6});H('mill',['old','coloni
 H('lake','lake',{set:8,vary:4,gap:11,wd:9});H('cove','lake',{set:7,vary:2,gap:5});H('pine',['lake','lake','farm'],{set:10,vary:5,gap:14});
 
 // Exactly 500 buildings. Homes left out are spread along the streets as small wooded lots.
-if(MP){mute=false;MP.lots({fill,one,shops,back,lotP,H,row,mx,sAt,byId,roads,tryLot,choose,along,lots,area:(...a)=>{const o=area(...a),q=hypot(o.w,o.d)/2+4;gridAdd(ag,o.x-q,o.x+q,o.z-q,o.z+q,o);return o}})}
+if(MP){mute=false;MP.lots({putLot,land:(x,z)=>land(x,z),fill,one,shops,back,lotP,H,row,mx,sAt,byId,roads,tryLot,choose,along,lots,area:(...a)=>{const o=area(...a),q=hypot(o.w,o.d)/2+4;gridAdd(ag,o.x-q,o.x+q,o.z-q,o.z+q,o);return o}})}
 export const TARGET=MP?1e4:500;
 {let n=lots.length-TARGET;const by={};for(const l of lots)if(l.kind==='house'&&l.tag!=='farm')(by[l.road+l.side]||(by[l.road+l.side]=[])).push(l);const L=Object.values(by).sort((a,b)=>b.length-a.length),out=new Set(),tot=L.reduce((a,b)=>a+b.length,0);let acc=.5;const step=n/tot;if(n>0)for(const g of L){g.sort((a,b)=>a.s-b.s);for(const l of g){acc+=step;if(acc>=1&&out.size<n){acc-=1;out.add(l)}}}
  for(const l of out){lots.splice(lots.indexOf(l),1);l.gone=1}for(const[k,a]of lg)if(a.some(l=>l.gone))lg.set(k,a.filter(l=>!l.gone));lots.forEach((l,i)=>{l.id='b'+i;l.i=i})}
@@ -222,7 +225,7 @@ export const TARGET=MP?1e4:500;
 for(const[tag,plan]of[['firehouse','firestation'],['theater','cinema'],['post','postoffice']])for(const l of lots.filter(l=>l.tag===tag)){const near=[...lg].filter(([,a])=>a.includes(l));for(const[k,a]of near)lg.set(k,a.filter(o=>o!==l));let n=null;
   for(let k=0;k<25&&!n;k++)for(const[gap,back]of[[2,3],[.6,1],[.2,.2]])if(n=tryLot(byId[l.road],l.s+(k%2?1:-1)*Math.ceil(k/2)*.75,l.side,plan,{gap,back,set:l.setback,tag,dry:1}))break;
   if(n){const C=cornersE(n,n.pz),B=boxOf(C);Object.assign(l,n,{C});gridAdd(lg,B[0]-9,B[1]+9,B[2]-9,B[3]+9,l)}else for(const[k]of near)lg.get(k).push(l)}
-for(const l of lots){const p=along(byId[l.road],l.s);l.y=+(land(l.x,l.z)*.5+land(p.x,p.z)*.5+.1).toFixed(3);if(l.sea)l.y=LY}
+for(const l of lots){const p=along(byId[l.road],l.s);l.y=+(land(l.x,l.z)*.5+land(p.x,p.z)*.5+.1).toFixed(3);if(l.sea)l.y=LY;if(l.y0!=null)l.y=l.y0}
 // touching buildings share one floor level
 {const seen=new Set();for(const l of lots){if(seen.has(l)||l.sea)continue;const g=[l];seen.add(l);for(let i=0;i<g.length;i++){const A=cornersE(g[i],g[i].e,1.2),B=boxOf(A);for(let u=floor(B[0]/CELL);u<=floor(B[1]/CELL);u++)for(let v=floor(B[2]/CELL);v<=floor(B[3]/CELL);v++)for(const k of lg.get(key(u,v))||NONE)if(!k.sea&&!seen.has(k)&&hit(A,cornersE(k,k.e,1.2))){seen.add(k);g.push(k)}}if(g.length>1){
     const y=g.reduce((a,k)=>a+k.y,0)/g.length;for(const k of g)k.y=g.length<5?+y.toFixed(3):+(k.y).toFixed(3)}}}
@@ -247,7 +250,7 @@ for(const l of lots){const at=x=>z=>toW(l,x,z),q=(x,z)=>toW(l,x,z),go=(x,z0,d)=>
   else if(l.kind==='gas'){for(const x of[-6.4,6.4])go(x,5,{w:4.6,m:'asphalt'});addDrive({lot:l.id,w:9.4,m:'asphalt',pts:[q(-8.8,9.7),q(8.8,9.7)]})}
   else if(l.plan==='motel'){for(const x of[-9.6,10])go(x,14,{w:5,m:'asphalt'});addDrive({lot:l.id,w:8.6,m:'asphalt',pts:[q(-12.4,10.4),q(13.4,10.4)]})} // guests park at their door
   else if(l.kind==='barn')go(0,l.e.z1,{w:4,m:'dirt'});
-  else if(l.setback<20)go(l.front,l.e.z1-.3,{w:home||l.kind==='row'?1.25:2.6,m:l.tag==='lake'?'gravel':'sidewalk',path:1})}
+  else if(l.setback<20)go(l.front,l.e.z1-.3,{w:home||l.kind==='row'?1.25:2.6,m:MP?.old?'dirt':l.tag==='lake'?'gravel':'sidewalk',path:1})}
 for(const a of parking){if(a.rear){const f=a.z>0?-1:1,z=f*(a.d/2+3);addDrive({w:7,m:'asphalt',pts:[toW(a,-a.w/2,z),toW(a,a.w/2,z)]});for(const k of[-1,1]){let x=k*(a.w/2-2),n=0;const[u,v]=toW(a,x,-3);while(n++<60&&(roadsAt(...toW(a,x+k*n,-3))[0]?.e??9)>.1);if(n<60){let ok=1;for(let i=0;i<=n;i++){const q=toW(a,x+k*i,-3);if(lotAt(q[0],q[1],1.6)){ok=0;break}}if(ok)outTo(z=>toW(a,x+k*z,-3),0,n+4,{w:5,m:'asphalt'})}}continue}for(const x of[-a.w/2+4,a.w/2-4])outTo(z=>toW(a,x,z),a.d/2-1,9,{w:5.4,m:'asphalt'});addDrive({w:2.6,m:'sidewalk',path:1,pts:[toW(a,-a.w/2,-a.d/2-1.2),toW(a,a.w/2,-a.d/2-1.2)]})}
 if(!MP){const a=areas.find(a=>a.k==='schoolyard');addDrive({w:14.6,m:'asphalt',pts:[toW(a,-44,-22.9),toW(a,-44,.9)]})} // the basketball court
 // paths across the green, the park and the cemetery
@@ -287,11 +290,11 @@ export const deckAt=(x,z)=>{const b=bridgeAt(x,z);return b?b.y+b.g*((x-b.x)*sin(
 for(const b of bridges){const c=k=>heightAt(b.x+sin(b.yaw)*k*(b.l/2+.15),b.z+cos(b.yaw)*k*(b.l/2+.15)),u=c(-1),v=c(1);b.y=(u+v)/2+.012;b.g=(v-u)/(b.l+.3)}
 
 const kindOf=l=>l.kind==='house'?'home':l.kind==='row'?'row':l.tag;
-export function groundAt(x,z){const o=roadAt(x,z);if(o){if(o.e<=0)return o.r.kind==='track'?'gravel':o.r.disc&&hypot(x-o.r.disc.x,z-o.r.disc.z)<3.1?'grass_ground':'asphalt'}
+export function groundAt(x,z){const o=roadAt(x,z);if(o){if(o.e<=0)return o.r.dirt?'dirt':o.r.kind==='track'?'gravel':o.r.disc&&hypot(x-o.r.disc.x,z-o.r.disc.z)<3.1?'grass_ground':'asphalt'}
   if(waterD(x,z)<0)return'water';if(desertD(x,z)<(vn(x/3.1,z/3.1)-.5)*5)return'dirt';const d=driveAt(x,z);
   if(o){if(d&&!d.path)return d.m;for(const q of o.all){const w=q.r.walk;if(w&&o.e>=w[0]-.02&&q.e>=w[0]&&q.e<=w[0]+w[1])return'sidewalk'}if(o.r.kind==='main'&&o.e<5&&inShops(x,z))return'sidewalk'}
   if(d)return d.m;const a=areaAt(x,z);if(MP){const k=MP.ground(x,z,o,a,vn);if(k)return k}if(a){if(a.k==='parking')return'asphalt';if(a.k==='playground')return'forest_floor';if(a.k==='field')return a.crop==='corn'?'corn':a.crop==='wheat'?'wheat':'grass_ground';if(a.k==='ballfield'){const[u,v]=toL(a,x,z);const p=abs(u+a.w/2-14-14)+abs(v+a.d/2-14-14);if(p<20.5&&p>17.5||hypot(u+a.w/2-28,v+a.d/2-28)<2.4||hypot(u+a.w/2-28+19,v+a.d/2-28)<3.4)return'dirt'}if(a.k!=='schoolyard')return'grass_ground'}
-  if(o&&!o.r.kerb&&o.e<.8)return'gravel';if(waterD(x,z)<.9)return'dirt';const g=lagoonAt(x,z);if(g&&g.d<g.l.beach+(vn(x/2.7+3,z/2.7)-.5)*2.4)return'dirt';if(o&&o.r.kind==='main'&&o.e<4)return inShopsX(x)?'sidewalk':'grass_ground';
+  if(o&&!o.r.kerb&&o.e<.8)return o.r.dirt?'dirt':'gravel';if(waterD(x,z)<.9)return'dirt';const g=lagoonAt(x,z);if(g&&g.d<g.l.beach+(vn(x/2.7+3,z/2.7)-.5)*2.4)return'dirt';if(o&&o.r.kind==='main'&&o.e<4)return inShopsX(x)?'sidewalk':'grass_ground';
   return forestAt(x,z)>.45?'forest_floor':'grass_ground'}
 const inShops=(x,z)=>{const l=lotNearTag(x,z);return!!l};
 const lotNearTag=(x,z)=>{for(const l of lg.get(cellOf(x,z))||NONE)if(l.setback<4&&rectD(l,l.pz,x,z)<.8)return l;return null};
@@ -378,7 +381,7 @@ for(const r of roads)for(const n of r.nodes)if(n.to){const t=byId[n.to],w=t.walk
   put('roadsign',.2,-sd,face,{txt:r.name,txt2:t.name})}
 if(!MP)for(const[id,s,sd]of[['main',34,1],['main',byId.main.len-34,-1],['north',byId.north.len-40,-1],['mill',byId.mill.len-40,-1]]){const q=sideAt(byId[id],s,sd,3);const p=along(byId[id],s);prop('townsign',q.x,q.z,atan2(-p.dx*(s<99?1:-1),-p.dz*(s<99?1:-1)),{txt:'WELCOME TO HOLLOW PINE'},1.8)}
 if(!MP)for(const[id,s,t]of[['main',90,'35'],['main',byId.main.len-110,'35'],['main',mx(-230),'25'],['main',mx(330),'25'],['north',420,'35'],['mill',470,'35'],['dairy',60,'45'],['county',60,'45'],['school',40,'20'],['orchard',300,'20'],['maple',60,'25'],['ridge',60,'25'],['sunset',50,'25'],['valley',50,'25']]){const r=byId[id],q=sideAt(r,s,-1,1),p=along(r,s);prop('speedsign',q.x,q.z,atan2(p.dx,p.dz),{txt:t},.3)}
-for(const b of bridges)props.push({k:'bridge',p:[f3(b.x),f3(b.y),f3(b.z)],yaw:f3(b.yaw),l:f3(b.l),w:f3(b.w),g:+b.g.toFixed(4),rw:byId[b.road].w,walk:byId[b.road].walk?1:0});
+for(const b of bridges)props.push({k:'bridge',p:[f3(b.x),f3(b.y),f3(b.z)],yaw:f3(b.yaw),l:f3(b.l),w:f3(b.w),g:+b.g.toFixed(4),rw:byId[b.road].w,walk:byId[b.road].walk?1:0,...(MP?.old?{old:1}:{})});
 // lake: two jetties, boats, benches, reeds
 if(!MP?.noJetties)for(const[a,l]of[[.95*PI,9],[1.42*PI,7],[.1,8],[.52*PI,8]]){let d=30;const dx=cos(a),dz=sin(a);while(lakeD(lake.x+dx*d,lake.z+dz*d)<-1)d+=.5;const x=lake.x+dx*(d-l/2+1.6),z=lake.z+dz*(d-l/2+1.6);props.push({k:'jetty',p:[f3(x),f3(LY+.38),f3(z)],yaw:f3(atan2(dx,dz)),w:1.6,l});if(r0()<.8)props.push({k:'rowboat',p:[f3(x-dz*1.9),f3(LY-.05),f3(z+dx*1.9)],yaw:f3(atan2(dx,dz)+.15)})}
 const reeds=[];if(!MP?.noReeds)for(let i=0;i<150;i++){const a=i/150*2*PI,k=vn(i/9,3);if(k<.45)continue;let d=30;while(lakeD(lake.x+cos(a)*d,lake.z+sin(a)*d)<-.9&&d<220)d+=.5;for(let j=0;j<5;j++)reeds.push({k:'reed',v:j,x:f3(lake.x+cos(a)*d+(r0()-.5)*4),z:f3(lake.z+sin(a)*d+(r0()-.5)*4),s:f3(.45+r0()*.25),yaw:f3(r0()*6.3)})}
@@ -408,9 +411,11 @@ const decals=[];{const rd=mul(5150),put=(r,s,off,k,w,l,turn=0)=>{const p=along(r
  for(const a of parking)for(const[x,z]of a.bays||[])if(rd()<.6){const[u,v]=toW(a,x,z);decals.push({k:6,x:f3(u),z:f3(v),yaw:rd()*6,w:.9,l:1.3})}}
 
 // ------------------------------------------------------------------ cars (they face local -z)
+// Before engines: what the lines above set along the roads is taken away again, only the bridges stay
+if(MP?.old){lamps.length=wires.length=decals.length=0;og.clear();for(let i=props.length;i--;)if(props[i].k!=='bridge')props.splice(i,1)}
 MP?.streets?.({roads,byId,lots,areas,prop,props,sideAt,along,other,toW,toL,atan2,hold,busy,okAt,lotAt,driveAt,crossAt,roadsAt,waterD,heightAt,f3,mk,mul,lamp,crossings,LY,fence});
 const CARC=['#5d7386','#8b3a2b','#24382c','#c9c4b5','#2c2c30','#a0714a','#3c4d63','#d8d4c8','#6b4636','#9aa0a4','#7a1f1f','#b8b4a8'],pick=(a,r=r0)=>a[floor(r()*a.length)],KD=['sedan','hatchback','wagon','pickup','van','offroader','sport','wagon','hatchback','sedan','boxtruck'];
-const car=(kind,color,x,z,yaw,o)=>{if(busy(x,z,1.5))return null;hold(x,z,1.9);const c={id:cars.length,kind,color,p:[f3(x),f3(heightAt(x,z)),f3(z)],yaw:f3(yaw),...o};cars.push(c);return c};
+const car=(kind,color,x,z,yaw,o)=>{if(MP?.old||busy(x,z,1.5))return null;hold(x,z,1.9);const c={id:cars.length,kind,color,p:[f3(x),f3(heightAt(x,z)),f3(z)],yaw:f3(yaw),...o};cars.push(c);return c};
 for(let s=mx(-205);s<mx(300);s+=6.6)for(const side of[-1,1]){if(r0()>.62||crossAt(byId.main,s,5.4))continue;const p=along(byId.main,s),q=sideAt(byId.main,s,side,-1.15);if(roadsAt(q.x,q.z).some(o=>o.r.id!=='main'&&o.e<6.5)||driveAt(q.x,q.z,2.6))continue;const f=driveAt(sideAt(byId.main,s,side,.6).x,sideAt(byId.main,s,side,.6).z,2.2);if(f&&!f.path)continue;car(pick(KD),pick(CARC),q.x,q.z,atan2(-p.dx*side,-p.dz*side))}
 for(const r of roads)if(/avenue|street|drive/.test(r.kind)&&r.id!=='square'&&!MP)for(let s=24;s<r.len-22;s+=11){if(r0()>.15||crossAt(r,s,6))continue;const side=r0()<.5?1:-1,p=along(r,s),q=sideAt(r,s,side,-1.1),k=sideAt(r,s,side,.8);if(roadsAt(q.x,q.z).some(o=>o.r!==r&&o.e<7))continue;const d=driveAt(k.x,k.z,3.4);if(d&&!d.path||bridgeAt(q.x,q.z,3))continue;car(pick(KD),pick(CARC),q.x,q.z,atan2(-p.dx*side,-p.dz*side))}
 for(const a of parking){a.bays=[];for(const z of a.rear?[a.d/2-2.7,-a.d/2+2.7]:[-a.d/2+2.7]){const m=z<0&&a.rear?7:2;for(let x=-a.w/2+m;x<a.w/2-m+.6;x+=2.75){a.bays.push([x,z]);if(r0()<.45){const[u,v]=toW(a,x,z);car(pick(KD),pick(CARC),u,v,a.yaw+(r0()<.75?0:PI))}}}}
@@ -437,6 +442,7 @@ for(let s=mx(-190);s<mx(190);s+=17)for(const side of[-1,1]){const q=sideAt(byId.
 const PARKS=MP?MP.parks(areas):[[green,16,3],[areas.find(a=>a.k==='park'),26,3],[areas.find(a=>a.k==='cemetery'),12,3],[areas.find(a=>a.k==='schoolyard'),6,4]];
 // No street tree right before the door of a public building: the town hall and the church are there to be seen from the road
 if(MP?.fewer)for(let i=streetTrees.length;i--;){const t=streetTrees[i],v=sin(t.x*12.9898+t.z*78.233)*43758.5453;if(t.street&&v-floor(v)<MP.fewer){streetTrees.splice(i,1);const j=decals.findIndex(d=>d.k===5&&d.x===t.x&&d.z===t.z);if(j>=0)decals.splice(j,1)}}
+if(MP?.old)streetTrees.length=0;
 for(const t of MP?.trees?.()||[])streetTrees.push({k:t.k,x:f3(t.x),z:f3(t.z),s:f3(.55+r0()*.2),yaw:f3(r0()*6.28)});
 for(const l of lots)if(/^(townhall|church|library|school|bank|police|postoffice|firestation|cinema|clinic)$/.test(l.plan))for(let i=streetTrees.length;i--;){const t=streetTrees[i],dx=t.x-l.x,dz=t.z-l.z,c=cos(l.yaw),n=sin(l.yaw),x=dx*c-dz*n,z=dx*n+dz*c;if(z>0&&z<l.e.z1+l.setback+9&&abs(x-(l.front||0))<5.5)streetTrees.splice(i,1)}
 for(const[a,n,k]of PARKS)for(let i=0,t=0;i<n&&t<n*12;t++){const x=(r0()-.5)*(a.w-5),z=(r0()-.5)*(a.d-5),[u,v]=toW(a,x,z);if(a===green&&hypot(x,z)<13||!okAt(u,v,3)||driveAt(u,v,1.6))continue;if(areaAt(u,v)?.k!==a.k)continue;hold(u,v,3.2);i++;streetTrees.push({k:k+floor(r0()*3),x:f3(u),z:f3(v),s:f3(.8+r0()*.35),yaw:f3(r0()*6.28)})}
@@ -535,10 +541,11 @@ export function*kerbSteps(){if(_kerbs)return;const K=[],seen=new Set(),id=(x,z)=
 
 // ------------------------------------------------------------------
 // start on the pavement of Maple Avenue where the way ahead is clear and houses stand on both sides
-const sp=(()=>{const r=byId[MP?MP.start:'maple'];let b=null,bs=-1;for(let s=r.len*.25;s<r.len*.75;s+=2.5)for(const d of[1,-1]){const side=1,off=r.walk[0]+r.walk[1]*.5,q=sideAt(r,s,side,off);let ok=okAt(q.x,q.z,.3)||driveAt(q.x,q.z);if(!ok)continue;let c=0;for(let k=1;k<18;k++){const f=sideAt(r,s+d*k,side,off);if(!busy(f.x,f.z,.35))c++;else break}const n=lotsNear(along(r,s+d*28).x,along(r,s+d*28).z,34).length;if(c+n*3>bs){bs=c+n*3;b=[q,(p=>({dx:p.dx*d,dz:p.dz*d}))(along(r,s))]}}return b||[sideAt(r,60,1,3),along(r,60)]})();
+const sp=MP?.spawn?null:(()=>{const r=byId[MP?MP.start:'maple'];let b=null,bs=-1;for(let s=r.len*.25;s<r.len*.75;s+=2.5)for(const d of[1,-1]){const side=1,off=r.walk[0]+r.walk[1]*.5,q=sideAt(r,s,side,off);let ok=okAt(q.x,q.z,.3)||driveAt(q.x,q.z);if(!ok)continue;let c=0;for(let k=1;k<18;k++){const f=sideAt(r,s+d*k,side,off);if(!busy(f.x,f.z,.35))c++;else break}const n=lotsNear(along(r,s+d*28).x,along(r,s+d*28).z,34).length;if(c+n*3>bs){bs=c+n*3;b=[q,(p=>({dx:p.dx*d,dz:p.dz*d}))(along(r,s))]}}return b||[sideAt(r,60,1,3),along(r,60)]})();
 { // some of the sports cars are the two that people know; the two nearest to where the player starts are one of each
   const S=cars.filter(c=>c.kind==='sport'&&!c.wreck),o=MP?.spawn||sp[0],d=c=>hypot(c.p[0]-o.x,c.p[2]-o.z);S.sort((a,b)=>d(a)-d(b));let m=0;S.forEach((c,i)=>{if(i>1&&i%4)return;const n=m++&1,k=n&&MP?.id==='snow'?0:n;c.kind=k?'countach':'p964';c.color=(k?['#a3130d','#c4c3bd','#141416','#bd970f','#16306a']:['#c4a212','#a3160f','#17181a','#4a1238','#16343a'])[(m-1>>1)%5];c.own=1;});}
-export const TOWN={size:SIZE,name:MP?MP.name:'Hollow Pine',id:MP?MP.id:'town',crowd:MP?.crowd||1,match:MP?MP.match:{x:0,z:0,r:410,high:270},paved:MP?.paved?.(),roads,lots,lamps,streetProps:props,cars,wires,drives,decals,crossings,areas,parking,bridges,farms,
+if(MP?.old){decals.length=0;for(let i=props.length;i--;)if(/^(barrier|cone|roadsign|stopsign|trafficlight|speedsign|pole|sandbags)$/.test(props[i].k)||props[i].txt==='ROAD CLOSED')props.splice(i,1)}
+export const TOWN={size:SIZE,...(MP?.old?{old:1,horses:MP.horses()}:{}),name:MP?MP.name:'Hollow Pine',id:MP?MP.id:'town',crowd:MP?.crowd||1,match:MP?MP.match:{x:0,z:0,r:410,high:270},paved:MP?.paved?.(),roads,lots,lamps,streetProps:props,cars,wires,drives,decals,crossings,areas,parking,bridges,farms,
   get props(){return this._p||(this._p=[...props,...lots.flatMap(l=>yardOf(l).props)])},
   lagoons,
   water:{y:LY,lagoons:lagoons.map(l=>({...l,d:(x,z)=>lagoonD(l,x,z)})),lake:{...lake,y:LY,d:lakeD,...(MP?.ice?{ice:1}:{})},creeks:creekPts.map((p,c)=>({pts:p.map((q,i)=>[f3(q[0]),f3(creekY[c][i]),f3(q[1])]),w:p.map(q=>f3(creekW(...q)*2))}))},
