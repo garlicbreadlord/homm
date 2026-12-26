@@ -4,8 +4,8 @@
 # uv.x says what it is made of (KIT in src/figure.js).
 import sys,json,struct,numpy as np
 o=sys.argv[1];S=32;b=open(f'{o}/people.bin','rb').read();n=struct.unpack('<I',b[:4])[0];h=json.loads(b[4:4+n]);d=b[4+n:]
-POLICE,FIRE,APRON=1<<18,1<<22,1<<23;VEST,PACK,HELMET=256,1024,2048 # the last three: bits of the older heads' hats and beards, which the friends' heads do not have
-LEATHER,GOLD,SILVER,TIE,PLASTIC,BRACES,CLOTH,STRAP,PATCH,GEAR,WEB,SHELL,BAG=range(13)
+POLICE,FIRE,APRON=1<<18,1<<22,1<<23;VEST,PACK,HELMET=256,1024,2048;BEANIE,SCARF=1<<17,1<<20 # the last three: bits of the older heads' hats and beards, which the friends' heads do not have
+LEATHER,GOLD,SILVER,TIE,PLASTIC,BRACES,CLOTH,STRAP,PATCH,GEAR,WEB,SHELL,BAG,KNIT,POM=range(15)
 if any(p['z']==14 for p in h['parts']):sys.exit('the work clothes are in already: run private.sh')
 def unstep(b,s):a=np.frombuffer(b,np.uint8);k=len(a)//s;return np.stack([np.cumsum(a[i*k:(i+1)*k],dtype=np.uint8) for i in range(s)],1)
 step=lambda a:np.concatenate([np.diff(a[:,k].astype(np.int16),prepend=0).astype(np.uint8) for k in range(a.shape[1])]).tobytes()
@@ -47,7 +47,7 @@ class Kit:
         s.sheet(P,H,W,m,v,hard)
     def save(s,bit):
         global blob;P=np.array(s.P);v=step(np.concatenate([Q(P,16000),Q(s.U,32000),np.round(np.array(s.N)*127).astype(np.int8).view(np.uint8),np.round(np.array(s.N)*127).astype(np.int8).view(np.uint8),np.zeros((len(P),6),np.uint8),Q(s.H,50000),np.array(s.W).astype(np.uint8),np.full((len(P),1),200,np.uint8)],1));x=step(np.array(s.X).astype('<u2').view(np.uint8).reshape(-1,2))
-        h['parts'].append(dict(k='kit',q=s.q,z=14,b=bit,v=len(blob),n=len(P),x=len(blob)+len(v),i=len(s.X)*3));blob+=v+x;print({POLICE:'police',FIRE:'fire',APRON:'apron',VEST:'vest',PACK:'backpack',HELMET:'helmet'}[bit],'near' if s.q else 'far',len(s.X))
+        h['parts'].append(dict(k='kit',q=s.q,z=14,b=bit,v=len(blob),n=len(P),x=len(blob)+len(v),i=len(s.X)*3));blob+=v+x;print({POLICE:'police',FIRE:'fire',APRON:'apron',VEST:'vest',PACK:'backpack',HELMET:'helmet',BEANIE:'knitted hat',SCARF:'scarf'}[bit],'near' if s.q else 'far',len(s.X))
 blob=d;front=lambda x,y:((x,y,-.6),(0,0,1));ring=lambda a,y:((0,y,-.03),(np.sin(a),0,-np.cos(a)));over=lambda x,t:((x,1.2,-.03),(0,np.sin(t),-np.cos(t))) # t: 0 to the front, pi/2 up, pi to the back
 plate=lambda h,e=.2:lambda u,v:h if e<u<1-e and e<v<1-e else -.002 # a flat thing with sloping sides
 def belt(K,q,m,y0=.952,y1=1.004): # its lower edge lies on the trousers, the upper one on the shirt
@@ -187,4 +187,27 @@ for q in(1,0):
             r=[.74,.755,.86,.875];M=dome(.009,r,s*1.0,s*2.2,8);N=dome(-.002,r,s*1.0,s*2.2,8);M[0],M[-1],M[:,0],M[:,-1]=N[0],N[-1],N[:,0],N[:,-1];hard(M,WEB,[[1.]*9]*4)
     else:hard(G,SHELL,[[0.]*(k+1)]*len(rows))
     K.save(HELMET)
+    # ---- for the cold: a knitted hat with a turned-up brim, on the same rim as the helmet, and a scarf. Both in the colour of L.hat
+    K=Kit(q);R_=np.array([.1115,.126,.122])
+    if q:
+        G=dome(0,[0,.14,.30,.48,.66,.84],k=24);G[:3]+=np.array([0,.004,.006]);a=np.arange(25)/24*2*np.pi;hard(G,KNIT,[[0.]*25]*6)
+        B=dome(.0065,[.70,.72,.86,.985,1.0],k=24);B[0]=dome(-.001,[.71],k=24)[0];B[-1]=dome(-.004,[.985],k=24)[0];B[2]+=(B[2]-C)*[.018,0,.018];hard(B,KNIT,[[.75]*25,[.6]*25,[.6]*25,[.6]*25,[1.]*25])
+        t=np.linspace(0,np.pi,7);b=np.linspace(0,2*np.pi,11);rr=.0290*(1+.07*np.sin(5*b[None]+np.arange(7)[:,None]*2.1)*np.sin(t)[:,None]);rr[:,-1]=rr[:,0]
+        hard(np.stack([rr*np.sin(t)[:,None]*np.sin(b)[None],C[1]+R_[1]+.022+rr*np.cos(t)[:,None]*np.ones(11),.006-rr*np.sin(t)[:,None]*np.cos(b)[None]],-1),POM,[[0.]*11]*7)
+    else:
+        hard(dome(.002,[0,.45,.76]),KNIT,[[0.]*9]*3);hard(dome(.008,[.74,1.]),KNIT,[[.6]*9]*2);r=.028;y=C[1]+R_[1]+.020;hard(np.array([[(r*s*np.sin(i*np.pi/2),y+r*c,.006-r*s*np.cos(i*np.pi/2)) for i in range(5)] for c,s in((1,0),(0,1),(-1,0))]),POM,[[0.]*5]*3)
+    K.save(BEANIE)
+    K=Kit(q);h1=any_.ray(np.array([0,1.36,-.6]),np.array([0,0,1.]),1)[1]
+    def wrap(y,ax,z0,z1,th,hi,tilt,ph): # once round the neck: a soft roll, flatter than it is high
+        m,k=(9,26) if q else (4,8);G=np.zeros((m+1,k+1,3))
+        for j in range(k+1):
+            a=(j%k)/k*2*np.pi;x,z=np.sin(a),-np.cos(a);c=np.array([ax*x,y+.016*z+tilt*x,(z0+z1)/2+(z1-z0)/2*z])
+            for i in range(m+1):
+                b=(i%m)/m*2*np.pi;f=1+(.13*np.sin(3*b+a*2+ph)+.07*np.sin(5*a+b+ph) if q else 0);G[i,j]=c+np.array([x*np.cos(b)*th*f,np.sin(b)*hi*f,z*np.cos(b)*th*f])
+        K.sheet(G,np.tile(h1*.5,(m+1,k+1,1)),np.tile(np.array((1,2,46.)),(m+1,k+1,1)),KNIT,[[.30+.25*(np.sin((i%m)/m*2*np.pi)<-.5)]*(k+1) for i in range(m+1)])
+    if q:wrap(1.462,.092,-.112,.062,.021,.027,.006,0.);wrap(1.492,.080,-.098,.052,.018,.022,-.007,2.)
+    else:wrap(1.474,.088,-.108,.058,.022,.038,0,0.)
+    for x,y0,y1,w,lf in((-.034,1.452,1.150,.074,.013),(.030,1.448,1.235,.070,.018)): # the two ends hang down in front
+        n,k=(12,4) if q else (3,1);K.lay(any_,lambda u,v:front(x*(1+.35*u)+(v-.5)*w*(.72+.28*min(1,u*3)),y0+(y1-y0)*u),n,k,KNIT,lambda u,v:(lf+.006*np.sin(v*7+u*5) if .1<v<.9 and u<1 else lf-.010) if q else lf+.008,near=1,v=[[.30 if i<n else 1.]*(k+1) for i in range(n+1)])
+    K.save(SCARF)
 js=json.dumps(h,separators=(',',':')).encode();js+=b' '*(-len(js)%4);open(f'{o}/people.bin','wb').write(struct.pack('<I',len(js))+js+blob)
