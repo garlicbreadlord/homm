@@ -115,6 +115,7 @@ export const NRM=`{ float zn=floor(vZ+.5),r1=.85,ns=1.,dist=length(vViewPosition
 
 if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>(nw?(has&${TUCK})!=0?.985:.93:.79)||zn<.5&&((has&${TUCK})!=0&&p.y<.972||(has&16)!=0&&(p.y<.78||!gl_FrontFacing&&p.y<1.12)||!nw&&(has&2)!=0&&(side>.14||p.z>-.01&&p.y<1.36)))discard; // hidden under what hangs over it
  if(zn<.5||zn>2.5&&zn<3.5||zn>7.5&&zn<8.5||zn>10.5&&zn<11.5){ // cloth
+  gSn*=smoothstep(1.26,1.36,p.y); // snow stays on the shoulders: it lay as white slits behind the knees and in patches on bent arms
   vec3 dy=zn<.5?pTop.rgb:zn<3.5?pBot.rgb:zn<9.?pOut.rgb:pHat.rgb;float pat=zn<.5?mod(pTop.w,8.):0.,kd=pBot.w;if((has&2)!=0)pat=pat==3.?0.:pat;vec2 u=nw?vT*4.24:vec2(side>.15?p.z+.31:p.x,p.y);
   vec3 dots=vec3(.88,.85,.8);float dt=0.;
   if(pat>3.5||zn>2.5&&zn<3.5&&mod(floor(kd/4.),2.)>.5){ // rows of dots round the body, a whole number in each; measured on the cloth as it hangs, so they stay round

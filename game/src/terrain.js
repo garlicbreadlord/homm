@@ -40,7 +40,14 @@ const CRK=`vec2 crk(vec2 p){ vec2 n=floor(p),f=fract(p),mr=vec2(0.),mg=vec2(0.);
 const TMAP=`
 {
   vec2 p=vWP.xz,gx=dFdx(p),gy=dFdy(p); float dist=length(vWP-cameraPosition),px=max(length(gx),length(gy));
-  vec4 A=texture2D(tSpA,vSt),Z=texture2D(tZone,vSt),H=hardAt(p,vSt);
+  vec4 A=texture2D(tSpA,vSt),Z=texture2D(tZone,vSt),H=hardAt(p,vSt); vec4 can0_=texture2D(tCan,vSt),can1_=texture2D(tCan,vSt+uCanO);
+  // Deep snow away from anything paved hides the ground: only its small bumps and the shade on it are worked out
+  if(uSnow>.99&&max(max(H.r,H.g),H.b)<-1.&&abs(normalize(cross(dFdx(vWP),dFdy(vWP))).y)>.8){
+    float md_=smoothstep(-.25,.25,(Z.r-.5)*8.),m_=mTile(float(L_GRASS))*(md_>.5?.42:1.); vec4 nn=textureGrad(tN,vec3(p/m_,float(L_GRASS)),gx/m_,gy/m_);
+    gNm=(nn.xy*2.-1.)*(md_>.5?.45:.8); diffuseColor.rgb=vec3(.62,.66,.72); gRough=nn.b; gUv=p; gSpec=.10;
+    gAO*=mix(1.,.42,smoothstep(.15,.8,can1_.r)*smoothstep(uCanD.x,uCanD.y,dist)); gShade=max(smoothstep(.42,.86,max(A.b,Z.a))*(1.-md_)*.6,smoothstep(.1,.85,can0_.r));
+    if(can1_.r>.1){ vec2 w=p+vec2(sin(uTime*.7+p.y*.4),cos(uTime*.6+p.x*.5))*.05; gFleck=fleck(w,can1_.r)*smoothstep(70.,25.,dist); }
+  }else{
   float n0=vn(p*.043+9.),n1=vn(p*.21),n2=vn(p*1.9),n3=vn(p*7.),nz=n2*.5+n3*.5-.5;
   // two samples at different scale and turn, swapped by a soft noise, so no layer shows its tiling
   float ab=smoothstep(.35,.65,vn(p*.33+20.)); mat2 rt=mat2(.829,.559,-.559,.829);
@@ -51,7 +58,7 @@ const TMAP=`
   float mown=smoothstep(-.25,.25,(Z.r-.5)*8.+nz*.5),wheat=smoothstep(-.3,.3,(Z.g-.5)*8.+nz);
   ts_=mown>.5?.42:1.; SMP(float(L_GRASS),cc,nn) ts_=1.; vec3 gc=grassCol(p,mown,wheat); float gl=dot(cc,LW)/.062;
   C=gc*mix(mix(.62,.50,mown),1.,smoothstep(10.,44.,dist))*mix(1.,clamp(.45+.55*gl,.25,2.2),.8); N_=nn; N_.xy=mix(vec2(.5),N_.xy,mown>.5?.45:.8);
-  { float bz=lawnMix(p).y*mown*smoothstep(.46,.70,vn(p*1.6+33.)*.6+n3*.4),bc=smoothstep(.45,.95,texture2D(tCan,vSt).r)*mown*smoothstep(.35,.75,n1*.5+n2*.5)*.8,bb=max(bz*.85,bc); if(bb>.02){ SMP(float(L_DIRT),cc,nn) C=mix(C,cc*vec3(1.35,1.2,1.0),bb); N_=mix(N_,nn,bb); } }
+  { float bz=lawnMix(p).y*mown*smoothstep(.46,.70,vn(p*1.6+33.)*.6+n3*.4),bc=smoothstep(.45,.95,can0_.r)*mown*smoothstep(.35,.75,n1*.5+n2*.5)*.8,bb=max(bz*.85,bc); if(bb>.02){ SMP(float(L_DIRT),cc,nn) C=mix(C,cc*vec3(1.35,1.2,1.0),bb); N_=mix(N_,nn,bb); } }
   float wf=smoothstep(.42,.86,max(A.b,Z.a)+nz*.6)*(1.-mown),wd=smoothstep(.35,.8,A.r+nz*.7);
   if(wf>.001){ SMP(float(L_FOREST),cc,nn) cc=mix(cc*1.7,gc*.8,smoothstep(.45,.8,vn(p*.27+50.)*.7+n2*.3)*.5); C=mix(C,cc,wf); N_=mix(N_,nn,wf); }
   if(wd>.001){ SMP(float(L_DIRT),cc,nn) C=mix(C,cc*1.5,wd); N_=mix(N_,nn,wd); }
@@ -98,14 +105,14 @@ const TMAP=`
   C=mix(C,vec3(.052,.043,.031)*(.6+.8*n3),kerb*smoothstep(.52,.03,H.r+(n2-.5)*.34)*step(-.02,H.r)*(.42+.45*vn(p*.8+15.)));
   float hard=max(wa,ws);
   // far away the shadows of the trees are painted on, because the sun's shadow maps stop earlier
-  gAO*=mix(1.,.42,smoothstep(.15,.8,texture2D(tCan,vSt+uCanO).r)*smoothstep(uCanD.x,uCanD.y,dist)); gShade=max(wf*.6,0.);
+  gAO*=mix(1.,.42,smoothstep(.15,.8,can1_.r)*smoothstep(uCanD.x,uCanD.y,dist)); gShade=max(wf*.6,0.);
   // small round spots of sun that find their way through the leaves; the shadow map is too coarse to show them
-  float cs_=texture2D(tCan,vSt+uCanO).r; if(cs_>.1){ vec2 w=p+vec2(sin(uTime*.7+p.y*.4),cos(uTime*.6+p.x*.5))*.05; gFleck=fleck(w,cs_)*smoothstep(70.,25.,dist); }
+  float cs_=can1_.r; if(cs_>.1){ vec2 w=p+vec2(sin(uTime*.7+p.y*.4),cos(uTime*.6+p.x*.5))*.05; gFleck=fleck(w,cs_)*smoothstep(70.,25.,dist); }
   diffuseColor.rgb=C; gNm=N_.xy*2.-1.; gRough=N_.b; gUv=p; gSpec=mix(.10,1.,hard);
-  gShade=max(gShade,smoothstep(.1,.85,texture2D(tCan,vSt).r)); // crowns overhead take away part of the sky
-  { float cn_=texture2D(tCan,vSt).r,lm_=smoothstep(.46,.72,vn(p*.31+90.)*.7+n3*.32)*max(kerb*smoothstep(.75,.10,abs(H.r-.10))*step(-.03,H.r),(1.-kerb)*smoothstep(1.5+n2,.0,H.r)*step(-.6,H.r)*(.35+.65*smoothstep(.1,.5,cn_)))*max(wa,sho); lm_=max(lm_,wa*(1.-kerb)*smoothstep(.12,.5,cn_)*smoothstep(.42,.62,vn(p*.22+61.)*.55+vn(p*1.1+9.)*.3+n3*.2)*.9); lm_=max(lm_,wa*(1.-kerb)*(.30+.30*n2)*(.12+.88*smoothstep(1.9+n2,.25,H.r))); diffuseColor.rgb=C=mix(C,vec3(.088,.058,.028)*(.45+1.1*vn(p*31.)),lm_*.80); gSpec*=1.-lm_*.8; }
+  gShade=max(gShade,smoothstep(.1,.85,can0_.r)); // crowns overhead take away part of the sky
+  { float cn_=can0_.r,lm_=smoothstep(.46,.72,vn(p*.31+90.)*.7+n3*.32)*max(kerb*smoothstep(.75,.10,abs(H.r-.10))*step(-.03,H.r),(1.-kerb)*smoothstep(1.5+n2,.0,H.r)*step(-.6,H.r)*(.35+.65*smoothstep(.1,.5,cn_)))*max(wa,sho); lm_=max(lm_,wa*(1.-kerb)*smoothstep(.12,.5,cn_)*smoothstep(.42,.62,vn(p*.22+61.)*.55+vn(p*1.1+9.)*.3+n3*.2)*.9); lm_=max(lm_,wa*(1.-kerb)*(.30+.30*n2)*(.12+.88*smoothstep(1.9+n2,.25,H.r))); diffuseColor.rgb=C=mix(C,vec3(.088,.058,.028)*(.45+1.1*vn(p*31.)),lm_*.80); gSpec*=1.-lm_*.8; }
   // fallen leaves and grit, thickest in the gutter and along the foot of a kerb
-  if(dist<(lean_?16.:26.)){ float near_=max(smoothstep(1.5,.05,abs(H.r-.12))*step(-.5,H.r),smoothstep(.6,.0,abs(H.b))*.7),cn_=texture2D(tCan,vSt).r; near_=max(near_,(1.-kerb)*smoothstep(1.7,.1,abs(H.r-.1))*.9); near_=max(near_,max(.12*hard,.85*smoothstep(.12,.6,cn_)));
+  if(dist<(lean_?16.:26.)){ float near_=max(smoothstep(1.5,.05,abs(H.r-.12))*step(-.5,H.r),smoothstep(.6,.0,abs(H.b))*.7),cn_=can0_.r; near_=max(near_,(1.-kerb)*smoothstep(1.7,.1,abs(H.r-.1))*.9); near_=max(near_,max(.12*hard,.85*smoothstep(.12,.6,cn_)));
     #if NUM_SPOT_LIGHTS>0
     near_=max(near_,.55*uRealm.x);
     #endif
@@ -121,7 +128,7 @@ const TMAP=`
   gNm*=mix(1.,mix(.34,1.,smoothstep(.08,.55,uSunD.y)),hard); // grain of the paving would look like cobbles in a low sun
   gRough=mix(gRough,.06,pud); gNm*=(1.-.72*pw_*hard)*(1.-pud*.92); diffuseColor.rgb*=(1.-pud*.55)*(1.-.34*pw_*hard);
   if(kn>.01){ vec2 g=vec2(dFdx(H.r),dFdy(H.r)); gNm*=1.-kn; }
-}
+}}
 `;
 const VGR=`
   vec2 cell=uGrid.xy+aCell; vec2 j=vec2(gvh(cell),gvh(cell+17.3))-.5; vec2 gp=(cell+.5+j*.95)*uGrid.z;
