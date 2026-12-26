@@ -135,7 +135,7 @@ function walkup(s){const o=WU[s.id0||s.plan]||s.o,r=s.rng,w=o.W/2,d=o.D/2,F0=3.3
   b.bb('stone','#9a9488',-w,w,-.4,b0-.02,d,d+.06,{sup:'found',hp:1e9});b.porchLight(-w+2.35,b0+2.2,d);b.steps(-w+1.55,d,1.2,b0);
   b.bb('concrete','#a8a49a',-w+.9,-w+2.6,-.4,b0-.02,-d-.8,-d,{sup:'found',hp:1e9,snd:'concrete'});if(o.shop)b.bb('concrete','#a8a49a',w-2,w-.4,-.4,b0-.02,-d-.8,-d,{sup:'found',hp:1e9,snd:'concrete'});
   b.escape(-w+1.75,-d,b0,F0,n);b.porchLight(-w+2.8,b0+2.2,-d-.2);b.fixLight(-d);
-  if(o.tank)b.tank(w-2.4,top+.06,-d+2.6);b.vents(a+1,w-3.6,-1,d-1.5,top+.06,3);b.grow(-w,w,-d-1.95,d+1.35);b.front=o.shop?(a+w)/2:-w+1.55;return b.done()}
+  if(o.tank)b.tank(w-2.4,top+.06,-d+2.6);b.vents(a+1,w-3.6,-1,d-1.5,top+.06,3);b.grow(-w,w,-d-1.95,d+1.35);b.front=o.shop?(a+w)/2:-w+1.55;b.solid=top;return b.done()}
 
 // ------------------------------------------------------------------ office tower: open floors round a core with stairs
 const TW={
@@ -163,7 +163,7 @@ function tower(s){const o=TW[s.id0||s.plan],r=s.rng,w=o.W/2,d=o.D/2,F0=o.F,n=o.n
   b.canopy(0,b0+2.75,d+.2,4.4,2,o.hotel?'#7a2a24':'#2a2f32');b.sign(o.sign,0,b0+3.12,d+2.28,Math.min(4.3,o.sign.length*.34+.4),.34,{c:o.hotel?'#7a2a24':'#2a2f32',tc:'#f6e8c0',e:.6});b.steps(0,d,3,b0);b.bb('concrete','#a8a49a',c2-1.6,c2+.1,-.4,b0-.02,-d-.8,-d,{sup:'found',hp:1e9,snd:'concrete'});b.porchLight(c2-1.6,b0+2.2,-d-.2);b.fixLight(-d);
   // the name on the roof, big enough to read from the river
   {const y=top+1.1,L=Math.min(o.W-2,o.sign.length*1.05);for(let x=-L/2;x<=L/2+.01;x+=L/4)b.bb('metal_painted','#3a3e40',x-.06,x+.06,y,y+2.3,d-.35,d-.23,{sup:'roof',hp:80});b.sign(o.sign,0,y+1.45,d-.12,L,1.5,{c:'#20262a',tc:'#ffe2a0',e:.9})}
-  b.vents(c3,w-1.5,-d+1.5,d-3,top+.06,4);b.vents(-w+1.5,c0,-2,d-3,top+.06,2);if(o.crown)b.tank(-w+3,top+.06,-d+3);
+  b.vents(c3,w-1.5,-d+1.5,d-3,top+.06,4);b.vents(-w+1.5,c0,-2,d-3,top+.06,2);b.solid=top;if(o.crown)b.tank(-w+3,top+.06,-d+3);
   if(o.mast){const x=w-4,z=-d+4;for(let i=0;i<5;i++)b.add('cyl','metal_painted',i%2?'#e8e4da':'#b8342a',.34-i*.05,3.2,.34-i*.05,x,top+1.7+i*3.2,z,{sup:'roof',hp:200,snd:'metal'});b.add('sph','plastic','#ff3a2a',.4,.4,.4,x,top+16.4,z,{...TR,e:3,snd:'glass'});b.h=top+16.6}
   b.grow(-w-.3,w+.3,-d-1,d+2.4);b.front=0;return b.done()}
 

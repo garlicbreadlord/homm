@@ -13,6 +13,8 @@ export const city={
   rifts:[['Canal Street arch',53,-44],['Square arch',118,54],['Riverside arch',-113,64],['Hill arch',236,86],['Dock arch',-214,92]],
   homes:[[/row_brown/,150,'The brownstone'],[/row_greek/,240,'The house with the columns'],[/wu_flats/,420,'The walk-up']],
   todo:['favor','home','paper','realm','dinner','six','thief','company','cell','film','fish'],
+  fewer:.55, // of the trees along the streets this part is left out
+  crowd:1.5, // how many more are out on foot than elsewhere
   match:{x:20,z:0,r:345,high:290},
   kinds:{av:{w:12,walk:[0,3.4],mark:'dash',kerb:1},st:{w:8.8,walk:[0,3],mark:'none',kerb:1},backlane:{w:4.6,mark:'none'}},
   lampEvery:{av:31,st:29,backlane:34},
@@ -34,7 +36,7 @@ export const city={
   // drawn by scenery.js. They look at -z when yaw is 0
   cover:{seed:3,along:[['main',150,790,34],...[0,1,2,3,4,5].map(i=>['av0_'+i,0,99,25]),...[0,1,2,3,4,5].map(i=>['av1_'+i,0,99,25]),...[0,1,2,3,4,5].map(i=>['av2_'+i,0,99,25]),...[0,1,2,3,4,5].map(i=>['av3_'+i,0,99,25]),['dock0',0,200,30],['dock1',0,200,30]],fields:[[SQ.x,SQ.z,72,40,5]]},
   stands:[{k:'subway',x:122.2,z:24,yaw:0},{k:'subway',x:37.8,z:50,yaw:PI},{k:'newsstand',x:58,z:62.2,yaw:0},{k:'newsstand',x:101,z:10.8,yaw:PI}],
-  areas(area){area('plaza',SQ.x,SQ.z,SQ.w,SQ.d);area('park',PK.x,-73,PK.w,122);area('park',PK.x,73,PK.w,122);area('court',190,-184,62,20)},
+  areas(area){area('plaza',SQ.x,SQ.z,SQ.w,SQ.d);area('park',PK.x,-73,PK.w,122);area('park',PK.x,73,PK.w,122);area('court',190,-183.5,58,13)},
   mx:x=>-236+(x+215)/520*478,
   busy:x=>x>-228&&x<252,
   lots({fill,one,back,byId,sAt,area,lots,tryLot}){
@@ -81,7 +83,7 @@ export const city={
     return L},
   paint:()=>YD.lines,trees:()=>YD.trees,
   open:inCity,
-  parks:areas=>areas.filter(a=>a.k==='park').map(a=>[a,13,3]).concat(areas.filter(a=>a.k==='plaza').map(a=>[a,10,4])),
+  parks:areas=>areas.filter(a=>a.k==='park').map(a=>[a,13,3]).concat(areas.filter(a=>a.k==='plaza').map(a=>[a,7,3])),
   exits:[['main',0],['main',1],['north',1]],
   streets({roads,byId,lots,areas,prop,props,sideAt,along,other,toW,hold,busy,okAt,lotAt,roadsAt,heightAt,f3,mk,mul,crossAt,LY,fence}){
     // room for the subway entrances and newsstands, before anything else is put down
@@ -111,6 +113,6 @@ export const city={
   cars({roads,car,pick,CARC,KD,r0,sideAt,along,crossAt,roadsAt,driveAt,bridgeAt}){
     // city buses wait at the stops
     for(const[x,z,yaw]of STOPS)car('bus',null,x,z,yaw);
-    for(const r of roads)if(/^(av|st)$/.test(r.kind))for(let s=15;s<r.len-14;s+=6.9)for(const side of[-1,1]){if(r0()>.66||crossAt(r,s,6))continue;const p=along(r,s),q=sideAt(r,s,side,-1.12);if(STOPS.some(b=>hypot(b[0]-q.x,b[1]-q.z)<9.5)||roadsAt(q.x,q.z).some(o=>o.r!==r&&o.e<6)||bridgeAt(q.x,q.z,4))continue;const t=r0();car(t<.08?'boxtruck':t<.36?'taxi':pick(KD),t>=.08&&t<.36?null:pick(CARC),q.x,q.z,atan2(-p.dx*side,-p.dz*side))}
+    for(const r of roads)if(/^(av|st)$/.test(r.kind))for(let s=15;s<r.len-14;s+=6.9)for(const side of[-1,1]){if(r0()>.6||crossAt(r,s,6))continue;const p=along(r,s),q=sideAt(r,s,side,-1.12);if(STOPS.some(b=>hypot(b[0]-q.x,b[1]-q.z)<9.5)||roadsAt(q.x,q.z).some(o=>o.r!==r&&o.e<6)||bridgeAt(q.x,q.z,4))continue;const t=r0();car(t<.08?'boxtruck':t<.36?'taxi':pick(KD),t>=.08&&t<.36?null:pick(CARC),q.x,q.z,atan2(-p.dx*side,-p.dz*side))}
     for(const[x,z,yaw,k]of YD.bays)car(k||pick(KD),pick(CARC),x,z,yaw)}
 };

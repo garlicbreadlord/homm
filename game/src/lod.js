@@ -18,7 +18,7 @@ export function rot(r){if(!r||(!r[0]&&!r[1]&&!r[2]))return[1,0,0,0,1,0,0,0,1];co
   return[c*e+d*f*b,a*f,c*f*b-d*e, d*e*b-c*f,a*e,d*f+c*e*b, a*d,-b,a*c];} // column vectors x,y,z of YXZ
 export const LAYERS_=LAYERS.map(l=>l.n);
 const layer=m=>LI[m]??LI.plastic;
-const GRP=p=>p.in?2:p.sm?1:0; // outside, small outside parts, inside
+const GRP=p=>p.in?p.hi?3:2:p.sm?1:0; // outside, small outside parts, inside, the upper floors of a tower inside
 const SH=['panel','box','cyl','cone','wedge','sph','glass','soft','drape'];
 export function pack(ps){
   const n=ps.length,ord=[...ps.keys()].map(i=>[GRP(ps[i])*16+SH.indexOf(shapeOf(ps[i])),i]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
@@ -121,9 +121,14 @@ export function shell(ps,opt={}){
     if(ok)out.push(f);}
   return merge(out);
 }
+// A tower from afar: the panes of one floor as one strip, the piers between them as one line from the bottom to the top, a little in front of the strips
+function tall(Q,sink){const S=new Map(),P=new Map(),out=[],side=f=>f.ax===0||f.ax===2,put=(M,k,f)=>{const g=M.get(k);if(g)g.push(f);else M.set(k,[f]);},pl=f=>[f.rk,f.ax,f.sg,Math.round(f.o[f.ax]*20)].join();
+  for(const f of Q){if(f.gl&&side(f)&&f.a&&f.a[2]-f.a[0]>2.5)put(S,pl(f)+'|'+Math.round(f.a[1]*10)+'|'+Math.round(f.a[3]*10),f);else{if(!f.gl&&side(f)&&f.a&&f.lu<1.9&&f.lu>.25&&f.lv>1.6&&f.lv<2.8&&f.rk==='0.0000,0.0000,0.0000')put(P,pl(f)+'|'+f.m+'|'+Math.round(f.a[0]*10),f);out.push(f);}}
+  const span=(g,push)=>{let[x0,y0,x1,y1]=g[0].a;const f=g[0];for(const q of g){x0=Math.min(x0,q.a[0]);y0=Math.min(y0,q.a[1]);x1=Math.max(x1,q.a[2]);y1=Math.max(y1,q.a[3]);}const u=f.u.map(v=>v/f.lu),v=f.v.map(q=>q/f.lv);return{...f,o:add(add(add(f.o,u,x0-f.a[0]),v,y0-f.a[1]),f.n,push),u:u.map(q=>q*(x1-x0)),v:v.map(q=>q*(y1-y0)),lu:x1-x0,lv:y1-y0,a:[x0,y0,x1,y1],uv:[f.uv[0]+x0-f.a[0],f.uv[1]+y0-f.a[1]]};};
+  for(const g of S.values())out.push(span(g,0));for(const g of P.values())if(g.length>3)out.push({...span(g,sink-.04),up:1});return out;}
 // Big shapes only: façades as whole rectangles with the windows laid on top.
-export function farShell(Q,max=70){
-  const G=new Map(),out=[];for(const f of Q){if(f.ax>2||f.tri){if(f.ax<=3&&f.lu*f.lv*(f.tri?.5:1)>1.2)out.push(f);continue;}if(f.gl){if(f.lu*f.lv>.35)out.push({...f,o:add(f.o,f.n,.05)});continue;}
+export function farShell(Q,max=70,sink=.05){ // sink: how far the panes stand back in the wall
+  if(sink>.05)Q=tall(Q,sink);const G=new Map(),out=[];for(const f of Q){if(f.up){out.push(f);continue;}if(f.ax>2||f.tri){if(f.ax<=3&&f.lu*f.lv*(f.tri?.5:1)>1.2)out.push(f);continue;}if(f.gl){if(f.lu*f.lv>.35)out.push({...f,o:add(f.o,f.n,sink)});continue;}
     const T=v=>[dot(v,col(f.R,0)),dot(v,col(f.R,1)),dot(v,col(f.R,2))],k=[f.rk,f.ax,f.sg,Math.round(T(f.o)[f.ax]*7),f.m,f.ro].join('|');let g=G.get(k);if(!g)G.set(k,g=[]);g.push(f);}
   const C=.25;for(const g of G.values()){let area=0,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,big=g[0];for(const f of g){area+=f.lu*f.lv;x0=Math.min(x0,f.a[0]);y0=Math.min(y0,f.a[1]);x1=Math.max(x1,f.a[2]);y1=Math.max(y1,f.a[3]);if(f.lu*f.lv>big.lu*big.lv)big=f;}if(area<1.2)continue;
     const w=Math.max(1,Math.round((x1-x0)/C)),h=Math.max(1,Math.round((y1-y0)/C)),M=new Uint8Array((w+2)*(h+2)),W=w+2;for(const f of g)for(let y=Math.round((f.a[1]-y0)/C);y<Math.max(Math.round((f.a[1]-y0)/C)+1,Math.round((f.a[3]-y0)/C));y++)for(let x=Math.round((f.a[0]-x0)/C);x<Math.max(Math.round((f.a[0]-x0)/C)+1,Math.round((f.a[2]-x0)/C));x++)if(x<w&&y<h)M[(y+1)*W+x+1]=1;

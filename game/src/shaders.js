@@ -32,7 +32,7 @@ export const U={
   uFogC:{value:new THREE.Color(.004,.005,.007)},uFogD:{value:.02},
   uSnow:{value:0},uGore:{value:new THREE.Vector4()},uWet:{value:.15},uTime:{value:0},uWind:{value:new THREE.Vector3(.8,.6,.35)},
   uAmb:{value:new THREE.Color(.012,.015,.02)},uAmbIn:{value:new THREE.Color(.006,.006,.007)},
-  uVoid:{value:0},uIndoor:{value:0},uRealm:{value:new THREE.Vector4(0,0,0,0)}, // the Shadow Realm (realm.js): how far it has come, -, how deep the player stands in a shadow, time
+  uVoid:{value:0},uIndoor:{value:0},uPane:{value:0},uRealm:{value:new THREE.Vector4(0,0,0,0)}, // the Shadow Realm (realm.js): how far it has come, -, how deep the player stands in a shadow, time
   uF0:{value:v4(16)},uF1:{value:v4(16)}, // furniture near the player, for the shade under and behind it (contact.js): centre x, floor, z, strength; half width, half depth, turn, height
   // daylight, filled in by sky.js. Sky terms are irradiance / pi for surfaces facing up, sideways and down.
   uSunD:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Vector3()},uSkyU:{value:new THREE.Vector3()},uSkyS:{value:new THREE.Vector3()},uGnd:{value:new THREE.Vector3()},uFogS:{value:new THREE.Vector3()},
@@ -124,7 +124,7 @@ uniform vec4 uL0[NL]; uniform vec4 uL1[NL]; uniform vec4 uL2[NL]; uniform vec4 u
 uniform vec4 uInH; uniform vec4 uInE;
 // no tree reaches through the wall into the room one is in
 #define INROOM if(uInE.y>uInE.x){ vec2 d=vWP.xz-uInH.xy,q=vec2(d.x*uInH.z-d.y*uInH.w,d.x*uInH.w+d.y*uInH.z); if(q.x>uInE.x&&q.x<uInE.y&&q.y>uInE.z&&q.y<uInE.w)discard; }
- uniform vec3 uFogC; uniform float uFogD; uniform float uSnow; uniform float uWet; uniform vec3 uAmb; uniform vec3 uAmbIn; uniform float uIndoor;
+ uniform vec3 uFogC; uniform float uFogD; uniform float uSnow; uniform float uWet; uniform vec3 uAmb; uniform vec3 uAmbIn; uniform float uIndoor; uniform float uPane;
 uniform vec3 uSunD; uniform vec3 uSunC; uniform vec3 uSkyU; uniform vec3 uSkyS; uniform vec3 uGnd; uniform vec3 uFogS; uniform vec3 uCldR; uniform sampler2D uSkyT; uniform sampler2D uNoiT; uniform mat4 uCsm[3]; uniform vec3 uCsmR; uniform vec4 uCld; uniform float uCsh; uniform float uLampK; uniform float uDay; uniform vec3 uWinC;
 uniform vec4 uW0[NW]; uniform vec4 uW1[NW]; uniform vec4 uW2[NW]; uniform vec4 uW3[NW]; uniform vec4 uW4[NW]; uniform vec4 uTorP; uniform vec4 uTorD; uniform vec4 uF0[16]; uniform vec4 uF1[16]; uniform vec4 uRealm;
 #ifdef M_PRIM
@@ -700,6 +700,8 @@ export function patch(mat,mode,defs={},uni={},ext={}){
           vec3 fc=mix(vec3(.39,.375,.36),vec3(.55,.58,.60),fract(gh_*3.7)); if(fract(gh_*7.3)>.62)fc=vec3(.09,.14,.05)*(.6+.9*vn(vec2(ga*9.,el*30.))); else fc*=1.-.65*wnd; fc=mix(fc,vec3(.15,.155,.16),smoothstep(.02,-.06,el)); float fr_=a/1.6;
           sp=mix(max(sp,mix(uSkyS*1.15,vec3(dot(uSkyS,vec3(.4)))*1.5,smoothstep(.55,.0,el)*.6)*fr_*1.7),fc*(uSkyS*.95+uSunC*.036)*fr_*1.9,m*.92); sp*=mix(.22,1.,smoothstep(1.5,9.,length(vWP-cameraPosition))); float du=smoothstep(.45,.8,vn(vWP.xy*vec2(1.3,1.7)+vWP.z*1.3)*.7+vn(vWP.xy*9.+vWP.z*9.)*.3); sp+=(uSkyS*.5+uSunC*.012)*du*.016; }
         sp+=reflectedLight.directSpecular; a=min(1.,max(a,.10)); gl_FragColor=vec4(sp/a+reflectedLight.indirectDiffuse*.02,a);
+        if(uPane>0.&&gIn<.25&&uDay>.5){ // a city of towers: seen from the street the rooms behind the upper panes are dark, as in the simpler picture of the same house further off. What is level with the eye and near stays clear
+          float pd=length(vWP-cameraPosition),pk=uPane*(1.-uIndoor)*(1.-smoothstep(3.4,1.7,abs(vWP.y-cameraPosition.y))*smoothstep(46.,30.,pd)),a2=mix(a,max(a,.86),pk); gl_FragColor=vec4((gl_FragColor.rgb*a*(1.-.62*pk)+uSkyS*vec3(.035,.042,.05)*(a2-a))/a2,a2); }
         if(gStain>.5)gl_FragColor=vec4(gStain<1.5?gCol*(uSkyS*.62+uSunC*.035)+reflectedLight.indirectDiffuse*.15:reflectedLight.indirectDiffuse*.35+sp,.93); // from inside the day shines through, from outside it is dark
         #if NUM_SPOT_LIGHTS>0
         if(uRealm.x>0.)gl_FragColor=vec4(deep(reflect(normalize(vWP-cameraPosition),normalize((vec4(nonPerturbedNormal,0.)*viewMatrix).xyz)))*1.2,mix(.78,.14,step(.25,gIn))); // a pane holds the night too
