@@ -11,6 +11,7 @@ export const snow={
   snow:1,ice:1,exact:1,piste:PISTE, // exact: a tag may name one plan
   noJetties:1,noReeds:1,
   match:{x:0,z:10,r:400,high:270},
+  cover:{seed:9,along:[['main',60,960,40],['shore',20,920,48],['farm',20,420,55],['mill',20,320,55],['lodge',20,400,60]]},
   rifts:[['Church arch',-108,-52],['Lodge arch',150,-128],['Lake arch',150,196],['Farm arch',330,150],['Ridge arch',-250,-250]],
   homes:[[/log_cabin|cab_loft/,180,'The log cabin'],[/farm_classic/,260,'The old farmhouse'],[/farm_gable/,420,'The new farmhouse']],
   todo:['favor','home','hunt','sled','paper','realm','dinner','six','thief','company','cell','wall'],
