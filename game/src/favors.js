@@ -16,7 +16,7 @@ import { still } from './creatures.js';
 import { makeAerial, startAerial, stepAerial, stopAerial, useAerial } from './aerial.js';
 const V3 = THREE.Vector3, { hypot, sin, cos, atan2, max, min, abs, round, PI, random } = Math, SAVE = 'homm-favors-1', pick = a => a[random() * a.length | 0], up1 = s => s.replace(/^./, c => c.toUpperCase());
 // Every face has a name
-const NAMES = ['Robin', 'Jules', 'Sam', 'Marty', 'Casey', 'Alex', 'Lou', 'Frankie'];
+const NAMES = ['Robin', 'Jules', 'Sam', 'Marty', 'Casey', 'Alex', 'Lou', 'Frankie', 'Charlie'];
 const THE = /^(diner|library|police|bank|church|bar|clinic|cafe|school|workshop|pharmacy|laundry|grocery|barber|bookshop|bakery|post office|hardware|town hall|gas station|motel|barn|farm|lake|fire station|thrift|toy shop)$/;
 const called = n => ({ police: 'the police station', hardware: 'the hardware store', thrift: 'the thrift store', grocery: 'the grocery store', bar: 'the bar', barber: 'the barber' }[n] || (THE.test(n) ? 'the ' + n : up1(n)));
 // what somebody may be short of: [thing, how many, in words, what for, where to look]
@@ -46,8 +46,8 @@ export class Favors {
     this.save = { n: 0 }; try { this.save.n = max(0, JSON.parse(localStorage.getItem(SAVE) || '{}').n | 0); } catch { /* storage may be blocked */ }
   }
   keep() { try { localStorage.setItem(SAVE, JSON.stringify(this.save)); } catch { /* storage may be blocked */ } }
-  name(q) { return q.called ||= NAMES[FRIENDS ? q.L.who % 8 : q.id % 8]; }
-  key(q) { return FRIENDS ? q.L.who % 8 : null; } // without the eight faces nobody can be told apart
+  name(q) { return q.called ||= NAMES[FRIENDS ? q.L.who % NAMES.length : q.id % NAMES.length]; }
+  key(q) { return FRIENDS ? q.L.who % NAMES.length : null; } // without the eight faces nobody can be told apart
   get free() { const W = this.W; return !W.story?.on && !W.realm?.on && W.people?.on; }
 
   // ---------- what talk.js asks for
