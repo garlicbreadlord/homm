@@ -180,7 +180,7 @@ const SLAB=`{ float fd=length(vWP-cameraPosition); vec2 q=vU,S=vS.xy; float px=m
   a*=1.-uSnow; if(a<.004)discard; diffuseColor=vec4(c,a); }`;
 // Granite setts in place of the slabs, in the quarters that the map names (SPEC.cobble: x0, x1, z0, z1): darker and mossy where nobody walks, polished on the way
 const COBBLE=`if(ws>.001){ float cb_=0.; for(int i=0;i<4;i++){ vec4 q=uCob[i]; vec2 e=min(p-q.xz,q.yw-p); cb_=max(cb_,smoothstep(-aa,aa,min(e.x,e.y))); }
-    if(cb_>.001){ SMP(${LI.cobble}.,cc,nn) float wy=smoothstep(.35,.65,vn(p*.09+12.)*.6+n1*.4); cc*=mix(vec3(.62,.63,.66),vec3(.98,.95,.90),wy)*(.82+.36*n2); cc=mix(cc,vec3(.050,.068,.028)*(.7+.6*n3),smoothstep(.56,.80,vn(p*.37+210.)*.65+n3*.35)*.42*(1.-wy)); C=mix(C,cc,ws*cb_); N_=mix(N_,vec4(nn.xy,nn.z*mix(1.,.80,wy),1.),ws*cb_); } }`;
+    if(cb_>.001){ vec3 uc_=vec3(p/1.8,${LI.cobble}.); cc=textureGrad(tC,uc_,gx/1.8,gy/1.8).rgb; nn=textureGrad(tN,uc_,gx/1.8,gy/1.8); float wy=smoothstep(.35,.65,vn(p*.09+12.)*.6+n1*.4); cc*=mix(vec3(.66,.63,.58),vec3(1.02,.96,.87),wy)*(.82+.36*n2); cc=mix(cc,vec3(.050,.068,.028)*(.7+.6*n3),smoothstep(.56,.80,vn(p*.37+210.)*.65+n3*.35)*.42*(1.-wy)); C=mix(C,cc,ws*cb_); N_=mix(N_,vec4(nn.xy,nn.z*mix(1.,.80,wy),1.),ws*cb_); } }`;
 // Strips, rectangles and discs with a distance to their edge in every fragment
 function shapes(list){const P=[],A=[],C=[],I=[];const v=(x,z,a,b,hu,hv,c)=>{P.push(x,z,0);A.push(a,b,hu,hv);C.push(...c);return P.length/3-1};
   for(const s of list){const c=[0,0,0,0],m=FV[s.ch]+.2;c[s.ch]=1;

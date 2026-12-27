@@ -27,7 +27,7 @@ const C={
  bank:pal('ddd6c6 f6f3ea 2a3a34 6a6a68 2a4a3e','cfc6b4 f4efe2 5a2e24 5e5c58 5a2e2c','e4dccb faf7ee 1e2e44 646464 2a3e5a','c9c6be f3f1ea 3a2a20 5a5a5c 4a3a2c'),
  // the city: soot-dark and sand-coloured brick, limestone, painted stucco
  brickc:pal('9c5e4c d8cfba 24382c 4c4c4e 24504a','b58a62 e4dac4 2a3a4a 5a5a5c 7a2e28','7c4a40 cfc6b4 1e2a34 48484a 2c4a6a','c4a888 efe8d8 3a2a24 5c5a56 3a5a3c','a8705a e0d6c2 5a2a24 525254 8a5a24','8a6a5c d8cfba 2a3432 4e4c4a 5a2c40'),
- goths:pal(...OLDLOOK.stone||OLDLOOK.brick),gothb:pal(...OLDLOOK.brick||OLDLOOK.stone),
+ canal:pal('4a302a e8e0cc 1f3b2c 4a4c50 1f3b2c','6a3a2e ece6d6 23272b 54433c 23272b','2f3234 e8e4d8 7a2320 44484c 7a2320','8a5a44 efe8d6 1d2f4a 505256 1d2f4a','c8b894 f2ecdc 1f3b2c 5a4a40 1f3b2c','5a4a44 e0d8c4 5a2c1a 46484c 5a2c1a','9a4a38 efe6d2 1c1e20 4c4e52 1c1e20'),goths:pal(...OLDLOOK.stone||OLDLOOK.brick),gothb:pal(...OLDLOOK.brick||OLDLOOK.stone),
  limestone:pal('d2c8b2 e8e2d2 2a3432 5c5c5e 2a4a5a','bfb6a4 e4dccb 24382c 58585a 6a2a26','dcd4c2 f0eadc 3a2c24 626260 2c5046','b0aaa0 dcd6c8 23323e 505254 8a6a2c'),
  stuccoc:pal('d8c4a0 f2ead8 3a5a52 5c5a56 8a3a2a','b8c0b4 f0ece0 5a3426 56585a 2c5a5e','e0d4c0 f6f0e2 2c4236 5e5c58 b07a2a','c89a80 f0e6d4 2a3a4a 5a5654 2c4a3a'),
   // lime plaster between dark timbers
