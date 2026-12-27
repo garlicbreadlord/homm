@@ -30,7 +30,7 @@ export class Site{
   ent(i){return this.ents[i]||(this.ents[i]=new Piece(this,i));}
   grpEnts(g){return(this.grp[g]||[]).map(i=>this.ent(i));}
   isDead(i){return this.dead?this.dead[i]:0;}
-  kill(i){(this.dead||(this.dead=new Uint8Array(this.n)))[i]=1;this.hurts=(this.hurts||0)+1;}
+  kill(i){(this.dead||(this.dead=new Uint8Array(this.n)))[i]=1;this.hurts=(this.hurts||0)+1;this.deaths=(this.deaths||0)+1;}
 }
 
 // ---------------------------------------------------------------- distant meshes
@@ -119,6 +119,7 @@ export class Stream{
   // ---- templates from the worker
   want(key){let t=this.tpl.get(key);if(!t){this.tpl.set(key,t={key,left:-1,ps:[]});this.w.postMessage({t:'plan',key});if(this.tpl.size>this.maxT)for(const[k,o]of this.tpl)if(o.left===0&&!o.refs&&k!==key){this.tpl.delete(k);break;}}t.used=++this.use;return t.left===0?t:null;}
   got(m){if(m.t==='err')return console.error('worker',m.key,m.e);
+    if(m.t==='nav')return this.W.inside.got(m);
     if(m.t==='tpl'){const t=this.tpl.get(m.key);if(t){t.head=m;t.left=m.parts;t.refs=0;}}
     else if(m.t==='ps'){const t=this.tpl.get(m.key);if(t){t.ps.push(...m.ps);t.left--;}}
     else if(m.t==='mesh'){const L=this.lots[m.id];L.pend=0;if(L.sv.v!==m.v||!L.sv.dead)return;this.unmesh(L);L.own={mid:new Copies(this.scene,geo(m.mid),this.mat,true),far:new Copies(this.scene,geo(m.far),this.mat,false),ml:[],fl:[]};L.ov=m.v;}}

@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
+    "navcat": "0.5.0",
     "three": "^0.188.0"
   },
   "devDependencies": {
