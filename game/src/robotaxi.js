@@ -5,6 +5,7 @@
 //   W.taxis = new Taxis(W)  step(dt) before the cars are stepped: sets v.auto = {st, th, br} for main.js stepCar()
 import { along, TOWN } from './town.js';
 import { VEHICLE_KINDS } from './vehicles.js';
+import { roomOf } from './planes.js';
 const { hypot, abs, min, max, atan2, atan, sin, cos, sqrt, floor, random, PI } = Math, cl = (v, a = 0, b = 1) => min(b, max(a, v)), wrap = a => atan2(sin(a), cos(a));
 const ROADS = TOWN.roads;
 const STEP = 2, HALF = .97, KEEP = 1.25; // metres between points of a way, half a car, half a car and some air
@@ -59,7 +60,7 @@ export class Taxis {
   }
   shape(T, from = 0) {
     const P = T.way.P, N = P.length, sh = new Float32Array(N), i0 = max(from, T.i + (from ? 0 : 0)), a = P[i0], b = P[N - 1]; if (!a || !b) return; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = i0; i < N; i++) { const p = P[i]; x0 = min(x0, p.x); x1 = max(x1, p.x); z0 = min(z0, p.z); z1 = max(z1, p.z); }
-    const O = []; for (const r of this.W.fleet.recs) { if (r.taxi && (r !== T.rec ? this.all.find(t => t.rec === r)?.off !== 1 : true) || r.v && r.v === this.W.drive) continue; const p = r.v?.pos || r; if (p.x > x0 - 6 && p.x < x1 + 6 && p.z > z0 - 6 && p.z < z1 + 6) { const S = r.v?.size || (/bus|truck|cargo|plow/.test(r.kind) ? [2.4, 3, 8] : [1.9, 1.5, 4.7]); O.push({ x: p.x, z: p.z, w: S[0] / 2, l: S[2] / 2, yaw: r.yaw || 0 }); } } for (const q of T.avoid) O.push({ w: .5, l: .5, yaw: 0, ...q });
+    const O = []; for (const r of this.W.fleet.recs) { if (r.taxi && (r !== T.rec ? this.all.find(t => t.rec === r)?.off !== 1 : true) || r.v && r.v === this.W.drive) continue; const p = r.v?.pos || r; if (p.x > x0 - 6 && p.x < x1 + 6 && p.z > z0 - 6 && p.z < z1 + 6) { const S = roomOf(r.kind) || r.v?.size || (/bus|truck|cargo|plow/.test(r.kind) ? [2.4, 3, 8] : [1.9, 1.5, 4.7]); O.push({ x: p.x, z: p.z, w: S[0] / 2, l: S[2] / 2, yaw: r.yaw || 0 }); } } for (const q of T.avoid) O.push({ w: .5, l: .5, yaw: 0, ...q });
     for (let i = i0; i < N; i++) { const p = P[i]; p.bx ??= p.x; p.bz ??= p.z; let s = 0; for (const o of O) { const ex = o.x - p.bx, ez = o.z - p.bz, f = ex * p.dx + ez * p.dz; if (abs(f) > 8 + o.l) continue; const t = -ex * p.dz + ez * p.dx, c = abs(-sin(o.yaw) * p.dx - cos(o.yaw) * p.dz), wide = o.w * c + o.l * sqrt(max(0, 1 - c * c)), long = o.l * c + o.w * sqrt(max(0, 1 - c * c)); if (abs(f) > long + 4.2 || t > wide + KEEP || t < -wide - KEEP) continue; s = min(s, t - wide - KEEP); } sh[i] = max(s, -(p.o + p.w / 2 - 1.15)); }
     for (let k = 0; k < 3; k++) { let q = sh[i0]; for (let i = i0 + 1; i < N - 1; i++) { const v = (q + sh[i] * 2 + sh[i + 1]) / 4; q = sh[i]; sh[i] = v; } }
     for (let i = i0; i < N; i++) { const p = P[i], h = T.i && i < T.i + 3 && p.off != null ? p.off : sh[i]; p.off = h; p.x = p.bx - p.dz * h; p.z = p.bz + p.dx * h; }
@@ -72,7 +73,7 @@ export class Taxis {
   blocked(T, v, far) {
     const W = this.W, P = T.way.P, L = [], x = v.pos.x, z = v.pos.z, R = far + 6, add = (o, r, k) => { if (abs(o.x - x) < R && abs(o.z - z) < R) L.push([o.x, o.z, r, k]); };
     for (const q of W.people?.list || []) if (!q.gone && abs(q.y - v.pos.y) < 2.5 && !(W.drive === v && hypot(q.x - x, q.z - z) < 1.7)) add(q, .45, q); for (const c of W.creatures?.list || []) if (abs(c.y - v.pos.y) < 3) add(c, .7, c); for (const c of W.animals?.list || []) add(c, .5, c);
-    if (!W.drive && abs(W.player.p.y - v.pos.y) < 2.5) add(W.player.p, .5, 'you'); for (const c of W.cars) if (c !== v && c.pos) { const s = sin(c.rec?.yaw || 0), f = c.size[2] / 2 - c.size[0] / 2, q = c.q, dx = -2 * (q.x * q.z + q.w * q.y), dz = -(1 - 2 * (q.x * q.x + q.y * q.y)); for (const k of [-1, 0, 1]) add({ x: c.pos.x + dx * f * k, z: c.pos.z + dz * f * k }, c.size[0] / 2, c); }
+    if (!W.drive && abs(W.player.p.y - v.pos.y) < 2.5) add(W.player.p, .5, 'you'); for (const c of W.cars) if (c.own === 'air' && c.pos) { if (abs(c.pos.x - x) > 60 || abs(c.pos.z - z) > 60 || c.pos.y - v.pos.y > 4) continue; const m = c.group.matrixWorld.elements, l = c.size[2] / 2; for (let k = -l + 1; k < l; k += 2.4) add({ x: c.pos.x + m[8] * k, z: c.pos.z + m[10] * k }, c.size[0] / 2, c); for (let k = 2; k < c.span / 2; k += 2) for (const s of [-k, k]) add({ x: c.pos.x + m[0] * s, z: c.pos.z + m[2] * s }, 1.2, c); } else if (c !== v && c.pos) { const s = sin(c.rec?.yaw || 0), f = c.size[2] / 2 - c.size[0] / 2, q = c.q, dx = -2 * (q.x * q.z + q.w * q.y), dz = -(1 - 2 * (q.x * q.x + q.y * q.y)); for (const k of [-1, 0, 1]) add({ x: c.pos.x + dx * f * k, z: c.pos.z + dz * f * k }, c.size[0] / 2, c); }
     let d = 0, best = null; const nose = v.size[2] / 2; if (!L.length) return null; for (let i = T.i; i < P.length - 1 && d < far + nose; i++) { const p = P[i], q = P[i + 1]; d += hypot(q.x - p.x, q.z - p.z); for (const o of L) if (hypot(o[0] - q.x, o[1] - q.z) < HALF + o[2] + (o[3] === 'you' || o[3].pos && !o[3].size ? .35 : .12) && d > nose * .6) return { d: d - nose, o: o[3], x: o[0], z: o[1], r: o[2] }; } return best;
   }
   // things that stand on the road itself (barriers, crates, a fallen tree): felt for along the way, as wide as the car
