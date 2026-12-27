@@ -1,0 +1,8 @@
+const TW=await import('/home/user/w/air/game/src/town.js');
+// free strips: longest straight run from each place, 7 m to each side, no trees, no lots, no roads, gentle
+const H=(x,z)=>W.ter.h(x,z),occ=new Set(),key=(x,z)=>Math.round(x/3)*10000+Math.round(z/3);
+const put=(x,z,r)=>{for(let a=-r;a<=r;a+=1.5)for(let b=-r;b<=r;b+=1.5)if(a*a+b*b<=r*r)occ.add(key(x+a,z+b));};
+for(const l of W.solidGrid.values())for(const t of l)put(t.x,t.z,t.tree!==undefined?2:1.5);for(const l of W.stream.pg.values())for(const p of l)put(p.x,p.z,Math.min(4,p.sh?.r||1));for(const l of W.stream.lots)if(!l.off)put(l.x,l.z,l.r+6);for(const q of W.scenery?.recs||[])put(q.x,q.z,3);
+say('occ '+occ.size);const bad=(x,z)=>occ.has(key(x,z))||Math.max(Math.abs(x),Math.abs(z))>690||(q=>q&&q.k!=='forest')(TW.areaAt?.(x,z,2))||TW.roadAt?.(x,z)?.e<2||W.wet(x,H(x,z)+.1,z)>0,out=[];const R=W.ter;
+for(let x=-680;x<680;x+=10)for(let z=-680;z<680;z+=10){if(bad(x,z))continue;for(let k=0;k<24;k++){const a=k*Math.PI/12,sx=-Math.sin(a),sz=-Math.cos(a),px=Math.cos(a),pz=-Math.sin(a);let d=0,h=H(x,z),rough=0;for(;d<400;d+=3){let b=0;for(const e of[-7,-3.5,0,3.5,7])if(bad(x+sx*d+px*e,z+sz*d+pz*e))b=1;if(b)break;const h2=H(x+sx*(d+3),z+sz*(d+3)),q=Math.abs(h2-h),r=Math.abs(H(x+sx*d+px*3,z+sz*d+pz*3)-H(x+sx*d-px*3,z+sz*d-pz*3));if(q>.42||r>.7)break;rough+=q;h=h2;}if(d>130)out.push([d,x,z,+a.toFixed(2),+(rough/d*100).toFixed(1),+(h-H(x,z)).toFixed(1)]);}}
+out.sort((a,b)=>b[0]-a[0]);const got=[];for(const o of out){if(got.filter(g=>Math.hypot(g[1]-o[1],g[2]-o[2])<70).length)continue;got.push(o);if(got.length>24)break;}for(const g of got)say(g.join(' '));say('spawn '+JSON.stringify(W.town.spawn));
