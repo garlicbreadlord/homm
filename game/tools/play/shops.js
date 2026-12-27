@@ -2,7 +2,7 @@
 const S=W.shops,T=W.talk,bad=[],out=[],ok=(n,c,x)=>{if(!c)bad.push(n+' '+JSON.stringify(x??''));},run=async n=>{for(let i=0;i<n;i++){step(1);if(i%10===0)await sleep(1);}};
 W.ui.playing=true;W.ui.seen={guide:9,rift:1};W.god=true;W.creatures?.set?.(false);W.favors.save={n:0};const seen=new Set();
 const opt=k=>T.list.find(l=>l[1]===k);let last;
-for(const L of W.stream.lots){const p=L.l.plan;if(L.l.kind==='house'||/^row|barn|church|townhall|school/.test(p)||seen.has(p)&&!ARG.all)continue;if(ARG.only&&p!==ARG.only)continue;seen.add(p);
+for(const L of W.stream.lots){const p=L.l.plan;if(L.l.kind==='house'||/^row|barn|church|townhall|school/.test(p)||seen.has(p)&&!ARG.all)continue;if(ARG.only&&!RegExp('^('+ARG.only+')$').test(p))continue;seen.add(p);
   const B=await visit(L,0,9);for(let i=0;i<60&&!S.out.has(L);i++)await run(10);const o=S.out.get(L);if(!o){bad.push(p+' nobody here '+JSON.stringify([B?.inner,!!S.spot(B||{uses:[]})]));continue;}
   const q=o.q,V=q.pos.constructor,R=(y,x,yy,z,m)=>W.phys.ray(new V(q.x,q.y+y,q.z),new V(x,yy,z),m,q),dn=R(1,0,-1,0,2),hit=[];ok(p+' on the floor',dn&&Math.abs(dn.t-1)<.07,dn?.t);for(const y of[.4,.8,1.3])for(let k=0;k<12;k++){const h=R(y,Math.sin(k*.5236),0,Math.cos(k*.5236),.2);if(h)hit.push((h.e?.p?.m||h.e?.t)+'@'+y+' '+h.t.toFixed(2)+' '+k*30);}
   ok(p+' in the way',!hit.length,hit);

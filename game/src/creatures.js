@@ -89,7 +89,7 @@ class Creature{
   dist(p){return hypot(p.x-this.x,p.z-this.z);}
   // ---- moving: feelers in front, slide along what is touched, stand on what is below
   clear(a,d,h=.75){if(this.phase)return null;const y=this.y+h*(this.K===KINDS.dragger?.55:1);return this.M.hit(this.x,y,this.z,-sin(a),0,-cos(a),d);}
-  steer(tx,tz,sp,dt,turn=5){if(this.legs_)sp*=max(.45,1-.14*this.legs_);const want=atan2(-(tx-this.x),-(tz-this.z));if((this.think-=dt)<0||this.go==null){this.think=.16+random()*.05;const L=min(3.2,max(1.3,sp*.7))+this.K.r,far=hypot(tx-this.x,tz-this.z);let best=0,bs=-9;this.block=null;
+  steer(tx,tz,sp,dt,turn=5,sure){this.sure=sure?1:0;if(this.legs_)sp*=max(.45,1-.14*this.legs_);const want=atan2(-(tx-this.x),-(tz-this.z));if(sure){/* the way is known: only a closed door is looked for */this.go=0;if((this.think-=dt)<0){this.think=.16;const h=this.clear(want,this.K.r+.75);this.block=h?.e?.t==='door'?h:null;}}else if((this.think-=dt)<0||this.go==null){this.think=.16+random()*.05;const L=min(3.2,max(1.3,sp*.7))+this.K.r,far=hypot(tx-this.x,tz-this.z);let best=0,bs=-9;this.block=null;
       for(const o of[0,.5,-.5,1.05,-1.05,1.7,-1.7]){const h=o===0||bs<.75?this.clear(want+o,min(L,far+.3),this.ghost?2.1:.75):null;let c=1;if(o===0)this.block=h&&h.t<this.K.r+.75?h:null;if(h)c=cl((h.t-this.K.r)/L);if(this.W.people?.hitOb(this.x-sin(want+o)*1.2,this.z-cos(want+o)*1.2,this.K.r*.7))c*=.5;if(!this.wet&&this.kind!=='lurker'&&!this.fly&&waterD(this.x-sin(want+o)*2,this.z-cos(want+o)*2)<-.6)c*=.3;const s=c*(1-abs(o)*.17)+(Math.sign(o)===this.side?.06:0);if(s>bs+1e-3){bs=s;best=o;}if(o===0&&c>.98)break;}
       if(best)this.side=Math.sign(best);this.go=best;}
     const a=want+this.go,k=wrap(a-this.yaw);this.yaw=wrap(this.yaw+cl(k,-turn*dt,turn*dt)*min(1,.35+abs(k)));const v=sp*cl(1.25-abs(k)*.75,.12,1);this.vx+=(-sin(this.yaw)*v-this.vx)*min(1,7*dt);this.vz+=(-cos(this.yaw)*v-this.vz)*min(1,7*dt);}
@@ -98,7 +98,7 @@ class Creature{
   move(dt){const M=this.M;let mx=this.vx*dt,mz=this.vz*dt;const l=hypot(mx,mz),near=this.dn<46;this.touch=null;if(this.phase){this.ash=this.phase>this.M.W.t?min(.4,this.ash+dt*1.6):max(0,this.ash-dt*1.2);if(this.phase<this.M.W.t){if(this.M.hit(this.x-.3,this.y+1,this.z,1,0,0,.6)||this.M.hit(this.x,this.y+1,this.z-.3,0,0,1,.6))this.phase=this.M.W.t+.2;else if(this.ash<=0)this.phase=0;}}
     if(this.K.worm){worm.crawl(this,dt,mx,mz,l);return;}
     if(this.sub||this.kind==='leviathan'){const nx=this.x+mx,nz=this.z+mz,m=this.kind==='leviathan'?-1.3:-.5;if(waterD(nx,nz)<m||waterD(nx,nz)<waterD(this.x,this.z)){this.x=nx;this.z=nz;}else{this.vx*=.5;this.vz*=.5;}return;}
-    if(l>1e-5&&near&&!this.phase){const r=this.K.r,dx=mx/l,dz=mz/l;for(const h of this.ghost?[2.1]:this.K.feel||(this.kind==='dragger'?[.45]:[.5,1.15])){const q=M.hit(this.x,this.y+h,this.z,dx,0,dz,r+l);if(!q)continue;this.touch=q;const n=q.n,d=mx*n.x+mz*n.z,g=q.t-r;if(d<0){const u=hypot(n.x,n.z)||1,nx=n.x/u,nz=n.z/u,e=mx*nx+mz*nz;mx-=nx*(e-min(0,-g*.0));mz-=nz*e;if(g<0){mx+=nx*min(.06,-g);mz+=nz*min(.06,-g);}}}
+    if(l>1e-5&&near&&!this.phase){const r=this.sure?min(.24,this.K.r):this.K.r/* sideways through a narrow door */,dx=mx/l,dz=mz/l;for(const h of this.ghost?[2.1]:this.K.feel||(this.kind==='dragger'?[.45]:[.5,1.15])){const q=M.hit(this.x,this.y+h,this.z,dx,0,dz,r+l);if(!q)continue;this.touch=q;const n=q.n,d=mx*n.x+mz*n.z,g=q.t-r;if(d<0){const u=hypot(n.x,n.z)||1,nx=n.x/u,nz=n.z/u,e=mx*nx+mz*nz;mx-=nx*(e-min(0,-g*.0));mz-=nz*e;if(g<0){mx+=nx*min(.06,-g);mz+=nz*min(.06,-g);}}}
       const sx=mx,sz=mz,l2=hypot(sx,sz);if(l2>1e-5&&this.touch){const q=M.hit(this.x,this.y+.6,this.z,sx/l2,0,sz/l2,r*.8+l2);if(q)mx=mz=0;}}
     this.x+=mx;this.z+=mz;if(!this.ghost){const o=this.W.people?.hitOb(this.x,this.z,this.K.r*.55);if(o&&o.r<.9){const d=hypot(this.x-o.x,this.z-o.z)||1,p=o.r+this.K.r*.55-d;this.x+=(this.x-o.x)/d*p;this.z+=(this.z-o.z)/d*p;}}
     // not into the player's face
@@ -153,9 +153,10 @@ class Creature{
   roam(dt,sp=.7){if(this.still){this.stop(dt);return;}if(!this.to||this.dist(this.to)<1.2||this.st>14){if((this.wait-=dt)>0){this.stop(dt);return;}this.wait=R(1.5,6);this.st=0;const a=R(-PI,PI),d=R(5,14);this.to={x:this.home.x+sin(a)*d,z:this.home.z+cos(a)*d};}this.steer(this.to.x,this.to.z,(this.L?.H.speed||1)*sp,dt,2.4);if(this.block&&this.st>1)this.to=null;}
   // the common hunt: come near, strike; a wall in the way is gone round, through an open door or broken
   chase(dt,P,sp,dp,dy,turn=5){const W=this.W,M=this.M,Kn=this.K;if(dp<Kn.reach*.86&&this.cd<0&&abs(dy)<2.6&&!M.between(this,P)){this.attack();return;}
-    if(dp<Kn.reach*.62){this.stop(dt);this.face(P,dt,turn);return;}let tx=P.x,tz=P.z;const D=M.way(this,P);if(D){tx=D.x;tz=D.z;}
+    const fit=Kn.r<=.45&&!this.ghost&&!this.fly&&!this.phase,N=fit&&!W.drive&&!(this.det>0)?W.inside?.next(this,P,{shut:Kn.bash<=5}):null; /* through the rooms and up the stairs */
+    if(dp<Kn.reach*.62&&!(N&&abs(dy)>1.6)){this.stop(dt);this.face(P,dt,turn);return;}let tx=P.x,tz=P.z;const D=N||M.way(this,P);if(D){tx=D.x;tz=D.z;}
     if((this.det=(this.det||0)-dt)>0){tx=this.x+cos(this.da)*4;tz=this.z+sin(this.da)*4;}
-    this.steer(tx,tz,sp,dt,turn);const q=this.block;if(q&&Kn.bash&&this.cd<0&&(Kn.bash>30&&(q.e.t==='piece'||q.e.t==='car'||q.e.t==='door')||q.e.t==='door'||q.e.p?.g)){this.wreck_=q;this.attack();return;}
+    this.steer(tx,tz,sp,dt,N?max(turn,7):turn,N);const q=this.block;if(q&&Kn.bash&&this.cd<0&&(Kn.bash>30&&(q.e.t==='piece'||q.e.t==='car'||q.e.t==='door')||q.e.t==='door'||q.e.p?.g)){this.wreck_=q;this.attack();return;}
     this.pr=(this.pr||0)+dt;if(this.pr>1.6){const m=hypot(this.x-(this.ox??1e9),this.z-(this.oz??1e9));if(m<.5&&this.cd<0){this.det=R(.7,1.7);this.da=random()*2*PI;}this.ox=this.x;this.oz=this.z;this.pr=0;}}
   lost(dt){if(this.lx!=null&&this.alert!=null&&this.W.t-this.alert<25&&this.dist({x:this.lx,z:this.lz})>2&&!this.still){this.steer(this.lx,this.lz,this.L?.H.speed||1,dt,3);return;}this.roam(dt);}
 

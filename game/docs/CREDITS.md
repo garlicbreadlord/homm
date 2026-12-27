@@ -58,7 +58,17 @@ Files: 675300.mp3 (“S33-11 Train wheels moving 70 mph” by craigsmith), 21389
 
 Files: src/moves.js
 
+## Quaternius, Universal Animation Library (how people sit down and get up)
+Quaternius. CC0 1.0. https://quaternius.com
+
+Files: src/sits.js, made by `tools/people/sits.py` from the free Standard pack.
+
 ## Poly Haven (surfaces: brick, asphalt, sidewalk, concrete, stucco, stone, floorboards, barn wood, wooden roof shingles)
 Poly Haven and its scanners. CC0 1.0. https://polyhaven.com
 
 Files: brick_wall_09, worn_asphalt, concrete_floor_02, concrete_floor_worn_02, plastered_wall, rustic_stone_wall, raw_plank_wall, old_planks_02, roof_slates_02. Turned into `assets/tex/` by `tools/scanned.py`.
+
+## navcat (the way through a house)
+Isaac Mason. MIT licence. https://github.com/isaac-mason/navcat
+
+Used by: src/inside.js

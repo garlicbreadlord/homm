@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import {LI} from './texlist.js';
 import {SPEC} from './maps/index.js';
-const CLEAN=SPEC?.era==='japan'; // whitewash is renewed every spring there
+const CLEAN=SPEC?.era==='japan'||SPEC?.id==='city'; // whitewash is renewed every spring there
 
 export const NL=navigator.maxTouchPoints>1&&Math.min(screen.width,screen.height)<900?6:10;
 export const NW=NL<10?4:8;

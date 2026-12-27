@@ -324,7 +324,7 @@ const crossings=[];
 for(const r of roads)for(const n of r.nodes)if(n.to){const t=byId[n.to];if(!(t.walk&&r.walk))continue;const at=t.w/2+t.walk[0]+t.walk[1]/2;crossings.push({r,s:n.s?r.len-at:at});
   if((MP||n.to==='main')&&(MP?r.walk[1]>2.5:/^(north|mill|orchard|court|depot)$/.test(r.id)))for(const u of r.id==='court'||r.id==='depot'?[-1]:[-1,1])crossings.push({r:t,s:n.ts+u*(r.w/2+r.walk[0]+r.walk[1]/2+1.2)})}
 if(!MP)crossings.push({r:byId.main,s:mx(0)},{r:byId.square,s:sAt('square',0,-95)},{r:byId.orchard,s:sAt('orchard',100,388)-9},{r:byId.main,s:mx(-150)+9});
-if(MP)for(let i=crossings.length;i--;){const c=crossings[i];if(crossings.some((d,j)=>j<i&&d.r===c.r&&abs(d.s-c.s)<3))crossings.splice(i,1)}
+if(MP)for(let i=crossings.length;i--;){const c=crossings[i];if(c.r.pave||crossings.some((d,j)=>j<i&&d.r===c.r&&abs(d.s-c.s)<3))crossings.splice(i,1)}
 const crossAt=(r,s,m)=>crossings.some(c=>c.r===r&&abs(c.s-s)<m),ramps=crossings.flatMap(c=>{const p=along(c.r,c.s),o=c.r.w/2;return[-1,1].map(k=>({x:p.x-p.dz*o*k,z:p.z+p.dx*o*k,nx:-p.dz*k,nz:p.dx*k}))});
 // ------------------------------------------------------------------ street furniture
 const lamps=[],props=[],cars=[],streetTrees=[],r0=mul(4242),og=new Map(),CH=50,chunkOf=(x,z)=>floor((x+HALF)/CH)*100+floor((z+HALF)/CH);
@@ -336,7 +336,7 @@ const sideAt=(r,s,side,off)=>{const p=along(r,s),nx=side*-p.dz,nz=side*p.dx;retu
 const other=(r,q,m)=>roadsAt(q.x,q.z).some(o=>o.r!==r&&o.e<m);
 const inShopsX=x=>MP?MP.busy(x):x>-215&&x<305,town=(r,q)=>r.id==='main'&&inShopsX(q.x);
 // yaw of a lamp: its arm reaches along local +z, over the road
-const lamp=(r,s,side,off,kind)=>{for(const j of[0,1.2,-1.2,2.4,-2.4,3.6]){const q=sideAt(r,s+j,side,off);if(!other(r,q,.6)&&okAt(q.x,q.z,.35)){hold(q.x,q.z,.4);const T=kind==='town';lamps.push({id:lamps.length,p:[f3(q.x),f3(heightAt(q.x,q.z)),f3(q.z)],yaw:f3(q.yaw),h:T?5.4:6.6,arm:T?.9:1.6,kind,on:1,c:T?'#ffe9cc':'#fff0d8',i:T?60:80,r:T?17:20,...(T?{deco:1+floor(s/25)%2}:{})});return}}};
+const lamp=(r,s,side,off,kind)=>{if(MP?.gas?.(r)){kind='gas';off=.35}for(const j of[0,1.2,-1.2,2.4,-2.4,3.6]){const q=sideAt(r,s+j,side,off);if(!other(r,q,.6)&&okAt(q.x,q.z,.35)){hold(q.x,q.z,.4);const T=kind==='town',G=kind==='gas';lamps.push(G?{id:lamps.length,p:[f3(q.x),f3(heightAt(q.x,q.z)),f3(q.z)],yaw:f3(q.yaw),h:3.7,arm:0,kind,on:1,c:'#ffcf8a',i:38,r:13}:{id:lamps.length,p:[f3(q.x),f3(heightAt(q.x,q.z)),f3(q.z)],yaw:f3(q.yaw),h:T?5.4:6.6,arm:T?.9:1.6,kind,on:1,c:T?'#ffe9cc':'#fff0d8',i:T?60:80,r:T?17:20,...(T?{deco:1+floor(s/25)%2}:{})});return}}};
 const lampEvery={avenue:46,street:52,drive:58,lane:78,...MP?.lampEvery};
 for(let s=mx(-215),k=0;s<mx(305);s+=25,k++)lamp(byId.main,s,k%2?1:-1,.5,'town');
 for(const r of roads){const g=lampEvery[r.kind];if(g)for(let s=22,k=0;s<r.len-12;s+=g,k++)lamp(r,s,k%2?1:-1,r.walk?.75:.9,r.id==='square'?'town':'road');}
@@ -417,18 +417,18 @@ if(!MP)for(const[x,z]of[[430,-600],[-540,-560],[260,470],[-470,470]])if(okAt(x,z
 // ------------------------------------------------------------------ flat things: k 1 patch, 2 manhole, 3 drain, 4 ramp pad, 5 tree pit, 6 oil
 const decals=[];{const rd=mul(5150),put=(r,s,off,k,w,l,turn=0)=>{const p=along(r,s),x=p.x-p.dz*off,z=p.z+p.dx*off;if(bridgeAt(x,z,2))return;decals.push({k,x:f3(x),z:f3(z),yaw:f3(atan2(p.dx,p.dz)+turn),w,l})};
  for(const c of ramps){const e=roadAt(c.x,c.z);if(e&&abs(e.e)<.5)decals.push({k:4,x:f3(c.x+c.nx*.62),z:f3(c.z+c.nz*.62),yaw:f3(atan2(c.nx,c.nz)),w:1.2,l:.6})}
- for(const r of roads){if(r.kind==='track')continue;for(let s=20+rd()*20;s<r.len-14;s+=26+rd()*46){const o=(rd()-.5)*(r.w-2.6);if(!roadsAt(along(r,s).x,along(r,s).z).some(q=>q.r!==r&&q.e<5))put(r,s,o,1,+(1+rd()*1.5).toFixed(2),+(1.4+rd()*4).toFixed(2))}
+ for(const r of roads){if(r.kind==='track'||r.pave)continue;for(let s=20+rd()*20;s<r.len-14;s+=26+rd()*46){const o=(rd()-.5)*(r.w-2.6);if(!roadsAt(along(r,s).x,along(r,s).z).some(q=>q.r!==r&&q.e<5))put(r,s,o,1,+(1+rd()*1.5).toFixed(2),+(1.4+rd()*4).toFixed(2))}
   if(r.kerb){for(let s=31;s<r.len-10;s+=58)put(r,s,(floor(s)%2?1:-1)*r.w*.22,2,.72,.72);for(let s=44;s<r.len-16;s+=64)for(const k of[-1,1]){const p=along(r,s),x=p.x-p.dz*k*(r.w/2-.2),z=p.z+p.dx*k*(r.w/2-.2),e=roadAt(x,z),d=driveAt(p.x-p.dz*k*(r.w/2+.6),p.z+p.dx*k*(r.w/2+.6),1);if(e&&e.e>-.3&&!d&&!crossAt(r,s,2))put(r,s,k*(r.w/2-.225),3,.42,.86)}}}
  for(const a of parking)for(const[x,z]of a.bays||[])if(rd()<.6){const[u,v]=toW(a,x,z);decals.push({k:6,x:f3(u),z:f3(v),yaw:rd()*6,w:.9,l:1.3})}}
 
 // ------------------------------------------------------------------ cars (they face local -z)
 // Before engines: what the lines above set along the roads is taken away again, only the bridges stay
 if(MP?.old){lamps.length=wires.length=decals.length=0;og.clear();for(let i=props.length;i--;)if(props[i].k!=='bridge')props.splice(i,1)}
-MP?.streets?.({roads,byId,lots,areas,prop,props,sideAt,along,other,toW,toL,atan2,hold,busy,okAt,lotAt,driveAt,crossAt,roadsAt,waterD,heightAt,f3,mk,mul,lamp,crossings,LY,fence});
+MP?.streets?.({roads,sAt,byId,lots,areas,prop,props,sideAt,along,other,toW,toL,atan2,hold,busy,okAt,lotAt,driveAt,crossAt,roadsAt,waterD,heightAt,f3,mk,mul,lamp,crossings,LY,fence});
 const HUE_OF={p964:['#c4a212','#a3160f','#17181a','#4a1238','#16343a'],countach:['#a3130d','#c4c3bd','#141416','#bd970f','#16306a'],...Object.fromEntries(Object.entries(KNOWN).filter(([,c])=>c.parked!==0).map(([k,c])=>[k,c.hues]))};
 const CARC=['#5d7386','#8b3a2b','#24382c','#c9c4b5','#2c2c30','#a0714a','#3c4d63','#d8d4c8','#6b4636','#9aa0a4','#7a1f1f','#b8b4a8'],pick=(a,r=r0)=>a[floor(r()*a.length)],KD=['sedan','hatchback','wagon','pickup','van','offroader','sport','wagon','hatchback','sedan','boxtruck'];
 const car=(kind,color,x,z,yaw,o)=>{if(MP?.old||busy(x,z,1.5))return null;hold(x,z,1.9);const c={id:cars.length,kind,color,p:[f3(x),f3(heightAt(x,z)),f3(z)],yaw:f3(yaw),...o};cars.push(c);return c};
-for(let s=mx(-205);s<mx(300);s+=6.6)for(const side of[-1,1]){if(r0()>.62||crossAt(byId.main,s,5.4))continue;const p=along(byId.main,s),q=sideAt(byId.main,s,side,-1.15);if(roadsAt(q.x,q.z).some(o=>o.r.id!=='main'&&o.e<6.5)||driveAt(q.x,q.z,2.6))continue;const f=driveAt(sideAt(byId.main,s,side,.6).x,sideAt(byId.main,s,side,.6).z,2.2);if(f&&!f.path)continue;car(pick(KD),pick(CARC),q.x,q.z,atan2(-p.dx*side,-p.dz*side))}
+for(let s=mx(-205);s<mx(300);s+=6.6)for(const side of[-1,1]){if(r0()>.62||byId.main.mark==='bike'||crossAt(byId.main,s,5.4))continue;const p=along(byId.main,s),q=sideAt(byId.main,s,side,-1.15);if(roadsAt(q.x,q.z).some(o=>o.r.id!=='main'&&o.e<6.5)||driveAt(q.x,q.z,2.6))continue;const f=driveAt(sideAt(byId.main,s,side,.6).x,sideAt(byId.main,s,side,.6).z,2.2);if(f&&!f.path)continue;car(pick(KD),pick(CARC),q.x,q.z,atan2(-p.dx*side,-p.dz*side))}
 for(const r of roads)if(/avenue|street|drive/.test(r.kind)&&r.id!=='square'&&!MP)for(let s=24;s<r.len-22;s+=11){if(r0()>.15||crossAt(r,s,6))continue;const side=r0()<.5?1:-1,p=along(r,s),q=sideAt(r,s,side,-1.1),k=sideAt(r,s,side,.8);if(roadsAt(q.x,q.z).some(o=>o.r!==r&&o.e<7))continue;const d=driveAt(k.x,k.z,3.4);if(d&&!d.path||bridgeAt(q.x,q.z,3))continue;car(pick(KD),pick(CARC),q.x,q.z,atan2(-p.dx*side,-p.dz*side))}
 for(const a of parking){a.bays=[];for(const z of a.rear?[a.d/2-2.7,-a.d/2+2.7]:[-a.d/2+2.7]){const m=z<0&&a.rear?7:2;for(let x=-a.w/2+m;x<a.w/2-m+.6;x+=2.75){a.bays.push([x,z]);if(r0()<.45){const[u,v]=toW(a,x,z);car(pick(KD),pick(CARC),u,v,a.yaw+(r0()<.75?0:PI))}}}}
 for(const l of lots){const r=mul(l.seed+5),home=l.kind==='house',x=l.gar?l.gar.x:l.drv;l.kindOf=kindOf(l);
@@ -438,7 +438,7 @@ for(const l of lots){const r=mul(l.seed+5),home=l.kind==='house',x=l.gar?l.gar.x
   if(l.kind==='workshop'){const[u,v]=toW(l,l.e.x1+2.2,0);if(okAt(u,v,1))car('sedan','#6b5a4a',u,v,l.yaw+.2,{wreck:1,lot:l.id})}}
 
 MP?.cars?.({roads,lots,areas,car,pick,CARC,KD,r0,sideAt,along,crossAt,roadsAt,driveAt,bridgeAt,atan2,toW,cars});
-if(MP?.cover)cover(MP,MP.cover,{byId,along,sideAt,crossAt,busy,hold,heightAt,lotAt,driveAt,bridgeAt,waterD,mul});
+if(MP?.cover)cover(MP,MP.cover,{byId,along,sideAt,crossAt,busy,hold,heightAt,lotAt,driveAt,bridgeAt,waterD,mul,cars});
 for(const l of lots)if(l.kind==='workshop'){const[u,v]=toW(l,1.95,1.05);cars.push({id:cars.length,kind:'sedan',color:'#3f6f78',p:[f3(u),f3(heightAt(u,v)),f3(v)],yaw:f3(l.yaw),lot:l.id})} // the one being worked on, in the bay
 for(const l of lots)if(l.plan==='firestation'){const[u,v]=toW(l,-.75,2.6);cars.push({id:cars.length,kind:'van',color:'#9c1512',own:1,p:[f3(u),f3(heightAt(u,v)),f3(v)],yaw:f3(l.yaw+Math.PI),lot:l.id})} // the rescue van, nose to the open door
 for(const l of lots)if(l.plan==='parking_garage')for(let k=0;k<12;k++){const h=(k*61+Math.abs(floor(l.x)))%97;if(h<30)continue;const s=k%2?1:-1,[u,v]=toW(l,-6.5+2.6*(k>>1),s*12.9);cars.push({id:cars.length,kind:['sedan','wagon','hatchback','sport','van','pickup'][h%6],color:['#24382c','#c9c4b5','#7a1f1f','#3a5a7c','#8c8f90','#1f2326'][(h>>2)%6],p:[f3(u),f3(heightAt(u,v)+.1),f3(v)],yaw:f3(l.yaw+(h%5?0:Math.PI)),lot:l.id})} // the ground floor of the garage
@@ -544,13 +544,15 @@ let _marks,_kerbs;
 export function marks(){if(_marks)return _marks;const M=[];const Y=(x,z)=>f3(deckAt(x,z)),strip=(r,off,s0,s1,c,w,clear=.9)=>{let P=[];const end=()=>{if(P.length>1)M.push({c,w,pts:P});P=[]};const n=max(1,Math.ceil((s1-s0)/3));for(let i=0;i<=n;i++){const p=along(r,s0+(s1-s0)*i/n),x=p.x-p.dz*off,z=p.z+p.dx*off;if(railD(x,z)<4.6||crossAt(r,s0+(s1-s0)*i/n,2.2)||roadsAt(x,z).some(o=>o.r!==r&&o.e<clear&&(o.r.kind==='main'||r.kind!=='main'||c==='white'))){end();continue}P.push([f3(x),Y(x,z),f3(z)])}end()};
   const bar=(r,s,o0,o1)=>{const p=along(r,s),A=[p.x-p.dz*o0,p.z+p.dx*o0],B=[p.x-p.dz*o1,p.z+p.dx*o1];M.push({c:'white',w:.4,pts:[[f3(A[0]),Y(...A),f3(A[1])],[f3(B[0]),Y(...B),f3(B[1])]]})};
   for(const r of roads){const L=r.len;if(r.mark==='double'){for(const o of[-.13,.13])strip(r,o,0,L,'yellow',.1);for(const sd of[-1,1]){strip(r,sd*(r.w/2-2.25),mx(-205),mx(300),'white',.1,2);for(let s=mx(-205);s<mx(300);s+=6.6){const a=along(r,s),q=k=>[a.x-a.dz*sd*k,a.z+a.dx*sd*k],p0=q(r.w/2-2.25),p1=q(r.w/2-.15);if(crossAt(r,s,2.6)||roadsAt(...p1).some(o=>o.r!==r&&o.e<5))continue;M.push({c:'white',w:.1,pts:[[f3(p0[0]),Y(...p0),f3(p0[1])],[f3(p1[0]),Y(...p1),f3(p1[1])]]})}for(const[a,b]of[[0,mx(-215)],[mx(306),L]])strip(r,sd*(r.w/2-.45),a,b,'white',.11)}}
-    if(r.mark==='dash'||r.mark==='edge')for(let s=6;s<L-8;s+=9)strip(r,0,s,s+3.2,'yellow',.11,2);if(r.mark==='edge')for(const sd of[-1,1])strip(r,sd*(r.w/2-.4),0,L,'white',.1);
+    // bicycle lanes: red, between a white line and the kerb
+    if(r.mark==='bike')for(const sd of[-1,1]){const a=r.built?sAt(r.id,r.built[0],0):0,b=r.built?sAt(r.id,r.built[1],0):L;strip(r,sd*(r.w/2-1.07),a,b,'red',1.62);strip(r,sd*(r.w/2-1.96),a,b,'white',.13)}
+    if(r.mark==='dash'||r.mark==='edge'||r.mark==='bike')for(let s=6;s<L-8;s+=9)strip(r,0,s,s+3.2,'yellow',.11,2);if(r.mark==='edge')for(const sd of[-1,1])strip(r,sd*(r.w/2-.4),0,L,'white',.1);
     // stop line at each end that meets another road
-    for(const n of r.nodes)if(n.to&&!/lane/.test(r.kind)){const t=byId[n.to],d=n.s?-1:1,s0=n.s?L:0,walk=t.walk&&r.walk,at=t.w/2+(walk?t.walk[0]+t.walk[1]/2:0);bar(r,s0+d*(at+(walk?2.4:1.6)),n.s?.2:-r.w/2+.3,n.s?r.w/2-.3:-.2)}
+    for(const n of r.nodes)if(n.to&&!r.pave&&!byId[n.to].pave&&!/lane/.test(r.kind)){const t=byId[n.to],d=n.s?-1:1,s0=n.s?L:0,walk=t.walk&&r.walk,at=t.w/2+(walk?t.walk[0]+t.walk[1]/2:0);bar(r,s0+d*(at+(walk?2.4:1.6)),n.s?.2:-r.w/2+.3,n.s?r.w/2-.3:-.2)}
     if(r.kind==='main')for(const c of crossings)if(c.r===r)for(const k of[-1,1])bar(r,c.s-k*2.5,k>0?.25:-r.w/2+.4,k>0?r.w/2-.4:-.25)}
   for(const{r,s}of crossings)for(let o=-r.w/2+.5;o<r.w/2-.2;o+=.95){const a=along(r,s-1.25),b=along(r,s+1.25),A=[a.x-a.dz*o,a.z+a.dx*o],B=[b.x-b.dz*o,b.z+b.dx*o];M.push({c:'white',w:.42,pts:[[f3(A[0]),Y(...A),f3(A[1])],[f3(B[0]),Y(...B),f3(B[1])]]})}
   for(const a of parking)for(const b of a.bays)for(const k of a.bays.some(q=>q[1]===b[1]&&abs(q[0]-b[0]-2.75)<.01)?[-1]:[-1,1]){const x=b[0]+k*1.375,z=b[1],A=toW(a,x,z-2.4),B=toW(a,x,z+2.4);M.push({c:'white',w:.1,pts:[[f3(A[0]),Y(...A),f3(A[1])],[f3(B[0]),Y(...B),f3(B[1])]]})}
-  for(const l of MP?.paint?.()||[])M.push({c:'white',w:.1,pts:l.map(([x,z])=>[f3(x),Y(x,z),f3(z)])});
+  for(const l of MP?.paint?.()||[])M.push({c:l.c||'white',w:l.w||.1,pts:l.map(([x,z])=>[f3(x),Y(x,z),f3(z)])});
   const line=(a,w,P)=>M.push({c:'white',w,pts:P.map(([x,z])=>{const q=toW(a,x,z);return[f3(q[0]),Y(...q),f3(q[1])]})}),arc=(x,z,R,a,b)=>Array.from({length:17},(_,i)=>{const t=a+(b-a)*i/16;return[x+sin(t)*R,z+cos(t)*R]});
   // the basketball court, and the bases of the ball field
   if(!MP){const a=areas.find(a=>a.k==='schoolyard'),cx=-44,cz=-11,X=6.4,Z=10.4;line(a,.06,[[cx-X,cz-Z],[cx+X,cz-Z],[cx+X,cz+Z],[cx-X,cz+Z],[cx-X,cz-Z]]);line(a,.06,[[cx-X,cz],[cx+X,cz]]);line(a,.06,arc(cx,cz,1.8,0,PI*2));

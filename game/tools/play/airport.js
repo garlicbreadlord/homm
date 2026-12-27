@@ -1,0 +1,16 @@
+// The airport of Harrow: every aircraft stands free, the big one rolls from its stand to the runway, all of them get off it; the tower can be climbed, the doors opened
+const run=async n=>{for(let i=0;i<n;i++){step(1);if(i%10===0)await sleep(0);}};
+const T=W.planes,bad=[],out=[],r1=x=>+x.toFixed(1),wr=a=>Math.atan2(Math.sin(a),Math.cos(a)),need=(n,c,x)=>{if(!c)bad.push(n+' '+JSON.stringify(x??''));},free=()=>input({mx:0,my:0,jump:0,sprint:0,crouch:0,aim:0,handbrake:0});
+W.god=true;W.people&&(W.people.on=false,W.people.clear());W.ui.playing=true;
+const rec=W.fleet.recs.filter(r=>r.air);out.push(rec.map(r=>r.kind).join(' '));need('five of them',rec.length===5,rec.length);
+const only=ARG.only;for(const R of rec){if(only&&R.kind!==only)continue;await GAME.go(R.x+9,R.z+9,0);await run(60);const v=R.v;need(R.kind+' is there',v);if(!v)continue;const y0=v.pos.y;await run(60);need(R.kind+' stands still',hyp(v.pos.x-R.x,v.pos.z-R.z)<1.2&&!v.wreck,[v.pos.x-R.x,v.pos.z-R.z]);
+  GAME.enterCar(v);await run(10);need(R.kind+' entered',W.drive===v);
+  if(R.kind==='blimp'){input({jump:1});await run(900);free();need('the blimp rises',v.A.h>12,v.A.h);out.push('blimp up '+r1(v.A.h));GAME.exitCar();continue;}
+  if(R.kind==='airliner'){const h=[];W.phys.obb(v.pos,v.q,[v.span/2,3,v.size[2]/2+1],e=>{if(e.v!==v&&e.t!=='ground')h.push([e.t,e.B&&r1(e.B.x)+','+r1(e.B.z),e.p?.m].join(' '));});out.push('airliner size '+v.size.map(r1)+' span '+r1(v.span)+' door '+v.door+' near: '+[...new Set(h)].slice(0,9).join('; '));}
+  // along the yellow line: to the way out nearest, then onto the runway and west
+  const L=R.kind==='jet'||R.kind==='plane'&&R.x<0?[[R.kind==='jet'?82:184,336],[R.kind==='jet'?78:210,340],[R.kind==='jet'?76:246,350],[R.kind==='jet'?80:240,380],R.kind==='jet'?[110,386]:[215,386]]:[[230,334],[306,335],[326,346],[329,368],[312,384],[290,386]];
+  let n=0,ok=1;for(const[x,z]of L){let k=0;while(hyp(v.pos.x-x,v.pos.z-z)>7&&k++<1500&&!v.wreck){const f=T.now?T.now(v):0,to=Math.atan2(v.pos.x-x,v.pos.z-z),d=wr(to-f);input({mx:Math.max(-1,Math.min(1,-d*2)),my:v.vel<4.5&&v.A.thr<.45?1:v.vel>6||v.A.thr>.5?-1:0});T.ay=f;step(1);n++;if(ARG.log&&k%60===0)say([R.kind,r1(v.pos.x),r1(v.pos.z),'to',x,z,'V',r1(v.vel),'thr',r1(v.A.thr),'yaw',r1(T.now(v)),'want',r1(to),'mx',W.in.mx].join(' '));if(n%20===0)await sleep(0);}if(k>=1500||v.wreck){ok=0;out.push(R.kind+' stuck at '+[r1(v.pos.x),r1(v.pos.z)]+' for '+[x,z]+' wreck '+!!v.wreck);break;}}
+  need(R.kind+' taxis',ok);if(!ok){free();GAME.exitCar();await run(5);continue;}const way=R.kind==='jet'?-Math.PI/2:Math.PI/2;let k=0;while(Math.abs(wr(T.now(v)-way))>.06&&k++<900){const d=wr(way-T.now(v));input({mx:Math.max(-1,Math.min(1,-d*2.5)),my:v.vel<3.5&&v.A.thr<.4?1:v.vel>5||v.A.thr>.45?-1:0});step(1);}
+  const x0=v.pos.x;input({mx:0,my:1,sprint:R.kind==='jet'?1:0});T.ay=way;T.ap=0;k=0;while(v.A.air<.6&&k++<2400&&!v.wreck){T.ay=way;const off=0;step(1);if(k%20===0)await sleep(0);}const run_=Math.abs(v.pos.x-x0);k=0;while(v.A.h<45&&k++<1500&&!v.wreck){T.ay=way;step(1);}
+  out.push(R.kind+' turned onto the runway at '+r1(x0)+','+r1(v.pos.z)+', run '+r1(run_)+' m, height '+r1(v.A.h)+' at x '+r1(v.pos.x));need(R.kind+' gets up',!v.wreck&&v.A.h>=44,[v.A.h,v.pos.x,v.pos.z]);free();if(W.drive)GAME.exitCar();await run(5);T.jump&&T.land?.();W.fleet.remove?.(v);}
+free();return{out,bad};

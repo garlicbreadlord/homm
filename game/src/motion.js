@@ -1,6 +1,7 @@
 // Real people's movement, for Pose in body.js: average double steps of ten walkers and five runners, and clips of standing and of talking with the hands.
 // A frame has 19 numbers: hips turn xyz, chest turn xyz (seen from the hips), head pitch and yaw, per arm (left, right) forward, out, turn, elbow, and where the hips are: side, up, back.
 import D from './moves.js';
+import SITS from './sits.js';
 export const MOVE={on:true,arms:1,body:1}; // on:false gives the old, calculated movement; the others are how strong the recording is
 const raw=s=>{const b=atob(s),a=new Int8Array(b.length);for(let i=0;i<a.length;i++)a[i]=b.charCodeAt(i);return a;},NC=19;
 const clip=(s,sc=D.sc)=>{const r=raw(s),X=new Float32Array(r.length);for(let i=0;i<X.length;i++)X[i]=r[i]*sc[i%NC];return{X,n:X.length/NC};};
@@ -28,3 +29,10 @@ export class Stander{
   next(kind){const L=kind==='talk'?TALKS:IDLES,old=this.x.slice(),had=!!this.c;let c;do c=L[Math.random()*L.length|0];while(L.length>1&&c===this.c);this.c=c;this.kind=kind;this.mir=Math.random()<.5;this.f=Math.random()*(c.n-20)*(had?.3:.8);frame(this.x,c,this.f,this.mir);if(had)for(let i=0;i<NC;i++)this.off[i]=old[i]-this.x[i];}
   update(dt,kind){if(!this.c||kind!==this.kind||this.f>=this.c.n-1.5)this.next(kind);this.f+=dt*12;frame(this.x,this.c,this.f,this.mir);const k=Math.exp(-3.2*dt);for(let i=0;i<NC;i++){this.off[i]*=k;this.x[i]+=this.off[i];}const m=(i,v)=>{this.x[i]=Math.max(-v,Math.min(v,this.x[i]));};m(2,.09);m(5,.13); /* nobody hangs sideways for long */return this.x;}
 }
+// Sitting down on a bench and getting up again, as recorded. Sets p.sit (how far down the hips are) and p.sitZ (how far back), and returns how far the body bows forward.
+// Whoever changes their mind halfway goes on from the height they are at. p.sit put to 0 or 1 from outside means they are there already
+export function sitter(p,dt,on,sp=1){const c=on?SITS.down:SITS.up,end=on?1:0,n=c.length/3;
+  if(p.sit===end){p.sitF=-1;p.sitZ=end;p.sitB=0;return 0;}
+  if(!(p.sitF>=0)||p.sitOn!==!!on){let f=0;while(f<n-1&&(on?c[f*3]<p.sit-1e-4:c[f*3]>p.sit+1e-4))f++;p.sitF=f;p.sitOn=!!on;p.sitZ??=p.sit;p.dz=p.sitZ-c[f*3+1];p.db=(p.sitB||0)-c[f*3+2];}
+  p.sitF+=dt*30*sp;if(p.sitF>=n-1){p.sitF=-1;p.sit=p.sitZ=end;return p.sitB=0;}
+  const i=p.sitF|0,u=p.sitF-i,at=k=>c[i*3+k]+(c[i*3+3+k]-c[i*3+k])*u,k=Math.exp(-7*dt);p.dz*=k;p.db*=k;p.sit=Math.max(.0005,Math.min(.9995,at(0)));p.sitZ=at(1)+p.dz;return p.sitB=at(2)+p.db;}
