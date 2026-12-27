@@ -237,3 +237,6 @@ Look at it: `node tools/figure.mjs out script.js` with `clip:[number,frame]` for
 - Rows of bottles and tins (`lb` 2 and 12): within 5.5 m and not on `uFast`, `rowOf()` in shaders.js follows the ray into the block and finds each one round; from further off and on Low they stay painted. `gRn` is a normal that replaces the piece's own.
 - Ultra shadows (`uSoft`, `sFar()`): sharp where they touch, softer with the distance from what throws them.
 - People in the stored room light get a stronger bright and shaded side (`gSoft` where `vol()` is read).
+- Food: a piece with `lb` `LB.crust`, `apple`, `orange`, `sandwich` or `cake` (code `k` 0, the kind in the upper bits) is painted by `food()` in shaders.js, with the piece's own colour as the main one.
+- Sitting: `legs()` in body.js picks how the legs lie (one foot ahead, ankles crossed, apart, drawn back, one leg over the other on benches only) and lets the body settle now and then. To see one: `seat:[hands,legs]` in tools/figure.mjs.
+- `SOFTSUN`: `sFar()` is compiled only for ground, layers and prims, `rowOf()` not for glass, so the other shaders stay short. `MOSSY` is a plain switch, how much is `uMossy`.
