@@ -47,7 +47,7 @@ export class TownMap{
     this.el={xyz,at:f.querySelector('.at'),d,c:d.querySelector('canvas'),n:d.querySelector('i'),h,ha:h.querySelector('svg'),ht:h.querySelector('span'),f,fc:f.querySelector('canvas'),tip:f.querySelector('p span')};f.querySelector('button').onclick=()=>this.toggle(false);
     f.querySelector('.tkey').innerHTML=Object.values(KIND).map(([a,b,n])=>`<div><i style="background:${a};border-color:${b}"></i>${n}</div>`).join('')+'<div><svg viewBox="0 0 14 26"><path d="M7 0Q14 13 7 26 0 13 7 0" fill="#8d3fb0"/></svg>Black arch</div><div><svg viewBox="0 0 20 18"><path d="M0 10 10 0l10 10h-3v8H3v-8z" fill="#a8322a"/></svg>House for sale</div>';this.bind();}
   mini(v){this.want=v;if(this.el)this.el.d.hidden=!v||!this.ready;this.sz=0;}
-  me(){const W=this.W,v=W.drive;if(!v)return{x:W.player.p.x,z:W.player.p.z,yaw:W.player.yaw,sp:W.player.sp||0};const q=v.q,x=-2*(q.x*q.z+q.w*q.y),z=-(1-2*(q.x*q.x+q.y*q.y));return{x:v.pos.x,z:v.pos.z,yaw:Math.atan2(-x,-z),sp:Math.abs(v.fs||0)};}
+  me(){const W=this.W,v=W.drive;if(!v)return{x:W.player.p.x-(W.metro?.below?3000:0),z:W.player.p.z,yaw:W.player.yaw,sp:W.player.sp||0};const q=v.q,x=-2*(q.x*q.z+q.w*q.y),z=-(1-2*(q.x*q.x+q.y*q.y));return{x:v.pos.x,z:v.pos.z,yaw:Math.atan2(-x,-z),sp:Math.abs(v.fs||0)};}
   people(f){if(this.W.royale?.on)return;/* where the others are is for the player to find out */for(const p of this.W.people?.list||[]){if(!p||p.dead||p.gone)continue;if(p.net)continue;const q=p.pos||p.p||p;if(q.x!=null&&q.z!=null)f(q.x,q.z,p);}}
   // friends, each in their own color
   friends(f){const N=this.W.net;if(N?.on)for(const p of N.peers.values())if(p.same&&p.x!=null)f(p.x,p.z,p);}

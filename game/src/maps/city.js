@@ -36,7 +36,7 @@ export const city={
   rough:(x,z,{noise,a,roadD,sm})=>inCity(x,z)?0:(noise(x/38+40,z/38+2)-.5)*.9+(a>0?a*42*(.4+noise(x/90+8,z/90+21))*(.05+.95*sm(8,90,roadD(x,z))):0),
   // drawn by scenery.js. They look at -z when yaw is 0
   cover:{seed:3,along:[['main',150,790,34],...[0,1,2,3,4,5].map(i=>['av0_'+i,0,99,25]),...[0,1,2,3,4,5].map(i=>['av1_'+i,0,99,25]),...[0,1,2,3,4,5].map(i=>['av2_'+i,0,99,25]),...[0,1,2,3,4,5].map(i=>['av3_'+i,0,99,25]),['dock0',0,200,30],['dock1',0,200,30]],fields:[[SQ.x,SQ.z,72,40,5]]},
-  stands:[{k:'subway',x:122.2,z:24,yaw:0},{k:'subway',x:37.8,z:50,yaw:PI},{k:'newsstand',x:58,z:62.2,yaw:0},{k:'newsstand',x:101,z:10.8,yaw:PI}],
+  stands:[{k:'subway',x:122.2,z:24,yaw:0,st:0},{k:'subway',x:37.8,z:50,yaw:PI,st:0},{k:'subway',x:-81,z:-240,yaw:PI,st:1},{k:'subway',x:-102.5,z:11,yaw:-PI/2,st:2},{k:'subway',x:-79.5,z:236,yaw:0,st:3},{k:'newsstand',x:58,z:62.2,yaw:0},{k:'newsstand',x:101,z:10.8,yaw:PI}],
   areas(area){area('plaza',SQ.x,SQ.z,SQ.w,SQ.d);area('park',PK.x,-73,PK.w,122);area('park',PK.x,73,PK.w,122);area('court',190,-183.5,58,13)},
   mx:x=>-236+(x+215)/520*478,
   busy:x=>x>-228&&x<252,

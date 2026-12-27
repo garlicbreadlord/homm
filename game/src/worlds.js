@@ -111,7 +111,7 @@ export class Worlds {
     } return L;
   }
   keep() {
-    const W = this.W, u = W.ui, C = W.creative, P = W.player, st = W.store; if (!this.in || W.realm?.on || W.flat?.on || !W.ready) return; const c = W.drive?.pos || P.p, y = max(c.y, W.ter.h(c.x, c.z)); // the other side of an arch is not a place to come back to
+    const W = this.W, u = W.ui, C = W.creative, P = W.player, st = W.store; if (!this.in || W.realm?.on || W.flat?.on || !W.ready) return; const c = W.metro?.below ? W.metro.home() : W.drive?.pos || P.p, y = max(c.y ?? -99, W.ter.h(c.x, c.z)); // the other side of an arch is not a place to come back to
     this.s = { t: Date.now(), p: [r2(c.x), r2(y), r2(c.z), r2(P.yaw), r2(P.pitch)], hp: r2(P.hp), mode: C.on ? 'creative' : C.spec ? C.back || 'creative' : 'survival', fly: C.flying ? 1 : 0, slots: u.slots.map(i => (i && i.id !== 'copy' ? i.id : null)), sel: u.sel, am: Object.fromEntries(Object.entries(W.am).map(([k, a]) => [k, [a.c, a.s]])), bat: r2(W.bat),
       sky: { time: W.time, weather: u.world.weather, fog: u.world.fog, passing: u.world.passing }, ...this.broken(), trees: [...W.scat.gone], ...this.parked(), things: this.things() };
     const l = worldList(), w = l.find(w => w.id === this.id); if (!w) return; const ok = put(blob(this.id), JSON.stringify(this.s)); W.home?.keepPurse(); w.played = Date.now(); store(l);
