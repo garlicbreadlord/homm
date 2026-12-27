@@ -129,10 +129,11 @@ const NRM = `if(!gl_FrontFacing)diffuseColor.rgb=mix(diffuseColor.rgb,uUnd,vUn);
 
 // ------------------------------------------------------------------ the birds
 export class Birds {
+  get max() { const q = this.W.q; return q.low ? 10 : q.dim || q.lite ? 25 : 60; } // the quality can change while playing
   constructor(W, scene) {
-    const q = W.q; this.W = W; this.max = q.low ? 10 : q.dim || q.lite ? 25 : 60; this.flocks = []; this.t = 0; this.quiet = 0; this.first = 1; this.kinds = {}; this.cam = W.cam?.position;
+    const q = W.q; this.W = W; this.room = q.low ? 10 : 60; this.flocks = []; this.t = 0; this.quiet = 0; this.first = 1; this.kinds = {}; this.cam = W.cam?.position;
     for (const k of Object.keys(LIVES)) {
-      const K = KIND[k], g = shape(K), u = g.userData, n = this.max, inst = (m, a) => new THREE.InstancedBufferAttribute(a = new Float32Array(n * m), m).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aA', inst(4)); g.setAttribute('aN', inst(4));
+      const K = KIND[k], g = shape(K), u = g.userData, n = this.room, inst = (m, a) => new THREE.InstancedBufferAttribute(a = new Float32Array(n * m), m).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aA', inst(4)); g.setAttribute('aN', inst(4));
       const m = new THREE.InstancedMesh(g, patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: K.rough, side: THREE.DoubleSide }), 'plain', { TRACK: 1 }, u.uni, { key: 'bird', vp: VP, vert: VERT, fp: 'varying float vUn;uniform vec3 uUnd;\n', nrm: NRM }), n); // TRACK: no snow settles on them
       m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3).setUsage(THREE.DynamicDrawUsage); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.receiveShadow = true; m.count = 0; m.visible = false; m.name = 'birds ' + k;
       const d = m.customDepthMaterial = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); d.onBeforeCompile = s => { Object.assign(s.uniforms, u.uni); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VP).replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec3 p,n; bird(p,n); transformed=p; vUn=0.; }'); }; d.customProgramCacheKey = () => 'birdDepth';

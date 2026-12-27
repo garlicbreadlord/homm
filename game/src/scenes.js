@@ -92,7 +92,7 @@ export class Scenes {
     let last = ''; for (const { a, i, j } of best.values()) { if (MAP_ID === 'town' && max(abs(a.x), abs(a.z)) > (TOWN.size || 1600) / 2 - 60) continue; /* the railway */ if (![[0, 0], [16, 0], [-16, 0], [0, 16], [0, -16], [11, 11], [-11, 11], [11, -11], [-11, -11]].some(([u, v]) => lotAt(a.x + u, a.z + v, 4))) continue; /* nobody plays for the trees */ if (this.list.some(s => hypot(s.x0 - a.x, s.z0 - a.z) < (s.fixed ? 16 : 34))) continue; let k = SITES.any[floor(hash(i, j, 3) * SITES.any.length)]; if (k === last) k = SITES.any[(SITES.any.indexOf(k) + 1) % SITES.any.length]; last = k; this.list.push({ k, x0: a.x, z0: a.z, yaw0: hash(i, j, 5) * 6.28, found: 1 }); }
   }
   get off() { const W = this.W, w = W.time; return !W.people?.on || W.people.max != null || W.story?.on || W.royale?.on || W.realm?.on || W.flat?.on || W.net?.on || W.weather === 'rain' || w === 'night'; }
-  get most() { const q = this.W.q; return q.low || q.lite ? 5 : q.dim ? 11 : 22; }
+  get most() { const q = this.W.q; return q.low || q.lite ? 5 : q.dim ? 8 : 22; }
 
   // ---------- where there is room
   free(x, z, y, m = .32) { const W = this.W; if (lotAt(x, z, m) || W.people.hitOb(x, z, m) || this.big.get(floor(x / 8) + ',' + floor(z / 8))?.some(o => hypot(o[0] - x, o[1] - z) < o[2] + .3) || waterD(x, z) < .6 && !bridgeAt(x, z, -.3)) return false; if (!OLD && roadsAt(x, z).some(o => o.e < .25)) return false; return y == null || abs(W.people.floor(x, z) - y) < .42; }
