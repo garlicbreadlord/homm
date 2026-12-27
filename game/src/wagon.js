@@ -8,6 +8,7 @@ import {patch} from './shaders.js';
 import {SKIN} from './vehicles.js';
 import {snowmobile} from './snowmobile.js';
 import {dentGeo,undent,ownGeo} from './dent.js';
+import {KNOWN} from './known.js';
 const V3=THREE.Vector3,OPEN=1.13,WH=['fl','fr','rl','rr'],clamp=(v,a,b)=>v<a?a:v>b?b:v,A=p=>({x:p.x,y:p.y,z:p.z}),v1=new V3(),v2=new V3(),q1=new THREE.Quaternion(),C0=new THREE.Color();
 export const HUES={p964:['#a3160f','#c4a212','#17181a','#4a1238','#16343a'],countach:['#a3130d','#c4c3bd','#141416','#bd970f','#16306a']},PAINT=['#34493d','#a89468','#2d4a6e','#7a2620','#8b8f8d','#5a3b28','#3d6066','#cfc6b0','#2a2d31'],TONE=1.8;
 // Where the lamps sit: x, y, z of the right one, width, height; head, then tail
@@ -16,8 +17,8 @@ const LID={plow:[1.0,1.28,-1.5,.95,.98],wagon:[.8,1.02,-.75,2.05,.8],van:[.92,1.
 let made=0;
 export function carSkins(W,M,tex,AO){if(M.info.snowmobile)snowmobile(M.info.snowmobile);for(const k of M.info.cars)skin(k,W,M,tex,AO);}
 function skin(kind,W,M,tex,AO){
-  const O=M.info[kind].origin,SC=M.info[kind].scissor,DL=M.info[kind].doorL||1,HUE=HUES[kind]||PAINT, /* SC: the doors swing up */
-    hang=D=>{if(SC)D.g.rotation.x=-D.ang;else D.g.rotation.y=D.ang*D.sg;},unhang=D=>SC?q1.setFromAxisAngle(v2.set(1,0,0),D.ang):q1.setFromAxisAngle(v2.set(0,1,0),-D.ang*D.sg),NM=WH.filter(n=>O['door_'+n]),LP=LAMPS[kind],geo=k=>M.geo(kind+'.p.'+k,'color2'),t={c:tex(kind+'_c',1),n:tex(kind+'_n'),r:tex(kind+'_r')};
+  const O=M.info[kind].origin,SC=M.info[kind].scissor,DL=M.info[kind].doorL||1,KN=KNOWN[kind],HUE=KN?.hues||HUES[kind]||PAINT, /* SC: the doors swing up */
+    hang=D=>{if(SC)D.g.rotation.x=-D.ang;else D.g.rotation.y=D.ang*D.sg;},unhang=D=>SC?q1.setFromAxisAngle(v2.set(1,0,0),D.ang):q1.setFromAxisAngle(v2.set(0,1,0),-D.ang*D.sg),NM=WH.filter(n=>O['door_'+n]),LP=LAMPS[kind]||KNOWN[kind]?.lamps,geo=k=>M.geo(kind+'.p.'+k,'color2'),t={c:tex(kind+'_c',1),n:tex(kind+'_n'),r:tex(kind+'_r')};
   // some bodies come with a lid at the height of the windows; it would lie on the driver's lap. The pickup's own bench goes too: the coded one is there
   if(LID[kind]){const g=geo('body'),P=g.attributes.position,I=g.index.array,[y0,y1,z0,z1,hw,all]=LID[kind],out=[];for(let i=0;i<I.length;i+=3){let n=0;for(let j=0;j<3;j++){const k=I[i+j],y=P.getY(k),z=P.getZ(k);if(y>y0&&y<y1&&z>z0&&z<z1&&Math.abs(P.getX(k))<hw)n++;}const ys=[0,1,2].map(j=>P.getY(I[i+j]));if(n===3&&(all||Math.max(...ys)-Math.min(...ys)<.09))continue;out.push(I[i],I[i+1],I[i+2]);}if(out.length<I.length)g.setIndex(out);}
   const PX={key:'wagon1',vp:AO.vp.replace('vAo;','vAo;varying float vSc;'),vert:AO.vert+'vSc=1.-color2.a;\n',fp:AO.fp+'varying float vSc;uniform vec3 uTone;\n',
@@ -37,14 +38,14 @@ function skin(kind,W,M,tex,AO){
   const lampM=(c,k)=>new THREE.MeshStandardMaterial({color:0x111111,emissive:c,emissiveIntensity:k,roughness:.4});const headM=lampM('#fff1d6',9),tailM=lampM('#ff0a06',.7),stopM=lampM('#ff0a06',2.4);
 
   const NF=islands().length;
-  SKIN[kind]=raw=>{const v=raw();if(kind==='boxtruck')v.size=M.info[kind].size.slice();if(kind==='plow')v.size=[2.3,2.32,8.3]; /* the blade is out in front */const body=v.body,inner=v.inBuilt?v.steerMesh:v.meshes.interior,mesh=(k,m,p)=>{const o=new THREE.Mesh(k.startsWith('glass')?pane0(k):geo(k),m);o.name=k==='body'?'paint':k;o.userData.k=k;o.castShadow=o.receiveShadow=true;p.add(o);return o;};
+  SKIN[kind]=raw=>{const v=raw();if(KN){v.top=KN.top;v.acc=KN.acc;}if(kind==='boxtruck')v.size=M.info[kind].size.slice();if(kind==='plow')v.size=[2.3,2.32,8.3]; /* the blade is out in front */const body=v.body,inner=v.inBuilt?v.steerMesh:v.meshes.interior,mesh=(k,m,p)=>{const o=new THREE.Mesh(k.startsWith('glass')?pane0(k):geo(k),m);o.name=k==='body'?'paint':k;o.userData.k=k;o.castShadow=o.receiveShadow=true;p.add(o);return o;};
     for(const k of['paint','trim','glass','head','tail'])if(v.meshes[k]){body.remove(v.meshes[k]);v.meshes[k].geometry.dispose();}
     let tint=HUE[made++%HUE.length];const pm=()=>paint(tint),B=mesh('body',pm(),body),G=mesh('glass',glassM,body);G.renderOrder=2;
     const doors=NM.map((n,i)=>{const g=new THREE.Group();g.position.fromArray(O['door_'+n]);body.add(g);const m=mesh('door_'+n,pm(),g),p=mesh('glass_'+n,glassM,g);p.renderOrder=2;return{n,i,g,m,p,sg:n[1]==='r'?1:-1,ang:0,to:0,av:0,free:0,off:null,hold:0};});
     if(v.bars){const s=mesh('steer',pm(),v.steerMesh);s.rotation.x=Math.PI/2;v.skis=['ski_l','ski_r'].map(k=>{const s=mesh(k,pm(),body);s.position.fromArray(O[k]);return s;});}
     else WH.forEach((n,i)=>{const w=v.wheels[i];w.clear();mesh('wheel_'+n,pm(),w);});
     const lamp=(x,y,z,w,h,tilt,m)=>{const o=new THREE.Mesh(tilt?new THREE.CircleGeometry(w/2,20):new THREE.PlaneGeometry(w,h),m);o.position.set(x,y,z);if(z<0)o.rotation.y=Math.PI;if(tilt)o.rotation.x=tilt;/* round, leaning back */o.visible=false;o.name='lamp';o.userData.cs=false;body.add(o);return o;};
-    const heads=[-1,1].map(s=>lamp(s*LP[0][0],...LP[0].slice(1,5),LP[0][5]||0,headM)),tails=[-1,1].map(s=>lamp(s*LP[1][0],...LP[1].slice(1,5),0,tailM));
+    const heads=[LP[0],...LP.slice(2)].flatMap(q=>[-1,1].map(s=>lamp(s*q[0],...q.slice(1,5),q[5]||0,headM))),tails=[-1,1].map(s=>lamp(s*LP[1][0],...LP[1].slice(1,5),0,tailM));
     const panes=[...islands().map(q=>({m:G,vs:q.vs,center:q.center,size:q.size})),...doors.map(D=>{const g=pane0('glass_'+D.n);g.computeBoundingBox();const c=g.boundingBox.getCenter(new V3());return{m:D.p,D,at:c,vs:[...Array(g.attributes.position.count).keys()],center:c.clone().add(D.g.position),size:g.boundingBox.getSize(new V3())};})].map(p=>({...p,broken:false,crack:0}));
     const own=o=>{if(!o.geometry.userData.tpl)o.geometry=ownGeo(o.geometry);return o.geometry;},world=p=>v.group.localToWorld(v1.copy(p)).clone();
     const crack=(i,at)=>{const p=panes[i];if(!p||p.broken)return;p.crack=1;const g=own(p.m),a=g.attributes.aCk,c=v2.copy(at||p.center);if(p.D)c.sub(p.D.g.position);const lo=p.D?p.at:p.center;for(const k of['x','y','z'])c[k]=clamp(c[k],lo[k]-p.size[k]*.4,lo[k]+p.size[k]*.4);const kind=p.size.x>p.size.z*1.3||p.size.x>.8?2:1;if(kind===2)c.z=lo.z-(c.y-lo.y);for(const j of p.vs)a.setXYZW(j,c.x,c.y,c.z,kind);a.needsUpdate=true;};

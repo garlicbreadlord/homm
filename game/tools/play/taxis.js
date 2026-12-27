@@ -1,0 +1,15 @@
+// The cars without a driver: do they keep to the street, get round corners and parked cars, stop for somebody, and let one ride along?
+const T=W.taxis,bad=[],out=[],ok=(n,c,x)=>{if(!c)bad.push(n+' '+JSON.stringify(x??''));};
+W.god=true;out.push(T.all.length+' cars, '+T.all.map(t=>t.way.P.length).join());ok('some cars',T.all.length>2,T.all.length);
+const D=(a,b)=>hyp(a.x-b.x,a.z-b.z),pos=t=>t.rec.v?.pos||t.rec;
+// far away: they get on and stay on the road
+{const p0=T.all.map(t=>({x:t.rec.x,z:t.rec.z})),len=T.all.map(()=>0);for(let i=0;i<60;i++){step(30);T.all.forEach((t,k)=>{const q=pos(t);len[k]+=D(p0[k],q);p0[k]={x:q.x,z:q.z};});}out.push('30 s: '+len.map(l=>l.toFixed(0)+' m').join());len.forEach((l,k)=>{if(!T.all[k].rec.v)ok('gets on '+k,l>80,l);});}
+// near by: follow one of them for a while
+for(const t of T.all.slice(0,ARG.n||4)){const r={near:0,off:0,max:0,dist:0,hurt:0,stop:0,back:0,v:0,jump:0};let last=null,h0=null;for(let i=0;i<(ARG.sec||60)*4;i++){const q=pos(t),a=t.rec.yaw;if(i%4===0){const s=16;GAME.teleport(q.x+Math.sin(a)*s,q.z+Math.cos(a)*s,a);if(i===0)await GAME.settleWorld();}step(15);if(i%8===0)await sleep(1);const v=t.rec.v;if(!v){last=null;continue;}r.near++;h0??=v.hp;const p=t.way.P[t.i],d=D(v.pos,p);r.max=Math.max(r.max,d);if(d>1.6)r.off++;if(last){const m=D(last,v.pos);if(m>8)r.jump++;else r.dist+=m;}last={x:v.pos.x,z:v.pos.z};if(v.fs<.4)r.stop++;r.v=Math.max(r.v,v.fs);r.hurt=h0-v.hp;}
+ for(const k in r)r[k]=+r[k].toFixed(1);out.push('followed '+t.id+' '+JSON.stringify(r));ok('drives '+t.id,r.dist>(ARG.sec||60)*2.2,r);ok('on its way '+t.id,r.off<r.near*.06,r);ok('unhurt '+t.id,r.hurt<30,r.hurt);ok('no jumps '+t.id,!r.jump,r.jump);}
+// somebody in the way
+{const t=T.all.find(t=>t.rec.v&&!t.off)||T.all[0];let q=pos(t);GAME.teleport(q.x+Math.sin(t.rec.yaw)*14,q.z+Math.cos(t.rec.yaw)*14,t.rec.yaw);await GAME.settleWorld();for(let i=0;i<900&&!(t.rec.v&&t.rec.v.fs>6);i++){step(2);if(i%30===0){q=pos(t);GAME.teleport(q.x+Math.sin(t.rec.yaw)*14,q.z+Math.cos(t.rec.yaw)*14,t.rec.yaw);}}
+ const w=t.way.P,j=Math.min(w.length-1,t.i+14),b=w[j];GAME.teleport(b.x,b.z,Math.atan2(-b.dx,-b.dz));P.hp=1;let close=99;for(let i=0;i<300;i++){step(2);if(t.rec.v)close=Math.min(close,D(t.rec.v.pos,P.p));}out.push('stopped '+close.toFixed(1)+' m from the player, '+(t.rec.v?.fs||0).toFixed(1)+' m/s');ok('stops for the player',close>2.6&&close<14,close);
+ // to the kerb, and in
+ const v=t.rec.v;if(v){const s=t.rec.yaw;GAME.teleport(v.pos.x+Math.cos(s)*2.2,v.pos.z-Math.sin(s)*2.2,s+1.57);step(5);GAME.enterCar(v);let far=0,l={x:v.pos.x,z:v.pos.z};for(let i=0;i<240;i++){step(10);far+=D(l,v.pos);l={x:v.pos.x,z:v.pos.z};}out.push('a ride of '+far.toFixed(0)+' m in 40 s');ok('drives the player',far>70&&W.drive===v,far);input({my:1});step(30);input({my:0});ok('gives up the wheel',!v.auto&&t.off,!!v.auto);step(5);GAME.exitCar();step(300);GAME.teleport(v.pos.x+20,v.pos.z,0);for(let i=0;i<9;i++)step(100);ok('goes on alone',!t.off,t.idle);}else bad.push('no car near');}
+return{out,bad};

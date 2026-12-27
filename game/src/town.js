@@ -1,6 +1,7 @@
 // The town: roads, lots, water, fields, ground shape and everything that stands outdoors. Data and
 // functions only. x runs east, z runs south, y is up, metres. The green on Main Street is at the origin.
 // Yards (fences, sheds, gardens) and woods are worked out only for the part of town somebody asks for.
+import {KNOWN} from './known.js';
 import {cover} from './maps/cover.js';
 import {PLANS,buildPlan} from './plans.js';
 import {SPEC as MP} from './maps/index.js'; // null in Hollow Pine; another map brings its own streets, land and lots
@@ -414,6 +415,7 @@ const decals=[];{const rd=mul(5150),put=(r,s,off,k,w,l,turn=0)=>{const p=along(r
 // Before engines: what the lines above set along the roads is taken away again, only the bridges stay
 if(MP?.old){lamps.length=wires.length=decals.length=0;og.clear();for(let i=props.length;i--;)if(props[i].k!=='bridge')props.splice(i,1)}
 MP?.streets?.({roads,byId,lots,areas,prop,props,sideAt,along,other,toW,toL,atan2,hold,busy,okAt,lotAt,driveAt,crossAt,roadsAt,waterD,heightAt,f3,mk,mul,lamp,crossings,LY,fence});
+const HUE_OF={p964:['#c4a212','#a3160f','#17181a','#4a1238','#16343a'],countach:['#a3130d','#c4c3bd','#141416','#bd970f','#16306a'],...Object.fromEntries(Object.entries(KNOWN).filter(([,c])=>c.parked!==0).map(([k,c])=>[k,c.hues]))};
 const CARC=['#5d7386','#8b3a2b','#24382c','#c9c4b5','#2c2c30','#a0714a','#3c4d63','#d8d4c8','#6b4636','#9aa0a4','#7a1f1f','#b8b4a8'],pick=(a,r=r0)=>a[floor(r()*a.length)],KD=['sedan','hatchback','wagon','pickup','van','offroader','sport','wagon','hatchback','sedan','boxtruck'];
 const car=(kind,color,x,z,yaw,o)=>{if(MP?.old||busy(x,z,1.5))return null;hold(x,z,1.9);const c={id:cars.length,kind,color,p:[f3(x),f3(heightAt(x,z)),f3(z)],yaw:f3(yaw),...o};cars.push(c);return c};
 for(let s=mx(-205);s<mx(300);s+=6.6)for(const side of[-1,1]){if(r0()>.62||crossAt(byId.main,s,5.4))continue;const p=along(byId.main,s),q=sideAt(byId.main,s,side,-1.15);if(roadsAt(q.x,q.z).some(o=>o.r.id!=='main'&&o.e<6.5)||driveAt(q.x,q.z,2.6))continue;const f=driveAt(sideAt(byId.main,s,side,.6).x,sideAt(byId.main,s,side,.6).z,2.2);if(f&&!f.path)continue;car(pick(KD),pick(CARC),q.x,q.z,atan2(-p.dx*side,-p.dz*side))}
@@ -542,8 +544,9 @@ export function*kerbSteps(){if(_kerbs)return;const K=[],seen=new Set(),id=(x,z)=
 // ------------------------------------------------------------------
 // start on the pavement of Maple Avenue where the way ahead is clear and houses stand on both sides
 const sp=MP?.spawn?null:(()=>{const r=byId[MP?MP.start:'maple'];let b=null,bs=-1;for(let s=r.len*.25;s<r.len*.75;s+=2.5)for(const d of[1,-1]){const side=1,off=r.walk[0]+r.walk[1]*.5,q=sideAt(r,s,side,off);let ok=okAt(q.x,q.z,.3)||driveAt(q.x,q.z);if(!ok)continue;let c=0;for(let k=1;k<18;k++){const f=sideAt(r,s+d*k,side,off);if(!busy(f.x,f.z,.35))c++;else break}const n=lotsNear(along(r,s+d*28).x,along(r,s+d*28).z,34).length;if(c+n*3>bs){bs=c+n*3;b=[q,(p=>({dx:p.dx*d,dz:p.dz*d}))(along(r,s))]}}return b||[sideAt(r,60,1,3),along(r,60)]})();
-{ // some of the sports cars are the two that people know; the two nearest to where the player starts are one of each
-  const S=cars.filter(c=>c.kind==='sport'&&!c.wreck),o=MP?.spawn||sp[0],d=c=>hypot(c.p[0]-o.x,c.p[2]-o.z);S.sort((a,b)=>d(a)-d(b));let m=0;S.forEach((c,i)=>{if(i>1&&i%4)return;const n=m++&1,k=n&&MP?.id==='snow'?0:n;c.kind=k?'countach':'p964';c.color=(k?['#a3130d','#c4c3bd','#141416','#bd970f','#16306a']:['#c4a212','#a3160f','#17181a','#4a1238','#16343a'])[(m-1>>1)%5];c.own=1;});}
+{ // some cars are ones that people know: nearest to where the player starts one of each, further out every fourth sports car and every ninth of the plain ones
+  const o=MP?.spawn||sp[0],d=c=>hypot(c.p[0]-o.x,c.p[2]-o.z),S=cars.filter(c=>/^(sport|sedan|hatchback)$/.test(c.kind)&&!c.wreck&&!c.own&&(c.lot==null||c.kind==='sport')).sort((a,b)=>d(a)-d(b)),K=Object.keys(HUE_OF).filter(k=>MP?.id!=='snow'||k!=='countach'),n=K.length;let m=0,s=0,q=0;
+  for(const c of S){if(m>=n&&(c.kind==='sport'?s++%4:q++%9))continue;const k=K[m%n],H=HUE_OF[k];c.kind=k;c.color=H[(m/n|0)%H.length];c.own=1;m++;}}
 if(MP?.old){decals.length=0;for(let i=props.length;i--;)if(/^(barrier|cone|roadsign|stopsign|trafficlight|speedsign|pole|sandbags)$/.test(props[i].k)||props[i].txt==='ROAD CLOSED')props.splice(i,1)}
 export const TOWN={size:SIZE,...(MP?.old?{old:1}:{}),name:MP?MP.name:'Hollow Pine',id:MP?MP.id:'town',crowd:MP?.crowd||1,match:MP?MP.match:{x:0,z:0,r:410,high:270},paved:MP?.paved?.(),roads,lots,lamps,streetProps:props,cars,wires,drives,decals,crossings,areas,parking,bridges,farms,
   get props(){return this._p||(this._p=[...props,...lots.flatMap(l=>yardOf(l).props)])},
