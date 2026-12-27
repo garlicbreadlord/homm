@@ -3,6 +3,7 @@
 //   OLDTOWN   [key]: builder       OLDTOWN_PLANS   what plans.js lists
 //   LOOKS     walls, trim and roof of the three looks; the map's `look` chooses one of them
 import {KIT,B0} from './castle.js';
+import {makeMinster} from './minster.js';
 import {SHOPKIT} from './urban.js';
 import {F,q_} from './furniture.js';
 const PI=Math.PI,H2=PI/2,{min,max,hypot,atan2,sin,cos,round,abs}=Math;
@@ -112,4 +113,5 @@ function dutch(b,p,w,d,top,wl,rf){const hw=w,h=hw*1.25,P=wallKit(b,0,d,0),T0='@t
   const y=top+h*.42;P('plastic','#12171a',0,y,.03,.9,1.5,.05,{snd:'glass'});P('painted_wood','#ece8dc',0,y,.05,.07,1.5,.06);P('painted_wood','#ece8dc',0,y,.05,.9,.07,.06);for(const s of[-1,1])P('painted_wood','@door',s*.68,y,.05,.42,1.5,.05,{snd:'wood'});b.bb(WW,'#3a2a1e',-.09,.09,y+1.15,y+1.35,d-.2,d+1.2,{...TR,hp:90,snd:'wood'});b.add('cyl',MP,IRON,.16,.05,.16,0,y+1.02,d+1.05,{...TR,snd:'metal',r:[0,0,H2]});return top+H}
 
 export const OLDTOWN={};for(const k in OT)OLDTOWN[k]=s=>house({...s,plan:k});
-export const OLDTOWN_PLANS=Object.keys(OT).map(k=>[k,[OT[k].flat?'canal':'oldtown',k],OT[k].flat?'canal':matOf(k)==='brick'?'gothb':'goths']);
+const BIG=makeMinster({start,end,lancet,wallKit,pinnacle,pier,course,cresting,iron,house});Object.assign(OLDTOWN,BIG);
+export const OLDTOWN_PLANS=[...Object.keys(BIG).map(k=>[k,[k],'goths']),...Object.keys(OT).map(k=>[k,[OT[k].flat?'canal':'oldtown',k],OT[k].flat?'canal':matOf(k)==='brick'?'gothb':'goths'])];

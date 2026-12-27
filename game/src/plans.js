@@ -249,6 +249,9 @@ const E={
  ma_sake:{e:{x0:-5.1,x1:5.1,z0:-5.3,z1:5.4},front:0},
  ma_silk:{e:{x0:-3.9,x1:3.9,z0:-5.1,z1:5.2},front:0},
  ma_inn:{e:{x0:-6.6,x1:6.6,z0:-5.6,z1:5.7},front:0},
+ ot_minster:{e:{x0:-13.7,x1:13.7,z0:-30.4,z1:30},front:0},
+ ot_guild:{e:{x0:-9.9,x1:9.9,z0:-6.2,z1:7},front:0},
+ ot_span:{e:{x0:-6.7,x1:6.7,z0:-5,z1:5},front:-5.6},
  ot_shop:{e:{x0:-3.35,x1:3.35,z0:-4.8,z1:5.7},front:0},
  ot_shop2:{e:{x0:-3.35,x1:3.35,z0:-4.8,z1:5.7},front:0},
  ot_shop3:{e:{x0:-3.35,x1:3.35,z0:-4.8,z1:5.7},front:0},
@@ -262,7 +265,13 @@ const E={
  ot_corner2:{e:{x0:-4.45,x1:5.5,z0:-5,z1:5.9},front:1.04},
  ot_wide:{e:{x0:-5.75,x1:5.75,z0:-5.1,z1:6},front:0},
  ot_wide2:{e:{x0:-5.75,x1:5.75,z0:-5.1,z1:6},front:0},
- ot_pub:{e:{x0:-4.85,x1:4.85,z0:-5.1,z1:6},front:1.14}
+ ot_pub:{e:{x0:-4.85,x1:4.85,z0:-5.1,z1:6},front:1.14},
+ ch_neck:{e:{x0:-3.15,x1:3.15,z0:-5.3,z1:6.2},front:1.9},
+ ch_bell:{e:{x0:-2.85,x1:2.85,z0:-5.3,z1:6.2},front:1.27},
+ ch_step:{e:{x0:-3.35,x1:3.35,z0:-5.3,z1:6.2},front:0},
+ ch_corn:{e:{x0:-3.65,x1:3.65,z0:-5.3,z1:6.2},front:2.23},
+ ch_slim:{e:{x0:-2.5,x1:2.5,z0:-5.3,z1:6.2},front:1.1},
+ ch_shop:{e:{x0:-3.65,x1:3.65,z0:-5.3,z1:6.2},front:0}
 };
 // how the back yard is reached: a cedar, grey or painted deck, a roofed one, or a paved terrace
 const BK={foursq:{cover:1,dc:'#8c8880'},farm_classic:{cover:1,dc:'#8c8880'},col_center:{cover:1},col_porch:{cover:1,dc:'#9a9288'},tudor:{back:'patio'},medit:{back:'patio'},spanish:{back:'patio'},mid_low:{back:'patio'},mid_butterfly:{back:'patio'},modern_box:{back:'patio'},modern_shed:{dc:'#6a625a'},ranch_long:{back:'patio'},ranch_hip:{back:'patio'},ranch_small:{dc:'#8c8880'},ranch_ell:{dc:'#a87a5a'},split:{back:'patio'},col_brick:{back:'patio'},col_garage:{dc:'#8c8880'},cape:{dc:'#938e84'},cot_story:{back:'patio'},cot_ell:{dc:'#cfcac0'},craft_side:{dc:'#7a5a44'},craft_clip:{dc:'#8c8880'},vic_ell:{dc:'#8c8880'},folk:{dc:'#cfcac0'},fam_side:{dc:'#8c8880'},dutch:{dc:'#8c8880'},farm_gable:{cover:1,dc:'#938e84'},farm_long:{dc:'#8c8880'},log_cabin:{dc:'#7a5a40'}};

@@ -417,7 +417,7 @@ if(!MP)for(const[x,z]of[[430,-600],[-540,-560],[260,470],[-470,470]])if(okAt(x,z
 // ------------------------------------------------------------------ flat things: k 1 patch, 2 manhole, 3 drain, 4 ramp pad, 5 tree pit, 6 oil
 const decals=[];{const rd=mul(5150),put=(r,s,off,k,w,l,turn=0)=>{const p=along(r,s),x=p.x-p.dz*off,z=p.z+p.dx*off;if(bridgeAt(x,z,2))return;decals.push({k,x:f3(x),z:f3(z),yaw:f3(atan2(p.dx,p.dz)+turn),w,l})};
  for(const c of ramps){const e=roadAt(c.x,c.z);if(e&&abs(e.e)<.5)decals.push({k:4,x:f3(c.x+c.nx*.62),z:f3(c.z+c.nz*.62),yaw:f3(atan2(c.nx,c.nz)),w:1.2,l:.6})}
- for(const r of roads){if(r.kind==='track')continue;for(let s=20+rd()*20;s<r.len-14;s+=26+rd()*46){const o=(rd()-.5)*(r.w-2.6);if(!roadsAt(along(r,s).x,along(r,s).z).some(q=>q.r!==r&&q.e<5))put(r,s,o,1,+(1+rd()*1.5).toFixed(2),+(1.4+rd()*4).toFixed(2))}
+ for(const r of roads){if(r.kind==='track'||r.pave)continue;for(let s=20+rd()*20;s<r.len-14;s+=26+rd()*46){const o=(rd()-.5)*(r.w-2.6);if(!roadsAt(along(r,s).x,along(r,s).z).some(q=>q.r!==r&&q.e<5))put(r,s,o,1,+(1+rd()*1.5).toFixed(2),+(1.4+rd()*4).toFixed(2))}
   if(r.kerb){for(let s=31;s<r.len-10;s+=58)put(r,s,(floor(s)%2?1:-1)*r.w*.22,2,.72,.72);for(let s=44;s<r.len-16;s+=64)for(const k of[-1,1]){const p=along(r,s),x=p.x-p.dz*k*(r.w/2-.2),z=p.z+p.dx*k*(r.w/2-.2),e=roadAt(x,z),d=driveAt(p.x-p.dz*k*(r.w/2+.6),p.z+p.dx*k*(r.w/2+.6),1);if(e&&e.e>-.3&&!d&&!crossAt(r,s,2))put(r,s,k*(r.w/2-.225),3,.42,.86)}}}
  for(const a of parking)for(const[x,z]of a.bays||[])if(rd()<.6){const[u,v]=toW(a,x,z);decals.push({k:6,x:f3(u),z:f3(v),yaw:rd()*6,w:.9,l:1.3})}}
 
