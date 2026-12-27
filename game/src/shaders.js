@@ -265,6 +265,15 @@ const FMAP=`
   diffuseColor.rgb=c.rgb*tnt.rgb*(lay==float(L_BROKEN)?1.:1.18); gNm=n.xy*2.-1.; gRough=n.b;
   if(hall_){ if(wood_){ float l_=dot(c.rgb,vec3(.3,.6,.1)); diffuseColor.rgb=mix(diffuseColor.rgb,tnt.rgb*mix(vec3(l_),textureLod(tC,vec3(gUv,lay),9.).rgb,.8)*1.18,.45); gNm*=.55; gRough=mix(gRough,.42,.6); } else if(lay==float(L_PLASTIC))gNm*=.35;
     if(uFast<.5&&(lay==float(L_FABRIC)||lay==float(L_LEATHER)||lay==float(L_LINEN))&&fO.w>.018){ vec2 w_=q+fO.zx*3.1,e_=vec2(.012,0.); float a_=vn(w_*5.)*.7+vn(w_*vec2(11.,8.))*.3; vec2 g_=vec2(vn((w_+e_)*5.)*.7+vn((w_+e_)*vec2(11.,8.))*.3,vn((w_+e_.yx)*5.)*.7+vn((w_+e_.yx)*vec2(11.,8.))*.3)-a_; gNm-=clamp(g_*2.2,-.26,.26); diffuseColor.rgb*=.90+.2*a_; } } // cloth is never flat
+  if(hall_&&uFast<.5){ float nr_=smoothstep(9.,3.,length(vWP-cameraPosition)); if(nr_>0.){ // years of use: edges rubbed pale, tops not equally smooth everywhere
+    #ifndef PRIM_ROUND
+    if(vOS.x+vOS.y+vOS.z<9.){ vec3 ed_=max(vOS*.5-abs(vOP-fO.xyz),0.); float md_=max(min(ed_.x,ed_.y),min(max(ed_.x,ed_.y),ed_.z)),n_=vn(q*31.+fO.xz)*.6+vn(q*113.)*.4,we_=nr_*smoothstep(.016*smoothstep(.36,.80,n_)+.0015,.0,md_);
+      if(wood_)diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.55+vec3(.030,.021,.012),we_*.62); else if(lay==float(L_PAINT)||lay==float(L_PLASTIC))diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb,vec3(.20,.19,.18),.55),we_*.55); }
+    #else
+    if(lay==float(L_PLASTIC)&&vOS.y>.008&&vOS.y<.0165&&on.y>.5&&vOS.x>.15&&vOS.x<.32&&min(tnt.r,tnt.b)>.42&&abs(normalize(cross(dFdx(vWP),dFdy(vWP))).y)>.95){ vec2 l_=(vOP.xz-fO.xz)/(vOS.x*.5); float r_=length(l_),h_=h1(floor(fO.x*9.)+floor(fO.z*7.)*3.7),w_=fwidth(r_)+.01; // a plate: a flat middle and a rim that rises, some with a coloured line
+      gNm=-l_/max(r_,.01)*.42*(smoothstep(.60,.68,r_)-smoothstep(.90,.98,r_)); gRough=.16; gAO*=1.-.22*smoothstep(.10,.0,abs(r_-.63)); if(h_>.4)diffuseColor.rgb=mix(diffuseColor.rgb,h_>.7?vec3(.10,.17,.34):vec3(.36,.12,.09),bnd(r_,.86,.90,w_)*.85); }
+    #endif
+    if(wood_&&on.y>.7)gRough=clamp(gRough+nr_*(vn(q*4.3)*.6+vn(q*13.)*.4-.5)*.34,.12,1.); } }
   if(lay==float(L_TILE)&&gIn>.5)diffuseColor.rgb=mix(diffuseColor.rgb,tnt.rgb*.80,.35);
   if(lay==float(L_WPAPER)){ vec3 av_=textureLod(tC,vec3(gUv,lay),9.).rgb; float b_=tnt.b<=.0031308?tnt.b*12.92:1.055*pow(tnt.b,1./2.4)-.055; int pr_=int(b_*255.+.5)&3; // three prints
     if(pr_==0)diffuseColor.rgb=mix(diffuseColor.rgb,tnt.rgb*av_*1.18,.42);
@@ -497,7 +506,7 @@ const FLIGHTS=`
     float lit=1.,thr=.85,sunT=sunV;
     #if defined(CARD)&&!defined(LOWQ)
     { // each leaf by the way it is turned: bright where its lit side shows, glowing where the sun comes through from behind, and a little sun trickles through the whole crown
-      vec3 cn=normalize(cross(dFdx(vWP),dFdy(vWP))); cn*=dot(cn,cameraPosition-vWP)<0.?-1.:1.; float cl=dot(cn,uSunD),k=.85-.5*smoothstep(15.,60.,vLod);
+      vec3 cn=normalize(cross(dFdx(vWP),dFdy(vWP))); cn*=dot(cn,cameraPosition-vWP)<0.?-1.:1.; float cl=dot(cn,uSunD),k=.80-.56*smoothstep(5.,34.,vLod);
       lit=mix(1.,cl>0.?.5+1.4*cl:.42,k); thr=.95*mix(1.,cl<0.?.55-2.1*cl:.35,k); sunT=max(sunV,.3*gAO*cloudSh(wp)); }
     #endif
     if(sunT>.001){
@@ -748,6 +757,9 @@ gl_FragColor.rgb=mix(uFogC+uFogS*fs,min(gl_FragColor.rgb,vec3(48.)),ff);
       #endif
       #ifdef M_TERRAIN
       gl_FragColor.a=1.+gWetA; // tells post.js where wet ground mirrors the street
+      #endif
+      #if defined(M_PRIM)&&!defined(IS_GLASS)&&!defined(LODMESH)
+      gl_FragColor.a=1.+step(.5,gIn)*smoothstep(.93,.99,wN.y)*smoothstep(.72,.30,gRough)*(1.-gMetal); // and where a polished floor or table mirrors the room
       #endif
       }`);
     if(GLX.smooth){s.vertexShader=s.vertexShader.replaceAll('flat varying','varying');s.fragmentShader=s.fragmentShader.replaceAll('flat varying','varying');}

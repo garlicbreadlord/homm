@@ -21,12 +21,17 @@ function mk(P,N,B,I,UV){const g=new THREE.InstancedBufferGeometry();g.setAttribu
 const from=(g,fix)=>{fix&&fix(g);const a=g.attributes,ix=g.index?[...g.index.array]:[...Array(a.position.count).keys()];return mk([...a.position.array],[...a.normal.array],null,ix,[...a.uv.array]);};
 const wedge=()=>{const s=new THREE.Shape();s.moveTo(-.5,-.5);s.lineTo(.5,-.5);s.lineTo(-.5,.5);const g=new THREE.ExtrudeGeometry(s,{depth:1,bevelEnabled:false});g.translate(0,0,-.5);return from(g);};
 // A padded box: round edges and corners, faces that swell a little. bev is negative where the face bulges past the box.
-function softBox(){const N1=[[-1,-45],[-1,-22.5],[-1,0],[0,0],[1,0],[1,22.5],[1,45]].map(([f,a])=>[f,Math.tan(a*Math.PI/180)]),P=[],N=[],B=[],I=[],U=[];
+function softBox(){const N1=[[-1,-45],[-1,-30],[-1,-15],[-1,0],[0,0],[1,0],[1,15],[1,30],[1,45]].map(([f,a])=>[f,Math.tan(a*Math.PI/180)]),P=[],N=[],B=[],I=[],U=[];
   for(let a=0;a<3;a++)for(const s of[-1,1]){const u=(a+1)%3,v=(a+2)%3,o=P.length/3;
     for(const[fu,tu]of N1)for(const[fv,tv]of N1){const d=[0,0,0],p=[0,0,0],b=[0,0,0];d[a]=s;d[u]=tu;d[v]=tv;const l=Math.hypot(...d);for(let k=0;k<3;k++)d[k]/=l;
       p[a]=s/2;p[u]=fu/2;p[v]=fv/2;b[a]=1-Math.abs(d[a]);b[u]=fu?1-Math.abs(d[u]):0;b[v]=fv?1-Math.abs(d[v]):0;const w=(1-fu*fu)*(1-fv*fv);b[a]-=tu||tv?0:.42*w+(fu&&fv?0:.16);
       const n=[...d];if(!tu)n[u]+=fu*.16;if(!tv)n[v]+=fv*.16;const m=Math.hypot(...n);P.push(...p);N.push(...n.map(x=>x/m));B.push(...b);U.push(2,0);}
-    for(let i=0;i<6;i++)for(let j=0;j<6;j++){const q=o+i*7+j;s>0?I.push(q,q+7,q+8,q,q+8,q+1):I.push(q,q+8,q+7,q,q+1,q+8);}}
+    for(let i=0;i<8;i++)for(let j=0;j<8;j++){const q=o+i*9+j;s>0?I.push(q,q+9,q+10,q,q+10,q+1):I.push(q,q+10,q+9,q,q+1,q+10);}}
+  return mk(P,N,B,I,U);}
+// A can, a plate, a table leg: a cylinder whose rims are rounded like the edges of the boxes. top: how wide the upper end is
+function rounded(top){const S=20,P=[],N=[],B=[],U=[],I=[],at=(x,y,z,n,b,u,v)=>{P.push(x,y,z);N.push(...n);B.push(...b);U.push(u,v);return P.length/3-1;},sl=.5-top,l=Math.hypot(1,sl),ring=[[],[],[],[]];
+  for(let i=0;i<=S;i++){const t=i/S*Math.PI*2,s=Math.sin(t),c=Math.cos(t),R=[Math.abs(s),0,Math.abs(c)],side=[s/l,sl/l,c/l];ring[0].push(at(.5*s,-.5,.5*c,[0,-1,0],R,i/S,0));ring[1].push(at(.5*s,-.5,.5*c,side,[0,1,0],i/S,0));ring[2].push(at(top*s,.5,top*c,side,[0,1,0],i/S,1));ring[3].push(at(top*s,.5,top*c,[0,1,0],R,i/S,1));}
+  for(let i=0;i<S;i++){for(let k=0;k<3;k++){const a=ring[k][i],b=ring[k][i+1],c=ring[k+1][i+1],d=ring[k+1][i];I.push(a,b,c,a,c,d);}if(i&&i<S-1)I.push(ring[3][0],ring[3][i],ring[3][i+1],ring[0][0],ring[0][i+1],ring[0][i]);}
   return mk(P,N,B,I,U);}
 // A hanging: cloth gathered at the top that opens into folds
 function drape(){const nx=26,ny=4,P=[],N=[],I=[],U=[],Z=(x,y)=>{const g=.55+.45*Math.min(1,(.5-y)*3);return(.44*g*Math.sin((x+.03*Math.sin(y*5))*25.13+.5*Math.sin(x*9+1)));};
@@ -34,8 +39,8 @@ function drape(){const nx=26,ny=4,P=[],N=[],I=[],U=[],Z=(x,y)=>{const g=.55+.45*
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const q=o+j*(nx+1)+i,r=q+nx+1;s>0?I.push(q,q+1,r+1,q,r+1,r):I.push(q,r+1,q+1,q,r,r+1);}}
   return mk(P,N,null,I,U);}
 export const SHAPES={
-  panel:()=>from(new THREE.BoxGeometry(1,1,1)),box:chamferBox,cyl:()=>from(new THREE.CylinderGeometry(.5,.5,1,18,1)),
-  cone:()=>from(new THREE.CylinderGeometry(.3,.5,1,18,1)),wedge,sph:()=>from(new THREE.SphereGeometry(.5,16,11)),glass:()=>from(new THREE.BoxGeometry(1,1,1)),soft:softBox,drape
+  panel:()=>from(new THREE.BoxGeometry(1,1,1)),box:chamferBox,cyl:()=>rounded(.5),
+  cone:()=>rounded(.3),wedge,sph:()=>from(new THREE.SphereGeometry(.5,16,11)),glass:()=>from(new THREE.BoxGeometry(1,1,1)),soft:softBox,drape
 };
 
 // Empty slots hold a speck far below the ground: a zero matrix would divide by zero in the shader

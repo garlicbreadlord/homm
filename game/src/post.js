@@ -65,7 +65,7 @@ const UP=`precision highp float; varying vec2 vUv; uniform sampler2D t; uniform 
 void main(){ vec3 s=texture2D(t,vUv).rgb*4.; s+=(texture2D(t,vUv+vec2(px.x,0)).rgb+texture2D(t,vUv-vec2(px.x,0)).rgb+texture2D(t,vUv+vec2(0,px.y)).rgb+texture2D(t,vUv-vec2(0,px.y)).rgb)*2.;
  s+=texture2D(t,vUv+px).rgb+texture2D(t,vUv-px).rgb+texture2D(t,vUv+vec2(px.x,-px.y)).rgb+texture2D(t,vUv+vec2(-px.x,px.y)).rgb; gl_FragColor=vec4(s/16.*k+texture2D(t2,vUv).rgb,1.); }`;
 const FIN=`${COMMON}
-uniform sampler2D tS; uniform sampler2D tV; uniform sampler2D tB; uniform vec2 uHalf; uniform float uTime; uniform float uExp; uniform vec3 uFogC; uniform vec3 uTint; uniform float uSat; uniform float uGrain; uniform float uVig; uniform float uHurt; uniform float uFade; uniform float uMoon; uniform float uFlash; uniform float uLift; uniform float uDay; uniform sampler2D tE; uniform vec2 uPx; uniform sampler2D tR; uniform mat4 uP; uniform float uMir; uniform vec4 uRif; uniform float uTr; uniform float uQk;
+uniform sampler2D tS; uniform sampler2D tV; uniform sampler2D tB; uniform vec2 uHalf; uniform float uTime; uniform float uFlr; uniform float uExp; uniform vec3 uFogC; uniform vec3 uTint; uniform float uSat; uniform float uGrain; uniform float uVig; uniform float uHurt; uniform float uFade; uniform float uMoon; uniform float uFlash; uniform float uLift; uniform float uDay; uniform sampler2D tE; uniform vec2 uPx; uniform sampler2D tR; uniform mat4 uP; uniform float uMir; uniform vec4 uRif; uniform float uTr; uniform float uQk;
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 aces(vec3 v){ v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*v; vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.4329510)+.238081; return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.); }
 // Neutral film curve: straight middle, soft shoulder, toe that keeps detail in the shadows.
@@ -95,14 +95,14 @@ void main(){
   else { // sharpen, held between the neighbours so edges don't ring
     vec3 n1=texture2D(tS,V+vec2(uPx.x,0)).rgb,n2=texture2D(tS,V-vec2(uPx.x,0)).rgb,n3=texture2D(tS,V+vec2(0,uPx.y)).rgb,n4=texture2D(tS,V-vec2(0,uPx.y)).rgb; vec3 mn=min(min(n1,n2),min(n3,n4)),mx=max(max(n1,n2),max(n3,n4)); s=clamp(s+(s-(n1+n2+n3+n4)*.25)*.22,min(mn,s),max(mx,s)); }
   #ifndef LITE
-  if(uMir>.02&&dz<1.){ float wa=(texture2D(tS,V).a-1.)*uMir; if(wa>.02){ // wet ground mirrors the street: a short search through the depth picture
-    vec3 p=vpos(V,dz),V=normalize(p),w=(uCW*vec4(p,1.)).xyz; float k=min(1.,6./-p.z); vec2 a=w.xz*7.; k*=k; vec3 n=normalize(vec3(.007*sin(a.x*1.3+a.y+uTime*3.)*k*wa,1.,.007*sin(a.y*1.7-a.x+uTime*2.6)*k*wa)); n=transpose(mat3(uCW))*n;
+  if(uMir+uFlr>.02&&dz<1.){ float wa=(texture2D(tS,V).a-1.)*max(uMir,uFlr); if(wa>.02){ // wet ground mirrors the street: a short search through the depth picture
+    vec3 p=vpos(V,dz),V=normalize(p),w=(uCW*vec4(p,1.)).xyz; float k=min(1.,6./-p.z); vec2 a=w.xz*7.; k*=k*(1.-uFlr); vec3 n=normalize(vec3(.007*sin(a.x*1.3+a.y+uTime*3.)*k*wa,1.,.007*sin(a.y*1.7-a.x+uTime*2.6)*k*wa)); n=transpose(mat3(uCW))*n;
     vec3 r=reflect(V,n); float F=.04+.96*pow(1.-max(dot(-V,n),0.),5.),t=.12+.04*-p.z,st=t,pt=0.; vec2 hu=vec2(-1.); st*=.94+.12*h(gl_FragCoord.xy);
     for(int i=0;i<34;i++){ vec3 q=p+r*t; vec4 c4=uP*vec4(q,1.); vec2 u=c4.xy/c4.w*.5+.5; if(c4.w<=0.||u.x<0.||u.x>1.||u.y>1.||u.y<0.)break; float d=texture2D(tDepth,u).r,z=vpos(u,d).z; if(d<1.&&q.z<z-.02&&q.z>z-max(1.1,st*2.6)){ float lo=pt,hi=t; for(int j=0;j<5;j++){ float m=(lo+hi)*.5; q=p+r*m; c4=uP*vec4(q,1.); u=c4.xy/c4.w*.5+.5; if(q.z<vpos(u,texture2D(tDepth,u).r).z)hi=m; else lo=m; } hu=u; break; } pt=t; st*=1.18; t+=st; }
     { // what the picture does not show is taken as the grey sky, so the mirror has no edges
       float hit=step(0.,hu.x),e=hit*smoothstep(0.,.18,min(hu.x,1.-hu.x))*smoothstep(0.,.30,1.-hu.y)*(1.-.6*smoothstep(25.,60.,t)),f=min(.94,F*2.3+.06)*wa; vec3 c=vec3(0.);
       if(e>.01){ float sp_=(.010+.050*(1.-wa))*(1.+.4*h(gl_FragCoord.yx)); for(int j=0;j<7;j++){float o=float(j)-3.; c+=min(texture2D(tR,clamp(hu+vec2(0.,o*sp_*.5),.002,.998)).rgb,vec3(6.));} c/=7.; }
-      c=mix(uFogC*.86,c,e); s=max(s-uFogC*f*.85,s*(1.-.75*f))+c*f; } } }
+      if(uFlr>.5){s=s*(1.-.6*f*e)+c*f*e;}else{c=mix(uFogC*.86,c,e); s=max(s-uFogC*f*.85,s*(1.-.75*f))+c*f;} } } }
   #endif
   #ifdef LITE
   float ao=1.; vec4 v=vec4(0.);
@@ -139,7 +139,7 @@ export class Post{
     this.down=M(DOWN,{t:{value:null},px:{value:new THREE.Vector2()},first:{value:0},uCap:{value:40}});
     this.ex={at:1,ad:1,key:.2,lo:1,hi:1,dt:0,snap:1}; this.expo=M(EXPO,{t:{value:null},tP:{value:null},uE:{value:new THREE.Vector4()},uF:{value:new THREE.Vector2(1,1)},uK:{value:1}}); const eo={type:THREE.HalfFloatType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false}; this.rE=[0,1].map(()=>new THREE.WebGLRenderTarget(1,1,eo)); this.ei=0; this.day=false;
     this.up=M(UP,{t:{value:null},t2:{value:null},px:{value:new THREE.Vector2()},k:{value:1}});
-    this.fu={...cam,tS:{value:null},tV:{value:null},tB:{value:null},uHalf:{value:new THREE.Vector2()},uTime:U.uTime,uExp:{value:1},uFogC:U.uFogC,uTint:{value:new THREE.Vector3(.98,1,1.05)},uSat:{value:.94},uGrain:{value:.028},uVig:{value:.55},uHurt:{value:0},uFade:{value:1},uMoon:{value:1},uFlash:{value:0},uLift:{value:0},uDay:{value:0},tE:{value:null},uPx:{value:new THREE.Vector2()},tR:{value:null},uMir:{value:0},uRif:{value:new THREE.Vector4()},uTr:{value:0},uQk:{value:0}};
+    this.fu={...cam,tS:{value:null},tV:{value:null},tB:{value:null},uHalf:{value:new THREE.Vector2()},uTime:U.uTime,uExp:{value:1},uFlr:{value:0},uFogC:U.uFogC,uTint:{value:new THREE.Vector3(.98,1,1.05)},uSat:{value:.94},uGrain:{value:.028},uVig:{value:.55},uHurt:{value:0},uFade:{value:1},uMoon:{value:1},uFlash:{value:0},uLift:{value:0},uDay:{value:0},tE:{value:null},uPx:{value:new THREE.Vector2()},tR:{value:null},uMir:{value:0},uRif:{value:new THREE.Vector4()},uTr:{value:0},uQk:{value:0}};
     this.fin=M(FIN,this.fu); this.finL=M(FIN,this.fu,{LITE:1}); this.ao=true; this.samples=4; this.levels=5;
   }
   size(w,h){ w=Math.max(16,w|0);h=Math.max(16,h|0); if(this.w===w&&this.h===h&&this.s===this.samples)return; this.w=w;this.h=h;this.s=this.samples; this.dispose();
@@ -172,6 +172,6 @@ export class Post{
     let src=S,sw=this.w,sh=this.h; if(meter)this.rB.forEach((t,i)=>{if(lite&&!(i&1)||lite&&i>3)return;const u=this.down.uniforms;u.t.value=src.texture;u.px.value.set(.75/sw,.75/sh);u.first.value=i?0:1;u.uCap.value=this.day?14:40;this.pass(this.down,t);src=t;sw=t.width;sh=t.height;});
     if(meter){ const e=this.ex,u=this.expo.uniforms,a=this.rE[this.ei],b=this.rE[this.ei^=1]; u.t.value=this.rB[Math.min(3,this.rB.length-1)].texture; u.tP.value=a.texture; u.uE.value.set(e.key,e.lo,e.hi,e.cap||3.2); u.uF.value.set(e.at,e.ad); u.uK.value=e.snap?1:1-Math.exp(-e.wait*1.6); e.snap=e.wait=0; this.pass(this.expo,b); this.fu.tE.value=b.texture; }
     let up=this.rB[this.rB.length-1]; if(!lite)for(let i=this.rB.length-2;i>=0;i--){const u=this.up.uniforms;u.t.value=up.texture;u.t2.value=this.rB[i].texture;u.px.value.set(1/up.width,1/up.height);this.pass(this.up,this.rU[i]);up=this.rU[i];}
-    const f=this.fu;f.uQk.value=this.quick?1:0;f.tS.value=S.texture;f.tV.value=this.rV.texture;f.tB.value=up.texture;f.tR.value=this.rB[0].texture;f.uMir.value=(this.day||U.uRealm.value.x>0)&&U.uWet.value>.3&&this.type===THREE.HalfFloatType?Math.min(1,(U.uWet.value-.3)*2):0;f.uPx.value.set(1/this.w,1/this.h);f.uHalf.value.set(this.w>>1,this.h>>1);this.pass(lite?this.finL:this.fin,this.trip?.rt()||null);this.trip?.draw();
+    const f=this.fu;f.uQk.value=this.quick?1:0;f.tS.value=S.texture;f.tV.value=this.rV.texture;f.tB.value=up.texture;f.tR.value=this.rB[0].texture;f.uMir.value=(this.day||U.uRealm.value.x>0)&&U.uWet.value>.3&&this.type===THREE.HalfFloatType?Math.min(1,(U.uWet.value-.3)*2):0;f.uFlr.value=this.mirror&&U.uIndoor.value>.5&&this.type===THREE.HalfFloatType?1:0;f.uPx.value.set(1/this.w,1/this.h);f.uHalf.value.set(this.w>>1,this.h>>1);this.pass(lite?this.finL:this.fin,this.trip?.rt()||null);this.trip?.draw();
   }
 }

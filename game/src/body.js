@@ -3,7 +3,7 @@
 // parts, so elbows and knees bend smoothly. All people share one mesh: a small data texture holds each person's parts and colours.
 import * as THREE from 'three';
 import {patch} from './shaders.js';
-import {MOVE,WALKS,RUNS,Stander,frame,foot} from './motion.js';
+import {MOVE,WALKS,RUNS,Stander,Boxer,frame,foot} from './motion.js';
 import {FRIENDS,ERA,PART,NB,JOINT,PARENT,BIT,GEAR,WARM,gear,CURL,MARKS,MK,EY,wears,headbits,skirts,HIPS,CHEST,HEAD,UAL,UAR,FAL,FAR,HAL,HAR,THL,THR,SHL,SHR,FTL,FTR,ROW,TW,VDEF,VP,POSE,VERT,FP,NRM,LIT,FIN,buildFigure,textures} from './figure.js';
 export * from './figure.js';export {MOVE};
 const {sin,cos,abs,min,max,PI,exp,hypot,sqrt,sign,floor}=Math,cl=(v,a=0,b=1)=>min(b,max(a,v)),mixf=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t);},damp=(a,b,k,dt)=>a+(b-a)*(1-exp(-k*dt));
@@ -104,6 +104,7 @@ export class Pose{ // where every part is: P joint positions, R rotations (rest 
     const ph=this.phase*2*PI,sit=this.sit,idle=(1-mv)*(1-sit),sw=(sin(t*.23+this.style[2]*9)*.35+(this.lead=damp(this.lead??(this.style[2]<.5?-1:1),sin(t*.11+this.style[3]*20)>0?1:-1,1.6,dt))*1.15)*idle/* the weight rests on one leg */,rest=ss(-.1,.9,sw*(this.style[2]<.5?1:-1)),tilt=sw*(.014+.040*rest)/* most on the back leg: then the free knee has room to give */,P=this.P,R=this.R;
     // what was recorded: S is the step they are in, mixed with how they stand
     const S=this.S||=new Float32Array(19),amp=cl(sp/mixf(gw.v,gr.v,run),.6,1.2);if(rec){const I=(this.stander||=new Stander()).update(dt,this.talk>.3&&!(o.fear||o.duck)?'talk':'idle');if(mv>.001){const f=this.phase*32+(mir?16:0);frame(S,gw,f,mir,1);if(run>.001){frame(S1,gr,f,mir,1);for(let i=0;i<19;i++)S[i]+=(S1[i]-S[i])*run;}const up=mixf(1,.45,o.guard||0);for(let i=0;i<8;i++)S[i]*=amp*(i>2?up:1);for(let i=0;i<19;i++)S[i]=I[i]+(S[i]-I[i])*mv;}else S.set(I);if(sit>.01||kn>.01){const q=1-max(sit,kn);for(let i=0;i<3;i++){S[i]*=q;S[16+i]*=q;}}for(let i=0;i<8;i++)S[i]*=MOVE.body;}
+    const bx=rec&&(o.box||this.boxer?.w)?(this.boxer||=new Boxer()).update(dt,o.box&&!o.sit,o.sw||0):0;if(bx){const X=this.boxer.x;for(let i=0;i<19;i++)S[i]+=(X[i]-S[i])*bx*(i<3||i>15?1-.7*mv:1);S[1]-=hy*bx*(1-.7*mv);S[4]+=hy*bx*(1-.7*mv);this.fist=max(this.fist,.97*bx);}
     // feet: on the ground they move back exactly as fast as the body goes forward, so they stand still on the pavement
     const F=this.foot,pit=[0,0];let hip=1e9,gd=1e9;
     for(let k=0;k<2;k++){const sd=k?1:-1,p=(this.phase+(k?.5:0))%1,half=D*L;let f,y=0,a=0,piv=0;
@@ -129,14 +130,14 @@ export class Pose{ // where every part is: P joint positions, R rotations (rest 
     for(let k=0;k<2;k++){const sd=k?1:-1,ua=3+k,fa=5+k,ha=7+k,c=k?-cross:cross;at(ua,1);
       // a: swing forward (+), b: away from the body, e: elbow
       let a=-c*mixf(.34*this.style[0],.72,run)+.02,b=.055+.03*run,e=mixf(.18+max(0,-c)*.22,1.55+max(0,-c)*.3,run),tw=.0;a=mixf(a,.035+sw*.05+(k?.05:-.02)*(this.style[3]-.3)+sin(t*.8+k*2)*.008,(1-mv)*(1-run));e+=(1-mv)*(1-run)*(.05+.16*(k?this.style[3]:1-this.style[3]));tw+=(1-mv)*(1-run)*-.10;
-      const A4=8+k*4;if(rec){const m=MOVE.arms;a=mixf(a,S[A4]*(gc<0?.6:1),m);b=mixf(b,max(.05,S[A4+1]),m);tw=mixf(tw,cl(S[A4+2],-2,.35),m);e=mixf(e,S[A4+3],m);}
+      const A4=8+k*4;if(rec){const m=MOVE.arms;a=mixf(a,S[A4]*(gc<0?.6:1),m);b=mixf(b,max(.05,S[A4+1]),m);tw=mixf(tw,cl(S[A4+2],-2,.35),m);e=mixf(e,S[A4+3],m);if(bx){a=mixf(a,S[A4],bx);b=mixf(b,S[A4+1],bx);e=mixf(e,S[A4+3],bx);}}
       if(sit>.01){a=mixf(a,.48,sit);b=mixf(b,.10,sit);e=mixf(e,.55,sit);tw=mixf(tw,-.35,sit);}
       if(this.talk>.01&&rec){const w=this.talk*sit;/* who stands has it from S already */if(w>.01){a=mixf(a,max(.12,S[A4]+.12),w);b=mixf(b,max(.08,S[A4+1]),w);tw=mixf(tw,cl(S[A4+2],-2,.35),w);e=mixf(e,max(.55,S[A4+3]),w);}}else if(this.talk>.01){const g=.5+.5*sin(t*(1.9+k*.7)+k*2)*sin(t*.83+k);a=mixf(a,.32+.22*g,this.talk*(k?1:.65));e=mixf(e,1.25+.45*g,this.talk*(k?1:.65));tw-=.4*this.talk*g;}
       const dr=this.drop[k]=damp(this.drop[k],o.arm?.[k]?1:0,7,dt),af=this.fear*(1-run)*(1-dr);if(af>.01){a=mixf(a,1.0+.5*this.crouch,af);e=mixf(e,2.1+.15*this.crouch,af);b+=.12*this.fear;}if(dr>.01){a=mixf(a,.03-c*.08,dr);e=mixf(e,.10,dr);b=mixf(b,.045,dr);}
       a+=this.fx*.8;b+=abs(this.fz)*.6;
       if(k&&this.wave>.01){a=mixf(a,.42,this.wave);b=mixf(b,.52,this.wave);e=mixf(e,2.25,this.wave);}
       eul(q1,a,0,sd*b);if(k&&this.wave>.01)q1.multiply(q2.setFromAxisAngle(AY,-1.35*this.wave));else if(tw)q1.multiply(q2.setFromAxisAngle(AY,-sd*tw));R[ua].copy(R[1]).multiply(q1);at(fa,ua);
-      R[fa].copy(R[ua]).multiply(q2.setFromAxisAngle(AX,e));if(k&&this.wave>.01)R[fa].multiply(q2.setFromAxisAngle(AZ,sin(t*9)*.42*this.wave));at(ha,fa);R[ha].copy(R[fa]).multiply(eul(q2,-.05-.1*run+c*.10*mv*(1-run),0,sd*-.05));
+      R[fa].copy(R[ua]).multiply(q2.setFromAxisAngle(AX,e));if(k&&this.wave>.01)R[fa].multiply(q2.setFromAxisAngle(AZ,sin(t*9)*.42*this.wave));at(ha,fa);R[ha].copy(R[fa]).multiply(eul(q2,(-.05-.1*run+c*.10*mv*(1-run))*(1-bx),0,sd*-.05*(1-bx)));
       // leg: two bones from hip to ankle
       const th=9+k,shn=11+k,ft=13+k;at(th,0);const A=P[th],B=F[k];v1.subVectors(B,A);let d=v1.length();const dm=(L1+L2)*.9985;if(d>dm){v1.multiplyScalar(dm/d);d=dm;}
       const ca=cl((L1*L1+d*d-L2*L2)/(2*L1*d),-1,1),h=L1*ca,w=L1*sqrt(max(0,1-ca*ca));v2.copy(v1).multiplyScalar(1/d);v3.set(sd*.06+sit*sd*.05,0,-1);v3.addScaledVector(v2,-v3.dot(v2)).normalize();
@@ -148,7 +149,7 @@ export class Pose{ // where every part is: P joint positions, R rotations (rest 
     const c=cos(yaw),n=sin(yaw);q3.setFromAxisAngle(AY,yaw);for(let i=0;i<NB;i++){const p=P[i],x=p.x*s,z=p.z*s;p.set(o.x+x*c+z*n,o.y+p.y*s,o.z-x*n+z*c);R[i].premultiply(q3);}
     this.clutch(dt,o,s);}
   // What the hands do when somebody just stands there. Now and then they do something else
-  rest(dt,mv,o){this.still=mv>.12||o.sit||o.fear||o.duck||o.hold||o.hands===0||o.arm?.[0]||o.arm?.[1]?0:(this.still||0)+dt;if(this.still>(this.next||(this.next=.8+Math.random()*3))){this.next=this.still+6+Math.random()*14;const r=Math.random();this.pose=r<.20?0:r<.34?1:r<.46?2:r<.58?3:r<.84?4:5;if(this.pose===4&&this.apron)this.pose=1;if(this.pose===5&&this.big>.35)this.pose=3;this.side=Math.random()<.5?0:1;this.both=Math.random()<.4;}
+  rest(dt,mv,o){this.still=mv>.12||o.sit||o.box||o.fear||o.duck||o.hold||o.hands===0||o.arm?.[0]||o.arm?.[1]?0:(this.still||0)+dt;if(this.still>(this.next||(this.next=.8+Math.random()*3))){this.next=this.still+6+Math.random()*14;const r=Math.random();this.pose=r<.20?0:r<.34?1:r<.46?2:r<.58?3:r<.84?4:5;if(this.pose===4&&this.apron)this.pose=1;if(this.pose===5&&this.big>.35)this.pose=3;this.side=Math.random()<.5?0:1;this.both=Math.random()<.4;}
     const P=this.P,R=this.R,free=this.still>0&&this.talk<.15&&this.wave<.1;this.held||=[0,0];const wait=this.pose&&this.was&&this.pose!==this.was&&max(this.held[0],this.held[1])>.06; /* from one to another by way of hanging arms */
     for(let k=0;k<2;k++){const g=free&&!wait&&(this.pose===1||this.pose===2||this.pose===5||this.pose===3&&k===this.side||this.pose===4&&(this.both||k===this.side))?this.pose:0;if(g)this.was=g;const w0=this.held[k]=damp(this.held[k],g?1:0,3.2,dt);if(w0<.01)continue;const w=w0*w0*(3-2*w0),sd=k?1:-1,m=this.was,ua=UAL+k,fa=FAL+k,ha=HAL+k,A=P[ua];
       if(m===1){v1.set(sd*.05,-.05+k*.025,-.232-k*.036);v3.set(sd*.8,-.35,.28);}else if(m===2){v1.set(sd*.05,-.03+k*.015,.158+k*.020);v3.set(sd*.80,-.15,.38);}else if(m===4){v1.set(sd*.172,.030,-.050);v3.set(sd*.55,-.10,.75);}else if(m===5){v1.set(-sd*.060,.135+k*.022,-.150-k*.052);v3.set(sd*.85,-.62,.10);}else{v1.set(sd*.212,.085,-.015);v3.set(sd*.75,.05,.62);} // clasped in front, behind the back, in the pocket, folded, on the hip
