@@ -31,7 +31,7 @@ export class WardrobeUI {
   }
   draw() {
     const D = this.W.wardrobe, K = D.kinds(), G = [...new Set(K.map(k => k.g))], y = this.list.scrollTop, f = document.activeElement?.dataset?.fit; if (!G.includes(this.tab)) this.tab = G[0];
-    this.tabs.hidden = G.length < 2; this.tabs.replaceChildren(...G.map(g => { const b = but('', TABS[g] || g, () => { this.tab = g; D.frame(g === 'clothes' ? 'body' : 'head'); this.draw(); this.list.scrollTop = 0; }); b.dataset.fit = 'tab' + g; b.setAttribute('aria-pressed', g === this.tab); return b; }));
+    this.tabs.hidden = G.length < 2; this.el.classList.toggle('bare', G.length < 2); this.tabs.replaceChildren(...G.map(g => { const b = but('', TABS[g] || g, () => { this.tab = g; D.frame(g === 'clothes' ? 'body' : 'head'); this.draw(); this.list.scrollTop = 0; }); b.dataset.fit = 'tab' + g; b.setAttribute('aria-pressed', g === this.tab); return b; }));
     this.list.replaceChildren(...K.filter(k => k.g === this.tab).map(k => {
       const s = el('section'), r = el('div', 'fit-row'), now = k.options.find(o => o.id === k.value), sw = k.options.some(o => o.color), face = k.options.some(o => o.pic); r.classList.toggle('faces', face); s.append(el('h3', '', k.n), r); if (sw && now) s.firstChild.append(el('em', '', now.n + (now.p ? `, $${now.p}` : '')));
       for (const o of k.options) {
