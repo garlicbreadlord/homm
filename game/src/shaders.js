@@ -443,7 +443,7 @@ const SHADE=`
 // Gives what comes in from all around; d gets where most of it comes from and how one-sided it is, o how open the place is.
 float volIn(vec3 p,out vec3 q){ vec3 d=p-uVa.xyz; d=vec3(uVc.x*d.x-uVc.y*d.z,d.y,uVc.y*d.x+uVc.x*d.z); q=(d-uVb.xyz)*uVa.w; vec3 e=min(q,uVn-1.-q); return smoothstep(-.5,.3,min(e.x,min(e.y,e.z))); }
 vec3 vol(vec3 q,vec3 n,vec3 m,out vec3 d,out float o){ vec3 r=vec3(uVc.x*n.x-uVc.y*n.z,n.y,uVc.y*n.x+uVc.x*n.z); q=clamp(q+r*.72,vec3(0.),uVn-1.); vec3 u=(q+.5)/vec3(uVn.xy,uVn.z*2.);
-  vec4 a=textureLod(tVol,u,0.),b=textureLod(tVol,u+vec3(0.,0.,.5),0.); float w=1./max(a.w,1e-3); b*=w; d=vec3(uVc.x*b.x+uVc.y*b.z,b.y,uVc.x*b.z-uVc.y*b.x); o=b.w; return a.rgb*w*uVs*max(.12,1.+2.*dot(d,m)); }
+  vec4 a=textureLod(tVol,u,0.),b=textureLod(tVol,u+vec3(0.,0.,.5),0.); float w=1./max(a.w,1e-3); b*=w; d=vec3(uVc.x*b.x+uVc.y*b.z,b.y,uVc.x*b.z-uVc.y*b.x); o=b.w; float x=dot(d,m); return a.rgb*w*uVs*(x>0.?1.+2.*x:1./(1.-2.4*x)); }
 // Corners of a room and the foot of the walls get less light. q: place in the room, n: which way the surface looks
 float cnr(vec3 q,vec3 lo,vec3 hi,vec3 n){ vec3 m=max(min(q-lo,hi-q),0.),o=(.30*exp(-m*4.5)+.16*exp(-m*1.3))*(1.-n*n); return (1.-o.x)*(1.-o.y)*(1.-o.z); }
 // Furniture keeps light from the floor below it and the wall behind it

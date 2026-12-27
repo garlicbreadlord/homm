@@ -25,7 +25,7 @@ const T={
 const SUN=20,NU=96,NV=64;
 // SHARE: part of the daylight in a house that all its rooms have in common. INK: indoors the eye is set for that light, and follows the single
 // view only a little.
-const SHARE=.6,INK=.62,EYE=.95;
+const SHARE=.6,INK=.62,EYE=1.06;
 
 // ---- the air: Rayleigh and Mie single scattering on a round planet
 const RG=6360e3,RA=6420e3,HRy=8000,HM=1200,BR=[5.8e-6,13.5e-6,33.1e-6],BO=[.6e-6,1.2e-6,.06e-6];

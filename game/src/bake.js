@@ -71,6 +71,6 @@ export function bake(o){
   // Film and eyes even out what real rooms are like, where a corner gets a hundredth of what the window sill does: the range is
   // narrowed round the average, and a dark house comes out only somewhat darker than a bright one
   let s=0,c=0;const lum=(D,j)=>D[j]*.21+D[j+1]*.72+D[j+2]*.07;for(let i=0;i<q.m;i++)if(q.ok[i]){s+=Math.log(lum(q.D,i*7)+1e-6);c++;}const mid=c?Math.exp(s/c):1,ref=lum(sd,0),to=.8*ref*Math.pow(max(1e-3,mid/ref)/.02,.3),pw=o.soft??.5;
-  for(let i=0;i<q.m;i++){const j=i*7,l=lum(q.D,j)+1e-6,k=to/mid*Math.pow(l/mid,pw-1);for(let e=0;e<3;e++)q.D[j+e]=(q.D[j+e]*.62+l*.38)*k;}s=c=0; // white walls look white to the eye, even in light that came off a wooden floor
+  for(let i=0;i<q.m;i++){const j=i*7,l=lum(q.D,j)+1e-6,k=to/mid*Math.pow(l/mid,pw-1);for(let e=0;e<3;e++)q.D[j+e]=(q.D[j+e]*.36+l*.64)*k;}s=c=0; // white walls look white to the eye, even in light that came off a wooden floor
   const a=new Uint16Array(q.m*4),b=new Uint16Array(q.m*4);for(let i=0;i<q.m;i++){const w=q.ok[i]?1:.015,j=i*7,k=i*4,D=q.D;if(q.ok[i]){s+=lum(D,j);c++;}for(let e=0;e<3;e++){a[k+e]=half(D[j+e]*w);b[k+e]=half(D[j+3+e]*w);}a[k+3]=half(w);b[k+3]=half(D[j+6]*w);}
   return{n:q.n,lo:q.o,h,a,b,mean:c?s/c:0};}
