@@ -25,7 +25,7 @@ const T={
 const SUN=20,NU=96,NV=64;
 // SHARE: part of the daylight in a house that all its rooms have in common. INK: indoors the eye is set for that light, and follows the single
 // view only a little.
-const SHARE=.6,INK=.62;
+const SHARE=.6,INK=.62,EYE=1.06;
 
 // ---- the air: Rayleigh and Mie single scattering on a round planet
 const RG=6360e3,RA=6420e3,HRy=8000,HM=1200,BR=[5.8e-6,13.5e-6,33.1e-6],BO=[.6e-6,1.2e-6,.06e-6];
@@ -156,9 +156,9 @@ export class Daylight{
     c.sort((a,b)=>b[0]-a[0]);const cut=c[NW]?.[0]||0;for(let i=0;i<NW;i++){const e=c[i],a=U.uW0.value[i],b=U.uW1.value[i],m=U.uW2.value[i],x=U.uW3.value[i];if(!e){b.w=0;continue;}const w=e[1];a.set(w.w.x,w.w.y,w.w.z,w.a);b.set(w.nw.x,w.nw.y,w.nw.z,cut?cl((1-cut/e[0])*3):1);m.set(w.lo.x,w.lo.y,w.lo.z,w.c);x.set(w.hi.x,w.hi.y,w.hi.z,w.s);U.uW4.value[i].set(...w.b,w.bk*(1-SHARE*U.uDay.value)*(1+1.3*U.uDay.value*Math.max(0,-w.nw.dot(U.uSunD.value))));}}
   // Doors stand open and walls pass light on: by day a good part of what comes in through all the windows of a house reaches every room
   // of it alike, so that walking from one room to the next is no jump from bright to dark. home: the building one is in, or was in last.
-  shared(dt){const B=this.home,h=this.ho||(this.ho=[.09,.085,.075]),a=U.uAmbIn.value,b=this.amb0,d=U.uDay.value;let t=[.09,.085,.075];if(!b)return;
+  shared(dt,cam){const B=this.home,h=this.ho||(this.ho=[.09,.085,.075]),a=U.uAmbIn.value,b=this.amb0,d=U.uDay.value;let t=[.09,.085,.075];if(!b)return;
     if(B){t=B.dayl;if(!t){const n=Math.max(1,(B.b.rooms||[]).length);t=[0,0,0];for(const w of this.windowsOf(B))for(let q=0;q<3;q++)t[q]+=w.b[q]*Math.min(.9,w.a*w.bk)*.69*SHARE/n;const l=t[0]*.3+t[1]*.6+t[2]*.1,k=l>0?cl(l*.42,.055,.12)/l:0;B.dayl=t=k?t.map((v,q)=>lerp(v,l,.35)*k*[1.07,1,.90][q]):[.06,.055,.05];}}
-    const k=this.jump?1:1-Math.exp(-dt*2.2),c=U.uWinC.value;for(let q=0;q<3;q++)h[q]=lerp(h[q],t[q],k);a.setRGB(b.r+c.x*h[0]*d,b.g+c.y*h[1]*d,b.b+c.z*h[2]*d);this.inl=a.r*.21+a.g*.72+a.b*.07;}
+    const k=this.jump?1:1-Math.exp(-dt*2.2),c=U.uWinC.value;for(let q=0;q<3;q++)h[q]=lerp(h[q],t[q],k);a.setRGB(b.r+c.x*h[0]*d,b.g+c.y*h[1]*d,b.b+c.z*h[2]*d);this.inl=a.r*.21+a.g*.72+a.b*.07;const V=this.vol;if(V?.now&&V.k>0){const m=V.now.mean*V.scale,q=V.at(cam.position.x,cam.position.y,cam.position.z)??m,t=EYE*m**.75*Math.max(m*.3,q)**.25;this.vl=this.jump||!this.vl?t:lerp(this.vl,t,1-Math.exp(-dt*1.6));this.inl=lerp(this.inl,this.vl,V.k);}else this.vl=0;}
   set stale(v){for(const k of this.cas)k.stale=v;}
   // Each cascade is drawn again only when the view has moved away from where it was drawn, or when something that
   // throws a shadow into it moves (moving: 1 near, 2 wide) or changed (stale). At most one wide cascade a frame.
@@ -176,7 +176,7 @@ export class Daylight{
     if(wx)for(const q in wx){if(Math.abs(wx[q]-this.wx[q])>.004||wx[q]!==this.wx[q]&&(wx[q]===0||wx[q]===1)){this.wx[q]=wx[q];ch=1;}}
     this.pend=this.pend||ch;if(this.dirty||this.pend&&this.frame%5===0){this.build();this.dirty=0;this.pend=0;}
     const cz=U.uCld.value;cz.x=(cz.x+dt*.00062*(1+this.wx.rain*2))%1;cz.y=(cz.y+dt*.00027)%1;{const b=this.su.uCb.value;b.w=(b.w+dt*.00005)%1;b.y=Math.cos(b.w*2*Math.PI);b.z=Math.sin(b.w*2*Math.PI);}
-    this.cascades(cam);this.windows(cam,near);this.shared(dt);contact(cam,near);const s=this.su;s.uCam.value.copy(cam.position);s.uPI.value.copy(cam.projectionMatrixInverse);s.uCW.value.copy(cam.matrixWorld);
+    this.cascades(cam);this.windows(cam,near);this.shared(dt,cam);contact(cam,near);const s=this.su;s.uCam.value.copy(cam.position);s.uPI.value.copy(cam.projectionMatrixInverse);s.uCW.value.copy(cam.matrixWorld);
     const P=this.post;if(P){const F=P.fu;{const o=cl(Math.max(this.wx.rain,this.wx.snow));F.uTint.value.set(...n.tint.map((v,q)=>lerp(v,[.93,1.01,1.03][q],o*(1-n.moon))));}F.uSat.value=n.sat*(1-this.wx.snow*.12)*(1-.75*(this.eye||0));F.uVig.value=n.vig+.55*(this.eye||0);F.uGrain.value=n.grain;F.uDay.value=1-n.moon;F.uExp.value=n.moon>.5?n.ex:1;P.ex.key=n.key*(1+this.wx.snow*.7);{const i=n.moon>.5?0:U.uIndoor.value;P.ex.key*=1+1.05*i;P.ex.cap=lerp(3.2,.9,i);P.ex.at=lerp(n.ex,cl(INK/(this.inl||.1),n.ex,9),i);P.ex.ad=lerp(n.ad,.4,i);P.ex.lo=n.lo;P.ex.hi=lerp(U.uVoid.value?Math.min(n.hi,n.ex*1.2):n.hi,13,i) ;}P.ex.dt=dt;if(this.jump)P.ex.snap=1;const w=this.wx;P.volU.uHaze.value=n.moon>.5?(.0026+w.snow*.003+w.rain*.002)*(.3+w.fog*1.4):0;P.volU.uHazeIn.value=n.moon>.5?.0035*(.4+w.fog*1.2):0;P.day=n.moon<.5;
       // where the sun stands in the picture, for the glow and the shafts of light through haze when it is low (post.js)
       const S=U.uSunD.value,q=this.sp||(this.sp=V());cam.getWorldDirection(q);const fr=q.dot(S),lw=cl((38-n.el)/12)*cl(fr*3)*(n.moon>.5?0:1)*(1-cl(Math.max(w.rain,w.snow)*1.2))*(1-.75*U.uIndoor.value);if(lw>0){q.copy(cam.position).addScaledVector(S,900).project(cam);P.volU.uShaft.value.set(q.x*.5+.5,q.y*.5+.5,0,lw);P.volU.uShaftC.value.copy(U.uSunC.value).multiplyScalar(.055);P.volU.uShaftC.value.y*=.90;P.volU.uShaftC.value.z*=.68;}else P.volU.uShaft.value.w=0;

@@ -31,8 +31,8 @@ export class Metro{
     this.pieces=[];this.segs=[];for(let i=0;i<4;i++){const a=this.stations[i],b=this.stations[(i+1)%4],s0=a.s+BOX,s1=(b.s<a.s?b.s+this.track.len:b.s)-BOX,n=ceil((s1-s0)/46),m=ceil((s1-s0)/6),L=(s1-s0)/m;this.pieces.push({s0:a.s-BOX,s1:a.s+BOX,inside:1});for(let k=0;k<n;k++)this.pieces.push({s0:s0+(s1-s0)*k/n,s1:s0+(s1-s0)*(k+1)/n});for(let k=0;k<m;k++){const s=s0+(k+.5)*L;this.track.at(s,A);this.segs.push({x:A.x,z:A.z,yaw:this.track.yaw(s),L:L+.25,on:null});}}
     for(const q of this.pieces){this.track.at((q.s0+q.s1)/2,A);q.x=A.x;q.z=A.z;}
     W.ter.deep=(x,z)=>this.deep(x,z);this.table();
-    const mat=this.mat=placeMat(ROWS),seed=new Bag();seed.box(-.01,-.01,-.01,.01,.01,.01,104,[0,0,0]);const s=this.seed=new THREE.Mesh(seed.geo(),mat);s.position.set(OX,Y,0);s.visible=false;scene.add(s); // one speck, so that the shader is ready before anybody comes down
-    this.tun=placeMat([0,0,0,0]);const s2=new THREE.Mesh(s.geometry,this.tun);s2.position.copy(s.position);s2.visible=false;scene.add(s2);
+    const mat=this.mat=placeMat(ROWS),seed=new Bag();seed.box(-.01,-.01,-.01,.01,.01,.01,104,[0,0,0]);const s=this.seed=new THREE.Mesh(seed.geo(),mat);s.position.set(OX,Y,0);s.visible=false;s.userData.later=1;scene.add(s); // one speck, so that the shader is ready before anybody comes down
+    this.tun=placeMat([0,0,0,0]);const s2=new THREE.Mesh(s.geometry,this.tun);s2.position.copy(s.position);s2.visible=false;s2.userData.later=1;scene.add(s2);
     this.trains=[];if(has('metro'))for(const k of[0,1]){const t=new Train(W,scene,this.track,Array.from({length:CARS},(_,i)=>({k:'metro',flip:i===CARS-1})),{far:330});t.k=k;t.group.visible=false;t.shown=1;this.trains.push(t);}
     this.half=(this.trains[0]?.len||50.8)/2;
     this.doors=this.portals();this.arms=this.gates();this.board=this.boards();this.eyes=this.lamps();this.beam=api.light({kind:2,c:'#fff1d6',i:150,r:52,co:cos(.62),ci:cos(.2),on:0});}

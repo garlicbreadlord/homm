@@ -1,6 +1,7 @@
 // Generates building plans off the main thread, and rebuilds the distant mesh of a damaged building.
 import {PROBE,pack,graph,shell,farShell,encode} from './lod.js';
 import {buildPlan} from './plans.js';
+import {bake} from './bake.js';
 const C=new Map();
 function plan(key){let b=C.get(key);if(b){C.delete(key);C.set(key,b);return b;}b=buildPlan(key,PROBE,key);
   // Upper stair flights hang low over the flight below them: trim the risers so a person fits under
@@ -12,4 +13,4 @@ export function template(key,send){const b=plan(key),ps=b.pieces,P=pack(ps),G=gr
   const N=150,parts=Math.ceil(ps.length/N);send({t:'tpl',key,n:ps.length,parts,meta,grp,tx,r:r+1.5,P,G},[P.D.buffer,P.role.buffer,P.blk.buffer,P.slot.buffer,P.order.buffer,G.bb.buffer,G.st.buffer,G.no.buffer,G.N.buffer,G.ro.buffer,G.R.buffer,G.base.buffer]);
   for(let i=0;i<parts;i++)send({t:'ps',key,i,ps:ps.slice(i*N,i*N+N)},[]);}
 export function hurt(m){const b=plan(m.key),ps=b.pieces.filter((p,i)=>!m.dead[i]),q=shell(ps,{inside:1,doors:(b.doors||[]).map((d,i)=>({...d,dead:m.doors[i]}))}),mid=encode(q),far=encode(b.h>30?farShell(q,280,.36):farShell(q));return{t:'mesh',id:m.id,v:m.v,mid,far};}
-if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope)onmessage=e=>{const m=e.data;try{if(m.t==='plan')template(m.key,(o,t)=>postMessage(o,t));else if(m.t==='mesh'){const o=hurt(m);postMessage(o,[o.mid.buffer,o.far.buffer]);}}catch(x){postMessage({t:'err',key:m.key,id:m.id,e:String(x.stack||x)});}};
+if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope)onmessage=e=>{const m=e.data;try{if(m.t==='plan')template(m.key,(o,t)=>postMessage(o,t));else if(m.t==='light'){const o=bake(m);postMessage({t:'light',id:m.id,...o},[o.a.buffer,o.b.buffer]);}else if(m.t==='mesh'){const o=hurt(m);postMessage(o,[o.mid.buffer,o.far.buffer]);}}catch(x){postMessage({t:'err',key:m.key,id:m.id,e:String(x.stack||x)});}};

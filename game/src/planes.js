@@ -109,12 +109,12 @@ export class Planes{
       if(r.kind==='blimp')g.ellipse(x,y,9,4,0,0,7);else{g.moveTo(x,y-8);for(const[a,b]of[[1.5,-3],[9,1],[9,3],[1.5,1.6],[1.2,5],[4,7],[4,8.4],[-4,8.4],[-4,7],[-1.2,5],[-1.5,1.6],[-9,3],[-9,1],[-1.5,-3]])g.lineTo(x+a,y+b);g.closePath();}g.stroke();g.fill();g.strokeStyle='rgba(250,245,230,.92)';g.lineWidth=3.4;g.strokeText(n,x,y+17);g.fillStyle='#3a352b';g.fillText(n,x,y+17);}g.restore();}
   get free(){const W=this.W;return !W.realm?.on&&!W.royale?.on&&!W.story?.on;}
   // so that the first plane does not wait for its shaders
-  warm(on){const v=this.W.fleet.pool.plane?.[0],j=this.W.fleet.pool.jet?.[0];for(const x of[v,j]){if(!x)continue;if(on){x.group.visible=false;this.W.scene.add(x.group);}else{this.W.scene.remove(x.group);x.group.visible=true;}}}
+  warm(on){const v=this.W.fleet.pool.plane?.[0],j=this.W.fleet.pool.jet?.[0];for(const x of[v,j]){if(!x)continue;if(on){x.group.visible=false;x.group.userData.later=1;this.W.scene.add(x.group);}else{this.W.scene.remove(x.group);x.group.visible=true;}}}
   adopt(v,r){const W=this.W;v.ent=W.phys.map.get(v.cols[0].handle);v.wheelPos.forEach((p,i)=>v.ctl.setWheelRadius(i,v.wheelRadii[i]));v.A={thr:0,rpm:0,air:0,down:1,set:null,stall:0,ht:0,x:0,y:0,burn:0,gun:0,load:4,re:0,rounds:600,spin:0,fold:0,late:0,n:1};v.aloft=0;v.gone=0;v.rpm=0;if(v.nogear)this.sag(v);v.body3.setLinearDamping(0);v.body3.setGravityScale(v.fly.gas?.12:1,true);}
   now(v){const q=v.q;return atan2(2*(q.x*q.z+q.w*q.y),1-2*(q.x*q.x+q.y*q.y));} // the way its nose points
   enter(v){this.v=v;this.ay=this.now(v);this.ap=0;this.cy=null;this.D=null;v.aloft=0;v.A.late=0;const ui=this.W.ui;if(v.kind==='plane')this.W.delay.push([.9,()=>{if(this.W.drive===v&&!v.wreck)this.W.sfxRaw.play('prop_start',{p:A(v.pos)});}]);
-    if(v.fly.gas)ui.tip?.('blimp',[['W S','forward, back'],['A D','turn'],['Space','up'],['Z','down'],['V','next view'],['E','get out']]);
-    else{if(!ui.tip?.('plane',[['W S','throttle'],['Mouse','where to fly'],['A D','turn'],['Space Z','nose up, down'],['V','next view'],['E','get out']])&&v.kind==='jet')ui.tip?.('jet',[['Left click','guns'],['Right click','missile'],['Shift','afterburner'],['W S','throttle'],['E','get out']]);}}
+    if(v.fly.gas)ui.tip?.('blimp',[['W S','forward, back'],['A D','turn'],['Space','up'],['Z','down'],['V','next view'],['F','get out']]);
+    else{if(!ui.tip?.('plane',[['W S','throttle'],['Mouse','where to fly'],['A D','turn'],['Space Z','nose up, down'],['V','next view'],['F','get out']])&&v.kind==='jet')ui.tip?.('jet',[['Left click','guns'],['Right click','missile'],['Shift','afterburner'],['W S','throttle'],['F','get out']]);}}
   // Getting out in the air: a parachute, and the plane goes on without anybody
   leave(v){this.v=null;this.show(0);if(this.W.camMode)this.W.camMode=false;const h=v.A?.h||0;v.aloft=!v.wreck&&!v.fly.gas&&v.A.air>.3&&h>3?1:v.fly.gas&&h>2.2?1:0;if(h>7&&!this.W.royale?.on)this.jump=1;}
   // main.js has put the player beside it by now
@@ -295,7 +295,7 @@ export class Planes{
     this.show(1);const set=(e,k,x)=>{if(e['_'+k]!==x){e['_'+k]=x;if(k==='t')e.textContent=x;else if(k==='h')e.style.visibility=x?'hidden':'';else e.style.transform=x;}};const c=t3.copy(v.group.position).addScaledVector(d,500);if(m==='driver')c.copy(W.cam.position).addScaledVector(d,500);c.project(W.cam);const pt=!s.gas&&m!=='orbit'&&!v.wreck;
     set(E.g,'h',!pt||c.z>1||m==='driver'&&v.kind!=='jet');if(pt&&c.z<1)set(E.g,'x',`translate(${(c.x*.5*innerWidth).toFixed(1)}px,${(-c.y*.5*innerHeight).toFixed(1)}px)`);set(E.a,'h',!pt||a.air<.2||m==='driver');if(pt&&m!=='driver'){const o=t3.copy(v.group.position).add(t2.set(-sin(this.ay)*cos(this.ap),sin(this.ap),-cos(this.ay)*cos(this.ap)).multiplyScalar(500)).project(W.cam);set(E.a,'x',`translate(${(o.x*.5*innerWidth).toFixed(1)}px,${(-o.y*.5*innerHeight).toFixed(1)}px)`);}
     set(E.h,'t',String(max(0,Math.round(a.h*3.281/5)*5)));set(E.warn,'t',a.stall?'Stall. Nose down':a.warn?'Too slow':'');const j=v.kind==='jet';if(E.box.hidden===j)E.box.hidden=!j;if(j){set(E.sh,'t',a.load?String(a.load):'Empty');set(E.mg,'t',a.rounds>0?String(a.rounds):'Empty');set(E.bar,'x',`scaleX(${(a.load<4?a.re/6:1).toFixed(2)})`);}}
-  // The label at E, for those whose doors are high up
+  // The label at F, for those whose doors are high up
   uses(c){const W=this.W;if(W.drive)return;for(const v of W.cars){if(v.own!=='air'||v.wreck||v.remote||v.kind==='plane'||v.kind==='jet'||hypot(v.pos.x-W.player.p.x,v.pos.z-W.player.p.z)>16)continue;for(const s of[-1,1]){const p=t1.set(s*v.size[0]*.52,v.kind==='airliner'?1.75:1.5,v.door).applyQuaternion(v.q).add(v.pos);c(p,'Fly the '+PLANES[v.kind].toLowerCase(),()=>this.api.enterCar(v),.9);}}}
 
   // ---- a place to stand. Looks round from x,z for flat free ground as wide as the wings; null when there is none within far metres

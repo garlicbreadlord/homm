@@ -152,14 +152,14 @@ export class Army{
   constructor(W,api){Object.assign(this,{W,api,sh:[],felled:[],mode:0,ay:0,ap:0});
     this.bolt=new THREE.InstancedMesh(new THREE.CylinderGeometry(.05,.02,1,6).rotateX(PI/2),new THREE.MeshBasicMaterial({color:new THREE.Color(7,3.4,1.1)}),24);this.bolt.count=0;this.bolt.visible=false;this.bolt.frustumCulled=false;W.scene.add(this.bolt);this.hud();}
   // so that the first look at a tank does not wait for its shaders
-  warm(on){for(const k in ARMY){const v=this.W.fleet.pool[k]?.[0];if(!v)continue;if(on){v.group.visible=false;this.W.scene.add(v.group);}else{this.W.scene.remove(v.group);v.group.visible=true;}}}
+  warm(on){for(const k in ARMY){const v=this.W.fleet.pool[k]?.[0];if(!v)continue;if(on){v.group.visible=false;v.group.userData.later=1;this.W.scene.add(v.group);}else{this.W.scene.remove(v.group);v.group.visible=true;}}}
   adopt(v,r){const s=r.arms;v.ent=this.W.phys.map.get(v.cols[0].handle);if(v.tur){Object.assign(v.tur,{yaw:s?.yaw||0,pitch:s?.pitch||0,vy:0,vp:0,rc:0});v.arms=s||(r.arms={shells:v.main.n,rounds:v.mg.n,load:0,yaw:0,pitch:0});v.mgT=0;this.pose(v);}
     if(v.track){v.ts=0;v.wd=v.wheelPos.map(()=>0);}if(v.rotor){v.rotor.w=0;v.body3.setGravityScale(1,true);}if(v.flat)this.squash(v);}
   engine(v){const S=this.W.sfxRaw;if(!v.sound)return null;S.preload?.(v.tur?['gun_cannon','tail_cannon','gun_heavy','tail_heavy','breech_open','breech_shell','breech_close','turret_motor','track_run','tank_hatch','gun_autocannon']:['rotor']);
     if(v.sound==='heli'){const a=S.loop('rotor',{v:0}),b=S.loop('turbine',{v:0});return{set:({p,occl=0,inside=0})=>{const w=v.rotor.w;a.set({p,v:clamp(w*1.15)*(inside?.75:1),rate:.35+w*.65,occl});b.set({p,v:w*(.5+.2*(v.th||0)),rate:.4+w*.6,occl});},stop:()=>{a.stop(1.6);b.stop(1.6);}};}
     const e=S.engine(v.sound),t=v.track&&S.loop('track_run',{v:0}),m=v.tur&&S.loop('turret_motor',{v:0});return{rise:t=>e.rise(t),set:o=>{e.set({...o,skid:v.track?0:o.skid});const s=v.track?Math.max(Math.abs(v.trL||0),Math.abs(v.trR||0)):0;t?.set({p:o.p,v:clamp(s/6)*.9+(s>.15?.12:0),rate:.45+clamp(s/12)*.75});m?.set({p:o.p,v:clamp(Math.abs(v.tur.vy)*1.8+Math.abs(v.tur.vp))*.8,rate:.75+Math.abs(v.tur.vy)*.5});},stop:()=>{e.stop();t?.stop(.3);m?.stop(.1);}};}
   enter(v){this.v=v;const q=v.q,x=-2*(q.x*q.z+q.w*q.y),z=-(1-2*(q.x*q.x+q.y*q.y));this.ay=Math.atan2(-x,-z)+(v.tur?.yaw||0);this.ap=0;this.held=0;const ui=this.W.ui;
-    if(v.tur)ui.tip?.('tank',[['Mouse','aim'],['Left click',v.track?'cannon':'autocannon'],['Right click','machine gun'],['V','hatch, sight'],['C','zoom'],['E','get out']]);else if(v.rotor)ui.tip?.('heli',[['Space','up'],['Z','down'],['W S','forward, back'],['A D','turn'],['E','get out']]);}
+    if(v.tur)ui.tip?.('tank',[['Mouse','aim'],['Left click',v.track?'cannon':'autocannon'],['Right click','machine gun'],['V','hatch, sight'],['C','zoom'],['F','get out']]);else if(v.rotor)ui.tip?.('heli',[['Space','up'],['Z','down'],['W S','forward, back'],['A D','turn'],['F','get out']]);}
   leave(v){this.v=null;this.show(0);if(v.tur){v.tur.vy=v.tur.vp=0;if(v.tur.n.barrel)v.tur.n.barrel.visible=true;}}
   door(v){return v.tur||v.track?'tank_hatch':v.bars?'cloth':null;}
   drives(v){return!!v.own;}
