@@ -3,6 +3,7 @@
 import { MAPS, MAP_ID, SPEC, WORLD, chooseMap } from './maps/index.js';
 import { worldList, makeWorld, renameWorld, deleteWorld, go, waiting } from './worlds.js';
 import { BLANK, CONTROLS, LEVELS } from './graphics.js';
+import { pic } from './pics.js';
 import './style.css';
 
 const SAVE = 'homm-town-ui-2';
@@ -29,7 +30,31 @@ const ICON = {
   close: ic('<path d="M5 5l14 14M19 5 5 19"/>'),
   search: ic('<circle cx="10.500" cy="10.500" r="6"/><path d="m15 15 5 5"/>'),
 };
-const TABS = [['weapons', 'Tools'], ['vehicles', 'Vehicles'], ['props', 'Furniture'], ['street', 'Street'], ['plants', 'Plants'], ['build', 'Building'], ['houses', 'Houses'], ['people', 'People'], ['creatures', 'Creatures'], ['world', 'Weather'], ['graphics', 'Graphics'], ['settings', 'Settings']];
+const TABS = [['weapons', 'Weapons'], ['vehicles', 'Vehicles'], ['props', 'Furniture'], ['street', 'Street'], ['plants', 'Plants'], ['build', 'Building'], ['houses', 'Houses'], ['people', 'People'], ['creatures', 'Creatures'], ['world', 'Weather'], ['graphics', 'Graphics'], ['settings', 'Settings']];
+const FORMS = { world: 1, graphics: 1, settings: 1 };
+// the thing whose picture stands for a drawer of the toolbox; the first in it when there is none of these
+const FACE = { weapons: 'shotgun', vehicles: 'pickup', props: 'f_armchair', street: 's_hydrant', plants: 't_oak', build: 'b_win_brick', houses: 'h_craft_bung', people: 'p_walk', creatures: 'cr_deer' };
+// How the weapons lie in their drawer. What no list and no rule knows comes under More, so nothing new is ever missing
+const RACK = [['Hand tools', 'hands hammer axe crowbar flashlight'], ['Blades', 'sword greatsword katana rapier star'], ['Pistols', 'pistol revolver magnum'], ['Long guns and bow', 'rifle lever sniper shotgun double smg assault bow'], ['Heavy and explosive', 'lmg minigun flamer launcher glauncher grenade'], ['Far-out', 'ray plasma rail tesla saber portal gravity blackhole sofa sky'], ['Magic', 'wand'], ['More', '']].map(([n, l]) => [n, l.split(' ')]);
+const rackOf = (it, g) => { const i = RACK.findIndex(([, l]) => l.includes(it.id)); if (i >= 0) return i; const a = it.aka || ''; return /sci-fi/.test(a) ? 5 : /magic|spell/.test(a) ? 6 : /blade|sword/.test(a) ? 1 : g?.melee ? 0 : 7; };
+// One plain line on each
+const ABOUT = { hands: 'Nothing held. Click to punch, hold for a heavy one', hammer: 'Slow and heavy. Brings walls down', axe: 'Fells trees and splits doors', crowbar: 'Quick in one hand', flashlight: 'Metal, so it also hits', pistol: 'Light and easy to keep on target', revolver: 'Six rounds that hit hard', magnum: 'A big pistol with a big kick', rifle: 'One careful shot at a time', lever: 'Eight rounds, worked by the lever', sniper: 'Looks through a scope. The bullet takes time to arrive and drops', shotgun: 'A wide spread, best up close', double: 'Two barrels and then a reload', smg: 'Small and very fast', assault: 'Steady at any distance', bow: 'Hold to draw, let go to shoot', lmg: 'A long belt and a slow reload', minigun: 'The barrels have to spin up first', flamer: 'A stream of burning fuel. Sets things alight', launcher: 'One rocket, one large hole', glauncher: 'Lobs shells that go off where they land', grenade: 'Goes off a few seconds after the throw',
+  ray: 'Turns whatever it finishes off into glowing dust', plasma: 'Fast glowing bolts', rail: 'Hold to charge. Goes through everything until it meets the ground', tesla: 'Lightning that jumps from one to the next', saber: 'Cuts clean through things. R changes its color', portal: 'Left and right click make two doorways that lead to each other', gravity: 'Hold to lift something and carry it. Let go to throw it', blackhole: 'Pulls in everything around it', sofa: 'Fires real furniture', sky: 'Marks a place. Two seconds later a beam comes down', star: 'Thrown, and they stay where they hit', wand: 'Ten spells. R goes to the next one', sword: 'A straight knight\u2019s blade', greatsword: 'Two hands, slow, very heavy', katana: 'Fast and sharp', rapier: 'The longest reach for a light blade' };
+const KIND = { vehicles: 'Put it down outdoors, then press E to get in', props: 'Furniture and things for the house', street: 'For the street or the yard', plants: 'Grows where you put it', build: 'A piece to build with', houses: 'A whole building to walk into', people: 'Somebody for the town', creatures: 'It lives, and it may not like you' };
+const about = it => ABOUT[it.id] || (it.tab === 'people' ? it.person === 'still' ? 'Stays where you put them' : 'Walks about the town' : /^cr_(deer|doe|rabbit|turkey|boar|horse)/.test(it.id) ? 'An animal of the woods and fields' : it.snap ? 'Snaps to the pieces beside it' : KIND[it.tab] || '');
+// How far those reach that do not fire a common bullet (see flame() in shots.js and the rays in bonkers.js), in metres
+const FAR = { flamer: 11, tesla: 26, gravity: 34, portal: 160, ray: 260, rail: 420, sky: 420 };
+const num = v => v.toLocaleString('en-US');
+/** What is true of a weapon, from its row in GUNS and what is left in it: [[what, how much]] */
+function facts(id, g, am) {
+  if (!g) return []; const o = [], a = am || { c: g.mag, s: g.spare }, most = g.hold || g.shot === 'arrow';
+  if (g.dmg) o.push(['Damage', g.pel ? `${g.pel} \u00d7 ${g.dmg}` : (most ? 'up to ' : '') + num(g.dmg)]); else if (g.proj || g.shot === 'shell' || id === 'sky') o.push(['Damage', 'Explosion']);
+  if (g.melee) return [...o, ['Reach', `${g.melee} m`]];
+  if (g.free) o.push(['Rounds', 'Needs none']); else o.push(['Rounds', g.mag > 1 ? `${num(a.c)} of ${num(g.mag)}` : num(a.c)], ['Spare', num(a.s)], ['Reload', `${g.re} s`]);
+  if (!g.hold && !g.free && g.mag > 1) o.push(['Rate', `${num(g.rpm)} a minute`]); if (g.auto) o.push(['Trigger', 'Keeps firing']);
+  if (g.shot && g.shot !== 'flame') o.push(['Speed', `${num(g.speed)} m/s`]); else { const far = FAR[id] || (!g.odd && !g.proj && g.far); if (far) o.push(['Range', `${num(far)} m`]); }
+  return o;
+}
 // every key, by what one is doing
 const KEYS = [
   ['On foot', [['W A S D', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump, climb, swim up'], ['Z or Ctrl', 'Crouch'], ['E', 'Use, open, say hello, get in'], ['Left click', 'Use what you hold, punch'], ['Right click', 'Aim'], ['Hold C', 'Zoom, the wheel changes it'], ['R', 'Reload'], ['F', 'Flashlight'], ['V', 'See yourself']]],
@@ -87,7 +112,7 @@ export class UI {
   <div class="dot"></div>
   <div class="hit" data-r="hit"><i></i><i></i><i></i><i></i></div>
   <button class="prompt" data-r="prompt" hidden><kbd data-r="pkey"></kbd><span data-r="plabel"></span></button>
-  <div class="belt" data-r="belt">
+  <div class="belt" data-r="belt"><div class="inhand" data-r="inhand"></div>
     <div class="bar"><i><b data-r="bat"></b></i>${ICON.bolt}</div>
     <div class="slots" data-r="slots"></div>
     <div class="bar loud"><i><b data-r="noise"></b></i>${ICON.sound}</div>
@@ -109,11 +134,11 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
 </div>` : ''}
 <div class="menu" data-r="menu" role="dialog" aria-label="Item menu" hidden>
   <div class="card">
-    <header><nav role="tablist">${TABS.map(([k, n]) => `<button role="tab" data-tab="${k}">${n}</button>`).join('')}</nav>
+    <nav role="tablist" aria-orientation="vertical">${TABS.map(([k, n]) => `<button role="tab" data-tab="${k}">${FORMS[k] ? '' : '<span class="ico"></span>'}<b>${n}</b>${FORMS[k] ? '' : '<small></small>'}</button>`).join('')}</nav>
+    <header><label class="find">${ICON.search}<input data-r="q" type="search" placeholder="Search everything" aria-label="Search items" autocomplete="off" spellcheck="false"></label>
       <button class="x" data-r="mclose" aria-label="Close menu">${ICON.close}</button></header>
-    <div class="body">
-      <section data-r="pick"><label class="find">${ICON.search}<input data-r="q" type="search" placeholder="Search everything" aria-label="Search items" autocomplete="off" spellcheck="false"></label>
-        <div class="grid" data-r="grid"></div></section>
+    <div class="body" data-r="mbody">
+      <section data-r="pick"><div class="grid" data-r="grid"></div></section>
       <section data-p="world" class="form" hidden>
         <h3>Time</h3>${seg('time', 'world', [['day', 'Day'], ['morning', 'Morning'], ['dusk', 'Dusk'], ['night', 'Night'], ['dawn', 'Dawn']])}
         <h3>Weather</h3>${seg('weather', 'world', [['clear', 'Clear'], ['rain', 'Rain'], ['snow', 'Snow']])}
@@ -129,6 +154,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
                 ${range('volume', 'settings', 0, 1, .05, 'Sound volume')}${range('sens', 'settings', .2, 3, .1, 'Look speed')}${range('steer', 'settings', .5, 2, .1, 'Car steering speed')}${range('fov', 'settings', 60, 100, 1, 'Field of view')}
         ${sw('invert', 'settings', 'Flip up and down look')}${sw('minimap', 'settings', 'Small map in the corner')}${sw('coords', 'settings', 'Coordinates')}${sw('bars', 'settings', 'Health bars')}${sw('blood', 'settings', 'Blood')}${sw('creatures', 'settings', 'Creatures')}${sw('music', 'settings', 'Music')}${sw('law', 'settings', 'Officer Hale comes when people get hurt')}${this.touch ? '' : sw('fps', 'settings', 'Frame counter (F3)')}</section>
     </div>
+    <aside data-r="side"></aside>
     <footer><div class="slots big" data-r="mslots"></div>
       <div class="picked"><span data-r="pname"></span><button class="btn main" data-r="place" hidden>Take it out</button></div></footer>
   </div>
@@ -233,7 +259,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     if (WORLD && mode !== 'world' && mode !== 'friends') { go(null, { mode, arg }); return; } // the page still holds somebody's world: load the town as it was
     this.$.ready.hidden = true;
     if (this.menuOpen) this.closeMenu(true);
-    this.$.load.hidden = true; this.$.title.hidden = true; this.root.classList.remove('at-title'); this.h.onTitle?.(false); this.playing = true; this.$.hud.hidden = false; document.activeElement?.blur?.();
+    this.$.load.hidden = true; this.$.title.hidden = true; this.root.classList.remove('at-title'); this.root.classList.toggle('in-royale', mode === 'royale'); this.h.onTitle?.(false); this.playing = true; this.$.hud.hidden = false; document.activeElement?.blur?.();
     if (this.touch) this.$.touch.hidden = false;
     this.h.onPlay?.(mode, arg);
     const it = this.slots[this.sel]; if (it) this.h.onSelect?.(it, this.sel);
@@ -249,7 +275,8 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   setNoise(v) { this.bar(this.$.noise, v); }
   setAmmo(clip, spare) {
     const t = clip == null ? '' : spare == null ? `${clip}` : `${clip} / ${spare}`;
-    if (t !== this._ammo) { this._ammo = t; this.$.ammo.hidden = !t; this.$.ammo.textContent = t; }
+    if (t !== this._ammo) { this._ammo = t; const e = this.$.ammo; e.hidden = !t; e.innerHTML = t && `<b>${clip}</b>${spare == null ? '' : ` / ${spare}`}`; e.classList.toggle('out', clip === 0); }
+    this.rounds(this.$.slots.children[this.sel], this.slots[this.sel]);
   }
   setPrompt(p) {
     const k = p ? `${p.key}|${p.label}` : '';
@@ -289,9 +316,10 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     this.slots = Array.from({ length: 9 }, (_, i) => by.get(ids[i]) || null);
     this.drawSlots(); this.drawGrid();
   }
+  // A photograph of the real thing where there is one, or else the picture it brought along
   icon(it) {
-    const s = document.createElement('span'); s.className = 'ico'; if (!it) return s;
-    if (it.lazy) { (this.todo ||= []).push([it, s]); if (this.todo.length === 1) requestAnimationFrame(() => this.drawIcons()); return s; }
+    const s = document.createElement('span'); s.className = 'ico'; if (!it) return s; const p = it.tab !== 'people' && pic(it.id); if (p) { s.append(p); return s; }
+    s.classList.add('drawn'); if (it.lazy) { (this.todo ||= []).push([it, s]); if (this.todo.length === 1) requestAnimationFrame(() => this.drawIcons()); return s; }
     this.fillIcon(it, s); return s;
   }
   // Pictures of toolbox items take a moment each: a few every frame, and only for what is still on the page
@@ -300,31 +328,40 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     if (this.todo.length) requestAnimationFrame(() => this.drawIcons());
   }
   fillIcon(it, s) {
-    if (!it.icon) return;
+    if (!it.icon) { s.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 3.500 20 8v8.500L12 21l-8-4.500V8zM4 8l8 4.500L20 8M12 12.500V21"/></svg>'; return; }
     if (typeof it.icon === 'string') s.innerHTML = it.icon;
     else if (it.icon.tagName === 'CANVAS') { const c = document.createElement('canvas'); c.width = it.icon.width; c.height = it.icon.height; c.getContext('2d').drawImage(it.icon, 0, 0); s.append(c); } else s.append(it.icon.cloneNode(true));
   }
-  drawSlots() {
+  // The nine tiles are made once. Only one whose thing changed gets a new picture, so the wheel costs next to nothing
+  tiles(box, big) {
+    if (!box.firstChild) box.append(...this.slots.map((_, i) => {
+      const b = document.createElement('button'); b.className = 'slot'; b.dataset.slot = i; b.innerHTML = `<span class="ico"></span><em>${i + 1}</em><i class="rd" hidden></i>`; b._it = null;
+      if (big) b.onpointerdown = e => { if (b._it) this.dragStart(e, b._it, i); };
+      b.onclick = () => { if (!this._dragged) this.selectSlot(i); }; return b;
+    }));
     const last = Math.max(1, this.sel, this.slots.reduce((a, s, i) => (s ? i : a), 0));
-    const make = (i, big) => {
-      const b = document.createElement('button'), it = this.slots[i]; b.className = 'slot'; b.dataset.slot = i;
-      b.classList.toggle('on', i === this.sel); b.setAttribute('aria-label', `Slot ${i + 1}: ${it ? it.name : 'empty'}`);
-      b.append(this.icon(it)); const n = document.createElement('em'); n.textContent = i + 1; b.append(n);
-      if (big) b.onpointerdown = e => { if (it) this.dragStart(e, it, i); };
-      b.onclick = () => { if (!this._dragged) this.selectSlot(i); };
-      return b;
-    };
-    this.$.slots.replaceChildren(...Array.from({ length: last + 1 }, (_, i) => make(i)));
-    this.$.mslots.replaceChildren(...this.slots.map((_, i) => make(i, true)));
-    const it = this.slots[this.sel];
-    this.$.pname.textContent = it ? it.name : 'Tap an item to put it in this slot';
-    this.$.place.hidden = !it || it.tab === 'weapons';
+    [...box.children].forEach((b, i) => {
+      const it = this.slots[i] || null, on = i === this.sel; if (it !== b._it) { b._it = it; b.firstChild.replaceWith(this.icon(it)); b.classList.toggle('none', !it); } else if (!it) b.classList.add('none');
+      b.classList.toggle('on', on); b.classList.toggle('past', i > last); b.setAttribute('aria-label', `Slot ${i + 1}: ${it ? it.name : 'empty'}`); this.rounds(b, it);
+    });
+  }
+  // What is in the clip, in the corner of a gun's tile
+  rounds(b, it) {
+    if (!b) return; const g = it?.tab === 'weapons' && this.h.gun?.(it.id), c = !g || g.melee || g.free ? null : (this.h.ammo?.(it.id)?.c ?? g.mag); if (c === b._c) return; b._c = c;
+    const e = b.lastChild; e.hidden = c == null; e.textContent = c ?? ''; e.classList.toggle('out', c === 0);
+  }
+  drawSlots() {
+    this.tiles(this.$.slots); this.tiles(this.$.mslots, true); const it = this.slots[this.sel];
+    this.$.pname.textContent = it ? it.name : 'Pick an item to put it in this slot';
+    this.$.place.hidden = !it || it.tab === 'weapons'; if (this.menuOpen) { this.marks(); this.show(this.over_ || it, 1); }
   }
   selectSlot(i, quiet) {
     i = (i + 9) % 9; this.sel = i; this.drawSlots(); this.save();
     this.h.onSelect?.(this.slots[i], i);
-    if (!quiet && this.slots[i] && !this.menuOpen) this.toast(this.slots[i].name, 900);
+    if (!quiet && !this.menuOpen) this.inHand(this.slots[i]?.name);
   }
+  // The name of what was just taken in hand, over the bar for a moment
+  inHand(name) { const e = this.$.inhand; clearTimeout(this._ih); e.classList.toggle('on', !!name); if (!name) return; e.textContent = name; this._ih = setTimeout(() => e.classList.remove('on'), 1300); }
   /** What the creative mode shows: a word at the top, and the keys for the thing in hand */
   setCreative(mode, held) {
     this.$.cmode.textContent = mode; this.$.cmode.hidden = !mode; this.$.chold.hidden = !held;
@@ -352,8 +389,12 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   // ---------- creative menu
   bindMenu() {
     const r = this.root;
-    r.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => this.setTab(b.dataset.tab); });
-    this.$.q.oninput = () => this.drawGrid();
+    r.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { this.$.q.value = ''; this.setTab(b.dataset.tab); }; });
+    this.$.q.oninput = () => { if (FORMS[this.tab]) this.setTab(this.last || 'weapons'); else this.drawGrid(); };
+    const G = this.$.grid, on = e => e.target.closest?.('.item')?._it, hov = it => { if (this._drag?.on) return; this.over_ = it || null; this.show(it || this.held_); };
+    G.onpointerdown = e => { const it = on(e); if (it) this.dragStart(e, it, -1); }; G.onclick = e => { const it = on(e); if (it && !this._dragged) this.tapItem(it); }; G.ondblclick = e => { if (on(e)) this.closeMenu(); };
+    G.onpointerover = e => { const it = on(e); if (it && e.pointerType !== 'touch') hov(it); }; G.addEventListener('focusin', e => { const it = on(e); if (it) hov(it); });
+    this.$.mslots.onpointerover = e => hov(e.target.closest('.slot')?._it); for (const e of [G, this.$.mslots]) e.onpointerleave = () => hov();
     this.$.mclose.onclick = () => this.closeMenu();
     this.$.menu.onclick = e => { if (e.target === this.$.menu) this.closeMenu(); };
     this.$.place.onclick = () => { const it = this.held_; if (it) { this.closeMenu(); this.selectSlot(this.sel, true); } };
@@ -375,19 +416,43 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     r.querySelectorAll('[data-check]').forEach(e => { e.checked = get(e.dataset.check); });
   }
   setTab(t) {
-    this.tab = t; const form = t === 'world' || t === 'settings' || t === 'graphics';
+    this.tab = t; const form = !!FORMS[t]; if (!form) this.last = t;
     this.root.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
-    this.root.querySelectorAll('[data-p]').forEach(p => { p.hidden = p.dataset.p !== t; });
-    this.$.pick.hidden = form; if (!form) this.drawGrid();
+    this.root.querySelectorAll('[data-p]').forEach(p => { p.hidden = p.dataset.p !== t; }); this.root.classList.toggle('on-form', form);
+    this.$.pick.hidden = form; this.$.mbody.scrollTop = 0; if (!form) this.drawGrid();
+  }
+  // The drawers at the side: a picture of something in each and how much there is
+  drawRail() {
+    this.root.querySelectorAll('[data-tab]').forEach(b => {
+      if (FORMS[b.dataset.tab]) return; const L = this.items.filter(i => i.tab === b.dataset.tab), it = L.find(i => i.id === FACE[b.dataset.tab]) || L[0]; b.lastChild.textContent = L.length || '';
+      if (it && b._it !== it) { b._it = it; b.firstChild.replaceWith(this.icon(it)); }
+    });
   }
   drawGrid() {
-    const q = this.$.q.value.trim().toLowerCase();
-    const list = this.items.filter(i => (q ? (i.name + ' ' + (i.aka || '')).toLowerCase().includes(q) : i.tab === this.tab));
-    this.$.grid.replaceChildren(...list.map(it => {
-      const b = document.createElement('button'); b.className = 'item'; b.append(this.icon(it)); const n = document.createElement('span'); n.textContent = it.name; b.append(n);
-      b.onpointerdown = e => this.dragStart(e, it, -1); b.onclick = () => { if (!this._dragged) this.tapItem(it); }; b.ondblclick = () => this.closeMenu(); return b;
-    }));
-    if (!list.length) { const p = document.createElement('p'); p.textContent = q ? `Nothing called "${this.$.q.value.trim()}"` : 'Nothing here yet'; this.$.grid.append(p); }
+    const q = this.$.q.value.trim().toLowerCase(), out = [], T = this.tileOf ||= new WeakMap(), groups = [];
+    if (q) for (const [k, n] of TABS) groups.push([n, this.items.filter(i => i.tab === k && (i.name + ' ' + (i.aka || '')).toLowerCase().includes(q))]);
+    else if (this.tab === 'weapons') { const at = i => { const k = RACK[rackOf(i, this.h.gun?.(i.id))][1].indexOf(i.id); return k < 0 ? 99 : k; }; for (const i of this.items) if (i.tab === 'weapons') { const k = rackOf(i, this.h.gun?.(i.id)); (groups[k] ||= [RACK[k][0], []])[1].push(i); } for (const g of groups) g?.[1].sort((a, b) => at(a) - at(b)); }
+    else groups.push(['', this.items.filter(i => i.tab === this.tab)]);
+    for (const g of groups) {
+      if (!g?.[1].length) continue; if (g[0]) { const h = document.createElement('h3'); h.textContent = g[0]; out.push(h); }
+      for (const it of g[1]) {
+        let b = T.get(it); if (!b) { b = document.createElement('button'); b.className = 'item'; b._it = it; b.append(this.icon(it)); const n = document.createElement('span'); n.textContent = it.name; b.append(n); T.set(it, b); }
+        else if (!b.firstChild.firstChild) b.firstChild.replaceWith(this.icon(it)); // it left the page before its picture was drawn
+        out.push(b);
+      }
+    }
+    if (!out.length) { const p = document.createElement('p'); p.textContent = q ? `Nothing called "${this.$.q.value.trim()}"` : 'Nothing here yet'; out.push(p); }
+    this.over_ = null; this.$.grid.replaceChildren(...out); this.marks(); this.show(this.held_);
+  }
+  // Which of the shown things lie in a slot, and in which
+  marks() { const at = new Map(this.slots.map((s, i) => [s?.id, i + 1])); for (const b of this.$.grid.children) if (b._it) { const n = at.get(b._it.id); if (n) b.dataset.n = n; else delete b.dataset.n; b.classList.toggle('on', n === this.sel + 1); } }
+  // The panel at the side: the thing under the mouse, or else the one in hand
+  show(it, again) {
+    if (it === this._shown && !again) return; const E = this.$.side, i = it ? this.slots.findIndex(s => s?.id === it.id) : -1, g = it?.tab === 'weapons' && this.h.gun?.(it.id);
+    if (it !== this._shown || !E.firstChild) { this._shown = it; E.innerHTML = '<span class="ico"></span><h2></h2><p></p><dl></dl><div class="at"></div>'; if (it) E.firstChild.replaceWith(this.icon(it)); }
+    const [, h, p, dl, at] = E.children; h.textContent = it ? it.name : 'Empty slot'; p.textContent = it ? about(it) : 'Pick something from the list';
+    dl.innerHTML = facts(it?.id, g, this.h.ammo?.(it?.id)).map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('');
+    at.innerHTML = !it ? '' : i >= 0 ? `<b>In slot ${i + 1}</b>` : '<kbd>1</kbd> to <kbd>9</kbd> puts it in that slot';
   }
   dragStart(e, it, from) { this._dragged = false; this._drag = { it, from, x: e.clientX, y: e.clientY, id: e.pointerId, touch: e.pointerType === 'touch' }; }
   dragMove(e) {
@@ -408,10 +473,10 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   }
   openMenu(tab) {
     const only = !this.playing || !!this.limited; if (this.menuOpen || (!this.playing && tab !== 'settings' && tab !== 'graphics')) return; if (only && tab !== 'graphics') tab = 'settings'; this.root.classList.toggle('only-set', only); this.menuOpen = true; this.releaseAll(); this.$.menu.hidden = false; this.root.classList.add('in-menu');
-    this.$.toasts.replaceChildren(); this.setTab(tab || this.tab); this.h.onMenu?.(true); if (document.pointerLockElement) document.exitPointerLock();
+    this.$.toasts.replaceChildren(); this.setTab(tab || (FORMS[this.tab] && !only ? this.last : this.tab) || 'weapons'); if (!only) { this.drawRail(); this.drawSlots(); } this.h.onMenu?.(true); if (document.pointerLockElement) document.exitPointerLock();
   }
   closeMenu(quiet) {
-    if (!this.menuOpen) return; this.menuOpen = false; this.$.menu.hidden = true; this.root.classList.remove('in-menu'); this.$.q.value = ''; document.activeElement?.blur?.();
+    if (!this.menuOpen) return; this.menuOpen = false; this.$.menu.hidden = true; this.root.classList.remove('in-menu'); this.$.q.value = ''; this.over_ = null; document.activeElement?.blur?.();
     this.h.onMenu?.(false); if (this.playing && !quiet) this.lock();
   }
 
@@ -454,7 +519,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       if (this.limited && !typing && (e.code === 'Tab' || e.code === 'KeyQ') && !this.menuOpen) { e.preventDefault(); if (!e.repeat) this.toast(WORLD ? 'There is no toolbox in survival. Press K to make things' : 'The toolbox is for free play'); return; }
       if (e.code === 'Tab' || (e.code === 'KeyQ' && !typing)) { e.preventDefault(); if (e.repeat || this.paused || this.over) return; this.menuOpen ? this.closeMenu() : this.openMenu(); return; }
       if (e.code === 'Escape') { if (this.menuOpen) this.closeMenu(); else if (this.paused) { if (!e.repeat && performance.now() - this._pt > 400) this.resume(); } else this.setPaused(true); return; }
-      const n = /^Digit([1-9])$/.exec(e.code); if (n && !typing && !this.paused) { e.preventDefault(); this.selectSlot(n[1] - 1); return; }
+      const n = /^Digit([1-9])$/.exec(e.code); if (n && !typing && !this.paused) { e.preventDefault(); if (this.menuOpen && this.over_) this.putInSlot(this.over_, n[1] - 1); else this.selectSlot(n[1] - 1); return; }
       if (!this.live || e.metaKey) return;
       if (/^(Key[WASD]|Arrow)/.test(e.code)) { this.keys[e.code] = 1; axis(); e.preventDefault(); return; }
       const b = CODES[e.code]; if (b) { e.preventDefault(); if (!e.repeat) this.btn(b === 'jump' && this.driving ? 'handbrake' : b, true); }
