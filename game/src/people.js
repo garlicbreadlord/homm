@@ -99,7 +99,7 @@ export class People{
       if(q.rag){q.thaw();for(const e of q.rag.b||[])if(e){const t=e.b.translation(),v=e.b.linvel();a2.set(v.x,v.y,v.z);at(e.i,t,a2);e.b.setLinvel(a2,true);}q.rag.still=0;q.soft(0);}else{q.fall({x:0,y:0,z:0},null,null,0,{at,spin:R(-3,3),tone:q.hp>0?.6:.2});if(q.hp>0)this.voice(q,'voice_pain');}
       if(f>.35)for(let i=0;i<2;i++){a2.set(q.x+R(-.15,.15),q.pos.y+R(.7,1.3),q.z+R(-.15,.15));q.wound(i?CHEST:THL,a2,-1,.05+f*.06,f);}if(q.hp>0)q.scare(p,14,1);}
     this.alarm(p,75);}
-  alarm(p,r,but){for(const q of this.list)if(q!==but&&!q.rag&&hypot(q.x-p.x,q.z-p.z)<r)(q.late||(q.late=[])).push([R(.05,.55),{x:p.x,z:p.z}]);}
+  alarm(p,r,but){this.W.birds?.scare(p,r*1.3);for(const q of this.list)if(q!==but&&!q.rag&&hypot(q.x-p.x,q.z-p.z)<r)(q.late||(q.late=[])).push([R(.05,.55),{x:p.x,z:p.z}]);}
   greet(e){const q=e.person;if(!q||q.rag||q.hp<=0)return;if(q.fear>0){this.say(q,pick(['Please, leave me alone!','Stay back!']));return;}q.greet=2.4;q.gt=this.W.t;const P=this.W.player.p;if(q.state!=='sit'&&q.state!=='chat'){q.state='greet';q.face=atan2(-(P.x-q.x),-(P.z-q.z));}this.say(q,pick(/day|morning/.test(this.W.time)?HELLO:EVENING));this.voice(q,'voice_hello',.8);}
   say(q,text){if(q.fighter)return;/* who is in a battle royale does not chat */if(this.W.realm?.on&&!q.mine||this.dist(q)>14)return;this.W.ui?.subtitle?.(text);this.W.log.push(['say',text]);}
   voice(q,n,v=1){if(this.W.realm?.on&&!q.mine||this.W.t-(q.vt||-9)<.7||this.W.t-(this.lv||-9)<.12)return;q.vt=this.lv=this.W.t;this.W.sfx.play(q.L.f?n+'_f':n,{p:new V3(q.x,q.pos.y+1.5,q.z),v,rate:q.L.voice/(q.L.f?212:120)});}
