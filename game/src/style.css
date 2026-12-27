@@ -355,3 +355,10 @@
 @media (prefers-reduced-motion:reduce){.rend{animation:none}}
 @media (max-width:1320px){.rfeed{top:calc(104px + var(--st))}.ui:has(.rfeed:not([hidden])) .perf{top:calc(270px + var(--st))}}
 .ui:has(.rend:not([hidden])) .toasts{display:none}
+
+/* my worlds: the list, the form for a new one, and the card after the page loaded again */
+.world{display:flex;gap:8px;margin-top:8px;background:rgba(238,241,243,.07);border-radius:3px}.ui .wplay{flex:1;min-width:0;display:grid;gap:2px;padding:11px 14px;text-align:left;border-radius:3px}.ui .wplay:hover,.ui .wplay:focus-visible{background:rgba(238,241,243,.18)}.wplay b{font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wplay small{font-size:13px;color:#aeb8be}
+.wside{display:flex;align-items:center;gap:4px;padding-right:10px;font-size:14px}.ui .wside button{padding:0 9px;min-height:34px;font-size:14px;color:#cfd7dc;border-radius:3px}.ui .wside button:hover{background:rgba(238,241,243,.18)}.ui .wside .bad{color:#ff9d8a}
+.wside input,.wnew input,.wnew select{min-height:40px;padding:0 10px;font:inherit;font-size:16px;color:var(--w);background:rgba(8,10,12,.6);border:1px solid rgba(238,241,243,.28);border-radius:3px;user-select:text;-webkit-user-select:text}.wside input{width:170px;min-height:34px}.wnew select option{color:#111;background:#fff}
+.wnew{display:grid;gap:12px;margin-top:24px;padding-top:18px;border-top:1px solid rgba(238,241,243,.16)}.wnew h3{font-weight:500;font-size:18px;margin:0}.wnew label{display:grid;gap:5px}.wnew label span{font-size:14px;color:#aeb8be}.wnew .seg{justify-self:start}.ui .wnew .seg button{min-height:38px;padding:0 18px}.ui .wnew .btn.main{justify-self:start;margin-top:4px}
+.ready{position:absolute;inset:0;pointer-events:auto;z-index:30;display:grid;place-items:center;background:rgba(10,17,22,.72)}.ready[hidden]{display:none}.ready>div{display:grid;gap:8px;min-width:300px;text-align:center}.ready h2{font-weight:300;font-size:44px;margin:0}.ready p{margin:0 0 14px;color:#cfd7dc}.ui .ready button{min-height:46px;font-size:17px;border-radius:3px;color:#cfd7dc}.ui .ready .play{background:var(--w);color:#0a0c0e;font-weight:600}

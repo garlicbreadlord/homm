@@ -4,11 +4,11 @@
 //   W.home = new Home(W)   before W.signs.build(): the signs are drawn with the others of the town
 //   begin(api)  update(dt)  uses(c)  first(id)  present(name)  lot  spot()  buy(sale)
 // Furniture and plants put down in the house or its yard are there again next time, and so is the car that was parked in front.
-import { SPEC, mapKey } from './maps/index.js';
+import { SPEC, WORLD, mapKey, saveKey } from './maps/index.js';
 import * as THREE from 'three';
 import { lotAt } from './town.js';
 import { still } from './creatures.js';
-const V3 = THREE.Vector3, { hypot, sin, cos, min, max, round, abs } = Math, HOME = mapKey('homm-home-1'), PURSE = 'homm-purse-1', STUFF = mapKey('homm-stuff-1'), ROOM = 80;
+const V3 = THREE.Vector3, { hypot, sin, cos, min, max, round, abs } = Math, HOME = mapKey('homm-home-1'), PURSE = saveKey('homm-purse-1'), STUFF = mapKey('homm-stuff-1'), ROOM = 80;
 const read = k => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch { return {}; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage may be blocked */ } };
 // Presents: one from each person of the town. [thing, what the player reads, looking at it]
 const PRESENTS = {
@@ -52,6 +52,7 @@ export class Home {
   // ---------- what is kept
   count() { const S = this.W.store; return JSON.stringify({ cash: S.cash, pocket: [...S.pocket] }); }
   keep() { write(HOME, JSON.stringify(this.save)); }
+  keepPurse() { write(PURSE, this.purse = this.count()); }
   get free() { const W = this.W; return !W.story?.on && !W.flat?.on && !W.royale?.on; }
   // for the map: [x, z, mine, words]
   get marks() { if (!this.free || this.W.realm?.on) return []; const L = this.lot; return [...(L ? [[L.x, L.z, 1, 'Home']] : []), ...this.sales.filter(q => q.L !== L).map(q => [q.L.x, q.L.z, 0, '$' + this.cost(q)])]; }
@@ -67,7 +68,7 @@ export class Home {
   buy(q) {
     const W = this.W, S = W.store, p = this.cost(q); if (S.cash < p) { W.sfx.play('ui_tick'); W.ui.toast(`You have $${S.cash} of $${p}. People pay for favors, and shops buy what you find or hunt`, 6500); return false; }
     S.cash -= p; const moved = !!this.lot; this.save.at = [round(q.L.x * 10) / 10, round(q.L.z * 10) / 10]; this.save.paid = max(this.save.paid, q.price); this.takeDown(); this.keep(); this.settle(); this.back = null; this.parked = null; W.sfx.play('register', {}); W.log.push(['bought', q.name, p]);
-    W.ui.card(moved ? 'You moved' : 'This house is yours', moved ? q.name + ' is yours now. The furniture stays in the old one' : 'You will wake up here from now on', 5600); W.ui.tip?.('home', [['The bed', 'sleep until morning'], ['One wall', 'fills up with what you did in town'], ['Q', 'put furniture in. It stays']]); return true;
+    W.ui.card(moved ? 'You moved' : 'This house is yours', moved ? q.name + ' is yours now. The furniture stays in the old one' : 'You will wake up here from now on', 5600); W.ui.tip?.('home', [['The bed', 'sleep until morning'], ['One wall', 'fills up with what you did in town'], W.ui.limited ? ['K', 'make things for it'] : ['Q', 'put furniture in. It stays']]); return true;
   }
 
   // ---------- what the player put there
@@ -80,7 +81,7 @@ export class Home {
     return JSON.stringify({ at: this.save.at, L, car: this.parked });
   }
   // reads the list. The things are set down once the house around them is there, see unpack()
-  fetch() { const s = read(STUFF), a = this.save.at; if (!Array.isArray(s.at) || s.at[0] !== a[0] || s.at[1] !== a[1]) return; const num = l => l.every(Number.isFinite); this.back = (Array.isArray(s.L) ? s.L : []).filter(l => Array.isArray(l) && l.length === 10 && num(l.slice(1))).slice(0, ROOM); const c = s.car; if (Array.isArray(c) && c.length === 6 && num(c.slice(2))) { this.parked = c; const v = this.api.addCar(c[0], c[1], c[2], c[4], c[5], c[3]); this.car = v?.rec; if (this.W.favors) this.W.favors.gave = 1; } }
+  fetch() { if (WORLD) return; /* a world keeps all of its things itself */ const s = read(STUFF), a = this.save.at; if (!Array.isArray(s.at) || s.at[0] !== a[0] || s.at[1] !== a[1]) return; const num = l => l.every(Number.isFinite); this.back = (Array.isArray(s.L) ? s.L : []).filter(l => Array.isArray(l) && l.length === 10 && num(l.slice(1))).slice(0, ROOM); const c = s.car; if (Array.isArray(c) && c.length === 6 && num(c.slice(2))) { this.parked = c; const v = this.api.addCar(c[0], c[1], c[2], c[4], c[5], c[3]); this.car = v?.rec; if (this.W.favors) this.W.favors.gave = 1; } }
   unpack() {
     const W = this.W, C = W.creative, L = this.back; this.back = null; for (const [id, x, y, z, a, b, c, d, sc, loose] of L) { const it = C.items.find(i => i.id === id); if (!it) continue; const T = C.fresh(it); Object.assign(T, { x, y, z, sc }); T.q.set(a, b, c, d).normalize(); C.build(T); if (loose && T.ps) C.free(T, 1); } W.log.push(['unpacked', L.length]);
   }
@@ -134,7 +135,7 @@ export class Home {
   update(dt) {
     const W = this.W, P = W.player; if (this.nap) { const a = this.nap; a.t += dt; P.black = min(1, a.t / .8); if (a.t > 1.5) { this.nap = null; P.hp = 1; W.shops?.shut.clear(); this.api.setWorld('time', 'morning'); W.ui.toast('You slept until morning', 4200); W.log.push(['slept']); } }
     if ((this.t -= dt) > 0) return; this.t = .5; if (!this.free) return;
-    if ((this.st -= .5) <= 0) { this.st = 2; const s = this.count(); if (s !== this.purse) write(PURSE, this.purse = s); if (this.lot && !W.net?.on && !W.realm?.on) { this.park(); if (!this.back) { const t = this.stuff(); if (t !== this.had) write(STUFF, this.had = t); } } }
+    if ((this.st -= .5) <= 0) { this.st = 2; const s = this.count(); if (s !== this.purse) write(PURSE, this.purse = s); if (this.lot && !WORLD && !W.net?.on && !W.realm?.on) { this.park(); if (!this.back) { const t = this.stuff(); if (t !== this.had) write(STUFF, this.had = t); } } }
     const x = W.drive ? W.drive.pos.x : P.p.x, z = W.drive ? W.drive.pos.z : P.p.z; for (const q of this.sales) { const d = hypot(q.rec.x - x, q.rec.z - z), want = q.L !== this.lot && d < 130; if (want && !q.rec.B) W.stream.prop(q.rec, { pieces: q.pieces.map(p => ({ ...p, p: [...p.p], s: [...p.s] })) }, 1); else if (q.rec.B && (q.L === this.lot || d > 150)) W.stream.unprop(q.rec); }
     const L = this.lot, B = L?.B, near = B && B.inner === 2 && hypot(L.x - x, L.z - z) < 34; if (this.rec?.B && (!near || this.of !== B || this.fresh && !this.rec.B.dead)) { W.stream.unprop(this.rec); if (this.of !== B) this.rec = null; }
     if (near && this.back && !W.net?.on) this.unpack(); if (near && !this.rec && W.inB === B && !this.none) { this.of = B; this.rec = this.wall(B); if (!this.rec) this.none = 1; } if (near && this.rec && !this.rec.B && !this.rec.dead) this.putUp();

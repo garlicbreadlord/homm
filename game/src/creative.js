@@ -160,7 +160,7 @@ export class Creative{
 
   // ---- keys and mouse. True when the press was used up here
   key(e){const W=this.W,c=e.code,H=this.held;if(W.ui.over||e.ctrlKey&&/^Key[XU]$/.test(c))return false;if(W.drive&&!/^Key[GB]$/.test(c))return false;if(e.repeat&&/^Key[GBTXFZ]$/.test(c))return true;
-    if(c==='KeyG'){this.setMode(this.on?'survival':'creative');return true;}if(c==='KeyB'){this.setMode(this.spec?this.back||'survival':'spectator');return true;}if(W.drive)return false;
+    if(/^Key[GB]$/.test(c)&&W.worlds?.survival){this.toast('This is a survival world');return true;}if(c==='KeyG'){this.setMode(this.on?'survival':'creative');return true;}if(c==='KeyB'){this.setMode(this.spec?this.back||'survival':'spectator');return true;}if(W.drive)return false;
     if(H&&c==='KeyR'){H.rot+=e.shiftKey?PI/36:H.it.snap?PI/2:PI/4;return true;}if(H&&c==='KeyF'){if(!H.T.ps)return true;H.phys=!H.phys;this.hint();this.toast(H.phys?'It will fall and roll':'It will stay where you put it',1300);return true;}
     if(!this.on)return false;if(c==='KeyX'){H?this.empty():this.remove();return true;}if(c==='KeyU'){this.undoLast();return true;}
     if(c==='KeyF'){const k=this.look(8);if(k&&(k.T?.ps||k.d)){const T=this.adopt(k);if(!T)return false;const on=k.d?false:!T.d;this.free(T,on);this.toast(on?T.name+': physics on':T.name+': fixed in place',1300);return true;}}
