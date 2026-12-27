@@ -13,7 +13,7 @@ const WALKS=i=>i===2||i===4; // 5th and 3rd Street: nobody drives there
 const inCity=(x,z)=>x>-98&&x<286&&abs(z)<248||x>-249&&x<-196&&abs(z)<166||inOld(x,z)||x>PK.x-16&&x<-90&&abs(z)<140;
 const AVN=['2ND AVE','3RD AVE','4TH AVE','5TH AVE'],STN=['7TH ST','6TH ST','5TH ST','4TH ST','3RD ST','2ND ST','1ST ST'];
 export const city={
-  id:'city',name:'Harrow',about:'A crowded river city: skyscrapers, alleys, fire escapes and rooftops',size:1200,metro:{names:['4 St','7 St','2 Av','1 St']},swap:{log:'cobble'},cobble:COBBLE,gas:r=>/^cobb|^walk/.test(r.kind),start:'st2',spawn:{x:77.4,z:61.4,yaw:.02},
+  id:'city',name:'Harrow',about:'A river city of many quarters: Gothic lanes, canal houses, skyscrapers, bike lanes and an airport',size:1200,metro:{names:['4 St','7 St','2 Av','1 St']},swap:{log:'cobble'},cobble:COBBLE,gas:r=>/^cobb|^walk/.test(r.kind),start:'st2',spawn:{x:77.4,z:61.4,yaw:.02},
   air:AIR,sock:SOCK,
   rifts:[['5th Street arch',43,-39],['Square arch',118,54],['Riverside arch',-113,64],['5th Avenue arch',236,86],['1st Avenue arch',-214,92]],
   homes:[[/row_brown/,150,'The brownstone'],[/row_greek/,240,'The house with the columns'],[/wu_flats/,420,'The walk-up']],
