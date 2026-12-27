@@ -59,7 +59,7 @@ export const medieval={
     one('south',118,1,'windmill_m',{set:9,gap:3,back:3});one('hill',210,-1,'windmill_m',{set:9,gap:3,back:3});one('farm',92,1,'stable_m',{set:6,gap:2,back:3});one('mill',70,1,'th_wide',{set:5,gap:2,back:2});
     for(const[id,s,sd]of[['wood',90,1],['wood',180,-1],['wood',300,1],['hill',300,1],['hill',380,-1]])one(id,s,sd,'mcot',{set:9,gap:4,back:6});
     // horses to ride: one before the tavern, three in every stable, some in the paddocks
-    horses=[[2,77.5,1.57,{coat:'bay'}],...lots.filter(l=>l.plan==='stable_m').flatMap(l=>[0,2,4].map(i=>{const[u,v]=STALL(i),c=cos(l.yaw),n=sin(l.yaw);return[+(l.x+u*c+v*n).toFixed(2),+(l.z-u*n+v*c).toFixed(2),l.yaw]})),...[[196,20],[206,14],[-150,98],[-158,92],[210,232],[226,240]].map(([x,z],i)=>[x,z,i*1.3])]},
+    horses=[[1.5,65.4,1.57,{coat:'bay'}],...lots.filter(l=>l.plan==='stable_m').flatMap(l=>[0,2,4].map(i=>{const[u,v]=STALL(i),c=cos(l.yaw),n=sin(l.yaw);return[+(l.x+u*c+v*n).toFixed(2),+(l.z-u*n+v*c).toFixed(2),l.yaw]})),...[[196,20],[206,14],[-150,98],[-158,92],[210,232],[226,240]].map(([x,z],i)=>[x,z,i*1.3])]},
   get horses(){return horses}, // [x, z, yaw, {coat}], see horses.js
   light:()=>false,
   poles:()=>false,
@@ -95,7 +95,7 @@ export const medieval={
     for(const[x,z]of[[-296,-30],[-262,-168],[-120,-246],[252,-262],[226,-330]]){if(!okAt(x,z,2))continue;prop('stocks_logs',x,z,r()*3,{},1.7);prop('oldcart',x+5,z+2,r()*6,{v:2},1.8)}for(const[x,z]of[[-330,-130],[300,-190],[110,300]]){prop('tent',x,z,r()*6,{},1.8);prop('campfire',x+3.2,z+.8,0,{},.8);prop('logseat',x+3.4,z+2.5,.2,{},.8)}
     for(const x of[-150,-128,128,170,214,-214,-250])for(const s of[-1,1]){const q=sideAt(byId.main,byId.main.len*(x+450)/900,s,1.1);if(!other(byId.main,q,3)&&r()<.75)prop(any(['oldlantern','woodtrough','oldcart']),q.x,q.z,q.yaw+(r()<.5?H2:0),{v:floor(r()*3)},.9)}
     // something to duck behind on the open ways and slopes: a laden cart, hay, a pile of logs, casks
-    for(const[id,a,b,g]of[['main',14,900,34],['castle',100,250,26],['south',70,520,36],['farm',20,900,46],['mill',14,600,48],['wood',30,900,60],['hill',16,900,60]]){const R=byId[id];let i=0,sd=1;for(let s=a+r()*6;s<min(b,R.len-16);s+=g*(.8+r()*.4)){sd=-sd;const q=sideAt(R,s,sd,1.5);if(other(R,q,3)||lotAt(q.x,q.z,2.5)||!okAt(q.x,q.z,1.2))continue;prop(['oldcart','haystack','stocks_logs','woodcrates'][i++%4],q.x,q.z,q.yaw+(r()-.5)*.8,{v:i%3},1.7)}}
+    for(const[id,a,b,g]of[['main',14,900,34],['castle',100,190,26],['south',70,520,36],['farm',20,900,46],['mill',14,600,48],['wood',30,900,60],['hill',16,900,60]]){const R=byId[id];let i=0,sd=1;for(let s=a+r()*6;s<min(b,R.len-16);s+=g*(.8+r()*.4)){sd=-sd;const q=sideAt(R,s,sd,1.5);if(other(R,q,3)||lotAt(q.x,q.z,2.5)||!okAt(q.x,q.z,1.2))continue;prop(['oldcart','haystack','stocks_logs','woodcrates'][i++%4],q.x,q.z,q.yaw+(r()-.5)*.8,{v:i%3},1.7)}}
     for(let i=0,n=0;i<300&&n<26;i++){const a=r()*PI*2,d=62+r()*66,x=CAS.x+cos(a)*d,z=CAS.z+sin(a)*d;if(!okAt(x,z,2.4)||lotAt(x,z,4))continue;if(prop(['haystack','stocks_logs','haystack','oldcart'][n%4],x,z,r()*6,{v:n%3},2)!==0)n++}
     let d=30;const an=-.4;while(waterD(LK.x+cos(an)*d,LK.z+sin(an)*d)<2.5&&d<200)d+=1;prop('rowboat',LK.x+cos(an)*d,LK.z+sin(an)*d,.4,{force:1,dry:1},1.6)}
 };
