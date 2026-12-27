@@ -207,7 +207,7 @@ export class Planes{
   roll(v,dt,{b,w,mx,nose,brk,my,dr,fs,ls,V,ay,ap,yb,wh,belly,nx,ny,nz,p}){const a=v.A,W=this.W,s=v.fly,still=!dr&&!v.aloft,m=wh?1:.7,stop=brk||still;a.stall=0;a.warn=0;let to=null;if(wh){if(stop)to=0;if(brk&&abs(fs)<.6&&my<0)a.rev=(a.rev||0)+dt;else if(!brk)a.rev=0;if(a.rev>.35)to=-2.4;}
     const sl=F.y*g0*dt,df=to!==null?clamp(to-fs,-5.2*dt,5.2*dt)+(abs(fs)<3?sl:0):-clamp(fs,-1,1)*(wh?.28:3.4)*dt,dl=clamp(-ls,-10*dt,10*dt)*m+S.y*g0*dt*clamp(1-V/20);
     const x=nx+F.x*df+S.x*dl,z=nz+F.z*df+S.z*dl,y=ny+F.y*df+S.y*dl,g=this.edge(v,x,z,p,0);b.setLinvel({x:g.x,y,z:g.z},true);
-    if(dr&&mx)this.ay=yb-mx*.05;const rt=min(.85,11/(V+4)),wy=w.x*U.x+w.y*U.y+w.z*U.z,want=(mx?-mx*rt:dr?clamp(wrap(ay-yb)*1.5,-rt,rt):0)*clamp(fs/3,-1,1)*(wh?1:.3),dw=clamp(want-wy,-3*dt,3*dt);let wx=w.x*.985+U.x*dw,wyy=w.y*.99+U.y*dw,wz=w.z*.985+U.z*dw;
+    if(dr&&mx)this.ay=yb-mx*.05;const rt=min(.85,11/(V+4)),wy=w.x*U.x+w.y*U.y+w.z*U.z,want=(mx?-mx*rt:dr?clamp(wrap(ay-yb)*1.5,-rt,rt):0)*clamp(fs/3,-1,1)*(wh?1:.3),dw=(a.gy=clamp(want,(a.gy||0)-3*dt,(a.gy||0)+3*dt))-wy;let wx=w.x*.985+U.x*dw,wyy=w.y*.99+U.y*dw,wz=w.z*.985+U.z*dw;
     // fast enough: the nose comes up, and full throttle takes it off without being asked
     if(wh&&dr&&!v.wreck&&V>s.up*.92&&fs>0){if(a.thr>.65&&this.ap<.1&&this.ap>-.2&&nose>=0){this.ap=min(.11,max(0,this.ap)+dt*.3);a.auto=1;}const th=asin(clamp(F.y,-1,1)),goal=ap>.02||nose>0?clamp(s.as/max(.3,(V/s.vs)**2)*1.12,.04,.2):0;if(goal>th){const c=wx*S.x+wyy*S.y+wz*S.z,k=clamp((goal-th)*3,-.45,.45)-c;wx+=S.x*k;wyy+=S.y*k;wz+=S.z*k;}}
     b.setAngvel({x:wx,y:wyy,z:wz},true);

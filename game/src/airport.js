@@ -11,7 +11,7 @@ const slab=(b,x0,x1,z0,z1)=>b.bb(CO,'#8f8b83',x0,x1,-.9,B0-.21,z0,z1,{sup:'found
 const arc=(w,h,n=6)=>Array.from({length:n+1},(_,i)=>{const u=-1+2*i/n;return[u*w,h*(1-u*u)]});
 
 // ---- the terminal: one tall hall with glass on both sides, and a block at its end with a cafe below and a lounge above that looks over the runway
-function terminal(s){const{deck,walls,win,door,lamp,room}=KIT,w=23,d=8.5,X=9,H=7.6,F0=3.9,t=.35,b=start(s,'Harrow Airport',2*w,2*d,2,CO),r=b.r,P=b.P,wl=[CO,WHITE],FM=['tile_checker','#e9e6de'],S={x:w-t-1.5,zb:3.4,w:1.4,open:-1};
+function terminal(s){const{deck,walls,win,door,lamp,room}=KIT,w=23,d=8.5,X=9,H=7.6,F0=3.9,t=.35,b=start(s,'Harrow Airport',2*w,2*d,2,CO),r=b.r,P=b.P,wl=[MP,'#e9e8e1'],FM=['tile_checker','#e9e6de'],S={x:w-t-1.5,zb:3.4,w:1.4,open:-1};
   const hall=room(b,'departures','hall',0,-w+t,X-t/2,-d+t,d-t,B0,B0+H-.1,['plaster','#e4e1d8'],[CO,FLOOR]);deck(b,-w+t,X,-d+t,d-t,B0,null,CO,FLOOR,CO,'#8a8680');slab(b,-w,w,-d,d);
   const gl=(c,W=2.9,v1=6.3)=>win(c,W,.25,v1,3,{r:3}),dr=c=>door(c,1.5,2.5,{dc:undefined,dm:MP,glass:1});
   walls(b,hall,-w,X,-d,d,B0,H,t,{z1:[gl(-20.6),gl(-17),gl(-13.4),dr(-10.2),dr(-7.8),gl(-4.6),gl(-1),gl(2.6),gl(6.2)],z0:[gl(-20.6),dr(-17.6),gl(-14.6),gl(-11),dr(-8),gl(-5),gl(-1.4),dr(1.6),gl(4.8)],x0:[gl(-4.6),gl(-.6),gl(3.4)]},wl,{hp:420,skip:{x1:1}});
@@ -42,7 +42,7 @@ function terminal(s){const{deck,walls,win,door,lamp,room}=KIT,w=23,d=8.5,X=9,H=7
   return end(b,top+2.3,-w-1.4,w+1.4,-d-1.7,d+4.4,-9)}
 
 // ---- the control tower: a slender shaft with stairs, and a glass room on top that leans out over it
-function tower(s){const{deck,walls,win,door,lamp,room}=KIT,w=2.9,n=7,FH=3.4,t=.3,b=start(s,'Control tower',2*w,2*w,n+1,CO),r=b.r,P=b.P,wl=[CO,WHITE],S={x:-w+t+.15,zb:w-t-.35,w:1.1,open:1},R=4.4,yc=B0+FH*n;slab(b,-w,w,-w,w);
+function tower(s){const{deck,walls,win,door,lamp,room}=KIT,w=2.9,n=7,FH=3.4,t=.3,b=start(s,'Control tower',2*w,2*w,n+1,CO),r=b.r,P=b.P,wl=[MP,'#e9e8e1'],S={x:-w+t+.15,zb:w-t-.35,w:1.1,open:1},R=4.4,yc=B0+FH*n;slab(b,-w,w,-w,w);
   for(let i=0;i<n;i++){const y=B0+FH*i,hole=i?b.holeOf(S,FH):null,q=room(b,'tower stairs','hall',i,-w+t,w-t,-w+t,w-t,y,y+FH-.2,['plaster','#d5d3cb'],[CO,FLOOR]);deck(b,-w+t,w-t,-w+t,w-t,y,hole,CO,FLOOR,CO,'#c9c6be');walls(b,q,-w,w,-w,w,y,FH,t,{z1:i?[win(.9,.7,.6,2.7,2)]:[door(1,1.1,2.2,{dc:'#1c2f3c',dm:MP})],x1:[win(0,.7,.6,2.7,2)],z0:i%2?[win(1.2,.7,.6,2.7,2)]:[]},wl,{hp:520});b.liteStair(S,y,FH,[q]);if(i)b.liteRail(hole,y,[q],0);b.prep(q);if(!i)for(const k of['lockers','coatrack'])b.along(q,F[k](r,P),{s:'x1'});if(i%2===0)lamp(b,1,y+2.8,0,8);
     for(const e of[-1,1])b.bb(CO,'#c2c0b8',e<0?-w-.12:w,e<0?-w:w+.12,y,y+FH,-.22,.22,{...WL,sup:'trim',nocol:1})}
   for(let k=0;k<4;k++){const e=w+(R-w)*(k+1)/4;b.bb(CO,'#cfcdc5',-e,e,yc-1.35+k*.3,yc-1.05+k*.3,-e,-w+.02,WL);b.bb(CO,'#cfcdc5',-e,e,yc-1.35+k*.3,yc-1.05+k*.3,w-.02,e,WL);for(const s2 of[-1,1])b.bb(CO,'#cfcdc5',s2<0?-e:w-.02,s2<0?-w+.02:e,yc-1.35+k*.3,yc-1.05+k*.3,-w,w,WL)}

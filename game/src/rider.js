@@ -26,9 +26,9 @@ function cycle(q, v) {
   const { P, R } = q.pose, s = q.s, K = v.q, by = sin(q.pose.t * 1.45) * .006, at = (i, o) => { const A = JOINT[i], B = JOINT[o]; P[i].set((A[0] - B[0]) * s, (A[1] - B[1]) * s, (A[2] - B[2]) * s).applyQuaternion(R[o]).add(P[o]); }, to = (o, x, y, z) => o.set(x, y, z).applyQuaternion(K).add(v.p), set = (i, x, y, z) => R[i].copy(K).multiply(turn(q1, x, y, z));
   to(P[HIPS], sin(v.ph) * .012, 1.035, .27); set(HIPS, -.2, 0, 0); at(CHEST, HIPS); set(CHEST, -.36 + by, v.st * .3, 0); at(HEAD, CHEST); set(HEAD, .02, v.st * .5 + max(-.9, min(.9, wrap((v.look ?? v.yaw) - v.yaw))) * .7, 0);
   for (let j = 0; j < 2; j++) {
-    const d = j ? 1 : -1, cs = cos(v.st), sn = sin(v.st), gx = d * .262, gz = .16; at(UAL + j, CHEST); at(THL + j, HIPS); const down = v.stop && !j;
+    const d = j ? 1 : -1, cs = cos(v.st), sn = sin(v.st), gx = d * .25, gz = .175; at(UAL + j, CHEST); at(THL + j, HIPS); const down = v.stop && !j;
     if (down) to(a, -.2, .09, .02); else to(a, d * .115, .3 + d * cos(v.ph) * .17 + .11, .13 - d * sin(v.ph) * .17); limb(P, R, THL + j, SHL + j, FTL + j, a.clone(), .425 * s, .4 * s, c.set(d * .16, .3, -1).applyQuaternion(K).clone()); set(FTL + j, down ? 0 : -.12 + d * sin(v.ph) * .16, -d * .06, 0);
-    to(a, gx * cs + gz * sn, 1.085, -.35 + gz * cs - gx * sn); limb(P, R, UAL + j, FAL + j, HAL + j, a.clone(), .272 * s, .262 * s, c.set(d * .8, -.7, .3).applyQuaternion(K).clone(), 1); R[HAL + j].copy(R[FAL + j]);
+    to(a, gx * cs + gz * sn, 1.1, -.35 + gz * cs - gx * sn); limb(P, R, UAL + j, FAL + j, HAL + j, a.clone(), .272 * s, .262 * s, c.set(d * .8, -.7, .3).applyQuaternion(K).clone(), 1); R[HAL + j].copy(R[FAL + j]);
   }
 }
 export const seats = v => !!v && !v.tur && !!v.seat && !v.wreck;
