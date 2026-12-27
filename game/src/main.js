@@ -288,7 +288,7 @@ function stepPlayer(dt){if(W.creative?.step(dt))return;if(W.royale?.step(dt))ret
   // The controller now and then refuses a step where a wall or door meets the floor: ask again without the push downwards
   if(g&&Math.hypot(m.x,m.z)<Math.hypot(mv.x,mv.z)*.3){cc.computeColliderMovement(P.col,{x:mv.x,y:0,z:mv.z},undefined,F,free);const q=cc.computedMovement();if(Math.hypot(q.x,q.z)>Math.hypot(m.x,m.z))m=q;}if(P.v.y>1)g=false;
   // Who stands still stays there: the push downwards would let the player creep down every slope
-  if(g&&nm&&!l&&P.gr&&!swim&&Math.hypot(P.v.x,P.v.z)<.05){const h=Math.hypot(m.x,m.z),n=Math.hypot(nm.x,nm.z);if(h>0&&h<.012&&Math.abs(m.y)<.014&&nm.x*m.x+nm.z*m.z>.9*h*n)m={x:0,y:0,z:0};}
+  if(g&&nm&&!l&&P.gr&&!swim&&Math.hypot(P.v.x,P.v.z)<.05){const h=Math.hypot(m.x,m.z),n=Math.hypot(nm.x,nm.z);if(n>.01&&h<.012&&nm.x*m.x+nm.z*m.z>.9*h*n)m={x:0,y:m.y,z:0};}
   overlaps(P,performance.now()-c0);
   const fall=P.v.y;let wall=0;for(let i=0;i<W.phys.cc.numComputedCollisions();i++){const q=W.phys.cc.computedCollision(i);if(!q?.collider)continue;if(q.normal1.y>.55){if(!P.nm||q.normal1.y<P.nm.y)P.nm={...q.normal1};}if(Math.abs(q.normal1.y)>.6)continue;wall=1;const e=W.phys.map.get(q.collider.handle);if(!e||e.t==='ground')continue;const key=e.p?.grp||e;const now=W.t;if(W.tch.size>60)W.tch.clear();if((W.tch.get(key)||-9)<now-.9){const v=Math.hypot(P.v.x,P.v.z);if(v>.5){bump(e,e.t!=='debris'?arr(q.witness1.x,q.witness1.y,q.witness1.z):arr(P.p.x,P.p.y+1,P.p.z),v);P.noise=Math.max(P.noise,.25);}}W.tch.set(key,now);}
   P.p.x+=m.x;P.p.y+=m.y;P.p.z+=m.z;const gh=W.ter.h(P.p.x,P.p.z);if(P.p.y<gh-.4)P.p.y=gh+.05;P.body.setNextKinematicTranslation({x:P.p.x,y:P.p.y+.9,z:P.p.z});
