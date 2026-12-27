@@ -9,7 +9,7 @@ const {max,min,abs,floor,ceil,sin,cos,atan2,hypot,PI}=Math,SL=.17,BA=.2,G=.755,N
 export const PIECE=40;
 // kinds of surface, told to the shader by the first number of color2
 const K={ballast:0,wood:1,rust:2,steel:3,concrete:4,girder:5,plank:6,far:7,green:8};
-const mat=far=>patch(new THREE.MeshStandardMaterial({side:THREE.DoubleSide,...(far?{polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:4}:{})}),'layer',{},{},{key:'rail'+(far?1:0),map:`{ ${far?'if(distance(vWP.xz,cameraPosition.xz)<104.) discard;':''} float k=floor(vCol.x+.5),L=${LI.gravel}.; if(k==1.||k==6.) L=${LI.wood_worn}.; else if(k==2.) L=${LI.rust}.; else if(k==3.) L=${LI.metal_brushed}.; else if(k==4.) L=${LI.concrete}.; else if(k==5.||k==8.) L=${LI.metal_painted}.;
+const mat=far=>{const m=patch(new THREE.MeshStandardMaterial({side:THREE.DoubleSide,...(far?{polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}:{})}),'layer',{},{},{key:'rail'+(far?1:0),map:`{ ${far?'if(distance(vWP.xz,cameraPosition.xz)<104.) discard;':''} float k=floor(vCol.x+.5),L=${LI.gravel}.; if(k==1.||k==6.) L=${LI.wood_worn}.; else if(k==2.) L=${LI.rust}.; else if(k==3.) L=${LI.metal_brushed}.; else if(k==4.) L=${LI.concrete}.; else if(k==5.||k==8.) L=${LI.metal_painted}.;
   gUv=k==0.||k==7.?vWP.xz/1.5:vQ; vec4 c=texture(tC,vec3(gUv,L)),n=texture(tN,vec3(gUv,L)); float l=dot(c.rgb,vec3(.2126,.7152,.0722)),q=vn(vWP.xz*.9+vWP.y); gNm=(n.xy*2.-1.); gRough=n.b; gMetal=0.; gAO=vCol.y;
   if(k==0.||k==7.){ diffuseColor.rgb=mix(vec3(.23,.215,.195),c.rgb,.35)*(.55+1.5*l)*(.85+.3*q); float x=abs(vQ.y); diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.74,.62,.52),diffuseColor.rgb,smoothstep(.75,1.35,x)); if(k==7.&&x<1.3){ float w=fwidth(vQ.x)/.56,s=abs(fract(vQ.x/.56)-.5),a=mix(clamp((.21-s)/max(w,.01)+.5,0.,1.),.41,clamp(w*1.6-.3,0.,1.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.075,.062,.05),a); } }
   else if(k==1.) diffuseColor.rgb=mix(vec3(.085,.068,.054),vec3(.17,.145,.12),l*1.6)*(.8+.4*vn(vWP.xz*2.3));
@@ -18,7 +18,10 @@ const mat=far=>patch(new THREE.MeshStandardMaterial({side:THREE.DoubleSide,...(f
   else if(k==3.){ diffuseColor.rgb=vec3(.56,.55,.53); gMetal=1.; gRough=.24+.18*l; }
   else if(k==4.) diffuseColor.rgb=vec3(.34,.325,.295)*(.55+.9*l)*(.8+.35*q);
   else if(k==5.) diffuseColor.rgb=mix(vec3(.070,.078,.082),vec3(.15,.075,.045),smoothstep(.62,.86,vn(vWP.xz*1.3+vWP.yy*.7)));
-  else if(k==8.) diffuseColor.rgb=vec3(.045,.105,.075); }`});
+  else if(k==8.) diffuseColor.rgb=vec3(.045,.105,.075); }`});if(!far)return m;
+  // far off the ground has fewer triangles and lies a little higher or lower: only the depth of the band is moved towards the eye, as terrain.js does for paint
+  const was=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{was.call(m,s,r);s.vertexShader=s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+    {float d=length(mvPosition.xyz),b=min(d*.13/max(abs(cameraPosition.y-transformed.y),.5),d*.12);vec4 q=projectionMatrix*vec4(mvPosition.xyz*(1.-b/d),1.);gl_Position.z=q.z/q.w*gl_Position.w;}`);};return m;};
 
 // Quads in the line's own directions: along s, x beside it (+ to the town), y above the top of the rail
 class Mesh{
@@ -62,5 +65,5 @@ export function track(scene,L,h){
   const add=(M,m,s,cast,r)=>{const o=M.mesh(m),p=L.at(s);o.castShadow=!!cast;scene.add(o);const q={x:p.x,z:p.z,m:o,r};return q;};
   for(let a=0;a<L.len;a+=160){const b=min(L.len,a+160);B.push(add(band(L,a,b),far,(a+b)/2,0,FAR));}
   for(const c of L.spans)X.push(add(bridge(L,c,h),near,c.s,1,700));for(const c of L.pass)X.push(add(planks(L,c),near,c.s,0,260));
-  return{near:A,far:B,extra:X,update(c){last++;let made=0;for(let i=0;i<n;i++){const q=A[i],d=hypot(q.x-c.x,q.z-c.z);if(d<NEAR&&!q.m&&made<1){made++;q.m=piece(L,i*PIECE,min(L.len,(i+1)*PIECE)).mesh(near);scene.add(q.m);}if(q.m){q.m.visible=d<NEAR;if(d>400){q.m.removeFromParent();q.m.geometry.dispose();q.m=null;}}}
+  return{near:A,far:B,extra:X,update(c){last++;let made=0;for(let i=0;i<n;i++){const q=A[i],d=hypot(q.x-c.x,q.z-c.z);if(d<NEAR&&!q.m&&made<(d<70?4:1)){made++;q.m=piece(L,i*PIECE,min(L.len,(i+1)*PIECE)).mesh(near);scene.add(q.m);}if(q.m){q.m.visible=d<NEAR;if(d>400){q.m.removeFromParent();q.m.geometry.dispose();q.m=null;}}}
     for(const q of[B,X])for(const o of q)o.m.visible=hypot(o.x-c.x,o.z-c.z)<o.r;return made;}};}

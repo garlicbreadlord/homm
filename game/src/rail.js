@@ -150,7 +150,7 @@ export class Rail{
   draw(a){const W=this.W;if(this.off)return;const night=!/day|morning/.test(W.time);for(const t of this.trains){t.draw(a);const l=this.lamps[t.i];if(l){const c=t.cars[0],n=night&&t.near_?.d<260;l.on=n?1:0;if(n){A.set(0,3.2,-c.I.size[2]/2-.15).applyQuaternion(c.g.quaternion).add(c.g.position);B.set(0,-.07,-1).applyQuaternion(c.g.quaternion);l.x=A.x;l.y=A.y;l.z=A.z;l.dx=B.x;l.dy=B.y;l.dz=B.z;l.i=620;}}}this.seatPose(a);}
 
   // ---- the player in it
-  board(t,i,x,z,cab){const W=this.W,P=W.player;if(W.drive||!W.aboard)return;W.sfx.play('door_metal_open',{v:.5});if(cab){W.ui?.selectSlot?.(0,true);W.aboard.board(t,0,SEAT.x,SEAT.z);W.aboard.sit(SEAT);W.aboard.on.back=[SEAT.x,SEAT.z];P.pitch=-.06;t.dwell=0;t.em=0;this.mine={t,pow:0,br:0};W.ui?.setDriving?.(true);W.ui?.tip?.('train',[['W','more power'],['S','brake'],['H','horn'],['V','next view'],['E','get off']]);}
+  board(t,i,x,z,cab){const W=this.W,P=W.player;if(W.drive||!W.aboard)return;W.sfx.play('door_glass_open',{v:.5});if(cab){W.ui?.selectSlot?.(0,true);W.aboard.board(t,0,SEAT.x,SEAT.z);W.aboard.sit(SEAT);W.aboard.on.back=[SEAT.x,SEAT.z];P.pitch=-.06;t.dwell=0;t.em=0;this.mine={t,pow:0,br:0};W.ui?.setDriving?.(true);W.ui?.tip?.('train',[['W','more power'],['S','brake'],['H','horn'],['V','next view'],['E','get off']]);}
     else{W.aboard.board(t,i,x,z);P.yaw=t.cars[i].yaw+(x>0?PI/2:-PI/2);}}
   leave(){const m=this.mine;if(!m)return;this.mine=null;m.t.lost=0;this.plan(m.t);this.W.ui?.setDriving?.(false);}
   // back to the timetable: the next station it can still stop at

@@ -24,7 +24,7 @@ export function layLine({land,byId,creekAt,creekLevel}){
   const y=s=>{const q=wrap(s)/h,i=floor(q)%n,u=q-floor(q);return Y[i]+(Y[(i+1)%n]-Y[i])*u};
   const gap=(a,b)=>abs(((a-b+LEN*1.5)%LEN)-LEN/2),passAt=(s,m=0)=>{for(const c of pass)if(gap(s,c.s)<c.w/2+m)return c;return null},spanAt=(s,m=0)=>{for(const c of spans)if(gap(s,c.s)<c.l/2+m)return c;return null};
   const haltAt=(s,m=0)=>{for(const c of halts)if(gap(s,c.s)<(c.s1-c.s0)/2+m)return c;return null};
-  const shape=(x,z,h0,road,creek)=>{const o=near(x,z);if(!o||abs(o.d)>75)return h0;let f=max(0,abs(o.d)-3.4);const u=abs(o.d),top=y(o.s),bed=top-BED,sp=spanAt(o.s,2),fill=!sp?1:creek==null?1:sm(sp.out,sp.out+4,creek),ha=o.d<0&&haltAt(o.s,12);if(ha){const e=6.5*sm(12,2,max(0,ha.s0-o.s,o.s-ha.s1));f=max(0,u-3.4-e)}
+  const shape=(x,z,h0,road,creek)=>{const o=near(x,z);if(!o||abs(o.d)>75)return h0;let f=max(0,abs(o.d)-4.7);const u=abs(o.d),top=y(o.s),bed=top-BED,sp=spanAt(o.s,2),fill=!sp?1:creek==null?1:sm(sp.out,sp.out+4,creek),ha=o.d<0&&haltAt(o.s,12);if(ha){const e=6.5*sm(12,2,max(0,ha.s0-o.s,o.s-ha.s1));f=max(0,u-4.7-e)}
     const S=.52*f*f/(f+2.4);
     // a cutting or a bank with soft shoulders; over a creek the ground stays what it is, and lies clear of the girders
     let lo=bed-S,hi=bed+S;if(fill<1){lo=lo-(1-fill)*30;if(u<4)hi=min(hi,top-1.25+fill*(1.25-BED))}
