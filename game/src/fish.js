@@ -7,9 +7,9 @@
 // Deeper water (further from the shore) has larger fish. Rain makes them bite sooner. The water of the Shadow Realm has something else in it.
 import * as THREE from 'three';
 import { still } from './creatures.js';
-import { SPEC } from './maps/index.js';
+import { SPEC, saveKey } from './maps/index.js';
 import { TOWN, waterD, waterTop, lagoonAt, creekAt } from './town.js';
-const { hypot, sin, cos, atan2, min, max, abs, random, PI } = Math, V3 = THREE.Vector3, SAVE = 'homm-fish-1', LEN = 2.1, PTS = 18, FAR = 26, R = (a, b) => a + random() * (b - a), pick = a => a[random() * a.length | 0];
+const { hypot, sin, cos, atan2, min, max, abs, random, PI } = Math, V3 = THREE.Vector3, SAVE = saveKey('homm-fish-1'), LEN = 2.1, PTS = 18, FAR = 26, R = (a, b) => a + random() * (b - a), pick = a => a[random() * a.length | 0];
 // n: name, lb: how heavy, d: metres from the shore it stays beyond, in: where, w: how common, k: how hard it pulls
 const KINDS = [
   { n: 'Sunfish', lb: [.2, .8], d: 0, w: 4, k: .35, c: '#ffd890' }, { n: 'Yellow perch', lb: [.3, 1.4], d: 2, w: 3, k: .45, c: '#fff0a0' }, { n: 'Brook trout', lb: [.5, 3], d: 0, in: 'creek', w: 6, k: .6, c: '#d8b8a0' },

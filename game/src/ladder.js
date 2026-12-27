@@ -2,11 +2,11 @@
 // clerk asks about it, the notes lead right across the map, and in the end it leans where nobody looked. After that it stands at the
 // player's house, unless somebody has borrowed it.
 //   W.ladder = new Ladder(W)   update(dt)   uses(c)   opts(q)   say(q, k)   save.at: 0 not asked, 1..NOTES.length notes, then WALL, HAND, HOME
-import { SPEC } from './maps/index.js';
+import { SPEC, saveKey } from './maps/index.js';
 import * as THREE from 'three';
 import { propPieces } from './world.js';
 import { NAMES } from './lost.js';
-const { hypot, sin, cos, min, PI, round } = Math, V3 = THREE.Vector3, SAVE = 'homm-ladder-1', PAY = 100;
+const { hypot, sin, cos, min, PI, round } = Math, V3 = THREE.Vector3, SAVE = saveKey('homm-ladder-1'), PAY = 100;
 // where the note is, what it says, and what the notebook says about it before it is read
 const NOTES = [
   [/^library$/, 'Notice', 'We do not have the ladder.\n\nWe did have it. It was four weeks overdue, so we fined ourselves. Then the church asked for it. They wanted to be a little closer.\n\nThe Library\n\nP.S. If you are the person with the book about knots: please.', 'The library borrowed it in spring. They never give anything back, which is funny for a library'],

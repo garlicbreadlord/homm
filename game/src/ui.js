@@ -1,6 +1,7 @@
 // HUD, title screen, creative menu and all input (keyboard, mouse, touch). No three.js here.
 // Everything the player does leaves through `hooks`; everything shown is set through the methods below.
-import { MAPS, MAP_ID, SPEC, chooseMap } from './maps/index.js';
+import { MAPS, MAP_ID, SPEC, WORLD, chooseMap } from './maps/index.js';
+import { worldList, makeWorld, renameWorld, deleteWorld, go, waiting } from './worlds.js';
 import { BLANK, CONTROLS, LEVELS } from './graphics.js';
 import './style.css';
 
@@ -63,15 +64,15 @@ export class UI {
   load() {
     try {
       const s = JSON.parse(localStorage.getItem(SAVE) || '{}');
-      for (const k of ['settings', 'world']) for (const i in this[k]) if (typeof s[k]?.[i] === typeof this[k][i]) this[k][i] = s[k][i];
-      if (Array.isArray(s.slots)) this.savedSlots = s.slots.slice(0, 9);
+      for (const k of WORLD ? ['settings'] : ['settings', 'world']) for (const i in this[k]) if (typeof s[k]?.[i] === typeof this[k][i]) this[k][i] = s[k][i];
+      if (Array.isArray(s.slots) && !WORLD) this.savedSlots = s.slots.slice(0, 9);
       if (s.seen && typeof s.seen === 'object') this.seen = s.seen;
-      if (s.sel >= 0 && s.sel < 9) this.sel = s.sel | 0;
+      if (s.sel >= 0 && s.sel < 9 && !WORLD) this.sel = s.sel | 0;
     } catch { /* storage may be blocked */ }
     this.world.slowmo = false;
   }
   save() {
-    try { localStorage.setItem(SAVE, JSON.stringify({ settings: this.settings, world: this.world, slots: (this.keep || this.slots).map(i => i && i.id), sel: this.sel, seen: this.seen })); } catch { /* storage may be blocked */ }
+    try { const was = WORLD && JSON.parse(localStorage.getItem(SAVE) || '{}'); if (was) return localStorage.setItem(SAVE, JSON.stringify({ ...was, settings: this.settings, seen: this.seen })); /* sky and hands belong to the world */ localStorage.setItem(SAVE, JSON.stringify({ settings: this.settings, world: this.world, slots: (this.keep || this.slots).map(i => i && i.id), sel: this.sel, seen: this.seen })); } catch { /* storage may be blocked */ }
   }
 
   // ---------- markup
@@ -135,16 +136,21 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
 <div class="title" data-r="title" hidden>
   <div class="tin"><h1>HŌMM <br>TOWN</h1>
     <nav class="mm" aria-label="Main menu"><button data-r="goon" hidden>Continue story<small data-r="goonT"></small></button>
-      ${SPEC ? '' : '<button data-pg="story">Story</button>'}<button class="play" data-r="play">Free play</button><button data-r="royale">Battle royale</button><button data-pg="maps">Map<small>${MAPS.find(m => m.id === MAP_ID).name}</small></button><button data-r="flat">Flat world</button>${this.h.friends ? '<button data-pg="friends">Play with friends</button>' : ''}
+      ${SPEC ? '' : '<button data-pg="story">Story</button>'}<button class="play" data-r="play">Free play</button><button data-r="royale">Battle royale</button><button data-pg="worlds">My worlds<small>Survival and creative</small></button><button data-pg="maps">Map<small>${MAPS.find(m => m.id === MAP_ID).name}</small></button><button data-r="flat">Flat world</button>${this.h.friends ? '<button data-pg="friends">Play with friends</button>' : ''}
       <button data-r="topts">Settings</button><button data-pg="controls">Controls</button><button data-pg="credits">Credits</button></nav></div>
   <div class="mp" data-r="mp" hidden>
     <section data-mp="story" hidden><h2>The Other Town</h2><p>Wren went out before sunrise and never came back. The town is as sunny as ever, but somebody has been seeing a second one.</p><div class="chs" data-r="chs"></div></section>
+    <section data-mp="worlds" hidden><h2>My worlds</h2><p>Each world is saved by itself. In survival you start with empty hands, in creative you have everything.</p><div data-r="wlist"></div>
+      <form class="wnew" data-r="wnew"><h3>New world</h3><label><span>Name</span><input data-r="wname" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Survival world"></label>
+        <div class="seg" role="group" aria-label="Kind of world">${[['survival', 'Survival'], ['creative', 'Creative']].map(([v, n], i) => `<button type="button" data-wm="${v}" aria-pressed="${!i}">${n}</button>`).join('')}</div>
+        <label><span>Map</span><select data-r="wmap">${MAPS.map(m => `<option value="${m.id}">${m.name}. ${m.about}</option>`).join('')}</select></label><button class="btn main">Create and play</button></form></section>
     <section data-mp="maps" hidden><h2>Pick a map</h2><p>For free play and the battle royale. Another map takes a moment to load.</p><div class="maps">${MAPS.map(m => `<button data-map="${m.id}"${m.id === MAP_ID ? ' class="on" aria-current="true"' : ''}><img src="${(globalThis.__EMBED && globalThis.__EMBED[`models/map_${m.id}.webp`]) || `models/map_${m.id}.webp`}" alt=""><b>${m.name}</b><small>${m.about}</small></button>`).join('')}</div></section>
     <section data-mp="friends" hidden><h2>Play with friends</h2><div data-r="friends"></div></section>
     <section data-mp="controls" hidden><h2>Controls</h2>${this.touch ? keyList(TOUCH) : keyPage()}</section>
     <section data-mp="credits" hidden><h2>Credits</h2><pre data-r="creds">Loading</pre></section>
   </div>
 </div>
+<div class="ready" data-r="ready" hidden><div><h2 data-r="rname"></h2><p data-r="rtext"></p><button class="play" data-r="rgo">Play</button><button data-r="rback">Main menu</button></div></div>
 <div class="pause" data-r="pause" hidden><div class="tin"><h2>Paused</h2><nav class="mm" aria-label="Paused"><button class="play" data-r="resume">Keep playing</button><button data-r="opts">Settings</button><button data-r="quit">Main menu</button></nav></div>${this.touch ? '' : keyPage()}</div>
 <div class="talk" data-r="talk" hidden><b data-r="who"></b><p data-r="line"></p><i>E</i></div>
 <div class="paper" data-r="paper" hidden><div><h3 data-r="ptitle"></h3><p data-r="ptext"></p><i>E to put it away</i></div></div>
@@ -158,8 +164,33 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     this.$.lbar.style.transform = `scaleX(${clamp(p, 0, 1)})`;
     if (label) this.$.ltext.textContent = label;
   }
-  showTitle() { this.$.load.classList.add('gone'); setTimeout(() => { this.$.load.hidden = true; }, 700); this.$.title.hidden = false; this.root.classList.add('at-title'); this.h.onTitle?.(true); }
+  showTitle() { this.$.load.classList.add('gone'); setTimeout(() => { this.$.load.hidden = true; }, 700); this.$.title.hidden = false; this.root.classList.add('at-title'); this.h.onTitle?.(true); if (!this._asked) { this._asked = 1; this.ready(waiting()); } }
+  // ---------- worlds of the player's own (worlds.js)
+  // What was picked before the page had to load again. One click is needed: only then may the page have the mouse and make sound
+  ready(g) {
+    if (!g) { if (WORLD) this.page('worlds'); return; } if (g.page) return this.page(g.page);
+    const names = { free: 'Free play', story: 'Story', flat: 'Flat world', royale: 'Battle royale' }, own = g.mode === 'world' && WORLD; if (!own && !names[g.mode]) return;
+    this.$.rname.textContent = own ? WORLD.name : names[g.mode]; this.$.rtext.textContent = own ? `${WORLD.mode === 'creative' ? 'Creative' : 'Survival'}, ${MAPS.find(m => m.id === MAP_ID).name}` : ''; this.$.ready.hidden = false; this.$.rgo.focus();
+    this.$.rgo.onclick = () => this.start(g.mode, g.arg); this.$.rback.onclick = () => { this.$.ready.hidden = true; if (own) this.page('worlds'); };
+  }
+  enterWorld(w) { if (WORLD?.id === w.id) return this.start('world'); if (!go(w.id, { mode: 'world' })) this.toast('This browser keeps nothing between visits, so there can be no worlds here'); }
+  bindWorlds() {
+    let mode = 'survival'; const f = this.$.wnew, B = [...f.querySelectorAll('[data-wm]')]; this.$.wmap.value = MAP_ID;
+    for (const b of B) b.onclick = () => { mode = b.dataset.wm; for (const q of B) q.setAttribute('aria-pressed', q === b); this.$.wname.placeholder = b.textContent + ' world'; };
+    f.onsubmit = e => { e.preventDefault(); const w = makeWorld(this.$.wname.value.trim(), mode, this.$.wmap.value); if (w) this.enterWorld(w); else this.toast('This browser keeps nothing between visits, so there can be no worlds here'); };
+  }
+  drawWorlds() {
+    const E = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }, but = (x, f, c) => { const b = E('button', c, x); b.type = 'button'; b.onclick = f; return b; };
+    const ago = t => { const m = (Date.now() - t) / 6e4; return !t ? 'not played yet' : m < 2 ? 'played just now' : m < 60 ? `played ${m | 0} minutes ago` : m < 1440 ? `played ${Math.round(m / 60)} hour${m < 90 ? '' : 's'} ago` : 'played ' + new Date(t).toLocaleDateString(); };
+    this.$.wlist.replaceChildren(...worldList().sort((a, b) => (b.played || b.made) - (a.played || a.made)).map(w => {
+      const row = E('div', 'world'), play = but('', () => this.enterWorld(w), 'wplay'), side = E('div', 'wside'); play.append(E('b', '', w.name), E('small', '', `${w.mode === 'creative' ? 'Creative' : 'Survival'}, ${MAPS.find(m => m.id === w.map)?.name || w.map}, ${ago(w.played)}`)); play.setAttribute('aria-label', 'Play ' + w.name);
+      const rename = () => { const i = E('input'); i.maxLength = 32; i.value = w.name; i.setAttribute('aria-label', 'New name'); const done = () => { renameWorld(w.id, i.value.trim()); this.drawWorlds(); }; side.replaceChildren(i, but('Save', done)); i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); done(); } else if (e.key === 'Escape') this.drawWorlds(); }; i.focus(); i.select(); };
+      const sure = () => { const no = but('Keep it', () => this.drawWorlds()); side.replaceChildren(E('span', '', 'Delete it for good?'), but('Delete', () => { deleteWorld(w.id); if (WORLD?.id === w.id) go(null, { page: 'worlds' }); else this.drawWorlds(); }, 'bad'), no); no.focus(); };
+      side.append(but('Rename', rename), but('Delete', sure)); row.append(play, side); return row;
+    }));
+  }
   bindScreens() {
+    this.bindWorlds();
     this.$.play.onclick = () => this.start();
     this.$.resume.onclick = () => this.resume();
     this.$.opts.onclick = () => { this.setPaused(false); this.openMenu('settings'); };
@@ -169,13 +200,14 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     this.$.quit.onclick = () => this.toTitle();
     this.$.goon.onclick = () => this.start('story', this.story?.at);
     this.root.querySelectorAll('[data-pg]').forEach(b => { b.onclick = () => this.page(b.dataset.pg); });
-    this.root.querySelectorAll('[data-map]').forEach(b => { b.onclick = () => { if (b.dataset.map === MAP_ID) return this.page('maps'); if (!chooseMap(b.dataset.map)) return this.toast('This browser keeps nothing between visits, so the map cannot be changed here'); this.save?.(); location.reload(); }; });
+    this.root.querySelectorAll('[data-map]').forEach(b => { b.onclick = () => { if (WORLD) { chooseMap(b.dataset.map); go(null, null); return; } if (b.dataset.map === MAP_ID) return this.page('maps'); if (!chooseMap(b.dataset.map)) return this.toast('This browser keeps nothing between visits, so the map cannot be changed here'); this.save?.(); location.reload(); }; });
   }
   // One page of the main menu beside its list; the same button again closes it
   page(n) {
     const was = this._page; this._page = n = n === was ? null : n; this.$.mp.hidden = !n;
     this.root.querySelectorAll('[data-mp]').forEach(e => { e.hidden = e.dataset.mp !== n; });
     this.root.querySelectorAll('[data-pg]').forEach(b => { b.classList.toggle('on', b.dataset.pg === n); b.setAttribute('aria-expanded', b.dataset.pg === n); });
+    if (n === 'worlds') this.drawWorlds(); if (n === 'friends' && WORLD) return go(null, { page: n });
     if (n === 'credits' && !this._cr) { this._cr = 1; fetch('credits.txt').then(r => (r.ok ? r.text() : Promise.reject())).then(t => { this.$.creds.textContent = t; }).catch(() => { this._cr = 0; this.$.creds.textContent = 'The list did not load.'; }); }
     this.h.onPage?.(n);
   }
@@ -198,6 +230,8 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   setPaper(title, text) { this.$.paper.hidden = !text; this.$.ptitle.textContent = title || ''; this.$.ptext.textContent = text || ''; }
   card(num, name, ms = 4200) { const c = this.$.chcard; this.$.cnum.textContent = num; this.$.cname.textContent = name; c.hidden = false; this.replay(c, 'on'); clearTimeout(this._card); this._card = setTimeout(() => { c.hidden = true; }, ms); }
   start(mode = 'free', arg) {
+    if (WORLD && mode !== 'world' && mode !== 'friends') { go(null, { mode, arg }); return; } // the page still holds somebody's world: load the town as it was
+    this.$.ready.hidden = true;
     if (this.menuOpen) this.closeMenu(true);
     this.$.load.hidden = true; this.$.title.hidden = true; this.root.classList.remove('at-title'); this.h.onTitle?.(false); this.playing = true; this.$.hud.hidden = false; document.activeElement?.blur?.();
     if (this.touch) this.$.touch.hidden = false;
@@ -406,7 +440,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       this.setMove(x, y);
     };
     addEventListener('keydown', e => {
-      if (!this.playing) { if (e.code === 'Escape') { if (this.menuOpen) this.closeMenu(); else if (this._page) this.page(this._page); } else if (e.code === 'Enter' && !this.menuOpen && !this.$.title.hidden && !/BUTTON|INPUT/.test(document.activeElement?.tagName)) this.start(); return; }
+      if (!this.playing) { if (e.code === 'Escape') { if (this.menuOpen) this.closeMenu(); else if (this._page) this.page(this._page); } else if (e.code === 'Enter' && !this.menuOpen && !this.$.title.hidden && !/BUTTON|INPUT|SELECT/.test(document.activeElement?.tagName)) this.start(); return; }
       const typing = e.target.matches?.('input[type=search]');
       if (this.mapOpen) { if (/^(Escape|KeyM|Tab)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) this.h.onMap?.(false); } return; }
       if (this.sheet) { if (/^(Escape|KeyE|KeyJ|Tab)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) this.sheet.close(); } return; } // something to read in the hand
@@ -417,7 +451,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       if (e.code === 'KeyI' && !e.repeat && this.live) { this.h.onPocket?.(); return; }
       if (!typing && !this.menuOpen && !this.paused && !e.metaKey && this.h.onKey?.(e)) { e.preventDefault(); return; }
       if (this.over) return;
-      if (this.limited && !typing && (e.code === 'Tab' || e.code === 'KeyQ') && !this.menuOpen) { e.preventDefault(); if (!e.repeat) this.toast('The toolbox is for free play'); return; }
+      if (this.limited && !typing && (e.code === 'Tab' || e.code === 'KeyQ') && !this.menuOpen) { e.preventDefault(); if (!e.repeat) this.toast(WORLD ? 'There is no toolbox in survival. Press K to make things' : 'The toolbox is for free play'); return; }
       if (e.code === 'Tab' || (e.code === 'KeyQ' && !typing)) { e.preventDefault(); if (e.repeat || this.paused || this.over) return; this.menuOpen ? this.closeMenu() : this.openMenu(); return; }
       if (e.code === 'Escape') { if (this.menuOpen) this.closeMenu(); else if (this.paused) { if (!e.repeat && performance.now() - this._pt > 400) this.resume(); } else this.setPaused(true); return; }
       const n = /^Digit([1-9])$/.exec(e.code); if (n && !typing && !this.paused) { e.preventDefault(); this.selectSlot(n[1] - 1); return; }

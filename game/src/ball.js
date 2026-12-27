@@ -1,9 +1,10 @@
 // A basketball at every hoop. E picks it up, and it is dribbled while its owner walks. A click throws it: who looks at the ring scores,
 // who looks past it hits the ring or the board. Whoever stands near has something to say about it.
 //   W.ball = new Ball(W, scene, hoops)   update(dt) every step   draw() every picture   uses(c)   throw() true: the click was the ball's
+import { saveKey } from './maps/index.js';
 import * as THREE from 'three';
 import { RAPIER, G } from './physics.js';
-const { hypot, sin, cos, min, max, abs, PI, random, sqrt, atan2 } = Math, V3 = THREE.Vector3, v = new V3(), w = new V3(), R = .12, RING = .23, SAVE = 'homm-ball-1', GRAV = 9.81, LOFT = 52 * PI / 180;
+const { hypot, sin, cos, min, max, abs, PI, random, sqrt, atan2 } = Math, V3 = THREE.Vector3, v = new V3(), w = new V3(), R = .12, RING = .23, SAVE = saveKey('homm-ball-1'), GRAV = 9.81, LOFT = 52 * PI / 180;
 const YES = ['Nice shot!', 'Nothing but net!', 'Do that again!', 'You should go pro.'], NO = ['So close!', 'My turn next.', 'The ring is up there.'];
 
 export class Ball {

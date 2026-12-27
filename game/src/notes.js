@@ -2,11 +2,11 @@
 // not been done yet, with a word on how to begin. What is done is crossed out. It only looks things up; every line belongs to the part
 // of the game that it is about.
 //   W.notes = new Notes(W)   toggle()   people()   todo(): [{id, t, done, h, n}]   update(dt)
-import { SPEC } from './maps/index.js';
+import { SPEC, saveKey } from './maps/index.js';
 import { NAMES, THINGS } from './lost.js';
 import { TOTAL } from './home.js';
 import { NEWS } from './paper.js';
-const { min } = Math, SAVE = 'homm-notes-1', FEW = 8, side = ([x, z]) => (Math.abs(z) > Math.abs(x) * .45 ? z < 0 ? 'north' : 'south' : '') + (Math.abs(x) > Math.abs(z) * .45 ? x < 0 ? 'west' : 'east' : '');
+const { min } = Math, SAVE = saveKey('homm-notes-1'), FEW = 8, side = ([x, z]) => (Math.abs(z) > Math.abs(x) * .45 ? z < 0 ? 'north' : 'south' : '') + (Math.abs(x) > Math.abs(z) * .45 ? x < 0 ? 'west' : 'east' : '');
 
 export class Notes {
   constructor(W) {

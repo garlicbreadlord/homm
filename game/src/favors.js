@@ -11,10 +11,10 @@ import { seats } from './rider.js';
 import { kerbSide } from './story.js';
 import { lotAt, roadsAt } from './town.js';
 import { waterD } from './townapi.js';
-import { SPEC } from './maps/index.js';
+import { SPEC, saveKey } from './maps/index.js';
 import { still } from './creatures.js';
 import { makeAerial, startAerial, stepAerial, stopAerial, useAerial } from './aerial.js';
-const V3 = THREE.Vector3, { hypot, sin, cos, atan2, max, min, abs, round, PI, random } = Math, SAVE = 'homm-favors-1', pick = a => a[random() * a.length | 0], up1 = s => s.replace(/^./, c => c.toUpperCase());
+const V3 = THREE.Vector3, { hypot, sin, cos, atan2, max, min, abs, round, PI, random } = Math, SAVE = saveKey('homm-favors-1'), pick = a => a[random() * a.length | 0], up1 = s => s.replace(/^./, c => c.toUpperCase());
 // Every face has a name
 const NAMES = ['Robin', 'Jules', 'Sam', 'Marty', 'Casey', 'Alex', 'Lou', 'Frankie', 'Charlie'];
 const THE = /^(diner|library|police|bank|church|bar|clinic|cafe|school|workshop|pharmacy|laundry|grocery|barber|bookshop|bakery|post office|hardware|town hall|gas station|motel|barn|farm|lake|fire station|thrift|toy shop)$/;
