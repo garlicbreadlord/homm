@@ -1,7 +1,7 @@
 // Aldermoor: a castle on its hill and the market village at its foot. One dirt road through the village, a square with stalls round the
 // well, timber houses shoulder to shoulder, a river with a mill, fields and paddocks outside, wood on the hills. No engines, no wires,
 // no paint: old:1 takes the street furniture of the other maps away (town.js) and this file sets its own.
-import {FC,W0,B0,STALLS,STALL} from '../castle.js';
+import {FC,W0,B0,STALL} from '../castle.js';
 const {min,max,abs,hypot,sin,cos,floor,PI,atan2,exp}=Math,H2=PI/2;
 export const CAS={x:40,z:-190,h:21}; // the middle of the ward and its height over the village
 const LK={x:-262,z:222,rx:96,rz:64},SQ={x:-6,z:46,w:58,d:40};
@@ -58,9 +58,9 @@ export const medieval={
     for(const[id,s,sd]of[['farm',40,1],['farm',150,-1],['farm',250,1],['south',150,-1],['south',262,1],['mill',150,-1],['hill',120,1],['main',M(268),-1],['main',M(-330),1]]){if(one(id,s,sd,'mcot',{set:7,gap:4,back:8}))one(id,s+24,sd,'barn_m',{set:9,gap:2,back:3})}
     one('south',118,1,'windmill_m',{set:9,gap:3,back:3});one('hill',210,-1,'windmill_m',{set:9,gap:3,back:3});one('farm',92,1,'stable_m',{set:6,gap:2,back:3});one('mill',70,1,'th_wide',{set:5,gap:2,back:2});
     for(const[id,s,sd]of[['wood',90,1],['wood',180,-1],['wood',300,1],['hill',300,1],['hill',380,-1]])one(id,s,sd,'mcot',{set:9,gap:4,back:6});
-    // where a horse may stand: in the stalls of every stable, looking out
-    horses=lots.filter(l=>l.plan==='stable_m').flatMap(l=>Array.from({length:STALLS},(_,i)=>{const[u,v]=STALL(i),c=cos(l.yaw),n=sin(l.yaw);return{x:+(l.x+u*c+v*n).toFixed(2),z:+(l.z-u*n+v*c).toFixed(2),yaw:l.yaw,stall:1}})).concat([[196,20],[186,28],[206,14],[-150,98],[-158,92],[210,232],[226,240]].map(([x,z],i)=>({x,z,yaw:i*1.3,stall:0})))},
-  horses:()=>horses,
+    // horses to ride: one before the tavern, three in every stable, some in the paddocks
+    horses=[[2,77.5,1.57,{coat:'bay'}],...lots.filter(l=>l.plan==='stable_m').flatMap(l=>[0,2,4].map(i=>{const[u,v]=STALL(i),c=cos(l.yaw),n=sin(l.yaw);return[+(l.x+u*c+v*n).toFixed(2),+(l.z-u*n+v*c).toFixed(2),l.yaw]})),...[[196,20],[206,14],[-150,98],[-158,92],[210,232],[226,240]].map(([x,z],i)=>[x,z,i*1.3])]},
+  get horses(){return horses}, // [x, z, yaw, {coat}], see horses.js
   light:()=>false,
   poles:()=>false,
   ground(x,z,o,a,vn){if(a?.k==='ward')return abs(x-CAS.x)<33&&abs(z-CAS.z)<28?vn(x/3.1,z/3.1)<.36?'grass_ground':'dirt':'grass_ground';if(a?.k==='square')return'dirt';if(a?.k==='paddock')return vn(x/6+2,z/6)<.4?'dirt':'grass_ground';const d=cd(x,z);if(d>4&&d<11&&vn(x/4,z/4)<.55)return'dirt';return null},

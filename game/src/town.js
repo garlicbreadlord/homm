@@ -545,7 +545,7 @@ const sp=MP?.spawn?null:(()=>{const r=byId[MP?MP.start:'maple'];let b=null,bs=-1
 { // some of the sports cars are the two that people know; the two nearest to where the player starts are one of each
   const S=cars.filter(c=>c.kind==='sport'&&!c.wreck),o=MP?.spawn||sp[0],d=c=>hypot(c.p[0]-o.x,c.p[2]-o.z);S.sort((a,b)=>d(a)-d(b));let m=0;S.forEach((c,i)=>{if(i>1&&i%4)return;const n=m++&1,k=n&&MP?.id==='snow'?0:n;c.kind=k?'countach':'p964';c.color=(k?['#a3130d','#c4c3bd','#141416','#bd970f','#16306a']:['#c4a212','#a3160f','#17181a','#4a1238','#16343a'])[(m-1>>1)%5];c.own=1;});}
 if(MP?.old){decals.length=0;for(let i=props.length;i--;)if(/^(barrier|cone|roadsign|stopsign|trafficlight|speedsign|pole|sandbags)$/.test(props[i].k)||props[i].txt==='ROAD CLOSED')props.splice(i,1)}
-export const TOWN={size:SIZE,...(MP?.old?{old:1,horses:MP.horses()}:{}),name:MP?MP.name:'Hollow Pine',id:MP?MP.id:'town',crowd:MP?.crowd||1,match:MP?MP.match:{x:0,z:0,r:410,high:270},paved:MP?.paved?.(),roads,lots,lamps,streetProps:props,cars,wires,drives,decals,crossings,areas,parking,bridges,farms,
+export const TOWN={size:SIZE,...(MP?.old?{old:1}:{}),name:MP?MP.name:'Hollow Pine',id:MP?MP.id:'town',crowd:MP?.crowd||1,match:MP?MP.match:{x:0,z:0,r:410,high:270},paved:MP?.paved?.(),roads,lots,lamps,streetProps:props,cars,wires,drives,decals,crossings,areas,parking,bridges,farms,
   get props(){return this._p||(this._p=[...props,...lots.flatMap(l=>yardOf(l).props)])},
   lagoons,
   water:{y:LY,lagoons:lagoons.map(l=>({...l,d:(x,z)=>lagoonD(l,x,z)})),lake:{...lake,y:LY,d:lakeD,...(MP?.ice?{ice:1}:{})},creeks:creekPts.map((p,c)=>({pts:p.map((q,i)=>[f3(q[0]),f3(creekY[c][i]),f3(q[1])]),w:p.map(q=>f3(creekW(...q)*2))}))},

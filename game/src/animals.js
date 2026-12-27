@@ -27,15 +27,16 @@ export function step(c, dt) {
   const dp = c.dp = hypot(P.x - c.x, P.z - c.z);
   if (c.state === 'hurt') { c.stop(dt, 5); if (c.st > c.dur('hurt') * .7) wounded(c); c.move(dt); return; }
   if (c.state === 'attack') { c.struck(dt, P, dp, P.y - c.y); return; }
+  if (c.lead && W.horses?.walk(c, dt)) return;
   if (dp > 90 && c.state === 'idle') { if ((c.id + (c.fr || 0)) % 4) return; }
   // how much of the player there is to notice: a slow or crouching one is let much closer
   if ((c.look_ = (c.look_ || 0) - dt) < 0) {
-    c.look_ = .22; const sp = W.player.sp || 0, k = W.creative?.spec ? 0 : D ? 1.5 : (W.in.crouch ? .32 : sp < .4 ? .5 : sp < 2.6 ? .85 : 1.3) * (c.head_ ? .8 : 1) * (/night/.test(W.time) ? .8 : 1), loud = W.t - W.animals.bang < .4 && dp < 95, r = K.see * k;
-    if (loud || dp < r * .55 || dp < 3.2 && k) { if (K.fights && !loud && dp < 7 && !D && !W.god) fight(c); else if (c.state !== 'flee' && c.state !== 'fight') flee(c, P); else if (c.state === 'flee') c.till = max(c.till, W.t + 2); }
+    c.look_ = .22; const sp = W.player.sp || 0, k = W.creative?.spec ? 0 : D ? 1.5 : (W.in.crouch ? .32 : sp < .4 ? .5 : sp < 2.6 ? .85 : 1.3) * (c.head_ ? .8 : 1) * (/night/.test(W.time) ? .8 : 1), loud = W.t - W.animals.bang < .4 && dp < 95, r = K.tame ? 0 : K.see * k;
+    if (loud || dp < r * (K.wild ? .11 : .55) || !K.tame && dp < (K.wild ? .9 : 3.2) && k) { if (K.fights && !loud && dp < 7 && !D && !W.god) fight(c); else if (c.state !== 'flee' && c.state !== 'fight') flee(c, P); else if (c.state === 'flee') c.till = max(c.till, W.t + 2); }
     else if (dp < r && c.state !== 'flee' && c.state !== 'fight') { if (c.state !== 'alert') { c.set('alert'); c.wary = R(2.2, 5); for (const q of c.pack || []) if (q !== c && !q.dead && q.state === 'idle') { q.set('alert'); q.wary = R(1.5, 4); } } c.alert = W.t; }
   }
   const s = c.state;
-  if (s === 'alert') { c.stop(dt, 9); c.face(P, dt, 1.6); c.play('alert', .25); if (dp > K.see * 1.2 || c.st > c.wary + 4) { c.set('idle'); c.alert = null; } else if (c.st > c.wary && dp < K.see * .7) flee(c, P); c.move(dt); return; }
+  if (s === 'alert') { c.stop(dt, 9); c.face(P, dt, 1.6); c.play('alert', .25); if (dp > K.see * 1.2 || c.st > c.wary + 4) { c.set('idle'); c.alert = null; } else if (c.st > c.wary && dp < K.see * .7 && !(K.wild && W.in.crouch)) flee(c, P); c.move(dt); return; }
   if (s === 'flee') {
     if (W.t > c.till && dp > 48 || W.t > c.till + 14) { c.set('idle'); c.alert = null; c.home.x = c.x; c.home.z = c.z; c.to = null; } const a = atan2(c.x - c.from.x, c.z - c.from.z) + c.bolt * sin(c.age * 1.3 + c.wob);
     c.steer(c.x + sin(a) * 12, c.z + cos(a) * 12, K.run * (c.trail > 0 ? .72 : 1), dt, 5.5); if (c.block && (c.stuck = (c.stuck || 0) + dt) > .5) { c.stuck = 0; c.bolt = -c.bolt * 1.6 || 1; c.from = { x: c.x - sin(a + 1.4) * 6, z: c.z - cos(a + 1.4) * 6 }; } c.move(dt); c.gait(dt); return;
@@ -71,7 +72,7 @@ export class Animals {
       const pack = [], c = this.put(k, x, z, { pack }); if (!c) return; pack.push(c); for (const h of ANIMALS[k].herd) { if (random() < .35 || L.filter(c => !c.dead).length >= this.most) continue; const hx = x + R(-5, 5), hz = z + R(-5, 5); if (!this.fits(h, hx, hz)) continue; const q = this.put(h, hx, hz, { pack }); if (q) pack.push(q); } this.hold = R(12, 30); return; }
   }
   // E on a body
-  uses(add) { const P = this.W.player.p; for (const c of this.W.creatures?.list || []) if (c.K.animal && c.dead && !c.gone && c.st > .8 && hypot(c.x - P.x, c.z - P.z) < 3) add(c.pos, `Take the ${/rabbit|turkey/.test(c.kind) ? c.K.name.toLowerCase().replace('wild ', '') : 'meat and hide'}`, () => this.take(c), .6); }
+  uses(add) { const P = this.W.player.p; for (const c of this.W.creatures?.list || []) if (c.K.animal && !c.K.hoof && c.dead && !c.gone && c.st > .8 && hypot(c.x - P.x, c.z - P.z) < 3) add(c.pos, `Take the ${/rabbit|turkey/.test(c.kind) ? c.K.name.toLowerCase().replace('wild ', '') : 'meat and hide'}`, () => this.take(c), .6); }
   take(c) {
     if (c.gone || c.taken) return; c.taken = 1; const W = this.W, got = []; for (const [id, a, b] of c.K.loot) { const n = a + (random() * (b - a + 1) | 0); if (n) { W.store.add(id, n); got.push(NAME(id) + (n > 1 ? ' ×' + n : '')); } }
     W.sfx.play('cloth', { p: c.pos.clone(), v: 2 }); W.sfx.play('rustle', { p: c.pos.clone(), v: .9, rate: .7 }); W.fx.dust(c.pos.clone(), 3, .5, [.3, .28, .22], .5); W.ui.toast(got.join(', '), 3600); W.store.list(5); W.log.push(['hunt', c.kind, ...got]); W.home?.first(c.kind); W.creatures.remove(c);

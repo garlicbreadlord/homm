@@ -7,7 +7,7 @@ const pair=(a,b,c,...r)=>['R','L'].map(s=>[a+s,b+s,c+s,...r.map(q=>q+s)]);
 const LEGS={walker:pair('thigh','shin','foot','toe'),zombie:pair('thigh','shin','foot'),stalker:pair('thigh','shin','foot','toe'),brute:pair('thigh','shin','foot','toe'),warden:pair('thigh','shin','hock','foot'),
   hound:[...pair('upper','fore','paw','claw'),...pair('thigh','shin','hock','hpaw')],lurker:[...pair('upperArm','forearm','hand'),...pair('b_upperArm','b_forearm','b_hand')],
   dragger:pair('upperArm','forearm','hand'),weaver:[1,2,3,4].flatMap(i=>pair('leg'+i,'shin'+i,'claw'+i))};
-LEGS.deer=LEGS.doe=LEGS.boar=LEGS.hound;LEGS.turkey=pair('thigh','shin','foot','toe'); // the rabbit's hop is all in its clip
+LEGS.deer=LEGS.doe=LEGS.boar=LEGS.horse=LEGS.horse_wild=LEGS.hound;LEGS.turkey=pair('thigh','shin','foot','toe'); // the rabbit's hop is all in its clip
 const N=24,a=new V3(),b=new V3(),c=new V3(),d=new V3(),e=new V3(),n=new V3(),q=new Q(),r=new Q(),w=new Q();
 const at=(o,v)=>v.setFromMatrixPosition(o.matrixWorld);
 // turn a bone by a turn given in the world
@@ -15,7 +15,7 @@ function turn(bone,R){bone.parent.getWorldQuaternion(q);bone.quaternion.premulti
 
 // What each foot does in a clip: when it is down, how high it goes. Found once for a kind by playing the clip on a body
 function study(cr,legs){const g=cr.g,out={},P=g.position.clone(),R=g.quaternion.clone(),S=g.scale.x;g.position.set(0,0,0);g.quaternion.identity();g.scale.setScalar(1);
-  for(const k of['walk','run']){const clip=cr.L.clips[k];if(!clip||out[k])continue;const mix=new THREE.AnimationMixer(g),A=mix.clipAction(clip);A.play();const T=legs.map(()=>({x:[],y:[],z:[]}));
+  for(const k of['walk','run','trot','gallop']){const clip=cr.L.clips[k];if(!clip||out[k])continue;const mix=new THREE.AnimationMixer(g),A=mix.clipAction(clip);A.play();const T=legs.map(()=>({x:[],y:[],z:[]}));
     for(let i=0;i<N;i++){mix.setTime(clip.duration*i/N);g.updateMatrixWorld(true);legs.forEach((l,j)=>{l.tip(a);T[j].x.push(a.x);T[j].y.push(a.y);T[j].z.push(a.z);});}
     out[k]=T.map(t=>{const lo=min(...t.y),hi=max(...t.y),i0=t.z.indexOf(min(...t.z)),i1=t.z.indexOf(max(...t.z)),down=fr((i1-i0)/N)||.5,mid=fr(i0/N+down/2),m=o=>{const f=mid*N,i=floor(f);return o[i%N]+(o[(i+1)%N]-o[i%N])*(f-i);};return{down:cl(down,.2,.7),mid,lo,hi,x:m(t.x),z:(t.z[i0]+t.z[i1])/2,y:t.y};});A.stop();mix.uncacheRoot(g);}
   g.position.copy(P);g.quaternion.copy(R);g.scale.setScalar(S);return out;}
@@ -30,7 +30,7 @@ export class Feet{
     if(!this.legs.length)return;cr.g.updateMatrixWorld(true);for(const l of this.legs)l.len=(at(l.u,a).distanceTo(at(l.l,b))+b.distanceTo(at(l.e,c)))/cr.g.scale.x;
     const L=cr.L;if(!L.feet){const pose=cr.bs.map(o=>[o.position.clone(),o.quaternion.clone()]);L.feet=study(cr,this.legs);cr.bs.forEach((o,i)=>{o.position.copy(pose[i][0]);o.quaternion.copy(pose[i][1]);});cr.g.updateMatrixWorld(true);}}
   // after the clip has been played and the body stands where it is drawn. vx,vz: how fast it goes
-  update(dt,vx,vz){const C=this.c,F=C.L.feet?.[C.an],s=C.s,g=C.g;if(!this.legs.length)return;const want=F&&!C.air&&!C.climb&&!C.sub&&!C.dead&&/walk|run/.test(C.an)?1:0;this.w+=cl(want-this.w,-6*dt,5*dt);if(this.w<=.01||!F){this.sink+=(0-this.sink)*min(1,6*dt);if(!want)for(const l of this.legs)l.set=0;if(!F)return;}
+  update(dt,vx,vz){const C=this.c,F=C.L.feet?.[C.an],s=C.s,g=C.g;if(!this.legs.length)return;const want=F&&!C.air&&!C.climb&&!C.sub&&!C.dead&&/walk|run|trot|gallop/.test(C.an)?1:0;this.w+=cl(want-this.w,-6*dt,5*dt);if(this.w<=.01||!F){this.sink+=(0-this.sink)*min(1,6*dt);if(!want)for(const l of this.legs)l.set=0;if(!F)return;}
     if(this.w<=.01)return;const an=C.anim,T=an.getClip().duration/max(.05,an.timeScale),ph=fr(an.time/an.getClip().duration),sy=sin(C.dy),cy=cos(C.dy),sp=hypot(vx,vz);let low=0;
     for(let i=0;i<this.legs.length;i++){const l=this.legs[i],f=F[i],half=min(f.down/2,sp>.05?l.len*s*(C.K.m>2?.62:.72)/(sp*T):1);let u=fr(ph-f.mid+.5)-.5;
       // the place under the body where this foot belongs

@@ -132,6 +132,7 @@ class Body:
         PP=P.copy();PP[body]=Q;ND=Nn.copy();ok=(n*Nn[body]).sum(1)>.05;nb=Nn[body];nb[ok]=n[ok];ND[body]=nb;ao=np.zeros(len(P),np.float32);L.ao(fp(np.ascontiguousarray(PP)),fp(np.ascontiguousarray(Nn)),len(P),F(s.h*.045),fp(ao))
         def nz(p,f,o=4):
             r=np.zeros(len(p),np.float32);L.noise(fp(np.ascontiguousarray(p.astype(np.float32))),len(p),F(f),o,fp(r));return r
+        if hasattr(s,'air'):ao[ex>=0]=np.maximum(ao[ex>=0],s.air) # hair and straps lie outside the body that shades them
         tt=(TT[vm][tri]*w).sum(1)
         for k,e in enumerate(s.ex):MT[ex==k,e['m']]=1
         # cloth, hair and fins: streaks that run the way the sheet hangs
@@ -162,10 +163,12 @@ class Body:
             v=np.asarray(v);im=np.zeros((S,S,v.shape[1]),np.float32);im[yx[:,0],yx[:,1]]=v;return (im if fill is None else im[near[0],near[1]])[::-1]
         srgb=lambda c:np.where(c<.0031308,c*12.92,1.055*np.clip(c,0,1)**(1/2.4)-.055);u8=lambda a:(np.clip(a,0,1)*255+.5).astype(np.uint8)
         os.makedirs(out,exist_ok=True);b=os.path.join(out,s.name)
-        Image.fromarray(u8(srgb(np.clip(img(col*dcol,0),0,1)))).save(b+'_c.webp',quality=88,method=4);Image.fromarray(u8(img(np.c_[ts[:,:2]*.5+.5,np.clip(ro,.08,1)],0))).save(b+'_n.webp',quality=90,method=4);Image.fromarray(u8(img(np.c_[gl,gl,gl],None))).resize((S//2,S//2)).save(b+'_m.webp',quality=85,method=4)
+        Image.fromarray(u8(srgb(np.clip(img(col*dcol,0),0,1)))).save(b+'_c.webp',quality=88,method=4);Image.fromarray(u8(img(np.c_[ts[:,:2]*.5+.5,np.clip(ro,.08,1)],0))).save(b+'_n.webp',quality=90,method=4);Image.fromarray(u8(img(s.mask,0) if hasattr(s,'mask') else img(np.c_[gl,gl,gl],None))).resize((S//2,S//2)).save(b+'_m.webp',quality=85,method=4)
         # colour at the corners: shade only (r); the far version carries all of its colour there
         va=np.zeros(len(V1),np.float32);L.ao(fp(np.ascontiguousarray(V1.astype(np.float32))),fp(np.ascontiguousarray(N1.astype(np.float32))),len(V1),F(s.h*.06),fp(va))
-        head=dict(name=s.name,height=s.h,bones=[dict(name=n,parent=p,offset=[*map(float,np.round(s.pos[n]-(s.pos[p] if p else 0),4))]) for n,p in s.B],clips=s.clips,capsules=s.caps,**s.meta)
+        if hasattr(s,'air'):i=np.unique(fc[EX>=0]);va[i]=np.maximum(va[i],s.air)
+        head=dict(name=s.name,height=s.h,bones=[dict(name=n,parent=p,offset=[*map(float,np.round(s.pos[n]-(s.pos[p] if p else 0),4))]) for n,p in s.B],clips=s.clips,capsules=s.caps,**s.meta);nt=sum(len(e['T']) for e in s.ex if e.get('tack'))
+        if nt:head['tack']=(len(fc)-nt)*3 # the corners from here on are tack: draw fewer to leave it off
         def js(V,N,uv,C,F_,bi,bw,extra):
             # things that hang on a wall: cut off behind it, moved to their origin and scaled (fit: origin, scale, where the wall is)
             if hasattr(s,'fit'):
@@ -173,11 +176,12 @@ class Body:
             R=lambda a,d:[round(float(x),d) for x in np.asarray(a).ravel()];return dict(extra,position=R(V,4),normal=R(N,3),uv=R(uv,5),color=R(C,3),index=[int(x) for x in np.asarray(F_).ravel()],skinIndex=[int(x) for x in np.asarray(bi).ravel()],skinWeight=R(bw,3))
         json.dump(js(V1,N1,uv,np.repeat(va[:,None],3,1),fc,BI[vm],BW[vm],head),open(b+'.json','w'))
         # far: thinner again, spikes as single pyramids
-        big=sorted(s.ex,key=lambda e:-np.ptp(e['V'],0).max());fx=[];room=far//3
+        big=sorted([e for e in s.ex if not e.get('near')],key=lambda e:(bool(e.get('tack')),-np.ptp(e['V'],0).max()));fx=[];room=far//3
         for e in big:
             if e['cloth']:
-                R0=len(set(np.round(e['t'],4)));C0=len(e['V'])//R0;rs=[0,R0//2,R0-1];cs=[0,C0-1];X=[r*C0+c for r in rs for c in cs];T=[]
-                for i in range(2):a=i*2;T+=[(a,a+1,a+3),(a,a+3,a+2)]
+                R0=len(set(np.round(e['t'],4)));C0=len(e['V'])//R0;rs=e.get('rs') or [0,R0//2,R0-1];cs=e.get('cs') or [0,C0-1];n_=len(cs);X=[r*C0+c for r in rs for c in cs];T=[]
+                for i in range(len(rs)-1):
+                    for c in range(n_-1):a=i*n_+c;T+=[(a,a+1,a+n_+1),(a,a+n_+1,a+n_)]
                 q=dict(e,V=e['V'][X],T=np.array(T),b=[e['b'][x] for x in X],t=e['t'][X])
             else:
                 k=int(sum(e['t']==0));X=[0,k//3,2*k//3,len(e['V'])-1];q=dict(e,V=e['V'][X],T=np.array([(0,1,3),(1,2,3),(2,0,3)]),b=[e['b'][x] for x in X],t=e['t'][X])
@@ -190,6 +194,13 @@ class Body:
             Nf/=np.linalg.norm(Nf,axis=1)[:,None]+1e-12;Bi=np.zeros((len(Vf),4),np.int32);Bw=np.tile(np.float32([1,0,0,0]),(len(Vf),1))
         else:fv,ff=low(far-(far//3-room),0);Vf,Nf,Bi,Bw,Ff,_,_=mesh(fv,ff,fx)
         from scipy.spatial import cKDTree
-        _,j=cKDTree(PP[::3]).query(Vf,k=24);cf=np.clip(col[::3][j].mean(1),0,1);gf=gl[::3][j].mean(1)
-        json.dump(js(Vf,Nf,np.c_[gf,gf*0],cf,Ff,Bi,Bw,dict(name=s.name+'_far',vertexColor=1)),open(b+'_far.json','w'))
+        _,j=cKDTree(PP[::3]).query(Vf,k=24);e3=ex[::3]
+        if any('tack' in e for e in fx): # each piece takes its colour from itself
+            n0=len(Vf)-sum(len(q['V']) for q in fx)
+            for q in fx:
+                n1=n0+len(q['V']);on=np.flatnonzero(e3==next(i for i,e in enumerate(s.ex) if e['T'].shape and len(e['V'])and np.allclose(e['V'][0],q['V'][0])))
+                if len(on)>24:j[n0:n1]=on[cKDTree(PP[::3][on]).query(Vf[n0:n1],k=24)[1]]
+                n0=n1
+        cf=np.clip(col[::3][j].mean(1),0,1);gf=gl[::3][j].mean(1);m_=getattr(s,'mask',None);gf=gf if m_ is None else np.clip(m_[::3,0][j].mean(1)*1.+m_[::3,1:].max(1)[j].mean(1)*.5,0,1);t_=[len(q['T']) for q in fx if q.get('tack')];head_f=dict(tack=(len(Ff)-sum(t_))*3) if t_ else {}
+        json.dump(js(Vf,Nf,np.c_[gf,gf*0],cf,Ff,Bi,Bw,dict(name=s.name+'_far',vertexColor=1,**head_f)),open(b+'_far.json','w'))
         print(s.name,'net',len(I),'tris',len(fc),'far',len(Ff),'bones',len(s.B),'parts',len(s.pr),'extra',ne,'fill %.2f'%((TI>=0).mean()),'bytes',sum(os.path.getsize(b+x) for x in('_c.webp','_n.webp','_m.webp'))//1024,'KB  %.1f+%.1f+%.1f s'%(t1-t0,t2-t1,time.time()-t2),flush=True)

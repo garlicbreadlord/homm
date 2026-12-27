@@ -186,6 +186,12 @@ A favor of its own module, called by favors.js as `make_aerial`/`do_aerial`. Nee
 ## Climbing (src/climb.js)
 - Space with W held in front of anything between .55 and 2.15 m high: up on it when there is room to stand, else over it. Panes in the way break. `look()` finds the edge with rays only when Space is down, so it costs nothing otherwise. Test `climb` (ARG `every`: how many houses are left out).
 
+## Horses (`src/horses.js`)
+Two stand by every barn, and a map names more in `SPEC.horses` (`[[x, z, yaw, {coat, wild}], ...]`); `SPEC.wild` puts three wild ones in the most open place. `W.horses.put(x, z, {yaw, coat, wild})`
+adds one later. `W.horses.on` is the ride `{h, c, v}` (c: the Creature); `step(dt)` moves the player instead of walking, `draw(a, dt)` poses the ridden horse before the view, `off(hard)` gets down. X calls the one
+ridden last. A horse is a creature of kind `horse` (saddled) or `horse_wild` (bare, bolts the first time); one from the toolbox can be ridden too. The rider is posed by `astride()` in `rider.js`, and may shoot and
+swing from the saddle. Only 3 (Low) or 6 are there at a time, within 115 m. Off in the story, the realm, the flat world and the battle royale. Test: `node tools/play.mjs horse`, any `MAP`.
+
 ## The sled (`src/sled.js`)
 Only on a map whose SPEC has `piste` (a line of `[x, z]` from top to bottom; Stillwater Pass). `groom()` takes the grass off the run before the ground is made.
 `W.sled.on` is the ride (null when nobody rides); `step(dt)` moves the player instead of walking, `draw(a)` places the sled between two steps. Seen from

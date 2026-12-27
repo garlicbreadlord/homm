@@ -231,4 +231,4 @@ export class People{
 // A single person for other modules: makePerson(W,x,z,{sex,yaw,still,top,...})
 export const makePerson=(W,x,z,o)=>W.people.spawn(x,z,o);
 const IN_=new V3(),DOWN={x:0,y:-1,z:0},NO=[],W_t=M=>M.W.t;
-if(globalThis.__TEST)globalThis.GAMEQ={lotAt,roadE,JOINT,PARENT};
+if(globalThis.__TEST)Object.assign(globalThis.GAMEQ||={},{lotAt,roadE,JOINT,PARENT});

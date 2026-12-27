@@ -591,6 +591,8 @@ function SYNTH() {
   def('ui_deny', 2, () => { const o = mk(.25); for (const t of [0, .09]) { hit(o, t, 'plastic', 2, .8, .7); } return o; }, { g: .2 });
   def('pickup', 4, () => { const o = mk(.3); noise(o, 0, .13, { f: 1700, q: .5, g: .7, a: .03 }); hit(o, .05, 'fabric', 0, .5); latch(o, .08, .2, .8); return o; }, { g: .24, core: 1 });
   def('cloth', 6, () => { const o = mk(.3); noise(o, 0, R(.15, .26), { f: R(1200, 2100), f2: 900, q: .5, g: 1, a: .06, c: 3 }); return o; }, { g: .045, ref: 1.5, core: 1 });
+  // two fingers between the lips: up, and a long one down
+  def('whistle', 2, i => { const o = mk(.95), f = 1850 + i * 90; tone(o, .01, [[0, f * .8, 0], [.03, f, .9], [.16, f * 1.32, 1], [.2, f * 1.3, 0]], .8, { h: [1, .05], br: .05 }); tone(o, .27, [[0, f * 1.02, 0], [.03, f * 1.4, 1], [.2, f * 1.36, .95], [.52, f * .86, .7], [.6, f * .8, 0]], .9, { h: [1, .06], br: .06, fm: [6, .006] }); return o; }, { g: .22, ref: 9, sr: 24000 });
   def('jump', 3, () => { const o = mk(.35); noise(o, 0, .2, { f: 900, f2: 1700, q: .5, g: .7, a: .05 }); chirp(o, 0, .05, 95, 60, .4); return o; }, { g: .16, ref: 1.5, core: 1 });
   def('breath_in', 4, () => { const o = mk(.62); noise(o, 0, .55, { f: 1150, f2: 2100, q: 1.4, g: .8, a: .24, c: 4 }); noise(o, 0, .55, { f: 3300, q: 1.2, g: .3, a: .22, c: 4 }); return o; }, { g: .03, ref: 1.5 });
   def('breath_out', 4, () => { const o = mk(.75); noise(o, 0, .68, { f: 950, f2: 620, q: 1.2, g: 1, a: .12, c: 4 }); noise(o, 0, .6, { f: 2500, q: 1, g: .2, a: .1, c: 4 }); return o; }, { g: .035, ref: 1.5 });
