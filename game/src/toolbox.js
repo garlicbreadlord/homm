@@ -70,7 +70,7 @@ function buildItems(){const o=[],add=(id,name,make,x={})=>o.push({id:'b_'+id,nam
 // ---- the whole box
 const seeded=k=>{let s=7;for(const c of k)s=s*31+c.charCodeAt(0)|0;return()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0),((s^s>>>14)>>>0)/4294967296);};
 export function toolboxItems(W){const items=propItems(),have=new Set(items.map(i=>i.id)),r=Math.random;
-  const FA={ceil:[2.6],tube:[2.6],pendant:[2.6],hangsign:[2.6,'OPEN'],crate:[0]},add=i=>{if(!have.has(i.id)){have.add(i.id);items.push(i);}};
+  const FA={ceil:[2.6],tube:[2.6],pendant:[2.6],hangsign:[2.6,'OPEN'],crate:[0],lantern:[1.2]},add=i=>{if(!have.has(i.id)){have.add(i.id);items.push(i);}};
   for(const k of Object.keys(FU.F)){const mk=r=>FU.F[k](r,FU.PALS[r()*FU.PALS.length|0],...(FA[k]||[])),it={id:'f_'+k,name:nm(k),tab:'props',still:1,make:()=>mk(r),pic:()=>mk(seeded(k)).ps};const old=items.find(i=>i.id===it.id);if(old)Object.assign(old,{name:it.name,still:1,pic:it.pic});else add(it);}
   // street and yard: every kind, looking as it does where the town first uses it
   // what a map has none of still needs a size
