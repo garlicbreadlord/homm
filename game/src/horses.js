@@ -4,6 +4,7 @@
 // nobody sits on it.
 //   W.horses = new Horses(W)   step(dt): moves the rider (true when it did)   draw(a): before the view   update(dt)   uses(c)   key(e): X calls it
 //   on: the ride, or null      off(): get down      put(x, z, {yaw, coat, wild})  one more horse that belongs there; maps name theirs in SPEC.horses
+import { across, open } from './across.js';
 import * as THREE from 'three';
 import { SPEC } from './maps/index.js';
 import { TOWN, lotAt, roadsAt, areaAt, desertD } from './town.js';
@@ -50,10 +51,12 @@ export class Horses {
   come(dt) {
     const W = this.W, k = this.call, h = k.h, P = W.player.p; k.t += dt; if (this.on || !this.free || k.t > 24 || h.back > W.t) { this.call = null; if (h.c) this.rest(h.c); return; }
     if (!h.c || h.c.gone || hypot(h.c.x - P.x, h.c.z - P.z) > 90) { // from far away it is brought nearer, out of sight
-      for (let i = 0; i < 12; i++) { const a = atan2(W.fx_, W.fz_) + PI + R(-1.5, 1.5), d = R(38, 60), x = P.x + sin(a) * d, z = P.z + cos(a) * d; if (!this.fits(x, z) || W.people?.seen(x, z, W.cam.position)) continue; if (h.c) this.hide(h); h.x = x; h.z = z; h.yaw = atan2(x - P.x, z - P.z); this.show(h); break; } if (!h.c) return;
+      for (let i = 0; i < 12; i++) { const a = atan2(W.fx_, W.fz_) + PI + R(-1.5, 1.5), d = R(38, 60), x = P.x + sin(a) * d, z = P.z + cos(a) * d; if (!this.fits(x, z) || W.people?.seen(x, z, W.cam.position)) continue; if (W.people && i < 9 && !open(W, { x, z }, P) && !(across(W, { x, z }, P)?.left < 4)) continue; /* a place from which there is a way */ if (h.c) this.hide(h); h.x = x; h.z = z; h.yaw = atan2(x - P.x, z - P.z); this.show(h); break; } if (!h.c) return;
     }
     const c = h.c; if (c.dead) { this.call = null; return; } if (!k.said && k.t > .7) { k.said = 1; c.say('alert'); } c.lead = 1; const d = hypot(P.x - c.x, P.z - c.z); if (d < 3.2) { this.call = null; this.rest(c); W.log.push(['horse', 'came']); return; }
-    c.led = { x: P.x, z: P.z, v: d > 14 ? GALLOP * .8 : d > 6 ? TROT : WALK };
+    // round houses and fences where the straight way is closed
+    if (W.people && (k.look = (k.look ?? 0) - dt) < 0) { k.look = 1.2; k.way = d < 5 || open(W, c, P) ? null : across(W, c, P)?.path; } while (k.way?.length && hypot(k.way[0].x - c.x, k.way[0].z - c.z) < 2.6) k.way.shift(); const w = k.way?.[0];
+    c.led = { x: (w || P).x, z: (w || P).z, v: w ? min(d > 14 ? GALLOP * .55 : TROT, 2 + hypot(w.x - c.x, w.z - c.z)) : d > 14 ? GALLOP * .8 : d > 6 ? TROT : WALK };
   }
   rest(c) { c.lead = 0; c.led = null; c.home.x = c.x; c.home.z = c.z; c.to = null; c.wait = R(6, 14); c.eats = 0; if (!c.dead) c.set('idle'); }
 
