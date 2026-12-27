@@ -1,7 +1,7 @@
 // node desktop/build.mjs [--linux] [--no-setup] [--small]   Turns the current game into a Windows app, in game/dist-desktop (git ignores it).
 // Needs: npm ci in game/ and in game/desktop/, and makensis (apt-get install nsis) for the setup file. See README.md here.
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
-import { createPackage } from '@electron/asar'; import * as ResEdit from 'resedit';
+import * as esbuild from 'esbuild'; import { createPackage } from '@electron/asar'; import * as ResEdit from 'resedit';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..'), out = path.join(root, 'dist-desktop'), dist = path.join(root, 'dist'), linux = process.argv.includes('--linux');
 const ELECTRON = '45.8.2', SUMS = { win32: '995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3', linux: 'fac4e412c83c71d4fe78c098aba46486db84e76e7511bce28dfe914ee2c737a3' }; // from the release's SHASUMS256.txt
 const run = (c, a, o = {}) => { const r = spawnSync(c, a, { stdio: 'inherit', ...o }); if (r.status !== 0) throw new Error(`${c} failed: ${r.error?.message || r.status}`); };
@@ -14,12 +14,16 @@ run('node', [path.join(root, 'tools', 'build.mjs')]);
 
 // ---- the hooks page.js and main.cjs rely on; a change in the game that moves one must not pass unnoticed
 { const ui = fs.readFileSync(path.join(root, 'src', 'ui.js'), 'utf8'), js = fs.readFileSync(path.join(dist, 'app.js'), 'utf8');
-  const gone = ['class="mm"', 'data-r="quit"', 'data-p="graphics"', 'data-mp="friends"', 'data-pg="friends"', 'data-r="friends"'].filter(h => !ui.includes(h)); if (!js.includes('W_')) gone.push('W_'); if (gone.length) stop(`The game no longer has ${gone.join(', ')}. Bring desktop/page.js up to date.`); }
+  const gone = ['class="links"', 'data-r="quit"', 'data-p="graphics"', 'data-mp="friends"', 'data-pg="friends"', 'data-r="friends"'].filter(h => !ui.includes(h)); if (!js.includes('W_')) gone.push('W_'); if (gone.length) stop(`The game no longer has ${gone.join(', ')}. Bring desktop/page.js up to date.`); }
 
 const stage = path.join(out, 'stage'), g = path.join(stage, 'game'); fs.rmSync(stage, { recursive: true, force: true }); fs.mkdirSync(g, { recursive: true });
 fs.cpSync(dist, g, { recursive: true, filter: f => path.basename(f) !== '.cache' });
 for (const f of ['main.cjs', 'preload.cjs', 'icon.png']) fs.copyFileSync(path.join(here, f), path.join(stage, f));
-fs.copyFileSync(path.join(here, 'page.js'), path.join(g, 'desktop.js'));
+await esbuild.build({ entryPoints: [path.join(here, 'page.js')], outfile: path.join(g, 'desktop.js'), bundle: true, format: 'esm', target: 'es2022', legalComments: 'inline' });
+{ // the only servers the app may reach: the library's own list of relays, and those that tell a PC its address from outside
+  const { defaultRelayUrls } = await import('trystero'), core = fs.readFileSync(fileURLToPath(import.meta.resolve('@trystero-p2p/core')).replace(/index\.mjs$/, 'peer.mjs'), 'utf8'), stun = ['stun.l.google.com', 'stun1.l.google.com', 'stun2.l.google.com', 'stun.cloudflare.com'];
+  if (!/alloc\(3, .*l\.google\.com:19302.*stun\.cloudflare\.com:3478/.test(core)) stop('Trystero has other STUN servers now. Bring the list in build.mjs up to date.');
+  fs.writeFileSync(path.join(stage, 'hosts.json'), JSON.stringify({ relays: defaultRelayUrls.map(u => new URL(u).hostname), stun })); }
 { let h = fs.readFileSync(path.join(g, 'index.html'), 'utf8'); const swap = (a, b) => { if (!h.includes(a)) stop(`index.html no longer says: ${a}`); h = h.replace(a, () => b); };
   swap('<script type="module" src="app.js"></script>', '<script type="module" src="app.js"></script>\n<script type="module" src="desktop.js"></script>');
   swap('close other tabs and apps, then open the page again.', 'close other apps, then open the game again.');
