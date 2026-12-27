@@ -1,1 +1,4 @@
-say('town '+Object.keys(W.town).join()+' '+W.town.id+' '+W.town.name);
+W.ui.playing=true;W.play=true;W.tour=false;const third=ARG.t??0;if(third)W.third.set(1);await GAME.go(280,-480,0);
+const T=W.planes,L=n=>{const b=W.third.me.body;say(n+' '+(b?[b.pose.P[0].y-P.p.y,b.pos.y-P.p.y,b.y-P.p.y,b.state,b.dt,b.vis,!!b.pup?.car,b.pose.t].map(x=>x?.toFixed?.(2)??x).join(' | '):'none'));};
+const v=GAME.addCar('plane',null,300,-505,4.97);step(30);GAME.enterCar(v);step(3);const y=v.pos.y+90;v.body3.setTranslation({x:300,y,z:-505},true);v.body3.setLinvel({x:-40*Math.sin(4.97),y:0,z:-40*Math.cos(4.97)},true);v.pos.y=y;v.A.set=null;v.A.late=5;v.A.rpm=.8;v.A.thr=.8;T.mode=0;for(let i=0;i<20;i++)GAME.step(1/60,1,true);L('in');GAME.exitCar();for(let i=0;i<150;i++)GAME.step(1/60,1,!!third);W.third.set(1);
+for(let i=0;i<60;i++){GAME.step(1/60,1,true);if(i%6===0)L(i+' '+T.jump?.open?.toFixed(1)+' y '+P.p.y.toFixed(1)+' cam '+W.cam.position.y.toFixed(1));}
