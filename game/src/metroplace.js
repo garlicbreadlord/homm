@@ -52,8 +52,8 @@ function light(bag,lamps,base){const{P,N,L}=bag,n=P.length/3,ao=new Float32Array
 
 // ---- the picture with everything that is written or printed down there. All of it is made up
 // a map gives its own in SPEC.metro={names:[four],exits:[one for each entrance]}; the names on the trains' line map are printed: STOPS in tools/craft/rail.py
-export const NAMES=SPEC?.metro?.names||['14 St','72 St','River Av','Canal St'],HUES=['#1f6b4f','#7d3327','#2a4f8f','#8a5a1c'],LINE='H',LINEC='#e8641b'; // the line's letter and colour are those on the trains (tools/craft/rail.py)
-export const EXITS=SPEC?.metro?.exits?.flat()||['14 St, east side','14 St, west side','72 St','River Av','Canal St']; // over the stairs, in the order of the entrances on the map
+export const NAMES=SPEC?.metro?.names||['4 St','7 St','2 Av','1 St'],HUES=['#1f6b4f','#7d3327','#2a4f8f','#8a5a1c'],LINE='H',LINEC='#e8641b'; // the line's letter and colour are those on the trains (tools/craft/rail.py)
+export const EXITS=SPEC?.metro?.exits?.flat()||['4 Av & 4 St','3 Av & 4 St','2 Av & 7 St','2 Av & 4 St','2 Av & 1 St']; // over the stairs, in the order of the entrances on the map
 const SW=2048,SH=2048,R=(x,y,w,h)=>[x/SW,1-(y+h)/SH,(x+w)/SW,1-y/SH];
 export const AT={name:i=>R(0,i*160,1024,160),poster:i=>R((i%7)*256+2,1282+(i>6?384:0),252,380),map:R(1024,0,768,512),way:i=>R(1024,512+i*96,1024,96),danger:R(0,640,512,256),ticket:R(512,640,256,512),col:i=>R(768,896+i*64,256,64),cap:i=>R(i*256,1152,256,128),fare:R(1792,0,256,512)};
 let PIC=null;
