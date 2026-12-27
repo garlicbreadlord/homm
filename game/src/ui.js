@@ -5,8 +5,14 @@ import { worldList, makeWorld, renameWorld, deleteWorld, go, waiting } from './w
 import { BLANK, CONTROLS, LEVELS } from './graphics.js';
 import { pic } from './pics.js';
 import './style.css';
+import './prints.css';
 
 const SAVE = 'homm-town-ui-2';
+// The opening screen is a table with instant photos on it. Sheet of pictures: tools/prints.py; the picture of a map comes from the map menu
+const file = n => globalThis.__EMBED?.[`models/${n}.webp`] || `models/${n}.webp`, PRINTS = ['free', 'story', 'royale', 'worlds', 'friends', 'player'];
+const shot = n => { const i = PRINTS.indexOf(n); return `<i class="im" style="background-image:url(${file('prints')});background-size:300% 200%;background-position:${i % 3 * 50}% ${(i / 3 | 0) * 100}%"></i>`; };
+const mapShot = id => `<i class="im" style="background-image:url(${file('map_' + id)})"><s></s></i>`, HERE = MAPS.find(m => m.id === MAP_ID).name;
+const MODES = { free: 'Free play', story: 'Story', flat: 'Flat world', royale: 'Battle royale', friends: 'With friends' };
 const ic = (d, x = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" ${x}>${d}</svg>`;
 const ICON = {
   jump: ic('<path d="M12 20V5M5.500 11.500 12 5l6.500 6.500"/>'),
@@ -82,7 +88,7 @@ export class UI {
     root.innerHTML = this.html();
     this.$ = {}; root.querySelectorAll('[data-r]').forEach(e => { this.$[e.dataset.r] = e; });
     this.bindScreens(); this.bindMenu(); this.touch ? this.bindTouch() : this.bindMouse(); this.bindKeys();
-    this.drawSlots(); this.syncControls();
+    this.drawSlots(); this.syncControls(); this.$.title.hidden = false; root.classList.add('at-title'); this.ready(waiting());
   }
 
   // ---------- saved state
@@ -116,8 +122,8 @@ export class UI {
     <div class="bar"><i><b data-r="bat"></b></i>${ICON.bolt}</div>
     <div class="slots" data-r="slots"></div>
     <div class="bar loud"><i><b data-r="noise"></b></i>${ICON.sound}</div>
-    <div class="ammo" data-r="ammo" hidden></div>
   </div>
+  <div class="ammo" data-r="ammo" hidden></div>
   <div class="cmode" data-r="cmode" hidden></div><div class="chold" data-r="chold" hidden></div><div class="chold tip" data-r="tip" hidden></div>
   <div class="goal" data-r="goal" hidden><b data-r="gtext"></b><span data-r="ghint"></span></div>
   <div class="dash" data-r="dash" hidden><div class="spd"><b data-r="spd">0</b><span>mph</span></div><div class="rev"><b data-r="rev"></b></div><div class="gear" data-r="gear">P</div></div>
@@ -159,44 +165,59 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       <div class="picked"><span data-r="pname"></span><button class="btn main" data-r="place" hidden>Take it out</button></div></footer>
   </div>
 </div>
-<div class="title" data-r="title" hidden>
-  <div class="tin"><h1>HŌMM <br>TOWN</h1>
-    <nav class="mm" aria-label="Main menu"><button data-r="goon" hidden>Continue story<small data-r="goonT"></small></button>
-      ${SPEC ? '' : '<button data-pg="story">Story</button>'}<button class="play" data-r="play">Free play</button><button data-r="royale">Battle royale</button><button data-pg="worlds">My worlds<small>Survival and creative</small></button><button data-pg="maps">Map<small>${MAPS.find(m => m.id === MAP_ID).name}</small></button><button data-r="flat">Flat world</button>${this.h.friends ? '<button data-pg="friends">Play with friends</button>' : ''}
-      <button data-r="topts">Settings</button><button data-pg="controls">Controls</button><button data-pg="credits">Credits</button></nav></div>
-  <div class="mp" data-r="mp" hidden>
-    <section data-mp="story" hidden><h2>The Other Town</h2><p>Wren went out before sunrise and never came back. The town is as sunny as ever, but somebody has been seeing a second one.</p><div class="chs" data-r="chs"></div></section>
+<div class="title table" data-r="title" hidden>
+  <div class="scene"><h1>HŌMM TOWN</h1><p class="say1" data-r="tsay">Pick a picture to start</p>
+    <button class="print play p-free" data-r="play">${shot('free')}<b>Free play</b></button>
+    <button class="print p-story" data-pg="story">${shot('story')}<b>Story</b></button>
+    <button class="print p-royale" data-r="royale">${shot('royale')}<b>Battle royale</b></button>
+    <button class="print p-worlds" data-pg="worlds">${shot('worlds')}<b>My worlds</b></button>
+    ${this.h.friends ? `<button class="print p-friends" data-pg="friends">${shot('friends')}<b>With friends</b></button>` : ''}
+    <button class="print p-player" data-r="player" hidden>${shot('player')}<b>Your player</b></button>
+    <button class="print p-map" data-pg="maps">${mapShot(MAP_ID)}<b>Map: ${HERE}</b></button>
+    <button class="note goon" data-r="goon" hidden><b>Continue</b><span data-r="goonT"></span></button>
+    <nav class="links" aria-label="More"><button data-r="flat">Flat world</button><button data-r="topts">Settings</button><button data-pg="controls">Controls</button><button data-pg="credits">Credits</button></nav></div>
+  <div class="mpage" data-r="mp" hidden><div class="mp"><button class="x" data-r="mpx" aria-label="Back to the table">${ICON.close}</button>
+    <section data-mp="story" hidden><h2>The Other Town</h2><p>Wren went out before sunrise and never came back. The town is as sunny as ever, but somebody has been seeing a second one.</p><div class="chs" data-r="chs"><p>The chapters show here as soon as the map has loaded.</p></div></section>
     <section data-mp="worlds" hidden><h2>My worlds</h2><p>Each world is saved by itself. In survival you start with empty hands, in creative you have everything.</p><div data-r="wlist"></div>
       <form class="wnew" data-r="wnew"><h3>New world</h3><label><span>Name</span><input data-r="wname" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Survival world"></label>
         <div class="seg" role="group" aria-label="Kind of world">${[['survival', 'Survival'], ['creative', 'Creative']].map(([v, n], i) => `<button type="button" data-wm="${v}" aria-pressed="${!i}">${n}</button>`).join('')}</div>
         <label><span>Map</span><select data-r="wmap">${MAPS.map(m => `<option value="${m.id}">${m.name}. ${m.about}</option>`).join('')}</select></label><button class="btn main">Create and play</button></form></section>
     <section data-mp="maps" hidden><h2>Pick a map</h2><p>For free play and the battle royale. Another map takes a moment to load.</p><div class="maps">${MAPS.map(m => `<button data-map="${m.id}"${m.id === MAP_ID ? ' class="on" aria-current="true"' : ''}><img src="${(globalThis.__EMBED && globalThis.__EMBED[`models/map_${m.id}.webp`]) || `models/map_${m.id}.webp`}" alt=""><b>${m.name}</b><small>${m.about}</small></button>`).join('')}</div></section>
-    <section data-mp="friends" hidden><h2>Play with friends</h2><div data-r="friends"></div></section>
+    <section data-mp="friends" hidden><h2>Play with friends</h2><div data-r="friends"><p>You can join as soon as the map has loaded.</p></div></section>
     <section data-mp="controls" hidden><h2>Controls</h2>${this.touch ? keyList(TOUCH) : keyPage()}</section>
     <section data-mp="credits" hidden><h2>Credits</h2><pre data-r="creds">Loading</pre></section>
-  </div>
+  </div></div>
 </div>
-<div class="ready" data-r="ready" hidden><div><h2 data-r="rname"></h2><p data-r="rtext"></p><button class="play" data-r="rgo">Play</button><button data-r="rback">Main menu</button></div></div>
+<div class="ready table" data-r="ready" hidden><button class="print big" data-r="rgo">${mapShot(MAP_ID)}<b data-r="rname"></b></button><div class="lsay"><h2>Click the picture to walk in</h2><p data-r="rtext"></p><button class="note" data-r="rback">Back to the table</button></div></div>
 <div class="pause" data-r="pause" hidden><div class="tin"><h2>Paused</h2><nav class="mm" aria-label="Paused"><button class="play" data-r="resume">Keep playing</button><button data-r="opts">Settings</button><button data-r="quit">Main menu</button></nav></div>${this.touch ? '' : keyPage()}</div>
 <div class="talk" data-r="talk" hidden><b data-r="who"></b><p data-r="line"></p><i>F</i></div>
 <div class="paper" data-r="paper" hidden><div><h3 data-r="ptitle"></h3><p data-r="ptext"></p><i>F to put it away</i></div></div>
 <div class="chcard" data-r="chcard" hidden><p data-r="cnum"></p><h2 data-r="cname"></h2></div>
-<div class="load" data-r="load"><h1>HŌMM TOWN</h1><div class="lbar"><i data-r="lbar"></i></div><p data-r="ltext">Starting</p></div>
+<div class="load table" data-r="load" hidden><div class="print big">${mapShot(MAP_ID)}<b data-r="lname"></b></div><div class="lsay"><h2 data-r="lpc">0%</h2><p data-r="ltext" role="status">Starting</p><button class="note" data-r="lback">Back to the table</button></div></div>
 <div class="ghost" data-r="ghost" hidden></div>`;
   }
 
   // ---------- loading, title, pause
+  // The menu is there at once and the map loads behind it: its picture develops meanwhile, on the table and on the page that waits
   setProgress(p, label) {
-    this.$.lbar.style.transform = `scaleX(${clamp(p, 0, 1)})`;
+    p = clamp(p, 0, 1); for (const k of ['title', 'load']) this.$[k].style.setProperty('--dev', p.toFixed(3)); this.$.lpc.textContent = `${Math.round(p * 100)}%`;
     if (label) this.$.ltext.textContent = label;
   }
-  showTitle() { this.$.load.classList.add('gone'); setTimeout(() => { this.$.load.hidden = true; }, 700); this.$.title.hidden = false; this.root.classList.add('at-title'); this.h.onTitle?.(true); if (!this._asked) { this._asked = 1; this.ready(waiting()); } }
+  // Something was picked before the map is there. The browser hands over the mouse only shortly after a click, so who waited longer clicks once more
+  hold(mode, arg, t = performance.now()) { this.want = { mode, arg, t }; this.$.lname.textContent = this.called(mode); this.$.load.hidden = false; }
+  called(mode) { return mode === 'world' && WORLD ? WORLD.name : mode === 'free' ? HERE : MODES[mode] || HERE; }
+  /** The first call says that the map is there, the later ones come from quitting */
+  showTitle() {
+    const first = !this.up, w = this.want; this.up = true; this.want = null; this.$.title.hidden = false; this.root.classList.add('at-title'); this.h.onTitle?.(true); if (!first) return;
+    for (const p of this.late || []) { const [s, k] = p.split('.'); (s === 'world' ? this.h.onWorld : this.h.onSetting)?.(k, this[s][k]); } this.late = null;
+    if (w) { if (performance.now() - w.t < 4000) this.start(w.mode, w.arg); else this.ready(w); } this.$.load.hidden = true;
+  }
   // ---------- worlds of the player's own (worlds.js)
   // What was picked before the page had to load again. One click is needed: only then may the page have the mouse and make sound
   ready(g) {
-    if (!g) { if (WORLD) this.page('worlds'); return; } if (g.page) return this.page(g.page);
-    const names = { free: 'Free play', story: 'Story', flat: 'Flat world', royale: 'Battle royale' }, own = g.mode === 'world' && WORLD; if (!own && !names[g.mode]) return;
-    this.$.rname.textContent = own ? WORLD.name : names[g.mode]; this.$.rtext.textContent = own ? `${WORLD.mode === 'creative' ? 'Creative' : 'Survival'}, ${MAPS.find(m => m.id === MAP_ID).name}` : ''; this.$.ready.hidden = false; this.$.rgo.focus();
+    if (!g) { if (WORLD) this.page('worlds'); return; } if (g.page) return this.page(g.page); if (!MODES[g.mode] && !(g.mode === 'world' && WORLD)) return;
+    if (!this.up) return this.hold(g.mode, g.arg, -1e9); const own = g.mode === 'world';
+    this.$.rname.textContent = this.called(g.mode); this.$.rtext.textContent = own ? `${WORLD.mode === 'creative' ? 'Creative' : 'Survival'}, ${HERE}` : g.mode === 'free' ? '' : HERE; this.$.ready.hidden = false; this.$.rgo.focus();
     this.$.rgo.onclick = () => this.start(g.mode, g.arg); this.$.rback.onclick = () => { this.$.ready.hidden = true; if (own) this.page('worlds'); };
   }
   enterWorld(w) { if (WORLD?.id === w.id) return this.start('world'); if (!go(w.id, { mode: 'world' })) this.toast('This browser keeps nothing between visits, so there can be no worlds here'); }
@@ -217,7 +238,8 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   }
   bindScreens() {
     this.bindWorlds();
-    this.$.play.onclick = () => this.start();
+    this.$.play.onclick = () => this.start(); this.$.lback.onclick = () => { this.want = null; this.$.load.hidden = true; };
+    this.$.mpx.onclick = () => this.page(null); this.$.mp.onclick = e => { if (e.target === this.$.mp) this.page(null); };
     this.$.resume.onclick = () => this.resume();
     this.$.opts.onclick = () => { this.setPaused(false); this.openMenu('settings'); };
     this.$.topts.onclick = () => this.openMenu('settings'); if (this.$.costs) this.$.costs.onclick = () => { if (!this.playing) return this.toast('Start playing first, then run the test where it feels slow'); this.closeMenu(); this.h.onCosts?.(); };
@@ -225,7 +247,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     this.$.royale.onclick = () => this.start('royale');
     this.$.quit.onclick = () => this.toTitle();
     this.$.goon.onclick = () => this.start('story', this.story?.at);
-    this.root.querySelectorAll('[data-pg]').forEach(b => { b.onclick = () => this.page(b.dataset.pg); });
+    this.root.querySelectorAll('[data-pg]').forEach(b => { b.onclick = () => { if (b.dataset.pg === 'story' && SPEC && chooseMap('town')) { go(null, { page: 'story' }); return; } this.page(b.dataset.pg); }; }); // the story is set in Hollow Pine
     this.root.querySelectorAll('[data-map]').forEach(b => { b.onclick = () => { if (WORLD) { chooseMap(b.dataset.map); go(null, null); return; } if (b.dataset.map === MAP_ID) return this.page('maps'); if (!chooseMap(b.dataset.map)) return this.toast('This browser keeps nothing between visits, so the map cannot be changed here'); this.save?.(); location.reload(); }; });
   }
   // One page of the main menu beside its list; the same button again closes it
@@ -257,7 +279,9 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   card(num, name, ms = 4200) { const c = this.$.chcard; this.$.cnum.textContent = num; this.$.cname.textContent = name; c.hidden = false; this.replay(c, 'on'); clearTimeout(this._card); this._card = setTimeout(() => { c.hidden = true; }, ms); }
   start(mode = 'free', arg) {
     if (WORLD && mode !== 'world' && mode !== 'friends') { go(null, { mode, arg }); return; } // the page still holds somebody's world: load the town as it was
-    this.$.ready.hidden = true;
+    if (!this.up) return this.hold(mode, arg);
+    if (!this.$.ready.hidden) { const e = this.$.ready; e.classList.add('going'); setTimeout(() => { e.classList.remove('going'); }, 420); } // into the picture
+    this.$.ready.hidden = true; if (this._page) this.page(null);
     if (this.menuOpen) this.closeMenu(true);
     this.$.load.hidden = true; this.$.title.hidden = true; this.root.classList.remove('at-title'); this.root.classList.toggle('in-royale', mode === 'royale'); this.h.onTitle?.(false); this.playing = true; this.$.hud.hidden = false; document.activeElement?.blur?.();
     if (this.touch) this.$.touch.hidden = false;
@@ -405,7 +429,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     addEventListener('pointermove', e => this.dragMove(e)); addEventListener('pointerup', e => this.dragEnd(e)); addEventListener('pointercancel', () => this.dragEnd());
   }
   setVal(path, v) {
-    const [s, k] = path.split('.'); this[s][k] = v; if (k === 'quality') Object.assign(this.settings, BLANK); this.syncControls(); this.save();
+    const [s, k] = path.split('.'); this[s][k] = v; if (k === 'quality') Object.assign(this.settings, BLANK); this.syncControls(); this.save(); if (!this.up) { (this.late ||= new Set()).add(path); return; } // the game asks for it once it is there
     (s === 'world' ? this.h.onWorld : this.h.onSetting)?.(k, v);
   }
   syncControls() {

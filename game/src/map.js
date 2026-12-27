@@ -12,7 +12,7 @@ const AREA={green:'Town Green',park:'Park',playground:'Playground',ballfield:'Ba
 const kindOf=l=>{const k=l.tag||l.kind;return l.kind==='barn'?'farm':CIVIC.test(k)?'civic':GAS.test(k)?'gas':l.kind==='house'||l.kind==='row'?'home':'shop';};
 const quad=(o,e=o.e)=>{const c=Math.cos(o.yaw||0),s=Math.sin(o.yaw||0);return[[e.x0,e.z0],[e.x1,e.z0],[e.x1,e.z1],[e.x0,e.z1]].map(([a,b])=>[o.x+a*c+b*s,o.z-a*s+b*c]);};
 const poly=(g,p,close)=>{g.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)g.lineTo(p[i][0],p[i][1]);if(close)g.closePath();};
-const FONT='"Avenir Next","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif',SERIF='Georgia,"Iowan Old Style","Times New Roman",serif';
+const FONT='Figtree,"Segoe UI",system-ui,sans-serif',SERIF='Georgia,"Iowan Old Style","Times New Roman",serif';
 
 // the railway and the ways down to the subway, in metres, for the small map
 const SUB=()=>(SPEC?.stands||[]).filter(s=>s.k==='subway'),badge=(g,x,z,r)=>{g.beginPath();g.arc(x,z,r,0,7);g.fillStyle='#c8362b';g.fill();g.strokeStyle='#fff';g.lineWidth=r*.2;g.stroke();g.lineWidth=r*.26;g.beginPath();poly(g,[[x-r*.5,z+r*.5],[x-r*.5,z-r*.5],[x,z+r*.15],[x+r*.5,z-r*.5],[x+r*.5,z+r*.5]]);g.stroke();};
