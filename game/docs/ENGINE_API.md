@@ -234,3 +234,6 @@ Look at it: `node tools/figure.mjs out script.js` with `clip:[number,frame]` for
 - Folds of shirts, sweaters and jackets on the trunk: figure.js, up to 14 m, everybody's own; the bump fades out before it is finer than a pixel.
 - Close heads: up to four on Ultra, two below (`MOST`, `LOTS` in closehead.js).
 - Furniture up close (not on `uFast`, up to 9 m): edges rubbed pale, uneven gloss, rims and coloured lines on plates, in shaders.js. `cyl` and `cone` have rounded rims (`rounded()` in prims.js); Low and all far views keep the plain ones.
+- Rows of bottles and tins (`lb` 2 and 12): within 5.5 m and not on `uFast`, `rowOf()` in shaders.js follows the ray into the block and finds each one round; from further off and on Low they stay painted. `gRn` is a normal that replaces the piece's own.
+- Ultra shadows (`uSoft`, `sFar()`): sharp where they touch, softer with the distance from what throws them.
+- People in the stored room light get a stronger bright and shaded side (`gSoft` where `vol()` is read).
