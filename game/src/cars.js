@@ -39,7 +39,7 @@ export class Cars{
       let d=hyp(r.x-P.x,r.z-P.z);for(const a of ahead)d=Math.min(d,hyp(r.x-a.x,r.z-a.z)+14);if(d<this.R&&d<bd){bd=d;best=r;}
       const dx=r.x-cam.x,dz=r.z-cam.z,e=hyp(dx,dz);if(e<this.far&&(e<25||(dx*fx+dz*fz)/e>cone-3/e)&&!(e>30&&this.W.stream?.masked(r.x,r.z,2.6,r.y+(/bus|truck/.test(r.kind)?3.2:1.8))))this.kinds[r.kind]?.l[e<this.mid?0:1].push(r);}
     if(best){this.add(best);this.W.prims.fresh=1;}
-    for(const k in this.kinds){const K=this.kinds[k];for(let q=0;q<2;q++){const L=K.l[q],x=K.m[q];let key=L.length;for(const r of L)key=(Math.imul(key,31)+(r.id||(r.id=++ID))*4+(r.v0?.wreck?2:0)+(r.q?1:0)+(r.bl?0:7))|0;if(key!==K.key[q]){K.key[q]=key;L.forEach((r,i)=>{x.setMatrixAt(i,this.mtx(r));C0.set(r.v0?.wreck?'#0a0a0a':r.tint||r.hex||K.base).toArray(x.tone.array,i*3);});this.up(x,L.length);x.tone.needsUpdate=true;}}}}
+    for(const k in this.kinds){const K=this.kinds[k];for(let q=0;q<2;q++){const L=K.l[q],x=K.m[q];let key=L.length;for(const r of L)key=(Math.imul(key,31)+(r.id||(r.id=++ID))*4+(r.v0?.wreck?2:0)+(r.q?1:0)+(r.bl?0:7)+(r.tick||0)*8)|0;if(key!==K.key[q]){K.key[q]=key;L.forEach((r,i)=>{x.setMatrixAt(i,this.mtx(r));C0.set(r.v0?.wreck?'#0a0a0a':r.tint||r.hex||K.base).toArray(x.tone.array,i*3);});this.up(x,L.length);x.tone.needsUpdate=true;}}}}
   mtx(r){const v=r.v;return v?T0.compose(V0.copy(v.group.position),v.group.quaternion,S0):T0.compose(V0.set(r.x,r.y,r.z),r.q?Q0.copy(r.q):Q0.setFromAxisAngle(UP,r.yaw),ONE);}
   up(x,n){x.count=n;x.visible=n>0;x.instanceMatrix.clearUpdateRanges();x.instanceMatrix.addUpdateRange(0,n*16);x.instanceMatrix.needsUpdate=true;}
   // Cars that shade sun cascade i (1 and up; the nearest cascade uses the real ones)
