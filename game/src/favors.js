@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { relic, RELICS } from './relics.js';
 import { FRIENDS } from './figure.js';
+import { NAMES } from './names.js'; // every face has a name
 import { seats } from './rider.js';
 import { kerbSide } from './story.js';
 import { lotAt, roadsAt } from './town.js';
@@ -15,8 +16,6 @@ import { SPEC, saveKey } from './maps/index.js';
 import { still } from './creatures.js';
 import { makeAerial, startAerial, stepAerial, stopAerial, useAerial } from './aerial.js';
 const V3 = THREE.Vector3, { hypot, sin, cos, atan2, max, min, abs, round, PI, random } = Math, SAVE = saveKey('homm-favors-1'), pick = a => a[random() * a.length | 0], up1 = s => s.replace(/^./, c => c.toUpperCase());
-// Every face has a name
-const NAMES = ['Robin', 'Jules', 'Sam', 'Marty', 'Casey', 'Alex', 'Lou', 'Frankie', 'Charlie'];
 const THE = /^(diner|library|police|bank|church|bar|clinic|cafe|school|workshop|pharmacy|laundry|grocery|barber|bookshop|bakery|post office|hardware|town hall|gas station|motel|barn|farm|lake|fire station|thrift|toy shop)$/;
 const called = n => ({ police: 'the police station', hardware: 'the hardware store', thrift: 'the thrift store', grocery: 'the grocery store', bar: 'the bar', barber: 'the barber' }[n] || (THE.test(n) ? 'the ' + n : up1(n)));
 // what somebody may be short of: [thing, how many, in words, what for, where to look]
@@ -164,7 +163,7 @@ export class Favors {
   their(s) { return s.replace(/^my\b/, this.f.who + '\'s').replace(/^an? /, 'the '); }
   pin(q) { q.leave?.(); q.mine = true; q.still = true; q.brave = 1; q.tail = 0; q.fear = 0; q.state = 'stand'; } // a loud favor makes them duck, not run
   goal(t, h, at) { const W = this.W, f = this.f; W.ui.setGoal(t, h || ''); f.goal = [t, h]; f.mark = at || null; if (at) W.map.mark = { x: at[0], z: at[1], story: 1, favor: 1 }; else if (W.map.mark?.favor) W.map.mark = null; }
-  tellBring() { const f = this.f, n = min(f.n, this.W.store.pocket.get(f.item) || 0), ok = n >= f.n; f.had = n; this.goal(ok ? `Take it back to ${f.who}` : `Find ${f.what} for ${f.who}`, ok ? 'Walk up and press E' : f.where + (f.n > 1 ? `. You have ${n} of ${f.n}` : ''), ok ? [f.home.x, f.home.z] : null); }
+  tellBring() { const f = this.f, n = min(f.n, this.W.store.pocket.get(f.item) || 0), ok = n >= f.n; f.had = n; this.goal(ok ? `Take it back to ${f.who}` : `Find ${f.what} for ${f.who}`, ok ? 'Walk up and press F' : f.where + (f.n > 1 ? `. You have ${n} of ${f.n}` : ''), ok ? [f.home.x, f.home.z] : null); }
   back(why) { const f = this.f; f.step = 9; this.goal(`Go back to ${f.who}`, why, [f.home.x, f.home.z]); f.ready = () => true; this.play('ui_place'); }
   play(n, v = 1) { this.W.sfx.play(n, { v }); }
 
@@ -240,7 +239,7 @@ export class Favors {
   do_pie(f, dt) {
     const W = this.W, v = W.drive, P = v ? v.pos : W.player.p, d = hypot(P.x - f.at[0], P.z - f.at[1]); f.left -= dt; this.carry(f, dt); const c = f.left > 0 ? 0 : 1; let q = f.to_;
     const lv = v?.body3?.linvel(); if (lv) { const o = f.of === v ? f.lv : lv, j = hypot(lv.x - o.x, lv.y - o.y, lv.z - o.z); f.of = v; f.lv = { x: lv.x, y: lv.y, z: lv.z }; if (j > 3.2 && W.t - (f.log || 0) > 1.4) { f.log = W.t; f.bumps++; W.ui.subtitle?.(SPILL[min(SPILL.length, f.bumps) - 1], 2600); W.sfx.play('dish_stack', { v: .8 }); } } else f.of = null;
-    const s = max(0, Math.ceil(f.left)), k = s + '|' + f.bumps + '|' + (d < 30); if (k !== f.k) { f.k = k; const how = c ? 'It has gone cold. Bring it anyway' : `Hot for another ${s > 59 ? (s / 60 | 0) + ' min ' + (s % 60) + ' s' : s + ' s'}`, look = f.bumps > 2 ? 'mostly outside the dish' : f.bumps ? 'a little tilted' : 'still flat'; this.goal(this.pieGoal(f), d < 30 ? `${f.whom} is right there. Walk up and press E` : `${how}, ${look}`, q ? [q.x, q.z] : f.at); }
+    const s = max(0, Math.ceil(f.left)), k = s + '|' + f.bumps + '|' + (d < 30); if (k !== f.k) { f.k = k; const how = c ? 'It has gone cold. Bring it anyway' : `Hot for another ${s > 59 ? (s / 60 | 0) + ' min ' + (s % 60) + ' s' : s + ' s'}`, look = f.bumps > 2 ? 'mostly outside the dish' : f.bumps ? 'a little tilted' : 'still flat'; this.goal(this.pieGoal(f), d < 30 ? `${f.whom} is right there. Walk up and press F` : `${how}, ${look}`, q ? [q.x, q.z] : f.at); }
     if (q?.hp <= 0) { this.fail(`${f.whom} will not be hungry again`); return; } if ((!q || q.gone) && d < 85 && W.people.max !== 0) { const i = NAMES.indexOf(f.whom), [x, z] = this.beside(f.at); q = f.to_ = W.people.spawn(x, z, { who: i, still: 1 }); if (q) { q.called = f.whom; q.asked = 1; this.pin(q); } }
     if (q && d < 16 && !(q.greet > 0) && !f.waved) { f.waved = 1; q.state = 'greet'; q.face = atan2(-(P.x - q.x), -(P.z - q.z)); q.greet = 3; W.people.say(q, pick(['Is that for me?', 'Over here! I can smell it from here!'])); }
   }
@@ -287,7 +286,7 @@ export class Favors {
     q.x = c.pos.x + R.x * w * k; q.z = c.pos.z + R.z * w * k; q.y = q.fy = this.W.people.floor(q.x, q.z); q.vx = q.vz = q.v = 0; q.yaw = atan2(-R.x * k, -R.z * k); q.state = 'stand'; q.still = false; q.px = q.x; q.pz = q.z; this.W.people.place(q); this.play('cardoor_open', .8); this.W.delay.push([.5, () => this.play('cardoor_close', .9)]);
   }
   do_realm(f) {
-    const W = this.W, P = W.player.p; if (f.got) { if (!W.realm.on && f.side !== 2) { f.side = 2; this.goal(`Take it back to ${f.who}`, 'Walk up and press E', [f.home.x, f.home.z]); } else if (W.realm.on) { const r = W.realm.nearest(P.x, P.z)?.r; if (r && f.side !== r) { f.side = r; this.goal('Get out through an arch', 'It is easier to come out than it was to go in', [r.x, r.z]); } } if (f.g) f.g.visible = false; return; }
+    const W = this.W, P = W.player.p; if (f.got) { if (!W.realm.on && f.side !== 2) { f.side = 2; this.goal(`Take it back to ${f.who}`, 'Walk up and press F', [f.home.x, f.home.z]); } else if (W.realm.on) { const r = W.realm.nearest(P.x, P.z)?.r; if (r && f.side !== r) { f.side = r; this.goal('Get out through an arch', 'It is easier to come out than it was to go in', [r.x, r.z]); } } if (f.g) f.g.visible = false; return; }
     if (!W.realm.on) { if (f.side) { f.side = 0; this.goal(`Find ${this.their(f.what)}`, 'Walk into the black arch. Keep to the shadows in there, they hide you', [f.rift.x, f.rift.z]); } if (f.g) { f.g.visible = false; f.l.on = 0; } return; }
     if (f.side !== 1) { f.side = 1; this.lay(f); this.goal(`Find ${this.their(f.what)}`, 'It does not belong there, so it still has its color', f.at); } f.g.visible = true; f.l.on = 1; f.l.i = 7 + sin(W.t * 2.3) * 1.5;
     if (!f.foes && hypot(P.x - f.at[0], P.z - f.at[1]) < 26) { f.foes = []; if (W.creatures?.enabled) { const a = random() * 6.28, c = W.creatures.spawn(pick(['hound', 'dragger']), f.at[0] + sin(a) * 9, f.at[1] + cos(a) * 9, { mine: 1, one: 1 }); if (c) f.foes.push(c); } }
@@ -300,7 +299,7 @@ export class Favors {
     bar(.44, .035, .42, 0, .44, 0); for (const k of [-1, 1]) { bar(.036, .43, .036, k * .19, .215, -.18); bar(.036, .43, .036, k * .19, .215, .18); bar(.034, .5, .03, k * .19, .7, .21, .09); bar(.024, .024, .34, k * .19, .17, 0); bar(.028, .4, .014, k * .07, .67, .208, .09); } bar(.42, .085, .026, 0, .93, .235, .09); bar(.36, .024, .024, 0, .25, -.18);
 const o = relic(W, RELICS.includes(f.item) ? f.item : 'letters'); o.scale.setScalar(1.25); o.rotation.x = -PI / 2; o.updateMatrixWorld(true); o.position.y = h - .01 - new THREE.Box3().setFromObject(o).min.y; g.add(o); g.position.set(x, y, z); g.rotation.y = x * 7 % PI; W.scene.add(g); f.l = this.api.light({ x, y: y + 1, z, r: 9, i: 7, kind: 0, c: '#ffcf8a', prio: 5, on: 1 });
   }
-  // what E does near it
+  // what F does near it
   uses(c) { const f = this.f, W = this.W; if (f?.kind === 'aerial') { useAerial(this, f, c); return; } if (!f || f.kind !== 'realm' || f.got || !f.g?.visible) return; const p = f.g.position; c({ x: p.x, y: p.y + .52, z: p.z }, 'Take ' + this.their(f.what), () => { f.got = 1; W.store.give(f.item, [p.x, p.y + .5, p.z]); f.l.on = 0; f.side = null; W.creatures?.act && (W.creatures.act.t = min(W.creatures.act.t, W.t + 4)); }, .55, -.6); }
 }
 const S = new V3(), F = new V3(), R = new V3(), F4 = new THREE.Quaternion();

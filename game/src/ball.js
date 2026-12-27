@@ -1,4 +1,4 @@
-// A basketball at every hoop. E picks it up, and it is dribbled while its owner walks. A click throws it: who looks at the ring scores,
+// A basketball at every hoop. F picks it up, and it is dribbled while its owner walks. A click throws it: who looks at the ring scores,
 // who looks past it hits the ring or the board. Whoever stands near has something to say about it.
 //   W.ball = new Ball(W, scene, hoops)   update(dt) every step   draw() every picture   uses(c)   throw() true: the click was the ball's
 import { saveKey } from './maps/index.js';
@@ -29,7 +29,7 @@ export class Ball {
   uses(c) { if (this.b && !this.held) c(this.b.translation(), 'Take the ball', () => this.take(), .3, -.2); }
   take() {
     const W = this.W; this.gone(); this.held = 1; this.ph = 0; W.ui.selectSlot?.(0, true); this.item = W.item; W.sfx.play('ball_bounce', { v: .3 }); W.log.push(['ball', 'take']);
-    W.ui.tip?.('ball', [['Click', 'throws the ball. Look right at the ring'], ['E', 'puts it down']]);
+    W.ui.tip?.('ball', [['Click', 'throws the ball. Look right at the ring'], ['F', 'puts it down']]);
   }
   // the ring that the player looks at, if there is one
   aim(o, d) {

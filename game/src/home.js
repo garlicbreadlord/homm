@@ -1,4 +1,4 @@
-// A home of one's own, and what the player keeps between visits. Some houses have a sign in the yard: E on it buys the house with
+// A home of one's own, and what the player keeps between visits. Some houses have a sign in the yard: F on it buys the house with
 // what favors, hunting and shops bring in. The player wakes up there from then on, can sleep in the bed, and one wall fills up with
 // things to remember: a present from everybody they helped, a trophy of everything they hunted or fought. Moving takes them along.
 //   W.home = new Home(W)   before W.signs.build(): the signs are drawn with the others of the town
@@ -9,12 +9,13 @@ import { SPEC, WORLD, mapKey, saveKey } from './maps/index.js';
 import * as THREE from 'three';
 import { lotAt } from './town.js';
 import { still } from './creatures.js';
+import { named, plain } from './names.js';
 const V3 = THREE.Vector3, { hypot, sin, cos, min, max, round, abs } = Math, HOME = mapKey('homm-home-1'), PURSE = saveKey('homm-purse-1'), STUFF = mapKey('homm-stuff-1'), ROOM = 80;
 const read = k => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch { return {}; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage may be blocked */ } };
 // Presents: one from each person of the town. [thing, what the player reads, looking at it]
-const PRESENTS = {
+const PRESENTS = named({
   Robin: ['candle', 'A candle from Robin. It smells of oranges'], Jules: ['mugs', 'A mug from Jules. It says "World\'s Best Neighbor"'], Sam: ['cards', 'A deck of cards from Sam. One queen is missing'], Marty: ['jar', 'Jam from Marty. Do not ask what kind'],
-  Casey: ['watch', 'A watch from Casey. It is four minutes fast'], Alex: ['notebook', 'A notebook from Alex. The first page says "Your turn"'], Lou: ['pie', 'A pie from Lou. It has been here a while'], Frankie: ['photo', 'A photograph from Frankie. You are in it, a little out of focus'] };
+  Casey: ['watch', 'A watch from Casey. It is four minutes fast'], Alex: ['notebook', 'A notebook from Alex. The first page says "Your turn"'], Lou: ['pie', 'A pie from Lou. It has been here a while'], Frankie: ['photo', 'A photograph from Frankie. You are in it, a little out of focus'], Charlie: ['book', 'A book from Charlie. The last page is missing, on purpose'] });
 // Trophies: the first of each. [thing, words, what is still out there, how much it is turned]
 const HUNT = {
   deer: ['antler', 'Antlers from your first deer', 'a deer in the woods'], rabbit: ['hide', 'Your first rabbit. It nearly got away', 'a rabbit'], turkey: ['feather', 'Feathers of a wild turkey', 'a wild turkey'], fish: ['fish', 'Your first fish. It was bigger, of course', 'a fish'], boar: ['claw', 'A boar\'s tusk. You still have the bruise', 'a boar'],
@@ -34,7 +35,7 @@ const canBuy = l => l.kind === 'house' || !!SPEC?.homes?.some(o => o[0].test(l.t
 
 export class Home {
   constructor(W) {
-    this.W = W; this.t = 0; this.st = 2; this.save = { at: null, paid: 0, got: {} }; const s = read(HOME); if (Array.isArray(s.at) && s.at.every(Number.isFinite)) this.save.at = s.at.slice(0, 2), this.save.paid = max(0, +s.paid || 0); for (const k in s.got || {}) if (ALL[k]) this.save.got[k] = 1;
+    this.W = W; this.t = 0; this.st = 2; this.save = { at: null, paid: 0, got: {} }; const s = read(HOME); if (Array.isArray(s.at) && s.at.every(Number.isFinite)) this.save.at = s.at.slice(0, 2), this.save.paid = max(0, +s.paid || 0); for (const k in s.got || {}) { const n = named(k); if (ALL[n]) this.save.got[n] = 1; }
     const o = W.town.spawn, L = W.stream.lots.filter(l => canBuy(l.l)).sort((a, b) => hypot(a.x - o.x, a.z - o.z) - hypot(b.x - o.x, b.z - o.z)); this.sales = [];
     for (const [re, price, name] of OFFERS) { const l = L.find(l => (!re || re.test(l.l.tag + '/' + l.l.plan)) && !this.sales.some(s => s.L === l)); if (l) this.sales.push(this.sign(l, price, name, this.sales.length)); }
   }
@@ -52,7 +53,7 @@ export class Home {
   }
   // ---------- what is kept
   count() { const S = this.W.store; return JSON.stringify({ cash: S.cash, pocket: [...S.pocket] }); }
-  keep() { write(HOME, JSON.stringify(this.save)); }
+  keep() { write(HOME, JSON.stringify({ ...this.save, got: Object.fromEntries(Object.keys(this.save.got).map(k => [plain(k), 1])) })); }
   keepPurse() { write(PURSE, this.purse = this.count()); }
   get free() { const W = this.W; return !W.story?.on && !W.flat?.on && !W.royale?.on; }
   // for the map: [x, z, mine, words]
@@ -69,7 +70,7 @@ export class Home {
   buy(q) {
     const W = this.W, S = W.store, p = this.cost(q); if (S.cash < p) { W.sfx.play('ui_tick'); W.ui.toast(`You have $${S.cash} of $${p}. People pay for favors, and shops buy what you find or hunt`, 6500); return false; }
     S.cash -= p; const moved = !!this.lot; this.save.at = [round(q.L.x * 10) / 10, round(q.L.z * 10) / 10]; this.save.paid = max(this.save.paid, q.price); this.takeDown(); this.keep(); this.settle(); this.back = null; this.parked = null; W.sfx.play('register', {}); W.log.push(['bought', q.name, p]);
-    W.ui.card(moved ? 'You moved' : 'This house is yours', moved ? q.name + ' is yours now. The furniture stays in the old one' : 'You will wake up here from now on', 5600); W.ui.tip?.('home', [['The bed', 'sleep until morning'], ['One wall', 'fills up with what you did in town'], W.ui.limited ? ['K', 'make things for it'] : ['Q', 'put furniture in. It stays']]); return true;
+    W.ui.card(moved ? 'You moved' : 'This house is yours', moved ? q.name + ' is yours now. The furniture stays in the old one' : 'You will wake up here from now on', 5600); W.ui.tip?.('home', [['The bed', 'sleep until morning'], ['One wall', 'fills up with what you did in town'], W.ui.limited ? ['K', 'make things for it'] : ['E', 'put furniture in. It stays']]); return true;
   }
 
   // ---------- what the player put there
@@ -143,7 +144,7 @@ export class Home {
     if (this.heads && (!near || this.of !== B)) this.offWall(); if (near && W.inB === B && (this.rec?.B || this.none) && !W.realm?.on) this.trophies(B); if (this.heads) for (const h of Object.values(this.heads)) if (h.m) h.m.visible = !h.off && !W.realm?.on;
   }
   bed(B) { return B.bed_ ||= B.ps.filter(p => p.m === 'fabric' && /^(bed|cot)$/.test(p.fk) && p.s[2] > 1.8).map(p => B.world([p.p[0], p.p[1] + .2, p.p[2]])); }
-  // what E does near all of it
+  // what F does near all of it
   uses(c) {
     if (!this.free) return; const W = this.W, P = W.player.p; for (const q of this.sales) { const r = q.rec; if (!r.B || r.B.dead?.[2] || hypot(r.x - P.x, r.z - P.z) > 4) continue; const p = this.cost(q); c({ x: r.x, y: r.y + .9, z: r.z }, `Buy this house${p ? ', $' + p : ''}`, () => this.buy(q), .6, -.4); }
     const B = this.lot?.B; if (!B || W.inB !== B || W.realm?.on) return; if (!B.dead) for (const b of this.bed(B)) c(b, 'Sleep until morning', () => { if (!this.nap) { this.nap = { t: 0 }; W.sfxRaw.play('cloth', { v: 2 }); } }, .7, .1);

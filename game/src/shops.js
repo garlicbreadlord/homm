@@ -83,7 +83,7 @@ export class Shops {
     this.n = this.out.size;
   }
   hire(L, B, S, s) {
-    const W = this.W, h = hash(L.i), q = W.people.spawn(s.x, s.z, { still: 1, y: s.y, yaw: s.yaw, ...wear(L.l.plan), who: h % 8, sex: h & 8 ? 'woman' : 'man' }); if (!q) return; const o = { q, B, S, L, u: s.u, s }; Object.assign(q, { y0: s.y, y: s.y, fy: s.y, brave: 1, job: o, asked: 1, met: 1, gf: () => s.y }); W.people.place(q); this.out.set(L, o); return q;
+    const W = this.W, h = hash(L.i), q = W.people.spawn(s.x, s.z, { still: 1, y: s.y, yaw: s.yaw, ...wear(L.l.plan), who: h % 9, sex: h & 8 ? 'woman' : 'man' }); if (!q) return; const o = { q, B, S, L, u: s.u, s }; Object.assign(q, { y0: s.y, y: s.y, fy: s.y, brave: 1, job: o, asked: 1, met: 1, gf: () => s.y }); W.people.place(q); this.out.set(L, o); return q;
   }
   // back to the till after a shove, and no peeping over the counter while it is loud
   tend(o, dt) {

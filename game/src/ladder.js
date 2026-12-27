@@ -59,7 +59,7 @@ export class Ladder {
     W.delay.push([2.5, () => W.ui.toast(`They gave you $${PAY}. ${W.home?.lot ? 'The ladder is at your house' : 'The ladder will be at your house, once you have one'}`, 6000)]); return true;
   }
   step(n) { const W = this.W; this.save.at = n; this.keep(); this.away(); const L = this.now()?.[0]; W.log.push(['ladder', n]); if (n < HAND && L && !(W.map.mark?.story)) W.map.mark = { x: L.x + sin(L.yaw) * (n === WALL ? L.l.e.z0 - 1 : L.l.e.z1 + 1), z: L.z + cos(L.yaw) * (n === WALL ? L.l.e.z0 - 1 : L.l.e.z1 + 1), ladder: 1 }; else if (W.map.mark?.ladder) W.map.mark = null; }
-  // E on a note: it stays in the hand until the next E
+  // F on a note: it stays in the hand until the next F
   read(title, text, then) { const W = this.W, u = W.ui; W.sfxRaw?.play('book_touch', {}); if (!u.setPaper) { then?.(); return; } u.setPaper(title, text); u.sheet = this; this.then = then; u.releaseAll(); u.root?.classList?.add('in-map'); }
   close() { const W = this.W, u = W.ui; if (u.sheet !== this) return; u.sheet = null; u.setPaper(); u.root?.classList?.remove('in-map'); W.sfxRaw?.play('book_touch', {}); u.lock?.(); const f = this.then; this.then = null; f?.(); }
   uses(c) {
