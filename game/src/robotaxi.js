@@ -90,7 +90,7 @@ export class Taxis {
       if (v && (v.wreck || v.flood)) { T.off = 1; v.auto = null; continue; }
       if (!on) { if (v) v.auto = v === D ? null : { st: 0, th: 0, br: 1 }; continue; }
       if (T.off) { // somebody took the wheel; when they have left it standing it finds its own way again
-        if (v === D && D || !W.fleet.recs.includes(r)) { T.idle = 0; continue; } T.idle = (T.idle || 0) + dt; const p = v?.pos || r; if (T.idle < 9 || v && hypot(p.x - W.player.p.x, p.z - W.player.p.z) < 9) continue; if (v && (1 - 2 * (v.q.x ** 2 + v.q.z ** 2) < .8 || v.hp < 120)) continue; T.idle = 0; if (!this.join(T, p.x, p.z, r.yaw)) continue; T.off = 0; if (v) this.wake(T, v); }
+        if (v === D && D || !W.fleet.recs.includes(r)) { T.idle = 0; continue; } T.idle = (T.idle || 0) + dt; const p = v?.pos || r; if (T.idle < 9 || v && hypot(p.x - W.player.p.x, p.z - W.player.p.z) < 5) continue; if (v && (1 - 2 * (v.q.x ** 2 + v.q.z ** 2) < .8 || v.hp < 120)) continue; T.idle = 0; if (!this.join(T, p.x, p.z, r.yaw)) continue; T.off = 0; T.v = 0; if (v) this.wake(T, v); }
       if (v) this.drive(T, v, dt); else this.ghost(T, dt); if (T.i > T.way.P.length - 40) this.fill(T);
     }
   }
