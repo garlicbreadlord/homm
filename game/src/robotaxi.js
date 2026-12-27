@@ -19,7 +19,7 @@ export const usable = r => LIMIT[r.kind] && !r.disc && r.w > 5.5 && !SHUT?.test(
 // Every place where a road can be left or joined: on road r at s, onto road to at ts; end: r ends here
 const joins = new Map();
 for (const r of ROADS) joins.set(r, []);
-for (const r of ROADS) if (usable(r)) for (const n of r.nodes) if (n.to != null) { const t = ROADS.find(q => q.id === n.to), s = n.s ? r.len : 0; if (!t || !usable(t)) continue; joins.get(r).push({ s, to: t, ts: n.ts, end: 1 }); joins.get(t).push({ s: n.ts, to: r, ts: s, dir: n.s ? -1 : 1 }); }
+for (const r of ROADS) if (usable(r)) for (const n of r.nodes) if (n.to != null) { const t = ROADS.find(q => q.id === n.to), s = n.s ? r.len : 0; if (t && t.kind === 'walkst') for (const q of ROADS) if (q !== r && usable(q)) for (const m of q.nodes) if (m.to === n.to && abs(m.ts - n.ts) < 5) joins.get(r).push({ s, to: q, ts: m.s ? q.len : 0, end: 1 }); /* straight on across a street without cars */ if (!t || !usable(t)) continue; joins.get(r).push({ s, to: t, ts: n.ts, end: 1 }); joins.get(t).push({ s: n.ts, to: r, ts: s, dir: n.s ? -1 : 1 }); }
 // can one go on from s in this direction without having to turn round?
 const ahead = (r, dir, s) => joins.get(r).filter(j => (j.s - s) * dir > 14).sort((a, b) => (a.s - b.s) * dir);
 export const good = (r, dir, s, deep = 2) => ahead(r, dir, s).some(j => !deep || exits(r, dir, j, deep - 1).length);
@@ -29,7 +29,7 @@ function exits(r, dir, j, deep) {
   else { if (good(j.to, j.dir, j.ts, deep)) o.push({ r: j.to, dir: j.dir, s: j.ts }); if (good(r, dir, j.s, deep)) o.push({ r, dir, s: j.s, on: 1 }); }
   return o;
 }
-const lane = r => r.mark === 'double' ? (r.w / 2 - 2.25) / 2 : min(r.w / 4, 2.1);
+const lane = r => r.mark === 'bike' ? 1.95 : r.mark === 'double' ? (r.w / 2 - 2.25) / 2 : min(r.w / 4, 2.1);
 export const place = (r, dir, s) => { const p = along(r, s), dx = p.dx * dir, dz = p.dz * dir, o = lane(r); return { x: p.x - dz * o, z: p.z + dx * o, dx, dz, o, w: r.w, lim: LIMIT[r.kind] }; };
 
 class Way {
@@ -77,7 +77,7 @@ export class Taxis {
   // the first thing in the way: metres to it
   blocked(T, v, far) {
     const W = this.W, P = T.way.P, L = [], x = v.pos.x, z = v.pos.z, R = far + 6, add = (o, r, k) => { if (abs(o.x - x) < R && abs(o.z - z) < R) L.push([o.x, o.z, r, k]); };
-    for (const q of W.people?.list || []) if (!q.gone && !q.pup?.car && abs(q.y - v.pos.y) < 2.5 && !(W.drive === v && hypot(q.x - x, q.z - z) < 1.7)) add(q, .45, q); for (const c of W.creatures?.list || []) if (abs(c.y - v.pos.y) < 3) add(c, .7, c); for (const c of W.animals?.list || []) add(c, .5, c);
+    for (const q of W.people?.list || []) if (!q.gone && (!q.pup?.car || q.rides) && abs(q.y - v.pos.y) < 2.5 && !(W.drive === v && hypot(q.x - x, q.z - z) < 1.7)) add(q, .45, q); for (const c of W.creatures?.list || []) if (abs(c.y - v.pos.y) < 3) add(c, .7, c); for (const c of W.animals?.list || []) add(c, .5, c);
     if (!W.drive && abs(W.player.p.y - v.pos.y) < 2.5) add(W.player.p, .5, 'you'); for (const c of W.cars) if (c.own === 'air' && c.pos) { if (abs(c.pos.x - x) > 60 || abs(c.pos.z - z) > 60 || c.pos.y - v.pos.y > 4) continue; const m = c.group.matrixWorld.elements, l = c.size[2] / 2; for (let k = -l + 1; k < l; k += 2.4) add({ x: c.pos.x + m[8] * k, z: c.pos.z + m[10] * k }, c.size[0] / 2, c); for (let k = 2; k < c.span / 2; k += 2) for (const s of [-k, k]) add({ x: c.pos.x + m[0] * s, z: c.pos.z + m[2] * s }, 1.2, c); } else if (c !== v && c.pos) { const s = sin(c.rec?.yaw || 0), f = c.size[2] / 2 - c.size[0] / 2, q = c.q, dx = -2 * (q.x * q.z + q.w * q.y), dz = -(1 - 2 * (q.x * q.x + q.y * q.y)); for (const k of [-1, 0, 1]) add({ x: c.pos.x + dx * f * k, z: c.pos.z + dz * f * k }, c.size[0] / 2, c); }
     let d = 0, best = null; const nose = v.size[2] / 2; if (!L.length) return null; for (let i = T.i; i < P.length - 1 && d < far + nose; i++) { const p = P[i], q = P[i + 1]; d += hypot(q.x - p.x, q.z - p.z); for (const o of L) if (hypot(o[0] - q.x, o[1] - q.z) < HALF + o[2] + (o[3] === 'you' || o[3].pos && !o[3].size ? .35 : .12) && d > nose * .6) return { d: d - nose, o: o[3], x: o[0], z: o[1], r: o[2] }; } return best;
   }

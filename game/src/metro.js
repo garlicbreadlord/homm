@@ -113,7 +113,7 @@ void main(){vec3 d=normalize(vP-vE),p=vP;const float W=.8,B=-2.,T=-.64,D=4.2;flo
   // ---- sixty times a second
   move(t,dt){const p=this.plan(this.phase(t.k),t.now||={}),s=this.track.wrap(p.s);let d=s-t.s;if(d<-this.track.len/2)d+=this.track.len;t.v=dt?max(0,d)/dt:0;t.s=s;for(const c of t.cars){const k=c.flip?1:0;c.open[k]=p.open;c.open[1-k]=0;}return p;}
   step(dt){this.clock+=dt;const W=this.W,P=W.player;if(!P)return;
-    if(!this.below){if(this.on)this.sleep();if(W.riding||W.drive||W.horses?.on||W.creative?.flying||W.play===false)return;
+    if(!this.below){if(this.on)this.sleep();if(W.riding||W.drive||W.horses?.on||W.bikes?.on||W.creative?.flying||W.play===false)return;
       for(const e of this.entr){const a=P.p.x-e.x,b=P.p.z-e.z;if(a*a+b*b>16||P.p.y>e.y-1.6)continue;const c=cos(e.yaw),n=sin(e.yaw),u=a*c-b*n,v=a*n+b*c;if(abs(u)<1&&v>1.7&&v<2.4&&this.free)this.go(e,true);}return;}
     if(!this.on){this.build(P.p,1);this.wake();this.solid(P.p);}if(!this.free&&!W.riding){const h=this.home();this.api.teleport(h.x,h.z,h.yaw);this.sleep();return;}
     this.solid(P.p);const s=this.station(P.p);for(const t of this.trains){const was=t.now?.open||0,sh=t.now?.shutting,at=t.now?.i,p=this.move(t,dt);t.step(dt);this.noise(t,p,was,sh,at);}

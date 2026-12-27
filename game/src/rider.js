@@ -21,6 +21,16 @@ function astride(q, v) {
     if (arm) continue; limb(P, R, UAL + j, FAL + j, HAL + j, to(a, d * .06, .155, -.30).clone(), .272 * s, .262 * s, c.set(d * .55, -.9, .35).applyQuaternion(K0).clone(), 1); R[HAL + j].copy(R[FAL + j]);
   }
 }
+// on a bicycle: bent to the bars, hands on the grips, feet round with the pedals; one foot on the ground when it stands
+function cycle(q, v) {
+  const { P, R } = q.pose, s = q.s, K = v.q, by = sin(q.pose.t * 1.45) * .006, at = (i, o) => { const A = JOINT[i], B = JOINT[o]; P[i].set((A[0] - B[0]) * s, (A[1] - B[1]) * s, (A[2] - B[2]) * s).applyQuaternion(R[o]).add(P[o]); }, to = (o, x, y, z) => o.set(x, y, z).applyQuaternion(K).add(v.p), set = (i, x, y, z) => R[i].copy(K).multiply(turn(q1, x, y, z));
+  to(P[HIPS], sin(v.ph) * .012, 1.035, .27); set(HIPS, -.2, 0, 0); at(CHEST, HIPS); set(CHEST, -.36 + by, v.st * .3, 0); at(HEAD, CHEST); set(HEAD, .02, v.st * .5 + max(-.9, min(.9, wrap((v.look ?? v.yaw) - v.yaw))) * .7, 0);
+  for (let j = 0; j < 2; j++) {
+    const d = j ? 1 : -1, cs = cos(v.st), sn = sin(v.st), gx = d * .25, gz = .175; at(UAL + j, CHEST); at(THL + j, HIPS); const down = v.stop && !j;
+    if (down) to(a, -.2, .09, .02); else to(a, d * .115, .3 + d * cos(v.ph) * .17 + .11, .13 - d * sin(v.ph) * .17); limb(P, R, THL + j, SHL + j, FTL + j, a.clone(), .425 * s, .4 * s, c.set(d * .16, .3, -1).applyQuaternion(K).clone()); set(FTL + j, down ? 0 : -.12 + d * sin(v.ph) * .16, -d * .06, 0);
+    to(a, gx * cs + gz * sn, 1.1, -.35 + gz * cs - gx * sn); limb(P, R, UAL + j, FAL + j, HAL + j, a.clone(), .272 * s, .262 * s, c.set(d * .8, -.7, .3).applyQuaternion(K).clone(), 1); R[HAL + j].copy(R[FAL + j]);
+  }
+}
 export const seats = v => !!v && !v.tur && !!v.seat && !v.wreck;
 // a limb from top to bottom: y up the bone, its front towards f
 const bone = (q, top, bot, f) => { Y.subVectors(top, bot).normalize(); X.crossVectors(Y, f).normalize(); Z.crossVectors(X, Y); q.setFromRotationMatrix(m.makeBasis(X, Y, Z)); };
@@ -31,7 +41,7 @@ function limb(P, R, iu, il, ie, goal, l1, l2, pole, arm) {
   bone(R[iu], A, b, FR.copy(p).negate()); bone(R[il], b, c, FR); P[il].copy(b); P[ie].copy(c);
 }
 export function ride(q, v, wheel = 0) {
-  if (v.saddle) return astride(q, v);
+  if (v.pedal) return cycle(q, v); if (v.saddle) return astride(q, v);
   const { P, R } = q.pose, s = q.s, S = v.seat, side = q.pup?.side ? -1 : 1, sx = S[0] * side, steer = side > 0 && v.steerM, hy = S[4] ?? S[1] - .70 * s, hz = S[2] + .06, floor = S[3] ?? hy - .44, by = Math.sin(q.pose.t * 1.45) * .006;
   const at = (i, o) => { const A = JOINT[i], B = JOINT[o]; P[i].set((A[0] - B[0]) * s, (A[1] - B[1]) * s, (A[2] - B[2]) * s).applyQuaternion(R[o]).add(P[o]); };
   const B = v.bars; const lean = S[5] || 0; /* under a very low roof one lies more than one sits */ P[HIPS].set(sx, hy, hz); turn(R[HIPS], B ? -.14 : .2 + lean, 0, 0); at(CHEST, HIPS); turn(R[CHEST], (B ? -.2 : .1 + lean) + by, wheel * .04, -wheel * .03); at(HEAD, CHEST); turn(R[HEAD], -.02, wheel * .22, 0);
@@ -49,8 +59,9 @@ const FR = V();
 // into the picture. From the driver's own eyes the head is not drawn, and the arms are the ones already on the wheel
 export function seen(q, crowd, eyes) {
   if (q.slot < 0) return; q.nohead = eyes ? 1 : 0; (crowd.cut ||= new Uint8Array(crowd.marks.length))[q.slot] = q.nohead; q.pose.write(crowd.d, q.slot, q.s); if (!eyes) return; const none = (i, S) => { for (let j = 0; j < 3; j++) { const o = q.slot * TW * 4 + (i * 3 + j) * 4; crowd.d[o] = crowd.d[o + 1] = crowd.d[o + 2] = 0; crowd.d[o + 3] = j ? j === 1 ? S.y : S.z : S.x; } };
+  if (q.pup?.car?.pedal) { none(CHEST, q.pose.P[HIPS]); none(HEAD, q.pose.P[HIPS]); return; }
   if (q.pup?.car?.saddle && eyes < 2) { none(CHEST, q.pose.P[HIPS]); none(HEAD, q.pose.P[HIPS]); }
   if (eyes > 1) { const n = q.slot * TW * 4; for (let j = 0; j < NB * 3; j++) for (let k = 0; k < 4; k++) crowd.d[n + j * 4 + k] = 0; return; } // the arms' own body sits there instead
   for (let k = 0; k < 2; k++) for (const i of [UAL + k, FAL + k, HAL + k]) none(i, q.pose.P[UAL + k]);
 }
-export function riders(W) { const M = W.people; if (!M?.crowd) return; for (const q of M.list) { const v = q.pup?.car; if (v && !q.rag) { if (v.saddle) v.eyes = q.me && !W.third.shown; ride(q, v, q.pup.turn || 0); if (v.saddle && q.pup.arm) W.net?.arms(q); seen(q, M.crowd, !q.me ? 0 : v.saddle ? W.third.shown ? 0 : W.arms?.seated ? 2 : 1 : W.camMode ? W.arms?.seated ? 2 : 1 : 0); } } }
+export function riders(W) { const M = W.people; if (!M?.crowd) return; for (const q of M.list) { const v = q.pup?.car; if (v && !q.rag) { if (v.saddle) v.eyes = q.me && !W.third.shown; ride(q, v, q.pup.turn || 0); if (v.saddle && q.pup.arm) W.net?.arms(q); seen(q, M.crowd, !q.me ? 0 : v.pedal ? W.third.shown ? 0 : 1 : v.saddle ? W.third.shown ? 0 : W.arms?.seated ? 2 : 1 : W.camMode ? W.arms?.seated ? 2 : 1 : 0); } } }

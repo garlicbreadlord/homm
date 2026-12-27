@@ -24,7 +24,7 @@ export function walkways(){
   const N=[],grid=new Map(),add=(x,z,o)=>{const n={i:N.length,x,z,adj:[],...o};N.push(n);put(grid,x,z,n);return n;},link=(a,b,cross)=>{if(a===b||a.adj.some(e=>e.n===b))return;const d=hypot(a.x-b.x,a.z-b.z);a.adj.push({n:b,d,cross});b.adj.push({n:a,d,cross});};
   const near=(x,z,r,f=()=>1)=>{let b=null,bd=r;for(let i=floor((x-r)/CELL);i<=floor((x+r)/CELL);i++)for(let j=floor((z-r)/CELL);j<=floor((z+r)/CELL);j++)for(const n of grid.get(i*4096+j)||[]){const d=hypot(n.x-x,n.z-z);if(d<bd&&f(n)){bd=d;b=n;}}return b;};
   const ends=[];
-  for(const r of TOWN.roads){const main=r.kind==='main';if(!r.walk&&!/drive|lane/.test(r.kind))continue;const off=r.w/2+(main?1.95:r.walk?r.walk[0]+r.walk[1]/2:.95),hw=main?.55:.38; // no pavement: along the edge of the grass
+  for(const r of TOWN.roads){const main=r.kind==='main';if(!r.walk&&!r.pave&&!/drive|lane/.test(r.kind))continue;const off=r.w/2+(main?1.95:r.walk?r.walk[0]+r.walk[1]/2:r.pave?-.6:.95),hw=main?.55:.38; // no pavement: along the edge of the grass
     
     for(const side of[-1,1]){let last=null,ls=0;const n=max(2,Math.round(r.len/3));for(let i=0;i<=n;i++){const s=r.len*i/n,p=along(r,s),x=p.x-p.dz*off*side,z=p.z+p.dx*off*side;if(!clear(x,z)){continue;}
         const q=add(x,z,{hw,main:main&&x>-215&&x<305,road:r});if(last){const gap=s-ls;if(gap<r.len/n*1.5&&lineOk(last,q))link(last,q);else{ends.push(last,q);if(gap<20&&roadE((x+last.x)/2,(z+last.z)/2)<.3&&!lotAt((x+last.x)/2,(z+last.z)/2,.3))link(last,q,1);}}else ends.push(q);last=q;ls=s;}if(last)ends.push(last);}}

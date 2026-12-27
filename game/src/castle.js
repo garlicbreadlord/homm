@@ -8,7 +8,7 @@ const PI=Math.PI,H2=PI/2,{min,max,hypot,atan2,sin,cos,round,ceil,tan,abs}=Math;
 const ST='stone',SC='#b9ad98',SD='#8d8373',OAK='#4b3626',OLD='#6b5038',WW='wood_worn',CE='floor_wood',TR={sup:'trim',nocol:1,hp:40,b:0};
 export const FC=3.6,B0=.1,W0=B0+2*FC;
 const LITE_ST={steps:[ST,'#a59a87'],sash:'#3b2c20',lintel:'#a3977f',lm:ST,glass:'#8fa09a'},LITE_TB={steps:[WW,'#7a5c40'],sash:'#3b2c20',lintel:0,glass:'#94a59c'};
-const base=(s,n,c,lite)=>{const b=mk({...s,pal:null},'store',n,{b:B0,m:ST,c,t:OAK,d:'#5b4028',win:'case'});b.lite=lite;b.tin=OAK;b.old=1;b.floors=1;return b};
+const base=(s,n,c,lite,pal=null)=>{const b=mk({...s,pal},'store',n,{b:B0,m:ST,c,t:OAK,d:'#5b4028',win:'case'});b.lite=lite;b.tin=OAK;b.old=1;b.floors=1;return b};
 const room=(b,n,k,fl,x0,x1,z0,z1,y0,y1,wm,fm)=>{const q={n,k,fl,x0,x1,z0,z1,y0,y1,occ:[],ops:[],e:{x0:1,x1:1,z0:1,z1:1},i:b.R.length,wm:wm||[ST,'#b0a593'],fm:fm||[ST,'#a59a87']};b.R.push(q);return q};
 // a straight bar from A to B on the ground plan, between two heights, th thick
 const bar=(b,m,c,A,B,y0,y1,th,o={})=>{const L=hypot(B[0]-A[0],B[1]-A[1]),yaw=atan2(A[1]-B[1],B[0]-A[0]);return b.add('box',m,c,L,y1-y0,th,(A[0]+B[0])/2,(y0+y1)/2,(A[1]+B[1])/2,{b:0,...(abs(yaw)>1e-4?{r:[0,yaw,0]}:{}),...o})};
