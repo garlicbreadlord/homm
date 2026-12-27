@@ -49,8 +49,8 @@ const FR = V();
 // into the picture. From the driver's own eyes the head is not drawn, and the arms are the ones already on the wheel
 export function seen(q, crowd, eyes) {
   if (q.slot < 0) return; q.nohead = eyes ? 1 : 0; (crowd.cut ||= new Uint8Array(crowd.marks.length))[q.slot] = q.nohead; q.pose.write(crowd.d, q.slot, q.s); if (!eyes) return; const none = (i, S) => { for (let j = 0; j < 3; j++) { const o = q.slot * TW * 4 + (i * 3 + j) * 4; crowd.d[o] = crowd.d[o + 1] = crowd.d[o + 2] = 0; crowd.d[o + 3] = j ? j === 1 ? S.y : S.z : S.x; } };
-  if (q.pup?.car?.saddle) { none(CHEST, q.pose.P[HIPS]); none(HEAD, q.pose.P[HIPS]); if (eyes === 3) return; } // on a horse one looks down past the chest, and the hands on the reins are one's own
+  if (q.pup?.car?.saddle && eyes < 2) { none(CHEST, q.pose.P[HIPS]); none(HEAD, q.pose.P[HIPS]); }
   if (eyes > 1) { const n = q.slot * TW * 4; for (let j = 0; j < NB * 3; j++) for (let k = 0; k < 4; k++) crowd.d[n + j * 4 + k] = 0; return; } // the arms' own body sits there instead
   for (let k = 0; k < 2; k++) for (const i of [UAL + k, FAL + k, HAL + k]) none(i, q.pose.P[UAL + k]);
 }
-export function riders(W) { const M = W.people; if (!M?.crowd) return; for (const q of M.list) { const v = q.pup?.car; if (v && !q.rag) { if (v.saddle) v.eyes = q.me && !W.third.shown; ride(q, v, q.pup.turn || 0); if (v.saddle && q.pup.arm) W.net?.arms(q); seen(q, M.crowd, !q.me ? 0 : v.saddle ? W.third.shown ? 0 : q.pup.arm ? 1 : 3 : W.camMode ? W.arms?.seated ? 2 : 1 : 0); } } }
+export function riders(W) { const M = W.people; if (!M?.crowd) return; for (const q of M.list) { const v = q.pup?.car; if (v && !q.rag) { if (v.saddle) v.eyes = q.me && !W.third.shown; ride(q, v, q.pup.turn || 0); if (v.saddle && q.pup.arm) W.net?.arms(q); seen(q, M.crowd, !q.me ? 0 : v.saddle ? W.third.shown ? 0 : W.arms?.seated ? 2 : 1 : W.camMode ? W.arms?.seated ? 2 : 1 : 0); } } }
