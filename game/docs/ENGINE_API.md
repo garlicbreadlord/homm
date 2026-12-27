@@ -217,7 +217,7 @@ All invented: no real recipe, amount or method belongs in here. `W.garden.wild`:
 to stand; never in a yard, on a road or under a tree), back ten minutes after picking. `growbox` and `labtable` are toolbox things and recipes (K). A grow box keeps
 `T.grow = {k, g, w}` (kind, grown 0..1, water 0..1), saved with worlds (`g`) and with the home (three more numbers in a row). Dry plants wait, they do not die. The lab
 is watching a color: `COOK` has the seconds in which it is right (2), before that 1, after that 0, and the flask blows up. `W.high.use(id)`, `STUFF` is the table of what
-each does, `W.high.clear()` ends everything (death, leaving). `W.trip.want` is what the picture shows, `W.trip.k` its strength (Settings). Stash: O. Not in the story and
+each does, `W.high.clear()` ends everything (death, leaving). `W.trip.want` is what the picture shows, `W.trip.k` its strength (Settings). Stash: O. In the toolbox they lie in the drawer Drugs (`drugItems()`, `it.drug`): in hand, a click takes one, `use(id, 1)`, and the stash is left alone. Not in the story and
 the battle royale. Tests: `node tools/play.mjs garden`, and `tools/worlds_check.mjs` for the save. Pictures: `tools/greens_sheet.mjs`, `tools/trip_sheet.mjs`.
 
 ## Stored room light (`src/bake.js`, `src/roomlight.js`)
@@ -252,3 +252,14 @@ Who the player is, their hair and their clothes. One look for all worlds, in loc
 - Hair: `cut` 1 to 9 is whose hair, 99 a buzz cut, 0 one's own; `trim` 1, .75, .5; `dye` a colour. Any person can have them (`lookOf`). `node tools/heads.mjs out script.js` draws close heads with them.
 - Building plan `clothes` (9 wide, 11 deep, like `books`), with `F.fitting` for the booths. `barber` and `thrift` open the wardrobe too.
 - Tests: `node tools/play.mjs wardrobe`; pictures with `PAGE=1 node tools/play.mjs wardrobe_pics`.
+
+## Compressed pictures
+
+Colour and normal pictures of half a million pixels or more (`_c`, `_n` in `dist/models`) are turned into KTX2 by `tools/ktx.mjs` during the build and stay compressed on the graphics card, at an eighth of the memory. Main Street in our software renderer: 2,014 MB before, 1,275 MB after.
+- Load pictures through `src/late.js` only: `soon`, `later` or `picture`, always by the `.webp` name. It knows from `__KTX__` which ones arrive compressed. A plain `TextureLoader` finds no file.
+- They travel as `.png` (see `src/blob.js`) or inside `smalls.png`; the decoder is `basis.png`. It runs without `eval`, see `noEval` in `tools/build.mjs`.
+- The first build compresses about 220 pictures, some 10 minutes on 4 cores; after that they come from `node_modules/.cache/ktx`. `KTX_CACHE` names another folder. `NOKTX=1` skips it all for a quick trial build.
+- Roughness and mask pictures stay WebP: ETC1S smears their channels, UASTC is ten times the download.
+
+## Sitting down and getting up
+`src/sits.js` (from Quaternius's free pack by `tools/people/sits.py`) holds how far down and back the hips are and how far the body bows. `sitter()` in motion.js plays it for whoever sits with `o.free` (a bench); in cars, trains and cinema seats people settle as before. people.js holds them still until they stand (`pose.sit`). How they sit in between is still calculated (body.js `legs`, `seated`): the pack's sitting clips hardly move. Pictures: `sits` in tools/figure.mjs. Test: `node tools/play.mjs sits`.

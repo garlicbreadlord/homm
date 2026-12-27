@@ -133,7 +133,7 @@ export class Creative{
   restore(){for(const T of this.kept||[])this.build(T);this.kept=null;}
 
   // ---- the ghost in front of the crosshair
-  select(it){this.drop();if(this.spec)return;if(it&&it.tab!=='weapons'&&it.tab)this.hold(it);}
+  select(it){this.drop();if(this.spec)return;if(it&&it.tab!=='weapons'&&it.tab&&!it.drug)this.hold(it);}
   hold(it,T){this.drop();if(this.spec)this.setMode('creative');if(!it)return;T=T||this.fresh(it);this.W.trig=0;T.ghost=1;this.held={it,T,rot:0,up:0,phys:!it.still&&!T.car&&!T.plan&&!T.plant&&it.id!=='copy',h:[]};this.api.setView(null);const W=this.W;
     if(T.ps){const ps=T.ps,P=pack(ps.map(p=>({...p,in:W.inB?1:0,grp:undefined}))),bl=P.blocks.map(q=>W.prims.block(q.k,P.D.slice(q.o*F,(q.o+q.n)*F),1));this.held.h=ps.map((p,i)=>{e1.set(...(p.r||[0,0,0]),'YXZ');return{h:{b:bl[P.blk[i]],i:P.slot[i]},m:new THREE.Matrix4().makeRotationFromEuler(e1).setPosition(...p.p),s:new V3(...p.s)};});this.held.bl=bl;}
     else if(T.plant)this.plants.add(T);else if(T.car){const v=this.held.v=W.fleet.get(T.car,T.color);v.group.visible=true;v.group.traverse(o=>{if(o.isMesh)o.layers.mask=3;});W.scene.add(v.group);T.bb=wingBox(T.car)||[-v.size[0]/2,0,-v.size[2]/2,v.size[0]/2,v.size[1],v.size[2]/2];}
@@ -156,7 +156,7 @@ export class Creative{
   // what a thing is made of, heard when it is put down, copied or taken away
   say(T,v){const s=T.ps?.[0]?.snd||(T.car?'metal':T.person||T.mon?'fabric':T.plant&&T.plant.tree==null?T.S?.snd||'foliage':'wood'),p=new V3(T.x,T.y+.2,T.z);if(v)this.W.sfx.touch(s,{p,v});else this.W.sfx.impact(s,.5,{p,size:T.bb?Math.max(...[0,1,2].map(i=>T.bb[i+3]-T.bb[i]))*T.sc:undefined});}
   // Put n of something in front of the player without holding it
-  spawn(it,n=1){const out=[],was=this.held;if(it.tab==='weapons')return out;this.drop();this.hold(it);if(!this.held)return out;const b=this.held.T.bb,w=Math.max(b[3]-b[0],.4)+(it.plan?4:.25),P=this.W.player,c=Math.cos(P.yaw),s=Math.sin(P.yaw);this.ghost();const x=this.held.T.x,z=this.held.T.z,y0=this.held.T.y,aim=this.aim,per=Math.ceil(Math.sqrt(n));
+  spawn(it,n=1){const out=[],was=this.held;if(it.tab==='weapons'||it.drug)return out;this.drop();this.hold(it);if(!this.held)return out;const b=this.held.T.bb,w=Math.max(b[3]-b[0],.4)+(it.plan?4:.25),P=this.W.player,c=Math.cos(P.yaw),s=Math.sin(P.yaw);this.ghost();const x=this.held.T.x,z=this.held.T.z,y0=this.held.T.y,aim=this.aim,per=Math.ceil(Math.sqrt(n));
     for(let i=0;i<n;i++){const a=(i%per-(per-1)/2)*w,f=(i/per|0)*w;this.aim=()=>{const T=this.held.T;T.x=x+c*a-s*f;T.z=z-s*a-c*f;T.y=n>1&&!this.W.inB?this.W.ter.h(T.x,T.z)-(b[1]>0?b[1]:0)+(Math.abs(y0-this.W.ter.h(x,z))<.3?0:y0-this.W.ter.h(x,z)):y0;return T;};const T=this.place();if(T)out.push(T);}delete this.aim;if(aim!==Creative.prototype.aim)this.aim=aim;this.drop();if(was)this.hold(was.it);return out;}
 
   // ---- keys and mouse. True when the press was used up here
