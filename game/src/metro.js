@@ -11,7 +11,7 @@ import {Track,Train} from './railcar.js';
 import {RAPIER,G} from './physics.js';
 import {U} from './shaders.js';
 import {SPEC} from './maps/index.js';
-import {has} from './hulls.js';
+import {has,DOWN} from './hulls.js';
 import {Bag,stationParts,tunnelPiece,placeMat,ROWS,NAMES,HUES,PL,BED,HALF,BOX,EDGE,WALL,FAR_W,HALL,FLIGHT,STEPS,RISE} from './metroplace.js';
 const V3=THREE.Vector3,{hypot,sin,cos,PI,min,max,abs,floor,ceil,sqrt,round,random}=Math,A=new V3(),B=new V3(),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),ONE=new V3(1,1,1),cl=(v,a=0,b=1)=>min(b,max(a,v)),damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
 export const OX=3000,Y=-45;
@@ -76,12 +76,12 @@ export class Metro{
       box(-.88,-2,2.07,-.80,-.56,2.3);box(.80,-2,2.07,.88,-.56,2.3);box(-.80,-.64,2.07,.80,-.56,2.3);box(-.52,-.545,2.13,.52,-.315,2.3,[0,1-(i+1)*112/512,1,1-i*112/512]);
       const q=new THREE.BufferGeometry();for(const[k,a,n]of[['position',P,3],['normal',N,3],['uv',V,2]])q.setAttribute(k,new THREE.Float32BufferAttribute(a,n));q.setIndex(I);const G=new THREE.Group(),m=new THREE.Mesh(q,mat);m.receiveShadow=true;G.add(m);
       // the way in is not there: a pixel works out what of a passage one would see through it
-      const w=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.36).rotateY(PI).translate(0,-1.32,2.11),new THREE.ShaderMaterial({uniforms:{uH:{value:new THREE.Color(HUES[i]||'#2f6b4a')}},vertexShader:'varying vec3 vP;varying vec3 vE;void main(){vP=position;vE=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader:`varying vec3 vP;varying vec3 vE;uniform vec3 uH;float ln(float a,float w){float f=abs(fract(a)-.5)*2.,d=fwidth(a)*2.;return smoothstep(1.-w-d,1.-w+d,f)*clamp(1.4-d*1.6,0.,1.);}
+      const w=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.36).rotateY(PI).translate(0,-1.32,2.11),new THREE.ShaderMaterial({uniforms:{uH:{value:new THREE.Color(HUES[i]||'#2f6b4a')},uK:this.lit||={value:1}},vertexShader:'varying vec3 vP;varying vec3 vE;void main(){vP=position;vE=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader:`varying vec3 vP;varying vec3 vE;uniform vec3 uH;uniform float uK;float ln(float a,float w){float f=abs(fract(a)-.5)*2.,d=fwidth(a)*2.;return smoothstep(1.-w-d,1.-w+d,f)*clamp(1.4-d*1.6,0.,1.);}
 void main(){vec3 d=normalize(vP-vE),p=vP;const float W=.8,B=-2.,T=-.64,D=4.2;float tx=((d.x>0.?W:-W)-p.x)/(abs(d.x)<1e-4?1e-4:d.x),ty=((d.y>0.?T:B)-p.y)/(abs(d.y)<1e-4?1e-4:d.y),tz=D/max(d.z,1e-4),t=min(tz,min(abs(tx),abs(ty)));vec3 h=p+d*t;float z=h.z-2.11;vec3 c;
  if(t==abs(ty)){if(d.y>0.){c=vec3(.42,.42,.40)*(1.-.5*ln(z/.6,.03));c+=vec3(3.,3.1,3.)*step(abs(h.x),.09)*step(abs(fract(z/1.6)-.5),.38);}else c=vec3(.17,.165,.155)*(1.-.45*max(ln(z/.4,.03),ln(h.x/.4,.03)));}
  else{float u=t==tz?h.x:z,y=(h.y+2.)/.09;c=vec3(.66,.65,.60);if(y>10.&&y<12.)c=uH*.8;if(y<2.)c=vec3(.05);float r=floor(y);c*=1.-.45*max(ln(y,.07),ln(u/.18+.5*mod(r,2.),.04));if(t==tz){float b=step(abs(h.x),.52)*step(abs(h.y+.98),.1);c=mix(c*.75,vec3(.03),b);}}
- float k=.32+.68*smoothstep(0.,1.4,z);k*=.72+.28*cos((z/1.6-.5)*6.2832);gl_FragColor=vec4(c*k*.62,1.);}`}));
+ float k=.32+.68*smoothstep(0.,1.4,z);k*=.72+.28*cos((z/1.6-.5)*6.2832);gl_FragColor=vec4(c*k*uK,1.);}`}));
       G.add(w);G.position.set(e.x,e.y,e.z);G.rotation.y=e.yaw;G.visible=false;this.scene.add(G);out.push(G);}return out;}
   // head and tail lamps of both trains
   lamps(){const m=new THREE.InstancedMesh(new THREE.CircleGeometry(.075,14),new THREE.MeshBasicMaterial({color:0xffffff}),8);for(let i=0;i<8;i++)m.setColorAt(i,new THREE.Color(...(i%4<2?[9,8.2,6.6]:[3.2,.12,.06])));m.frustumCulled=false;m.visible=false;this.scene.add(m);return m;}
@@ -105,9 +105,9 @@ void main(){vec3 d=normalize(vP-vE),p=vP;const float W=.8,B=-2.,T=-.64,D=4.2;flo
   go(e,down){const W=this.W,P=W.player;if(W.riding||!e?.s)return false;if(!this.free){if(!down&&this.below){const h=this.home();this.api.teleport(h.x,h.z,h.yaw);}else W.ui.toast('The metro is closed',2200);return false;}
     if(W.aboard?.on)W.aboard.leave();this.last=e;const f=e.f,s=e.s;for(let i=0;i<3;i++)setTimeout(()=>W.sfx.step('concrete',{}),120+i*230);
     this.api.fade(async()=>{if(down){this.at(s,HALL+.9,PL,f.z,B);this.build(B,1);this.api.teleport(B.x,B.z,s.yaw-PI/2,B.y);this.wake();this.solid(P.p);W.phys.w.step();W.log.push(['metro','down',s.name]);}
-      else{const[x,z]=this.street(e,0,1.15);this.api.teleport(x,z,e.yaw,e.y-2);W.scenery?.update();W.stream.solid([{x,y:e.y-1,z,r:7}],1e6);W.phys.w.step();this.api.teleport(x,z,e.yaw,e.y-2);this.sleep();W.log.push(['metro','up',s.name]);const c=this.api.cam;for(let i=0;i<9;i++)W.ter.update(c.position,W.fx_,W.fz_,6.3);await W.stream.settle(c,P.p,1300);}});return true;}
+      else{const[x,z]=this.street(e,0,1.15);this.api.teleport(x,z,e.yaw,e.y-2);W.scenery?.update();W.stream.solid([{x,y:e.y-1,z,r:7}],1e6);W.phys.w.step();this.api.teleport(x,z,e.yaw,e.y-2);this.sleep();W.log.push(['metro','up',s.name]);const c=this.api.cam;for(let i=0;i<26;i++)W.ter.update(c.position,W.fx_,W.fz_,6.3);await W.stream.settle(c,P.p,1300);}});return true;}
   wake(){if(this.on)return;this.on=true;for(const t of this.trains){this.move(t,0);t.settle();t.group.visible=true;}const d=this.api.dl;this.sky=U.uSkyT.value;U.uSkyT.value=this.grey||=grey();d.still=true;if(d.dome)d.dome.visible=false;}
-  sleep(){if(!this.on)return;this.on=false;this.clear();for(const t of this.trains){for(const c of t.cars)t.body(c,false);t.group.visible=false;}for(const o of[...this.stations,...this.pieces])if(o.mesh)o.mesh.visible=false;this.arms.visible=this.board.visible=this.eyes.visible=false;this.beam.on=0;for(const k in this.lp)this.lp[k]?.set({v:0});this.crowd(null);
+  sleep(){if(!this.on)return;this.on=false;this.clear();for(const t of this.trains){for(const c of t.cars)t.body(c,false);t.group.visible=false;}for(const o of[...this.stations,...this.pieces])if(o.mesh)o.mesh.visible=false;this.arms.visible=this.board.visible=this.eyes.visible=false;this.beam.on=0;DOWN.value=0;for(const k in this.lp)this.lp[k]?.set({v:0});this.crowd(null);
     const d=this.api.dl;U.uSkyT.value=this.sky;d.still=false;if(d.dome)d.dome.visible=true;d.dirty=1;d.jump=1;} // the sky works its light out again
 
   // ---- sixty times a second
@@ -160,7 +160,7 @@ void main(){vec3 d=normalize(vP-vE),p=vP;const float W=.8,B=-2.,T=-.64,D=4.2;flo
     if(on&&t.v>2){this.joint=(this.joint||0)+t.v*dt;if(this.joint>18){this.joint=0;W.sfx.play('rail_clack',{v:.35});}}}
 
   // ---- once a frame
-  update(dt){{const c=this.api.cam.position,f=this.free&&!this.on;for(let i=0;i<this.entr.length;i++){const e=this.entr[i];this.doors[i].visible=f&&hypot(c.x-e.x,c.z-e.z)<45;}}if(!this.on||!this.below)return;this.build(this.api.cam.position);this.hum(dt);const s=this.station(this.W.player.p);this.write(s);}
+  update(dt){this.lit.value=/day|morning/.test(this.W.time)?1.7:.62; /* by day the eye is used to the sun: the way in has to be brighter to look lit */{const c=this.api.cam.position,f=this.free&&!this.on;for(let i=0;i<this.entr.length;i++){const e=this.entr[i];this.doors[i].visible=f&&hypot(c.x-e.x,c.z-e.z)<45;}}if(!this.on||!this.below)return;this.build(this.api.cam.position);this.hum(dt);const s=this.station(this.W.player.p);this.write(s);}
   draw(a){if(!this.on)return;const C=this.api.cam.position,s=this.station(C);for(const q of this.stations)if(q.mesh)q.mesh.visible=hypot(q.x+OX-C.x,q.z-C.z)<260;for(const q of this.pieces)if(q.mesh)q.mesh.visible=hypot(q.x-C.x,q.z-C.z)<360;
     let n=0,near=null,nd=1e9;for(const t of this.trains){t.draw(a);for(const[i,z,y]of[[0,-1,0],[CARS-1,-1,1]]){const c=t.cars[i];for(const x of y?[-.82,.82]:[-1,1]){A.set(x,1.22,-8.075).applyQuaternion(c.g.quaternion).add(c.g.position);M.compose(A,Q.copy(c.g.quaternion).multiply(TURN),ONE);if(y)M.scale(B.set(.7,.7,.7));this.eyes.setMatrixAt(n++,M);}}const f=t.cars[0],d=hypot(f.p.x-C.x,f.p.z-C.z);if(d<nd){nd=d;near=f;}}this.eyes.count=n;this.eyes.visible=n>0;this.eyes.instanceMatrix.needsUpdate=true;
     const b=this.beam;if(near&&nd<95){const q=near.g;A.set(0,0,-1).applyQuaternion(q.quaternion);b.x=q.position.x+A.x*8.6;b.y=q.position.y+1.3;b.z=q.position.z+A.z*8.6;b.dx=A.x;b.dy=-.03;b.dz=A.z;b.on=1;}else b.on=0;
@@ -168,7 +168,7 @@ void main(){vec3 d=normalize(vP-vE),p=vP;const float W=.8,B=-2.,T=-.64,D=4.2;flo
   // After the sky has had its say. Down there its light, haze, rain and snow do not count: what moves is lit by an even light from above, bright in the
   // halls and in the cars, dim in the tunnel. What stands still has its light worked out already (metroplace.js)
   light(dt){if(!this.on||!this.below)return;const W=this.W,P=W.player.p,hall=this.near(this.ts??0)<=0||this.hallAt(P.x,P.z),k=this.k=damp(this.k,W.aboard?.on?.85:hall?1:.13,W.riding?60:5,dt),F=this.api.post,f=F.fu;
-    U.uSunC.value.set(0,0,0);U.uSkyU.value.set(.74,.76,.76).multiplyScalar(k);U.uSkyS.value.set(.43,.435,.42).multiplyScalar(k);U.uGnd.value.set(.25,.245,.23).multiplyScalar(k);U.uAmb.value.setRGB(.2*k,.2*k,.2*k);U.uAmbIn.value.setRGB(.42*k,.42*k,.4*k);U.uCldR.value.set(.3*k,.3*k,.3*k);U.uFogS.value.set(0,0,0);U.uFogC.value.setRGB(.004,.0045,.005);U.uFogD.value=.004;
+    /* the tubes come from above, so faces and folds get a side that is brighter: one even beam without a shadow */U.uShd.value=0;U.uSunD.value.copy(LAMPD);U.uSunC.value.set(2.1,2.08,1.98).multiplyScalar(k);U.uSkyU.value.set(.80,.82,.81).multiplyScalar(k);U.uSkyS.value.set(.60,.60,.58).multiplyScalar(k);U.uGnd.value.set(.44,.43,.40).multiplyScalar(k);DOWN.value=1;U.uAmb.value.setRGB(.2*k,.2*k,.2*k);U.uAmbIn.value.setRGB(.42*k,.42*k,.4*k);U.uCldR.value.set(.3*k,.3*k,.3*k);U.uFogS.value.set(0,0,0);U.uFogC.value.setRGB(.004,.0045,.005);U.uFogD.value=.004;
     U.uSnow.value=U.uWet.value=U.uIndoor.value=U.uDay.value=U.uCsh.value=0;U.uLampK.value=1;U.uWinC.value.set(0,0,0);const w=W.fx.wm;w.visible=false;w.geometry.instanceCount=0;
     f.uDay.value=0;f.uExp.value=1.12;f.uSat.value=1;f.uVig.value=.16;f.uGrain.value=.01;f.uTint.value.set(1,1,1);const v=F.volU;v.uHaze.value=v.uHazeIn.value=0;v.uShaft.value.w=0;v.uGod.value.w=0;}
 
@@ -177,6 +177,6 @@ void main(){vec3 d=normalize(vP-vE),p=vP;const float W=.8,B=-2.,T=-.64,D=4.2;flo
     if(o&&this.trains.includes(o.t)){if(o.sit){const m=this.api.cam;m.getWorldDirection(B);c(B.multiplyScalar(.8).add(m.getWorldPosition(A)),'Stand up',()=>W.aboard.sit(null),.5,-.2);return;}const car=o.t.cars[o.i];for(const g of[-1,1])for(const[a,b]of SEATS){const z=cl(o.z,a+.3,b-.3);if(abs(z-o.z)>.9)continue;o.t.world(o.i,A.set(g*1.02,car.I.floor+.55,z),A);c(A,'Sit down',()=>W.aboard.sit({x:g*.98,z,yaw:g*PI/2,dy:0,eye:1.17}),.5);}return;}
     const s=this.station(P);for(const f of s.stairs)if(f.e){this.at(s,HALL-FLIGHT-1.5,PL+STEPS*RISE+1.2,f.z,A);if(hypot(A.x-P.x,A.z-P.z)<3.2)c(A.clone(),'Up to the street',()=>this.go(f.e,false),.8);}}
 }
-const SEATS=[[-7,-5.6],[-3.7,-.95],[.95,3.7],[5.6,7]],UP=new V3(0,1,0),Q2=new THREE.Quaternion(),TURN=new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),PI);
+const LAMPD=new V3(.42,.86,.29).normalize(),SEATS=[[-7,-5.6],[-3.7,-.95],[.95,3.7],[5.6,7]],UP=new V3(0,1,0),Q2=new THREE.Quaternion(),TURN=new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),PI);
 // what shiny things mirror down there in place of the sky: pale above, dark below
 function grey(){const w=8,h=16,d=new Uint16Array(w*h*4),H=THREE.DataUtils.toHalfFloat;for(let j=0;j<h;j++)for(let i=0;i<w;i++){const y=(j+.5)/h*2-1,k=y>0?.30+.42*y:.16+.1*y,o=(j*w+i)*4;d[o]=d[o+1]=H(k);d[o+2]=H(k*.98);d[o+3]=0;}const t=new THREE.DataTexture(d,w,h,THREE.RGBAFormat,THREE.HalfFloatType);t.wrapS=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;}

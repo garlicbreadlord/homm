@@ -1,5 +1,5 @@
 // What one sees of the railway's line: ballast, sleepers, rails, bridges, planks at the crossings. Everything lies on the line of railline.js.
-//   track(scene, L, W) -> {update(c)}   L: TOWN's RAIL. Near the player pieces of 40 m with sleepers, further off a plain band with stripes
+//   track(scene, L, h, uni) -> {update(c)}   L: TOWN's RAIL. h(x,z): the ground. uni: the terrain's uniforms, for the shade of the crowns. Near the player pieces of 40 m with sleepers, further off a plain band with stripes
 //   solids(L, i) -> [[half sizes], [x,y,z], yaw, pitch, material]   what one can stand on in piece i
 import * as THREE from 'three';
 import {patch} from './shaders.js';
@@ -9,16 +9,19 @@ const {max,min,abs,floor,ceil,sin,cos,atan2,hypot,PI}=Math,SL=.17,BA=.2,G=.755,N
 export const PIECE=40;
 // kinds of surface, told to the shader by the first number of color2
 const K={ballast:0,wood:1,rust:2,steel:3,concrete:4,girder:5,plank:6,far:7,green:8};
-const mat=far=>{const m=patch(new THREE.MeshStandardMaterial({side:THREE.DoubleSide,...(far?{polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}:{})}),'layer',{},{},{key:'rail'+(far?1:0),map:`{ ${far?'if(distance(vWP.xz,cameraPosition.xz)<104.) discard;':''} float k=floor(vCol.x+.5),L=${LI.gravel}.; if(k==1.||k==6.) L=${LI.wood_worn}.; else if(k==2.) L=${LI.rust}.; else if(k==3.) L=${LI.metal_brushed}.; else if(k==4.) L=${LI.concrete}.; else if(k==5.||k==8.) L=${LI.metal_painted}.;
+// The shade of the woods and the flecks of sun in it are the ground's (terrain.js): without them the track lay blue and even between two dappled banks
+const WOODS='uniform sampler2D tCan;uniform vec2 uCanO;uniform vec2 uCanD;uniform float uSize;uniform float uTime;float fleck(vec2 w,float c){ float f=vn(w*2.3+11.)*.55+vn(w*5.3)*.45; return smoothstep(.60,.76,f)*mix(.0,.62,smoothstep(.1,.5,c))*(1.-.35*smoothstep(.6,.9,c)); }\n';
+const mat=(far,uni={})=>{const m=patch(new THREE.MeshStandardMaterial({side:THREE.DoubleSide,...(far?{polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}:{})}),'layer',{},uni,{key:'rail'+(far?1:0),fp:uni.tCan?WOODS:'',map:`{ ${far?'if(distance(vWP.xz,cameraPosition.xz)<104.) discard;':''} float k=floor(vCol.x+.5),L=${LI.gravel}.; if(k==1.||k==6.) L=${LI.wood_worn}.; else if(k==2.) L=${LI.rust}.; else if(k==3.) L=${LI.metal_brushed}.; else if(k==4.) L=${LI.concrete}.; else if(k==5.||k==8.) L=${LI.metal_painted}.;
   gUv=k==0.||k==7.?vWP.xz/1.5:vQ; vec4 c=texture(tC,vec3(gUv,L)),n=texture(tN,vec3(gUv,L)); float l=dot(c.rgb,vec3(.2126,.7152,.0722)),q=vn(vWP.xz*.9+vWP.y); gNm=(n.xy*2.-1.); gRough=n.b; gMetal=0.; gAO=vCol.y;
-  if(k==0.||k==7.){ diffuseColor.rgb=mix(vec3(.23,.215,.195),c.rgb,.35)*(.55+1.5*l)*(.85+.3*q); float x=abs(vQ.y); diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.74,.62,.52),diffuseColor.rgb,smoothstep(.75,1.35,x)); if(k==7.&&x<1.3){ float w=fwidth(vQ.x)/.56,s=abs(fract(vQ.x/.56)-.5),a=mix(clamp((.21-s)/max(w,.01)+.5,0.,1.),.41,clamp(w*1.6-.3,0.,1.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.075,.062,.05),a); } }
+  if(k==0.||k==7.){ diffuseColor.rgb=mix(vec3(.245,.215,.180),c.rgb,.35)*(.55+1.5*l)*(.85+.3*q); float x=abs(vQ.y); diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.74,.62,.52),diffuseColor.rgb,smoothstep(.75,1.35,x)); if(k==7.&&x<1.3){ float w=fwidth(vQ.x)/.56,s=abs(fract(vQ.x/.56)-.5),a=mix(clamp((.21-s)/max(w,.01)+.5,0.,1.),.41,clamp(w*1.6-.3,0.,1.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.075,.062,.05),a); } }
   else if(k==1.) diffuseColor.rgb=mix(vec3(.085,.068,.054),vec3(.17,.145,.12),l*1.6)*(.8+.4*vn(vWP.xz*2.3));
   else if(k==6.) diffuseColor.rgb=mix(vec3(.12,.095,.075),vec3(.27,.23,.19),l*1.6)*(.8+.4*vn(vWP.xz*2.3));
   else if(k==2.) diffuseColor.rgb=vec3(.105,.060,.040)*(.6+1.2*l+.2*q);
   else if(k==3.){ diffuseColor.rgb=vec3(.56,.55,.53); gMetal=1.; gRough=.24+.18*l; }
   else if(k==4.) diffuseColor.rgb=vec3(.34,.325,.295)*(.55+.9*l)*(.8+.35*q);
   else if(k==5.) diffuseColor.rgb=mix(vec3(.070,.078,.082),vec3(.15,.075,.045),smoothstep(.62,.86,vn(vWP.xz*1.3+vWP.yy*.7)));
-  else if(k==8.) diffuseColor.rgb=vec3(.045,.105,.075); }`});if(!far)return m;
+  else if(k==8.) diffuseColor.rgb=vec3(.045,.105,.075);
+  ${uni.tCan?`vec2 st_=vWP.xz/uSize+.5; float ca=texture2D(tCan,st_).r,cs=texture2D(tCan,st_+uCanO).r,ds=length(vWP-cameraPosition); gAO*=mix(1.,.62,smoothstep(.1,.85,ca))*mix(1.,.42,smoothstep(.15,.8,cs)*smoothstep(uCanD.x,uCanD.y,ds)); if(cs>.1) gFleck=fleck(vWP.xz+vec2(sin(uTime*.7+vWP.z*.4),cos(uTime*.6+vWP.x*.5))*.05,cs)*smoothstep(70.,25.,ds);`:''} }`});if(!far)return m;
   // far off the ground has fewer triangles and lies a little higher or lower: only the depth of the band is moved towards the eye, as terrain.js does for paint
   const was=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{was.call(m,s,r);s.vertexShader=s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
     {float d=length(mvPosition.xyz),b=min(d*.13/max(abs(cameraPosition.y-transformed.y),.5),d*.12);vec4 q=projectionMatrix*vec4(mvPosition.xyz*(1.-b/d),1.);gl_Position.z=q.z/q.w*gl_Position.w;}`);};return m;};
@@ -60,8 +63,8 @@ export function solids(L,i){const a=i*PIECE,b=min(L.len,a+PIECE),out=[],st=5,sla
   lying(L,a,b,(u,v)=>slab(u,v,0,3.1,-BA,.5,'gravel'));for(const c of L.spans)if(c.s>=a&&c.s<b){const A=c.s-c.l/2-.4,B=c.s+c.l/2+.4;slab(A,B,0,4.8,-SL,.3,'wood_worn');for(const e of[-1,1])slab(A,B,e*2.4,.08,1.05,1.2,'metal');slab(A,B,0,2.1,-.41,c.out>6?1.5:.8,'metal');}return out;}
 export function deepSolids(L,c,h){return bridgeParts(L,c,h).out.map(([s,x,y,[l,w,t]])=>{const p=L.at(s);return[[w/2,t/2,l/2],[p.x-p.dz*x,L.y(s)+y,p.z+p.dx*x],atan2(-p.dx,-p.dz),0,'concrete'];});}
 
-export function track(scene,L,h){
-  const near=mat(0),far=mat(1),n=ceil(L.len/PIECE),A=[],B=[],X=[];let last=-1;for(let i=0;i<n;i++){const p=L.at((i+.5)*PIECE);A.push({x:p.x,z:p.z,m:null,use:0});}
+export function track(scene,L,h,uni){
+  const near=mat(0,uni),far=mat(1,uni),n=ceil(L.len/PIECE),A=[],B=[],X=[];let last=-1;for(let i=0;i<n;i++){const p=L.at((i+.5)*PIECE);A.push({x:p.x,z:p.z,m:null,use:0});}
   const add=(M,m,s,cast,r)=>{const o=M.mesh(m),p=L.at(s);o.castShadow=!!cast;scene.add(o);const q={x:p.x,z:p.z,m:o,r};return q;};
   for(let a=0;a<L.len;a+=160){const b=min(L.len,a+160);B.push(add(band(L,a,b),far,(a+b)/2,0,FAR));}
   for(const c of L.spans)X.push(add(bridge(L,c,h),near,c.s,1,700));for(const c of L.pass)X.push(add(planks(L,c),near,c.s,0,260));
