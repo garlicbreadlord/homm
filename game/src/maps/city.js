@@ -42,7 +42,7 @@ export const city={
   land:(x,z,vn,sm)=>airLevel(x,z,2.6*sm(-120,260,x)+1.2*sm(-190,-270,x)+(vn(x/170+4,z/170+9)-.5)*1.5+sm(330,560,max(abs(x+70),abs(z)))*7+5*Math.exp(-(((x-OLD.cx)/85)**2)-(((z-OLD.cz)/110)**2)),sm),
   rough:(x,z,{noise,a,roadD,sm})=>inCity(x,z)?0:airFlat(x,z,sm)*(noise(x/38+40,z/38+2)-.5)*.9+(a>0?a*42*(.4+noise(x/90+8,z/90+21))*(.05+.95*sm(8,90,roadD(x,z))):0),
   // drawn by scenery.js. They look at -z when yaw is 0
-  cover:{seed:3,along:[...['st0','st1','st5','st6'].map(i=>[i,0,400,31]),...[0,1,2,3,4,5].map(i=>['av1_'+i,0,99,25]),['st2',0,400,30],['st4',0,400,30]],fields:[[SQ.x,SQ.z,72,40,5]]},
+  cover:{seed:3,spots:[[60,-108],[-30,-182],[190,36],[-20,184],[190,184]].map(([x,z])=>['cov_dumpster',x,z+3.4,0]),along:[...['st0','st1','st5','st6'].map(i=>[i,0,400,31]),...[0,1,2,3,4,5].map(i=>['av1_'+i,0,99,25]),['st2',0,400,30],['st4',0,400,30]],fields:[[SQ.x,SQ.z,72,40,5]]},
   // where people cycle: [road, from, to] legs of closed rounds, made from corners [avenue, street]; avenue -1 is 1st Avenue. A round of two corners goes there and back
   rounds:[],
   tour(sAt){const X=k=>k<0?WEST:AV[k],N=9,go=L=>{const out=[];L.forEach(([k,i],n)=>{const[a,b]=L[(n+1)%L.length];if(i===b){const id=i===3?'main':'st'+i,z=ST[i],e=a>k?1:-1;out.push([id,sAt(id,X(k),z)+e*N,sAt(id,X(a),z)-e*N])}else{const e=b>i?1:-1,m=Math.abs(b-i);for(let j=0;j<m;j++){const r=e>0?i+j:i-1-j,id='av'+k+'_'+r,s0=sAt(id,X(k),ST[r]),s1=sAt(id,X(k),ST[r+1]),A=j?0:N,B=j===m-1?N:0;out.push(e>0?[id,s0+A,s1-B]:[id,s1-A,s0+B])}}});return out};

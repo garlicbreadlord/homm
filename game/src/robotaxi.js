@@ -19,7 +19,7 @@ export const usable = r => LIMIT[r.kind] && !r.disc && r.w > 5.5 && !SHUT?.test(
 // Every place where a road can be left or joined: on road r at s, onto road to at ts; end: r ends here
 const joins = new Map();
 for (const r of ROADS) joins.set(r, []);
-for (const r of ROADS) if (usable(r)) for (const n of r.nodes) if (n.to != null) { const t = ROADS.find(q => q.id === n.to), s = n.s ? r.len : 0; if (!t || !usable(t)) continue; joins.get(r).push({ s, to: t, ts: n.ts, end: 1 }); joins.get(t).push({ s: n.ts, to: r, ts: s, dir: n.s ? -1 : 1 }); }
+for (const r of ROADS) if (usable(r)) for (const n of r.nodes) if (n.to != null) { const t = ROADS.find(q => q.id === n.to), s = n.s ? r.len : 0; if (t && t.kind === 'walkst') for (const q of ROADS) if (q !== r && usable(q)) for (const m of q.nodes) if (m.to === n.to && abs(m.ts - n.ts) < 5) joins.get(r).push({ s, to: q, ts: m.s ? q.len : 0, end: 1 }); /* straight on across a street without cars */ if (!t || !usable(t)) continue; joins.get(r).push({ s, to: t, ts: n.ts, end: 1 }); joins.get(t).push({ s: n.ts, to: r, ts: s, dir: n.s ? -1 : 1 }); }
 // can one go on from s in this direction without having to turn round?
 const ahead = (r, dir, s) => joins.get(r).filter(j => (j.s - s) * dir > 14).sort((a, b) => (a.s - b.s) * dir);
 export const good = (r, dir, s, deep = 2) => ahead(r, dir, s).some(j => !deep || exits(r, dir, j, deep - 1).length);

@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { WORTH } from './craft.js';
 import { NAME } from './storage.js';
+import { TRADE } from './oldtown.js';
 const { hypot, atan2, max, min, round, random } = Math, V3 = THREE.Vector3, pick = a => a[random() * a.length | 0], cap = s => s.replace(/^./, c => c.toUpperCase());
 // what one unit of a material is worth, and the few things that are worth more or less than what they are made of
 const MAT = { wood: 2, cloth: 1, metal: 1, paper: .5, glass: 1, plastic: .5, food: 2, chem: 1, fire: 1, bone: 6, silk: 9, essence: 15 }, VAL = { meat: 5, fish: 5, antler: 12, hide: 6, feather: 1, watch: 14, glasses: 3, photo: 0, keys: 0, bandage: 0, battery: 0 };
@@ -43,14 +44,24 @@ const FOOD = { food: 1 }, SHOPS = {
   ma_smith: { top: '#4a3a2c', hi: ['Mind the sparks.', 'Quiet. The steel is listening.'], life: 'I fold it a thousand times. All right, ten. But I tell people a thousand.', sell: [gun('katana', 'Katana', 45), gun('star', 'Throwing stars', 15), gun('axe', 'Axe', 14), it('nails', 2)], buy: { metal: 1.8, bone: 1 } },
   ma_silk: { top: '#6a4a78', hi: ['Clean hands? Then you may touch.', 'Welcome. The pink one is this week, the white one is forever.'], life: 'Ten thousand worms work for me. Not one has ever complained.', sell: [it('towel', 3), it('rope', 4), it('socks', 1)], buy: { cloth: 1.5, silk: 2 } },
   cinema: { top: '#7a2a2c', late: 1, hi: ['One for the matinee? Go right in, it is free.', 'It starts when you walk in. It is that kind of cinema.'], life: 'I have seen every ending four hundred times. Now we show the news. It has you in it, did you know?', sell: [it('soda', 2)] } };
+// the shops on the ground floors of Harrow's houses, by trade; oldtown.js says which house has which
+const HOUSE = {
+  records: { top: '#6a2f3a', late: 1, hi: ['Side B is better. It always is.', 'Hey. Tell me what you hate, I will find what you love.'], life: 'I lend one record a week. I have not seen one again since spring.', sell: [it('cards', 3), it('battery', 4), it('soda', 2)], buy: { paper: 1, plastic: 1.2 } },
+  clothes: SHOPS.clothes, pub: SHOPS.bar,
+  pawn: { top: '#4a4230', late: 1, hi: ['Buying or selling? I like both.', 'Everything on the shelf has a sad story and a price.'], life: 'Three wedding rings this month. Two came from the same hand.', sell: [it('watch', 20), it('glasses', 4), it('cards', 3), gun('crowbar', 'Crowbar', 15), it('lighter', 2)], buy: { metal: 1.4, watch: 1, glass: 1, bone: 1 } },
+  deli: { top: '#2f5a46', late: 1, hi: ['What can I make you?', 'Morning! The usual? You do not have a usual yet.'], life: 'The cat runs the shop. I only work here.', sell: [meal('Sandwich to go', 5, 'Extra pickles. Do not thank me.'), COFFEE, it('milk', 3), it('apple', 1), it('soda', 2), it('matches', 1)], buy: FOOD },
+  noodle: { top: '#8a2a24', late: 1, hi: ['Sit. Eat. Talk later.', 'Hot, or very hot?'], life: 'My grandmother pulled noodles faster than I can count them. She still tells me.', sell: [meal('Bowl of noodles', 5, 'You may slurp. It is a compliment.'), meal('Dumplings', 4, 'Six of them. Careful, the first one bites back.'), it('soda', 2)], buy: FOOD, k: 1.4 },
+  pizza: { top: '#a8302a', late: 1, hi: ['Slice or a whole one?', 'Two minutes. Best two minutes of your day.'], life: 'Fold it. If you use a fork, I will see it, and I will say something.', sell: [meal('A slice', 3, 'Fold it. There you go.'), meal('A whole one', 8, 'For you alone? No questions.'), it('soda', 2)], buy: FOOD, k: 1.4 } };
+for (const k in TRADE) SHOPS[k] = HOUSE[TRADE[k]];
 // What a shop somewhere sells is never worth more than half of what it costs there, or one could buy and sell for ever
 const CAP = {}; for (const S of Object.values(SHOPS)) for (const g of S.sell) if (g.id && g.p) CAP[g.id] = min(CAP[g.id] ?? 1e9, g.p / 2);
+const DRESS = { clothes: ['I would like to try something on', 'clothes'], thrift: ['I would like to try something on', 'clothes'], barber: ['A haircut, please', 'barber'] };
 // what they wear for it: an apron in this colour over a pale shirt, or a uniform
 const APRON = { grocery: '#2f6f4a', hardware: '#7c5a34', bakery: '#e8dcc4', cafe: '#4a3428', diner: '#b03028', bar: '#1f2226', barber: '#26303a', workshop: '#5a4a34', tavern_m: '#5a4028', th_bake: '#e8dcc4', smithy_m: '#3e2f24' }, UNIFORM = { police: 'police', firestation: 'fire' };
+for (const k in TRADE) { if (TRADE[k] === 'clothes') DRESS[k] = DRESS.clothes; else if (/deli|noodle|pizza|pub/.test(TRADE[k])) APRON[k] = { deli: '#2f5a46', noodle: '#7a2a24', pizza: '#e9e3d4', pub: '#1f2226' }[TRADE[k]]; }
 const wear = k => /^ma_/.test(k) ? { costume: 'kimono', hat: false, top: SHOPS[k].top } : APRON[k] ? { work: 'apron', outer: APRON[k], top: pick(['#e9e6de', '#b9d0d8', '#8a8f94', '#c9b48a', '#5f7fa3']) } : UNIFORM[k] ? { work: UNIFORM[k] } : { top: SHOPS[k].top };
 const NEAR = 30, FAR = 42, THEFT = ['Hey! Hands out of my register!', 'I saw that! Put it back!'];
 // where one can change: what one says for it, and the mode of wardrobe.js
-const DRESS = { clothes: ['I would like to try something on', 'clothes'], thrift: ['I would like to try something on', 'clothes'], barber: ['A haircut, please', 'barber'] };
 const hash = s => { let h = 7; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 
 export class Shops {
