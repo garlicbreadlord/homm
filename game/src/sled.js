@@ -65,7 +65,7 @@ export class Sled {
   lift(o) { const W = this.W, p = this.at(3); this.done = 0; o.x = p.x; o.z = p.z; o.yaw = p.yaw; this.lay(o); this.api.teleport(p.x - p.nx * 1.1, p.z - p.nz * 1.1, p.yaw); W.ui.toast('Somebody with a snowmobile took you up. They did not say a word', 3600); W.log.push(['sled', 'lift']); }
   sit(o) {
     const W = this.W, P = W.player, w = this.where(o.x, o.z); if (W.drive) return; W.ui.selectSlot?.(0, true); this.on = { o, group: o.m, seat: [0, 0, .16, .15, .37], /* for rider.js: how to sit on it */ v: .8, yaw: o.yaw, y: o.y, vy: 0, air: 0, t: 0, px: o.x, py: o.y, pz: o.z, pyaw: o.yaw }; P.yaw = o.yaw; P.pitch = min(P.pitch, -.06); this.run = w.s < 22 && w.d < 14 ? { t: 0, s: w.s, miss: 0, n: 0 } : null; this.done = 0;
-    this.snd = W.sfxRaw.loop('roll_gravel', { v: 0 }); this.wind = W.sfxRaw.loop('road', { v: 0 }); W.sfx.play('cloth', { v: 1 }); W.log.push(['sled', 'on']); W.ui.toast('W pushes, A and D steer, S brakes with the heels. E gets you up', 4200);
+    this.snd = W.sfxRaw.loop('roll_gravel', { v: 0 }); this.wind = W.sfxRaw.loop('road', { v: 0 }); W.sfx.play('cloth', { v: 1 }); W.log.push(['sled', 'on']); W.ui.toast('W pushes, A and D steer, S brakes with the heels. F gets you up', 4200);
   }
   off(hard) {
     const W = this.W, P = W.player, r = this.on; if (!r) return; const o = r.o; this.on = null; this.run = null; this.snd?.stop(.2); this.wind?.stop(.4); if (!this.fav) W.ui.setGoal(null); this.lay(o); const s = hard ? .4 : .75; P.p.set(o.x + cos(r.yaw) * s, this.ground(o.x + cos(r.yaw) * s, o.z - sin(r.yaw) * s) + .05, o.z - sin(r.yaw) * s); P.pp.copy(P.p); P.v.set(-sin(r.yaw) * r.v * .3, 0, -cos(r.yaw) * r.v * .3); P.body.setTranslation({ x: P.p.x, y: P.p.y + .9, z: P.p.z }, true); W.log.push(['sled', 'off']);

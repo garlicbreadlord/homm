@@ -85,7 +85,7 @@ export class Story {
     for (const k in W.am) W.am[k].s += W.am[k].s < 12 ? 12 : 0; const i = this.i; W.ui.card(by ? by + ' got you' : 'You were knocked out', 'Try again', 3000); setTimeout(() => { if (this.on && this.steps && this.i === i) this.enter(i); }, 0); return true;
   }
 
-  // ---------- speech and paper: E, Space, Enter or a click goes on
+  // ---------- speech and paper: F, Space, Enter or a click goes on
   talk(lines, then) { this.lines = lines.map(l => (Array.isArray(l) ? l : ['', l])); this.then = then; this.W.ui.over = 'talk'; this.W.ui.releaseAll(); this.t0 = performance.now(); this.line(); }
   line() { const [who, t] = this.lines[0], q = this.folk[who]; this.W.ui.setTalk(who, t); if (q?.p) { q.talkT = 1.2 + t.length * .035; this.W.people.voice(q.p, 'voice_hello', .55); } }
   read(title, text, then) { this.reading = true; this.then = then; this.W.ui.over = 'talk'; this.W.ui.releaseAll(); this.t0 = performance.now(); this.W.ui.setPaper(title, text); this.play('book_touch', 1); }
@@ -95,7 +95,7 @@ export class Story {
     u.over = null; const f = this.then; this.then = null; if (u.playing && !u.paused && !document.pointerLockElement) u.lock(); f?.();
   }
   key(e) {
-    if (!this.on) return false; if (this.lines || this.reading) { if (/^(KeyE|Space|Enter|NumpadEnter|Escape)$/.test(e.code) && !e.repeat) this.next(); return true; }
+    if (!this.on) return false; if (this.lines || this.reading) { if (/^(KeyF|Space|Enter|NumpadEnter|Escape)$/.test(e.code) && !e.repeat) this.next(); return true; }
     if (/^(KeyG|KeyB|KeyT|Slash|Backquote)$/.test(e.code)) { if (!e.repeat) this.W.ui.toast('That is for free play'); return true; } return false;
   }
   play(n, v = 1, p) { const s = this.W.sfxRaw; if (s?.meta?.has(n)) s.play(n, p ? { v, p } : { v }); }
@@ -127,7 +127,7 @@ export class Story {
   clearThings() { for (const q of [...this.things]) this.dropThing(q); }
 
   // ---------- every frame
-  uses(c, hit) { // what E does near story things
+  uses(c, hit) { // what F does near story things
     if (!this.on) return null; if (hit?.e?.t === 'person' && hit.e.person.story) { const n = hit.e.person.story; return { label: 'Talk to ' + n, act: () => this.meet(n) }; }
     for (const q of this.things) if (q.act && !q.used) c({ x: q.x, y: q.y + q.h, z: q.z }, q.label, () => { q.used = 1; q.act(q); }, q.r + .15, -.6); return null;
   }
@@ -161,14 +161,14 @@ export class Story {
     return [
       { start: A.spawn, world: { time: 'morning', weather: 'clear', fog: 0 }, kit: [], steps: [
         { do: 'Read the note on the front path', mark: A.home, begin: () => { car(); S.thing('note', A.home[0], A.home[1], { label: 'Read the note', act: q => S.read('Back by breakfast', 'You were asleep, so I took the map and left the wagon.\n\nI found the third stone. If I am right they are not graves at all. Mae knows where I am going.\n\nDo not follow me before it is light.\n\nWren', () => { S.dropThing(q); S.advance(); }) }); } },
-        { do: 'Ask Mae at the diner', hint: 'It is a long way on foot. Take Wren\'s red wagon by your house: E gets in. M opens the map', mark: at(A.diner, 3), begin: () => { car(); S.person('Mae', ...at(A.diner, 3), A.diner[2] + PI); }, talk: ['Mae', [['Mae', 'You look like you slept in a hedge. Coffee?'], ['', 'Wren did not come home.'], ['Mae', 'Oh. They were in at five, soaked to the knee, with an old box under one arm. It had stones in it. Carved ones.'], ['Mae', 'They said the lagoon was humming. I laughed. I should not have laughed.'], ['Mae', 'Turquoise Lagoon, south of the school. Take the road past the gas pumps and keep the water in front of you.']]] },
+        { do: 'Ask Mae at the diner', hint: 'It is a long way on foot. Take Wren\'s red wagon by your house: F gets in. M opens the map', mark: at(A.diner, 3), begin: () => { car(); S.person('Mae', ...at(A.diner, 3), A.diner[2] + PI); }, talk: ['Mae', [['Mae', 'You look like you slept in a hedge. Coffee?'], ['', 'Wren did not come home.'], ['Mae', 'Oh. They were in at five, soaked to the knee, with an old box under one arm. It had stones in it. Carved ones.'], ['Mae', 'They said the lagoon was humming. I laughed. I should not have laughed.'], ['Mae', 'Turquoise Lagoon, south of the school. Take the road past the gas pumps and keep the water in front of you.']]] },
       ] },
       { start: [A.diner[0] - 3, A.diner[1] - 5, 0], world: { time: 'day', weather: 'clear', fog: .1 }, kit: [], steps: [
         { do: 'Look for Wren at Turquoise Lagoon', hint: 'Take the red wagon outside the diner and follow the arrow', mark: A.lagoon, begin: () => { S.wagon(A.diner); S.pack(); } , done: () => { const P = W.player.p; if (!S.shore && hypot(P.x - A.lagoon[0], P.z - A.lagoon[1]) < 45) { S.shore = 1; W.ui.setGoal('Search the shore', 'Something yellow lies by the water'); } return S.packed; } },
         { do: 'Take what you found to Officer Hale', hint: 'Drive to the police station, across from the library', mark: at(A.police, 0), begin: () => { S.api.setWorld('time', 'dusk'); S.api.setWorld('fog', .25); S.person('Hale', ...at(A.police, 0), A.police[2] + PI); }, talk: ['Hale', [['Hale', 'We are closed. Go home and lock your door.'], ['', 'This is Wren\'s pack. It was by the water.'], ['Hale', 'Then that makes four this month. All of them left something wet behind, and nobody drowned.'], ['Hale', 'I have stood outside your place at night. On Maple. There is a place in the air there that gives off cold, like an open cellar.'], ['Hale', 'I never told anybody. Who would I tell? Here. It is loaded. Bring it back, and bring yourself back with it.']]], end: () => S.give('pistol', 12, 36) },
       ] },
       { start: [A.police[0], A.police[1] + 3, 0], world: { time: 'night', weather: 'clear', fog: .2 }, kit: [['flashlight'], ['pistol', 12, 36]], steps: [
-        { do: 'Go home to Maple', hint: 'The red wagon is outside. F turns the flashlight on. The cold place is beside your house', mark: np, near: 16, begin: () => { S.wagon(A.police); S.home(); } },
+        { do: 'Go home to Maple', hint: 'The red wagon is outside. Q turns the flashlight on. The cold place is beside your house', mark: np, near: 16, begin: () => { S.wagon(A.police); S.home(); } },
         { do: () => 'Fight them off', hint: 'The arrow shows where they are. Aim for the head', mark: np, begin: () => { open(); maple.shut = 1; S.play('mon_hound_alert', 1, [maple.x, maple.y + 1, maple.z]); const p = near(maple, 2.5); for (let i = 0; i < 2; i++) S.foe('hound', p[0] + i * 1.6, p[1] + i, { hunt: 1 }); }, done: () => { const n = S.left; if (n !== S.n0) { S.n0 = n; if (n === 1) W.ui.setGoal('Fight them off', 'One left'); } return S.foes.length && !n; }, end: () => { S.n0 = null; } },
         { do: 'Look at what they came out of', mark: near(maple, 2), near: 4.5, begin: () => { maple.shut = 0; }, end: () => { S.talk([['', 'They walked out of the air.'], ['', 'On the other side there is a street. It is this street, bleached like old paper, with a black sun over it.'], ['', 'Somebody small is standing in the shade of the library. Wren always hides in libraries.']], () => {}); } },
         { do: 'Walk through the arch', mark: [maple.x, maple.z], begin: () => { maple.shut = 0; }, done: () => W.realm.on },

@@ -2,7 +2,7 @@
 //   W.rail = new Rail(W, scene, {light(o), teleport, strike, bump})
 //   step(dt)   the trains and the gates; before the player moves      after()   when the player has moved
 //   draw(a)    between two steps       update(dt)   what need not be exact: signs, sounds, track
-//   uses(c)    what E does near a train and in it        horn(down)   true when the player has the cab
+//   uses(c)    what F does near a train and in it        horn(down)   true when the player has the cab
 //   mine: {t, pow, br} while the player drives      movers(list): the cars as things that can hit people (people.js)
 // Free play only: in the story, in another realm or in a match there are no trains.
 import * as THREE from 'three';
@@ -153,7 +153,7 @@ export class Rail{
     const night=!/day|morning/.test(W.time);for(const t of this.trains){t.draw(a);{const c=t.cars[0],g=c.g,C=W.cam.position,d=hypot(c.p.x-C.x,c.p.z-C.z);if(d<=940){const s=max(1,d/110);Q.setFromAxisAngle(UP,PI).premultiply(g.quaternion);for(let j=0;j<4;j++){const e=j%2?1:-1;A.set(j<2?e*.15:e*.55,j<2?4.02:1.75,j<2?-5.31:-7.57).applyQuaternion(g.quaternion).add(g.position);M.compose(A,Q,D.set(s*(j<2?1:.8),s*(j<2?1:.8),1));eye.setMatrixAt(t.lit+j,M);}}}const l=this.lamps[t.i];if(l){const c=t.cars[0],n=night&&t.near_?.d<260;l.on=n?1:0;if(n){A.set(0,3.2,-c.I.size[2]/2-.15).applyQuaternion(c.g.quaternion).add(c.g.position);B.set(0,-.07,-1).applyQuaternion(c.g.quaternion);l.x=A.x;l.y=A.y;l.z=A.z;l.dx=B.x;l.dy=B.y;l.dz=B.z;l.i=620;}}}eye.instanceMatrix.needsUpdate=true;this.seatPose(a);}
 
   // ---- the player in it
-  board(t,i,x,z,cab){const W=this.W,P=W.player;if(W.drive||!W.aboard)return;W.sfx.play('door_glass_open',{v:.5});if(cab){W.ui?.selectSlot?.(0,true);W.aboard.board(t,0,SEAT.x,SEAT.z);W.aboard.sit(SEAT);W.aboard.on.back=[SEAT.x,SEAT.z];P.pitch=-.06;t.dwell=0;t.em=0;this.mine={t,pow:0,br:0};W.ui?.setDriving?.(true,1);this.desk();W.ui?.tip?.('train',[['W','more power'],['S','brake'],['H','horn'],['V','next view'],['E','get off']]);}
+  board(t,i,x,z,cab){const W=this.W,P=W.player;if(W.drive||!W.aboard)return;W.sfx.play('door_glass_open',{v:.5});if(cab){W.ui?.selectSlot?.(0,true);W.aboard.board(t,0,SEAT.x,SEAT.z);W.aboard.sit(SEAT);W.aboard.on.back=[SEAT.x,SEAT.z];P.pitch=-.06;t.dwell=0;t.em=0;this.mine={t,pow:0,br:0};W.ui?.setDriving?.(true,1);this.desk();W.ui?.tip?.('train',[['W','more power'],['S','brake'],['H','horn'],['V','next view'],['F','get off']]);}
     else{W.aboard.board(t,i,x,z);P.yaw=t.cars[i].yaw+(x>0?PI/2:-PI/2);}}
   // what the driver has before them: four dials that tell the truth, and a lever for each hand
   get cab(){const m=this.mine,W=this.W;return m&&W.aboard?.on?.sit&&!W.third?.on&&W.play&&!W.tour?this.hold(m.t.cars[0]):null;} // for viewmodel.js: arms and legs of whoever sits here
