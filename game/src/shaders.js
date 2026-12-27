@@ -2,6 +2,8 @@
 // snow, rain and fog behave the same on a wall, a blade of grass or a car.
 import * as THREE from 'three';
 import {LI} from './texlist.js';
+import {SPEC} from './maps/index.js';
+const CLEAN=SPEC?.era==='japan'; // whitewash is renewed every spring there
 
 export const NL=navigator.maxTouchPoints>1&&Math.min(screen.width,screen.height)<900?6:10;
 export const NW=NL<10?4:8;
@@ -284,9 +286,9 @@ const FMAP=`
   if(uFast<.5&&gIn<.25&&fO.w>.0005&&an.y<.6&&lay==float(L_PWOOD)){ float lo=smoothstep(1.0,.05,vOP.y+(st-.5)*.9),k_=smoothstep(.42,.70,vn(vWP.xz*vec2(5.,5.)+vOP.y*3.)*.5+st*.5); diffuseColor.rgb*=mix(vec3(1.),vec3(.52,.47,.39),lo*.75); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.175,.145),k_*lo*.45); }
   diffuseColor.rgb*=mix(1.,.62+.55*st,gIn>.25?.10:fO.w<.0005?.75:.35);
   if(gIn<.5&&fO.w<.0005){float g=smoothstep(1.1,.0,vOP.y+st*.5);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.42,.38,.3),g*.8);
-    if(an.y<.5&&uFast>.5)diffuseColor.rgb*=1.-(lay==float(L_BRICK)?.07:.24)*smoothstep(.45,.85,vn(vec2((an.x>an.z?vOP.z:vOP.x)*5.3,vOP.y*.28+fO.x*.1)));
+    if(an.y<.5&&uFast>.5)diffuseColor.rgb*=1.-(lay==float(L_BRICK)?.07:${CLEAN?'.08':'.24'})*smoothstep(.45,.85,vn(vec2((an.x>an.z?vOP.z:vOP.x)*5.3,vOP.y*.28+fO.x*.1)));
     else if(an.y<.5){ float u_=an.x>an.z?vOP.z:vOP.x,rn=smoothstep(.52,.86,vn(vec2(u_*5.3,vOP.y*.28+fO.x*.1))*.7+vn(vec2(u_*17.,vOP.y*.9))*.3),sb=smoothstep(.50,.74,vn(vec2(u_,vOP.y)*.37+40.)*.65+vn(vec2(u_,vOP.y)*1.9)*.35); // rain runs down, sun bleaches: years of weather on brick and paint
-      diffuseColor.rgb*=1.-(lay==float(L_BRICK)?.13:.34)*rn; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1)))*1.12,sb*.24);
+      diffuseColor.rgb*=1.-(lay==float(L_BRICK)?.13:${CLEAN?'.10':'.34'})*rn; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1)))*1.12,sb*.24);
       vec2 w_=vec2(u_,vOP.y); float hs=smoothstep(.35,.75,vn(vWP.xz*.021+5.)),n6=vn(w_*vec2(6.3,9.1)+3.)*.6+vn(w_*23.)*.4,fall=smoothstep(3.4,.2,vOP.y); bool lapw=lay==float(L_CLAP)||lay==float(L_BATTEN)||lay==float(L_PWOOD)||lay==float(L_SHW);
       if(lapw){ float fk=smoothstep(.665,.690,vn(w_*vec2(1.1,1.7)+9.)*.40+n6*.32+vn(w_*vec2(38.,61.))*.12+.10*fall-.10+.15*hs); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.235,.205,.170)*(.65+.6*vn(w_*vec2(3.,60.))),fk*.85); gRough=mix(gRough,.9,fk); } // paint has come off in flakes, grey wood below
       if(lay==float(L_BRICK)){ float ef=smoothstep(.60,.82,vn(w_*vec2(.9,.6)+60.)*.7+n6*.3); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.37,.33)*(.7+.5*n6),ef*.28); diffuseColor.rgb*=1.-.30*smoothstep(.52,.76,vn(w_*vec2(.5,.8)+21.)*.75+n6*.25); }
@@ -489,7 +491,7 @@ const FLIGHTS=`
     if(sunT>.001){
       #if defined(M_GRASS)||defined(M_LEAF)
       // thin leaves: part of the sun comes out on the far side, yellower and more saturated
-      float th=mix(1.,gAO,.6); vec3 thin=diffuseColor.rgb*vec3(1.15,1.2,.55);
+      float th=mix(1.,gAO,.6); vec3 thin=diffuseColor.rgb*${CLEAN?'mix(vec3(1.15,1.2,.55),vec3(1.15,1.,1.05),smoothstep(.95,1.05,diffuseColor.b/max(diffuseColor.g,.001)))':'vec3(1.15,1.2,.55)'}; /* blossom lets pink light through */
       float tl=saturate(-nl*.8+.30)*(.75+1.1*pow(saturate(dot(-geometryViewDir,vm*uSunD)),4.));
       reflectedLight.directDiffuse+=thin*sunIn*sunT*tl*th*.3183*thr;
       #endif
@@ -529,7 +531,7 @@ const FLIGHTS=`
     #endif
     irradiance+=am*3.14159;
     #if defined(M_GRASS)||defined(M_LEAF)
-    irradiance+=mix(uSkyU,uSkyS,.4)*vec3(.9,1.,.5)*.5;
+    irradiance+=mix(uSkyU,uSkyS,.4)*${CLEAN?'mix(vec3(.9,1.,.5),vec3(1.1,.95,.9),smoothstep(.95,1.05,diffuseColor.b/max(diffuseColor.g,.001)))':'vec3(.9,1.,.5)'}*.5;
     #endif
     #if !defined(M_GRASS)&&!defined(M_LEAF)
     vec3 r_=reflect(-V_,wN); float rr=gRough*gRough; vec3 F=mix(vec3(.04),diffuseColor.rgb,gMetal); F+=(max(vec3(1.-gRough),F)-F)*fr;

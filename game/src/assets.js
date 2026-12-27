@@ -1,5 +1,6 @@
 // Loads textures into two 2D arrays (colour, normal+roughness) and the baked world maps.
-import {mapFile} from './maps/index.js';
+import {mapFile,SPEC} from './maps/index.js';
+const SWAP=SPEC?.swap||{}; // a map may put a texture of its own in the place of a layer it does not use
 import * as THREE from 'three';
 import {LAYERS} from './texlist.js';
 import {loadBytes,heights,ground} from './blob.js';
@@ -22,9 +23,10 @@ export async function loadArrays(R,S,prog){
   const n=LAYERS.length,C=new Uint8Array(S*S*4*n),N=new Uint8Array(S*S*4*n);let done=0,missing=[];
   if(S===256&&have.has('tex/lo_c0.webp')){ // phones: 16 small textures to a picture
     const m=Math.ceil(n/16);for(let s=0;s<m;s++)for(const[k,D]of[['c',C],['n',N]]){const d=await pixels(`tex/lo_${k}${s}.webp`);for(let i=s*16;i<Math.min(n,s*16+16);i++)tile(d,i-s*16,4,S,D,i*S*S*4);prog(++done/m/2);}
+    for(const k in SWAP){const i=LAYERS.findIndex(l=>l.n===k);if(i>=0&&have.has(`tex/${SWAP[k]}_c.webp`)){C.set((await pixels(`tex/${SWAP[k]}_c.webp`,S,S)).data,i*S*S*4);N.set((await pixels(`tex/${SWAP[k]}_n.webp`,S,S)).data,i*S*S*4);}}
     sheet=pixels('tex/lo_leaf.webp');sheet.catch(()=>{});
   }else
-  await Promise.all(Array.from({length:4},async(_,w)=>{for(let i=w;i<n;i+=4){const nm=LAYERS[i].n,pc=`tex/${nm}_c.webp`,pn=`tex/${nm}_n.webp`;let a,b;
+  await Promise.all(Array.from({length:4},async(_,w)=>{for(let i=w;i<n;i+=4){const nm=SWAP[LAYERS[i].n]||LAYERS[i].n,pc=`tex/${nm}_c.webp`,pn=`tex/${nm}_n.webp`;let a,b;
     if(have.has(pc)&&have.has(pn)){[a,b]=[(await pixels(pc,S,S)).data,(await pixels(pn,S,S)).data];}else{missing.push(nm);[a,b]=fallback(nm,S);}
     C.set(a,i*S*S*4);N.set(b,i*S*S*4);prog(++done/n);}}));
   const mk=(d,cs)=>{const t=new THREE.DataArrayTexture(d,S,S,n);t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.colorSpace=cs;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());t.needsUpdate=true;t.onUpdate=()=>{t.image.data=null;t.onUpdate=null;};return t;};

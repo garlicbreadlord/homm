@@ -1,6 +1,7 @@
 // Procedural vehicles: lofted body shells, glass, interiors, lamps and wheels. No scene code here.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { KNOWN } from './known.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -226,6 +227,7 @@ const SPEC = {
 // Two cars that people know, all of them the model's (tools/cars): the 911 of 1989 to 1994 with the wide body, and the Countach of 1985
 SPEC.p964 = { ...SPEC.sport, L: 4.25, W: 1.775, H: 1.31, sill: .2, belt: .87, nose: .6, tail: .75, cowl: -.5, roofF: -.05, roofR: .6, deck: 1.2, wb: 2.272, fo: .87, R: .318, tw: .23, mass: 1470, doors: [-.86, .4], lamps: 'round', color: '#a3160f', inBuilt: { seat: [-.355, 1.09, .05, .20, .43, .06], wheel: [-.355, .80, -.33, -.38] } };
 SPEC.countach = { ...SPEC.sport, L: 4.14, W: 2, H: 1.07, sill: .17, belt: .8, nose: .42, tail: .88, cowl: -.9, roofF: -.28, roofR: .3, deck: .5, wb: 2.5, fo: .92, R: .31, tw: .285, mass: 1490, doors: [-.84, .2], color: '#a3130d', inBuilt: { seat: [-.375, .87, .0, .20, .26, .36], wheel: [-.375, .66, -.42, -.42] } };
+for (const k in KNOWN) SPEC[k] = { ...SPEC.sport, lamps: 'round', ...KNOWN[k].spec }; // and the others of that kind
 SPEC.plow = { ...SPEC.boxtruck, color: '#c8641c', mass: 5200 }; // the box truck with a blade and a salt spreader (the model's)
 SPEC.taxi = { ...SPEC.sedan, color: '#f0b01e' }; // the sedan with a roof sign, lettering and a partition; its colour is in the picture
 export const VEHICLE_KINDS = [...Object.keys(SPEC), 'tractor'], EXTRA = {}; // EXTRA: kinds made elsewhere (army.js), kind -> color => vehicle

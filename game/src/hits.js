@@ -5,8 +5,8 @@ import {RAPIER,G} from './physics.js';
 import {JOINT,PART,PARENT,NB,HIPS,CHEST,HEAD,UAL,UAR,FAL,FAR,HAL,HAR,THL,THR,SHL,SHR,FTL,FTR} from './body.js';
 const {sin,cos,min,max,PI,hypot,atan2,random,abs,acos}=Math,V3=THREE.Vector3,Q=THREE.Quaternion,cl=(v,a=0,b=1)=>min(b,max(a,v)),R=(a,b)=>a+random()*(b-a),pick=a=>a[Math.floor(random()*a.length)];
 // The push in N s (stronger than real, as in films) and how much it bleeds. Unknown weapons: by their damage
-export const FORCE={pistol:26,revolver:58,smg:19,rifle:125,sniper:200,shotgun:29,hammer:285,axe:150,crowbar:105,flashlight:38,saber:120,ray:14,plasma:32,rail:240,tesla:12,sofa:220,gravity:150,fist:42,heavy:98,thrown:90};
-const BLEED={saber:.1,ray:0,plasma:.05,rail:.9,tesla:0,sky:0,sofa:.2,gravity:.2,hammer:.55,crowbar:.4,flashlight:.12,fist:.05,heavy:.12,thrown:.25,axe:1.25,shotgun:.42,rifle:1.3,sniper:1.6,revolver:1.1,smg:.7},BLUNT=/hammer|crowbar|flashlight|fist|heavy|thrown/;
+export const FORCE={pistol:26,revolver:58,smg:19,rifle:125,sniper:200,shotgun:29,hammer:285,axe:150,crowbar:105,flashlight:38,saber:120,sword:120,greatsword:240,katana:95,rapier:40,star:26,wand:30,ray:14,plasma:32,rail:240,tesla:12,sofa:220,gravity:150,fist:42,heavy:98,thrown:90};
+const BLEED={saber:.1,sword:1.1,greatsword:1.5,katana:1.35,rapier:.9,star:.6,wand:0,frost:0,gust:0,fire:0,ray:0,plasma:.05,rail:.9,tesla:0,sky:0,sofa:.2,gravity:.2,hammer:.55,crowbar:.4,flashlight:.12,fist:.05,heavy:.12,thrown:.25,axe:1.25,shotgun:.42,rifle:1.3,sniper:1.6,revolver:1.1,smg:.7},BLUNT=/hammer|crowbar|flashlight|fist|heavy|thrown/;
 // the shin reaches down to the sole, or shoes sink into the road when the knees give way
 const SHAPE=[[HIPS,-1,'cap',.05,.115,[0,0,0],10],[CHEST,HIPS,'cap',.09,.125,[0,.15,.004],23],[HEAD,CHEST,'ball',0,.098,[0,.17,-.02],5],[UAL,CHEST,'cap',.10,.045,[0,-.135,0],2.2],[UAR,CHEST,'cap',.10,.045,[0,-.135,0],2.2],[FAL,UAL,'cap',.14,.038,[0,-.19,-.005],1.8],[FAR,UAR,'cap',.14,.038,[0,-.19,-.005],1.8],[THL,HIPS,'cap',.15,.068,[0,-.21,0],8],[THR,HIPS,'cap',.15,.068,[0,-.21,0],8],[SHL,THL,'cap',.186,.048,[0,-.246,.004],4.4],[SHR,THR,'cap',.186,.048,[0,-.246,.004],4.4]];
 // how far joints turn: middle of the range (about x), its width, and how far they twist about the bone
@@ -18,7 +18,7 @@ const turnV=(q,o)=>{if(q.w<0)q.set(-q.x,-q.y,-q.z,-q.w);const an=2*acos(min(1,q.
 
 export const HitMethods={
   // dmg as for pieces of a wall: pistol 26, rifle 95, fist about 8. o: {kind: weapon, dist: metres it flew, force: N s if known}
-  hurt(dmg,point,dir,part=CHEST,o={}){if(this.gone)return;const M=this.M,W=M.W,p=point||this.pos;if(this.net){W.net?.hit(this,dmg);W.fx.p(p,{x:0,y:.5,z:0},{size:.05,grow:1,life:.25,col:[.3,.02,.02],a:.6});return;}if(typeof part==='string')part=PART.indexOf(part);const kind=o.kind||(o.fall?'thrown':dmg>=80?'rifle':dmg<12?'fist':'pistol'),blunt=BLUNT.test(kind),k=part===HEAD?blunt?1.7:2.6:part===CHEST||part===HIPS?1:.5,was=this.hp;
+  hurt(dmg,point,dir,part=CHEST,o={}){if(this.gone||this.toad)return;const M=this.M,W=M.W;if(this.ice)W.magic.crack(this);const p=point||this.pos;if(this.net){W.net?.hit(this,dmg);W.fx.p(p,{x:0,y:.5,z:0},{size:.05,grow:1,life:.25,col:[.3,.02,.02],a:.6});return;}if(typeof part==='string')part=PART.indexOf(part);const kind=o.kind||(o.fall?'thrown':dmg>=80?'rifle':dmg<12?'fist':'pistol'),blunt=BLUNT.test(kind),k=part===HEAD?blunt?1.7:2.6:part===CHEST||part===HIPS?1:.5,was=this.hp;
     const near=kind==='shotgun'?cl(1.3-(o.dist||0)/17,.12,1):1,J=(o.force??FORCE[kind]??cl(dmg*1.1,8,260))*near,v=dir?new V3().copy(dir).normalize():new V3(0,0,1);this.hp-=dmg*k*(kind==='shotgun'?.45+.55*near:1);if(!o.fall&&(o.kind===W.item?.id||o.kind==='fist'||o.kind==='heavy'))W.favors?.wrong(this,this.hp<=0);if(this.hp<=0&&was>0){this.died=W.t;W.craft?.person(this);}
     // skin and cloth
     let bl=(BLEED[kind]??cl(dmg/30,.05,1.3))*(o.bleed??1);if(blunt&&part!==HEAD)bl*=.3;if(point){if(kind==='fist'||kind==='heavy')W.sfx.play(kind==='heavy'?'punch_heavy':'punch_light',{p:point});else W.sfx.play(blunt?'flesh_thud':'flesh_hit',{p:point,v:cl(.35+dmg*.01,.35,1)});if(kind!=='shotgun'||!this.blow)W.fx.dust(point,2,.08,[.6,.56,.5],.4);
@@ -49,7 +49,7 @@ export const HitMethods={
 
   // ---- falling: every part becomes a body, joined at the joints, and keeps the motion it had
   // vel: m/s for the whole; o.at(i,p,out): m/s to add for one part; o.push N s at part and point; tone: how much the muscles still hold
-  fall(vel={x:0,y:0,z:0},part,point,kick=0,o={}){if(this.rag)return;const M=this.M,P=this.pose;this.leave();if(!this.fighter?.up)this.y=min(this.y,M.floor(this.x,this.z)+.6);if(this.slot<0)return;
+  fall(vel={x:0,y:0,z:0},part,point,kick=0,o={}){if(this.rag||this.toad)return;const M=this.M,P=this.pose;if(this.ice)M.W.magic.crack(this);this.leave();if(!this.fighter?.up)this.y=min(this.y,M.floor(this.x,this.z)+.6);if(this.slot<0)return;
     const P0=P.P.map(p=>p.clone()),R0=P.R.map(q=>q.clone()),n=this.anim,h=1/60;let mo=null;if(!this.from_&&this.state!=='crawl'){Object.assign(n,{x:this.x+this.vx*h,z:this.z+this.vz*h,y:this.y,yaw:this.yaw,v:this.v});P.animate(h,n);let j=0;for(let i=0;i<NB;i++)j=max(j,P.P[i].distanceTo(P0[i]));if(j<.12)mo=[P0,R0];else{P.P.forEach((p,i)=>p.copy(P0[i]));P.R.forEach((q,i)=>q.copy(R0[i]));}}
     this.state='down';P.sit=0;this.from_=null;this.build(vel,mo,o);if(part!=null&&(o.push||kick))this.push(part,o.dir||a.set(vel.x,vel.y,vel.z).normalize().clone(),o.push||kick*20,point);},
   build(vel,mo,o={}){const M=this.M,W=M.W,w=W.phys.w,S=this.s,P=this.pose;M.room(this);W.phys.ground?.([{x:this.x,z:this.z}],1);W.hot.push({x:this.x,y:this.y,z:this.z,r:3.5,till:W.t+8});const G0=this.rag={b:[],j:[],T:[],t:0,still:0,tone:o.tone??.6,y0:this.y};

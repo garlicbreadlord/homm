@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import {patch} from './shaders.js';
 import {loadBytes,unstep} from './blob.js';
 import {HairSim,guides} from './hair.js';
-import {FRIENDS,ROW,TW,HEAD,GLOB,LIT,FIN,PORES,HAT,carried,covered} from './figure.js';
+import {FRIENDS,ERA,ROW,TW,HEAD,GLOB,LIT,FIN,PORES,HAT,carried,covered} from './figure.js';
 const url=p=>(globalThis.__EMBED&&globalThis.__EMBED[p])||p,V3=THREE.Vector3,NEAR=3.4,FAR=4.0,MOST=2,KEEP=4;let hairPic=null;
 const VPC=`attribute vec3 aB;attribute vec3 aJ;attribute vec3 aT;attribute vec3 aC;attribute float aK;attribute vec4 aG;uniform vec3 uG[288];uniform vec4 uLid;uniform vec3 uE1;uniform vec3 uE2;
 varying vec2 vT;varying vec3 vR;varying vec3 vS;varying vec3 vC;flat varying float vK;varying vec3 vE;
@@ -48,7 +48,7 @@ export class CloseHeads{
   // the head of friend n, ready to be shown, or null while it is on its way
   kind(n){let k=this.kinds.get(n);if(k)k.t=performance.now();else{k={n,free:[],all:[],t:performance.now()};this.kinds.set(n,k);load(n).then(async L=>{k.L=L;const m=this.make(k);k.free.push(m);const R=this.W.R;if(R?.compileAsync){for(const u of Object.values(L.uni)){await breath();R.initTexture(u.value);}await breath();await R.compileAsync(m,this.W.cam,this.scene).catch(()=>{});if(R.properties?.get(m.material).currentProgram?.diagnostics?.runnable===false)throw new Error('cannot be drawn here');}k.ok=1;this.tidy();}).catch(e=>{console.warn('close head',n,e.message);k.bad=1;});}return k.ok?k:null;}
   make(k){const L=k.L,u={...L.uni,uLid:{value:new THREE.Vector4()},uIns:{value:0},uHat:{value:new THREE.Vector2()},uE1:{value:new V3(...L.eyes[0])},uE2:{value:new V3(...L.eyes[1])},uNeck:{value:new V3(...L.neck)},uHair:{value:new THREE.Color(L.hair)},uBrow:{value:new THREE.Color(L.brow)},uG:{value:new Float32Array(864)}};
-    const mat=patch(new THREE.MeshStandardMaterial({roughness:.6,metalness:0,side:THREE.DoubleSide,alphaToCoverage:true}),'plain',{PEOPLE:1,CLOSE:1},u,{key:'closehead',vp:VPC,vert:VERTC,fp:FPC,nrm:NRMC,lit:LIT,fin:FIN}),m=new THREE.Mesh(L.g,mat);m.name='close head';m.u=u;m.matrixAutoUpdate=false;m.frustumCulled=false;m.receiveShadow=true;m.visible=false;this.scene.add(m);k.all.push(m);return m;}
+    const mat=patch(new THREE.MeshStandardMaterial({roughness:.6,metalness:0,side:THREE.DoubleSide,alphaToCoverage:true}),'plain',{PEOPLE:1,CLOSE:1},u,{key:'closehead',vp:VPC,vert:VERTC,fp:FPC,nrm:ERA.now?NRMC.replace('uHat.x>.5&&hat(vR-vec3(0.,.022,0.),uHat.y)','false').replace('uHat.x>.5&&hat(vR,uHat.y)','(uHat.x>1.5?vR.y>1.862-.62*length(vR.xz+vec2(0.,.02)):uHat.x>.5)'):NRMC, /* a hood or a helmet with a neck guard hides all the hair and none of the face */lit:LIT,fin:FIN}),m=new THREE.Mesh(L.g,mat);m.name='close head';m.u=u;m.matrixAutoUpdate=false;m.frustumCulled=false;m.receiveShadow=true;m.visible=false;this.scene.add(m);k.all.push(m);return m;}
   // list: [distance, slot, person] of everybody drawn near by who has such a head. Says for each slot whether the crowd leaves its head out
   show(list,air){const C=this.crowd,off=C.bare||(C.bare=new Uint8Array(C.marks.length)),was=this.used;for(const[m,k]of was){m.visible=false;k.free.push(m);}this.used=[];const old=this.old||(this.old=new Set()),now=new Set();off.fill(0);if(!this.on)return;
     const D=this.W.drive,fast=D&&Math.abs(D.fs||0)>5; // nobody looks at faces from a moving car, and only one head is fetched at a time

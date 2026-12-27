@@ -11,3 +11,5 @@ export const LAYERS=[
 ['painted_worn',1.2,1],['ceiling_tile',2.4,1],['vinyl',1.6,1],['slate',2.5,1],['cedar',1.6,1],['cinder',1.6,1],['marble',1.6,1],['granite',.8,1],['butcher',1,1],['stainless',.8,1],['wicker',.45,1],['linen',.4,1],['road_paint',2,1],['litter',2,0]
 ].map(([n,m,t])=>({n,m,t}));
 export const LI=Object.fromEntries(LAYERS.map((l,i)=>[l.n,i]));
+// Straw roofs and rice-straw mats lie in the place of two layers that the maps with such houses do not use (SPEC.swap in maps/, assets.js)
+LI.thatch=LI.vinyl;LI.tatami=LI.cedar;

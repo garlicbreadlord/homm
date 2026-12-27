@@ -7,8 +7,8 @@ import numpy as np
 from PIL import Image
 here=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,here);from adapt import adapt
 G=os.path.join(here,'..','..','assets');src=sys.argv[1] if len(sys.argv)>1 else '/tmp/cr/out';zips=sys.argv[2:]
-OURS=os.environ.get('OURS','walker,hound,lurker,dragger,brute,leviathan,zombie,zombie2,stalker,deer,doe,rabbit,turkey,boar,meat,antler,deer_mount,boar_mount,hide,casserole').split(',')
-KINDS='walker hound wraith lurker weaver warden dragger watcher brute leviathan zombie zombie2 sandworm stalker deer doe rabbit turkey boar meat antler deer_mount boar_mount hide casserole'.split()
+OURS=os.environ.get('OURS','walker,hound,lurker,dragger,brute,leviathan,zombie,zombie2,stalker,deer,doe,rabbit,turkey,boar,meat,antler,deer_mount,boar_mount,hide,casserole,horse').split(',')
+KINDS='walker hound wraith lurker weaver warden dragger watcher brute leviathan zombie zombie2 sandworm stalker deer doe rabbit turkey boar meat antler deer_mount boar_mount hide casserole horse'.split()
 DO=os.environ.get('KINDS',' '.join(KINDS)).replace(',',' ').split() # KINDS=brute,hound packs only those
 work='/tmp/cr/work';shutil.rmtree(work,ignore_errors=True);os.makedirs(work);os.makedirs(os.path.join(G,'creatures'),exist_ok=True)
 for z in zips:
@@ -36,6 +36,7 @@ for k in DO:
         cols+=[by(np.clip(T,0,1)*65535,'<u2'),u8(C[:,:1]*255)] if n=='near' else [u8(np.sqrt(np.clip(C[:,:3],0,1))*255),u8(np.clip(T[:,:1],0,1)*255)]
         R=np.concatenate(cols,1);I=np.reshape(m['index'],(-1,1));assert I.max()<65536
         mesh[n]={'n':V,'s':round(s,5),'v':add(step(R)),'z':R.shape[1],'i':len(I),'x':add(step(by(I,'<u2')))}
+    if 'tack' in F:mesh['far']['tack']=F['tack']
     H['mesh']=mesh;cl=H['clips']={}
     for c,q in j['clips'].items():
         e={x:q[x] for x in q if x not in('times','quaternions','positions')};K=e['k']=len(q['times']);e['duration']=q['duration'];bs=list(q['quaternions']);e['b']=bs
@@ -49,6 +50,7 @@ for k in DO:
     for t in'cnm':
         o=f'{G}/models/cr_{k}_{t}.webp';im=Image.open(f'{d}/{k}_{t}.webp')
         if im.width>1024 and t=='n':im.resize((1024,1024),Image.LANCZOS).save(o,quality=86,method=6)
+        elif t=='m' and j.get('coats'):im.convert('RGB').save(o,quality=90,method=6) # three masks: coat, its points, mane
         elif t=='m':im.getchannel('R').convert('RGB').save(o,quality=88,method=6) # the glow colour comes from the material
         else:shutil.copyfile(f'{d}/{k}_{t}.webp',o)
         n+=os.path.getsize(o)

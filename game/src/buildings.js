@@ -4,10 +4,12 @@ import {F,PALS,place,sndOf,kit,seedLooks,q_,LB} from './furniture.js';
 import {LI} from './texlist.js';
 import {URBAN,LITE} from './urban.js';
 import {DOCKS} from './docks.js';
+import {CASTLE} from './castle.js';
+import {JAPAN} from './japan.js';
 const PI=Math.PI,H2=PI/2,T=.2,TI=.12,SL=.22;
 const pick=(r,a)=>a[Math.floor(r()*a.length)%a.length];
 // newer texture layers fall back to the nearest one that is loaded
-const ALT={vinyl:'clapboard',slate:'roof_asphalt',cedar:'shingle_wall',ceiling_tile:'ceiling',marble:'stone',granite:'stone',butcher:'wood_grain',stainless:'metal_brushed',painted_worn:'painted_wood',cinder:'concrete',wicker:'fabric',linen:'fabric'};
+const ALT={thatch:'roof_shake',tatami:'carpet',vinyl:'clapboard',slate:'roof_asphalt',cedar:'shingle_wall',ceiling_tile:'ceiling',marble:'stone',granite:'stone',butcher:'wood_grain',stainless:'metal_brushed',painted_worn:'painted_wood',cinder:'concrete',wicker:'fabric',linen:'fabric'};
 export const L=m=>LI[m]!=null?m:ALT[m]||'plastic';
 const WALLHP={brick:160,stone:180,concrete:200,log:110,stucco:90,corrugated:70,metal_painted:90};
 
@@ -69,7 +71,8 @@ export class B{
   opening(w,X,yaw,y0,t,o){
     const st=this.st,tc=o.trim||st.t,tm='painted_wood',{u0,u1,v0,v1}=w,W=u1-u0,H=v1-v0,um=(u0+u1)/2,y=y0+v0,ry=yaw?{r:[0,yaw,0]}:{},f=.075,g=.02;
     const pt=(u,yy,n,su,sv,sn,m,c,ex={})=>{const[x,z]=X(u,n);return this.add(ex.k||'box',m,c,su,sv,sn,x,yy,z,{...ry,sup:'trim',hp:20,nocol:1,b:.004,...ex})};
-    const FT=t+.05,io=o.in?{in:1}:{mi:tm,ci:'#e4e0d4'};
+    const FT=t+.05,io=o.in?{in:1}:{mi:tm,ci:this.tin||'#e4e0d4'};
+    if(w.type==='slit')return; // a bare hole: arrow slits, archways
     if(w.type==='door'||w.type==='gap'||w.type==='slide'){
       const fr=w.type==='gap'?.06:f;for(const s of[-1,1])pt(s<0?u0-fr/2+g:u1+fr/2-g,y+H/2-.001,0,fr+0,H-.002,FT,tm,tc,io);pt(um,y+H+fr/2-g,0,W+2*(fr-g),fr,FT+.012,tm,tc,io);
       if(!o.in)pt(um,y+.006,0,W-.01,.014,t+.03,'floor_wood','#a8845c',{nocol:1,hp:40});
@@ -282,7 +285,7 @@ export class B{
   // Finishing touches: things on walls, worktops and ceilings. They have dice of their own and never stand in the way.
   dress(q){const R0=this.r,P=this.P;this.r=q_;this.prep(q);let kept=[];const n0=this.pieces.length,W=(n,o,...a)=>this.along(q,F[n](q_,P,...a),o||{}),big=(q.x1-q.x0)*(q.z1-q.z0);
     const pics=n=>{for(let i=0;i<n;i++){const v=q_();v<.35?W('picture',0,.95,.65):v<.7?W('picture',0,.5,.64):W('picture',0,.38,.38)}};
-    if(!/barn|nave/.test(q.k)){for(let i=0;i<(big>12?2:1);i++){const s=['x0','x1','z0','z1'][q_()*4|0],al=s[0]==='z',a=al?q.i0:q.k0,b=al?q.i1:q.k1,u=a+.35+(b-a-.7)*q_();if(b-a<1||q.ops.some(o=>o.s===s&&o.door&&u>o.a-.2&&u<o.b+.2))continue;place(this,F.outlet(q_,P),s==='x0'?q.i0+.01:s==='x1'?q.i1-.01:u,q.y0,s==='z0'?q.k0+.01:s==='z1'?q.k1-.01:u,s==='x0'?H2:s==='x1'?-H2:s==='z0'?0:PI,q.i)}}
+    if(!this.old&&!/barn|nave/.test(q.k)){for(let i=0;i<(big>12?2:1);i++){const s=['x0','x1','z0','z1'][q_()*4|0],al=s[0]==='z',a=al?q.i0:q.k0,b=al?q.i1:q.k1,u=a+.35+(b-a-.7)*q_();if(b-a<1||q.ops.some(o=>o.s===s&&o.door&&u>o.a-.2&&u<o.b+.2))continue;place(this,F.outlet(q_,P),s==='x0'?q.i0+.01:s==='x1'?q.i1-.01:u,q.y0,s==='z0'?q.k0+.01:s==='z1'?q.k1-.01:u,s==='x0'?H2:s==='x1'?-H2:s==='z0'?0:PI,q.i)}}
     switch(q.k){
       case'living':if(big>16)W('bookledge',0,1);pics(big>20?4:2);if(q_()<.6)W('pile');if(q_()<.5)W('basket',{corner:1});if(q_()<.5)W('slippers');break;
       case'dining':pics(2);W('cupshelf',0,1);break;
@@ -886,4 +889,4 @@ Object.assign(S,{
 function oldHouse(s){const q=STYLES[s.style],two=q.fl>1,W=two?9.6:q.garage?13.5:10,D=two?8.8:8.6;return{...s,pal:{wall:q.c,trim:q.t,door:q.d,roof:q.rc,accent:q.shut||q.d},h:{n:q.n,W,D,mirror:s.mirror,plan:two?'two':q.garage?'long':'one',st:{b:q.b,m:q.m,rk:q.rk,win:q.win,shut:q.shut?1:0},roof:{type:q.roof,p:q.p||.4,e:Math.min(q.o||.4,.7),ax:'x',vent:'louver'},...(q.porch?{porch:{x0:-W/2+.3,x1:W/2-.3,dp:2}}:{}),...(q.chim?{chim:{x:-1.5,z:-1}}:{}),wings:q.garage&&s.garage?[{s:two?'x1':'x0',at:-.6,w:6.2,d:4,k:'garage'}]:[]}}}
 export const KINDS=['house','row',...Object.keys(S)];
 // spec:{id,type:'house'|'row'|store kind,style,rng,garage,mirror,txt,w,d}
-export function makeBuilding(spec){spec={...spec,rng:spec.rng||(()=>.5)};if(spec.type==='house'&&!spec.h)spec=oldHouse(spec);if(spec.h)return home(spec);if(spec.type==='row')return row(spec);if(spec.type==='urban')return(URBAN[spec.style]||DOCKS[spec.style])(spec);if(!S[spec.type])throw new Error('unknown building '+spec.type);return S[spec.type](spec)}
+export function makeBuilding(spec){spec={...spec,rng:spec.rng||(()=>.5)};if(spec.type==='house'&&!spec.h)spec=oldHouse(spec);if(spec.h)return home(spec);if(spec.type==='row')return row(spec);if(spec.type==='urban')return(URBAN[spec.style]||DOCKS[spec.style]||CASTLE[spec.style]||JAPAN[spec.style])(spec);if(!S[spec.type])throw new Error('unknown building '+spec.type);return S[spec.type](spec)}

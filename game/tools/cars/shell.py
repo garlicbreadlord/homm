@@ -53,8 +53,10 @@ def posmap(k, key, t):
     from scipy import ndimage as nd
     M = np.zeros((t.H, t.W, 3)); hit = np.zeros((t.H, t.W), bool); sx, sy = t.W / t.w, t.H / t.h
     for f in k.F:
-        if f[3] != key or f[1][:, 0].max() < -1e-4: continue
-        P = f[1] + k.O.get(f[0], (0, 0, 0)); q = np.stack([f[2][:, 0] * sx - .5, (t.h - f[2][:, 1]) * sy - .5], 1); x0, y0 = np.maximum(np.floor(q.min(0)).astype(int) - 1, 0); x1, y1 = np.ceil(q.max(0)).astype(int) + 2; x1, y1 = min(x1, t.W), min(y1, t.H); d = (q[1, 1] - q[2, 1]) * (q[0, 0] - q[2, 0]) + (q[2, 0] - q[1, 0]) * (q[0, 1] - q[2, 1])
+        if f[3] != key: continue
+        P = f[1] + k.O.get(f[0], (0, 0, 0))
+        if P[:, 0].max() < -1e-4: continue # the left half shares the picture
+        q = np.stack([f[2][:, 0] * sx - .5, (t.h - f[2][:, 1]) * sy - .5], 1); x0, y0 = np.maximum(np.floor(q.min(0)).astype(int) - 1, 0); x1, y1 = np.ceil(q.max(0)).astype(int) + 2; x1, y1 = min(x1, t.W), min(y1, t.H); d = (q[1, 1] - q[2, 1]) * (q[0, 0] - q[2, 0]) + (q[2, 0] - q[1, 0]) * (q[0, 1] - q[2, 1])
         if abs(d) < 1e-9 or x1 <= x0 or y1 <= y0: continue
         X, Y = np.meshgrid(np.arange(x0, x1), np.arange(y0, y1)); a = ((q[1, 1] - q[2, 1]) * (X - q[2, 0]) + (q[2, 0] - q[1, 0]) * (Y - q[2, 1])) / d; b = ((q[2, 1] - q[0, 1]) * (X - q[2, 0]) + (q[0, 0] - q[2, 0]) * (Y - q[2, 1])) / d; c = 1 - a - b; m = np.minimum(np.minimum(a, b), c) > -.02
         S = M[y0:y1, x0:x1]; S[m] = (a[..., None] * P[0] + b[..., None] * P[1] + c[..., None] * P[2])[m]; hit[y0:y1, x0:x1] |= m

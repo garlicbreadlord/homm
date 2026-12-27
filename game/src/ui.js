@@ -48,7 +48,7 @@ export class UI {
     this.lookMode = this.touch ? 'touch' : 'lock';   // 'lock' | 'drag' | 'touch'
     this.playing = false; this.menuOpen = false; this.paused = false; this.driving = false;
     this.items = []; this.slots = Array(9).fill(null); this.sel = 0; this.tab = 'weapons';
-    this.settings = { quality: 'auto', volume: .8, sens: 1, invert: false, fov: 75, minimap: true, coords: true, bars: true, blood: true, creatures: true, music: true, law: true, fps: false, ...BLANK };
+    this.settings = { quality: 'auto', volume: .8, sens: 1, invert: false, steer: 1, fov: 75, minimap: true, coords: true, bars: true, blood: true, creatures: true, music: true, law: true, fps: false, ...BLANK };
     this.world = { time: 'day', weather: 'clear', fog: 0, slowmo: false, passing: false };
     this.held = new Set(); this.keys = {}; this.move = [0, 0];
     this.load();
@@ -125,7 +125,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
         ${CONTROLS.slice(1).map(([k, n, l]) => `<div class="row pick"><span>${n}</span>${seg(k, 'settings', l)}</div>`).join('')}
         <div class="row"><span>See which part slows this computer down</span><button class="btn" data-r="costs">Test it</button></div>`}</section>
       <section data-p="settings" class="form" hidden>
-                ${range('volume', 'settings', 0, 1, .05, 'Sound volume')}${range('sens', 'settings', .2, 3, .1, 'Look speed')}${range('fov', 'settings', 60, 100, 1, 'Field of view')}
+                ${range('volume', 'settings', 0, 1, .05, 'Sound volume')}${range('sens', 'settings', .2, 3, .1, 'Look speed')}${range('steer', 'settings', .5, 2, .1, 'Car steering speed')}${range('fov', 'settings', 60, 100, 1, 'Field of view')}
         ${sw('invert', 'settings', 'Flip up and down look')}${sw('minimap', 'settings', 'Small map in the corner')}${sw('coords', 'settings', 'Coordinates')}${sw('bars', 'settings', 'Health bars')}${sw('blood', 'settings', 'Blood')}${sw('creatures', 'settings', 'Creatures')}${sw('music', 'settings', 'Music')}${sw('law', 'settings', 'Officer Hale comes when people get hurt')}${this.touch ? '' : sw('fps', 'settings', 'Frame counter (F3)')}</section>
     </div>
     <footer><div class="slots big" data-r="mslots"></div>
@@ -337,7 +337,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     const get = p => { const [s, k] = p.split('.'); return this[s][k] || (k in BLANK ? this.h.picture?.()[k] : this[s][k]); }, r = this.root;
     r.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', String(get(b.dataset.set)) === b.dataset.v));
     r.querySelectorAll('[data-range]').forEach(e => { const v = get(e.dataset.range); e.value = v; e.style.setProperty('--p', `${(v - e.min) / (e.max - e.min) * 100}%`); });
-    r.querySelectorAll('[data-out]').forEach(o => { const v = get(o.dataset.out), k = o.dataset.out; o.textContent = k.endsWith('fov') ? `${v}°` : k.endsWith('sens') ? `${(+v).toFixed(1)}×` : `${Math.round(v * 100)}%`; });
+    r.querySelectorAll('[data-out]').forEach(o => { const v = get(o.dataset.out), k = o.dataset.out; o.textContent = k.endsWith('fov') ? `${v}°` : k.endsWith('sens') || k.endsWith('steer') ? `${(+v).toFixed(1)}×` : `${Math.round(v * 100)}%`; });
     r.querySelectorAll('[data-check]').forEach(e => { e.checked = get(e.dataset.check); });
   }
   setTab(t) {

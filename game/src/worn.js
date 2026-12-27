@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import {patch} from './shaders.js';
 import {expand} from './lod.js';
 import {leafMips} from './scatter.js';
+import {SPEC} from './maps/index.js';
 
 const rng=s=>()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 const h2=(x,z)=>{const s=Math.sin(x*12.9898+z*78.233)*43758.5453;return s-Math.floor(s);},sm=t=>t*t*(3-2*t);
@@ -43,7 +44,7 @@ function spray(){const S=512,c=document.createElement('canvas');c.width=S*2;c.he
 export class Worn{
   constructor(scene,W){this.W=W;this.cards=[];this.by=new Map();this.mesh=[];this.pic=spray();this.scene=scene;}
   *grow(){const S=this.W.stream,xs={},lots=S.lots;let k=0;
-    const sp=this.W.town.spawn;for(const L of lots){let p=AGE[L.plan]??(L.l.kind==='house'?.24:.6);if(Math.hypot(L.x-sp.x,L.z-sp.z)<110)p=Math.max(p,.75);const r=rng(L.i*7919+13);if(r()>p)continue;const old=p*(.6+.6*r()),x=xs[L.plan]||(xs[L.plan]={g:expand(S.lods.at(L.hd.m)),f:[]});
+    const sp=this.W.town.spawn;if(SPEC?.era!=='japan')for(const L of lots){let p=AGE[L.plan]??(L.l.kind==='house'?.24:.6);if(Math.hypot(L.x-sp.x,L.z-sp.z)<110)p=Math.max(p,.75);const r=rng(L.i*7919+13);if(r()>p)continue;const old=p*(.6+.6*r()),x=xs[L.plan]||(xs[L.plan]={g:expand(S.lods.at(L.hd.m)),f:[]});
       for(const s of[1,2,3,0]){const chance=[.10,.75,.6,.6][s]*(.55+old*.6);if(r()>chance)continue;const f=x.f[s]||(x.f[s]=face(x.g,s)),n=s?1+(r()<.45)+(r()<.25):1;for(let i=0;i<n;i++)this.climb(L,f,r,s?old:old*.45);}
       if(++k%4===0)yield;}
     yield*this.props();this.build();}
@@ -85,12 +86,12 @@ export class Worn{
 }
 
 // Tall grass, seedlings and low wild shrubs where nobody mows: along fences, round poles and behind old buildings
-export function tufts(town,models){const out=[],r=rng(4242),A=models?'weeds':'tallGrass',add=(k,x,z,s)=>{if(town.waterD(x,z)<.5)return;out.push({k,v:r()*97|0,x,z,y:town.heightAt(x,z),s,yaw:r()*6.28});};
+export function tufts(town,models){const out=[],r=rng(4242),A=models?'weeds':'tallGrass',PV=town.PLAN?.paved||[],add=(k,x,z,s)=>{if(town.waterD(x,z)<.5||PV.some(q=>Math.abs(x-q.x-(q.x0+q.x1)/2)<(q.x1-q.x0)/2&&Math.abs(z-q.z-(q.z0+q.z1)/2)<(q.z1-q.z0)/2))return;out.push({k,v:r()*97|0,x,z,y:town.heightAt(x,z),s,yaw:r()*6.28});};
   const G=new Set();for(const p of town.PROPS){const k=p.src?.k;if(k&&!/fence|pole/.test(k))for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)G.add(Math.round(p.x+a*.6)+','+Math.round(p.z+b*.6));}const near=(x,z)=>G.has(Math.round(x)+','+Math.round(z));
   for(const p of town.PROPS){const q=p.src;if(!q)continue;const c=Math.cos(p.yaw),s=Math.sin(p.yaw);
     if(q.k==='fence'){const v=vn(p.x*.045+7,p.z*.045+3)*.65+vn(p.x*.21,p.z*.21)*.35,w=q.w||2.2,n=v>.62?3:v>.5?2:r()<.35?1:0;for(let i=0;i<n;i++){const u=(r()-.5)*w,o=(r()-.5)*.36;add(A,p.x+u*c+o*s,p.z-u*s+o*c,.22+r()*.30+(v>.62?.12:0));}if(v>.66&&r()<.04)add(models?'wild':'bush',p.x+s*.5,p.z+c*.5,.45+r()*.35);}
     else if(q.k==='pole'||q.k==='hydrant'||q.k==='mailbox'){for(let i=0,n=q.k==='pole'?4:2;i<n;i++){const a=r()*6.28,o=.12+r()*.22;add(A,p.x+Math.cos(a)*o,p.z+Math.sin(a)*o,.20+r()*.24);}}}
-  for(const l of town.LOTS){if(!l.e)continue;const c=Math.cos(l.yaw),n=Math.sin(l.yaw),e=l.e,old=AGE[l.plan]??(l.kind==='house'?.22:.6);if(r()>old*.9)continue;for(let k=0,m=4+old*8*r()|0;k<m;k++){const sd=r()<.5,X=sd?(r()<.5?e.x0-.3:e.x1+.3):e.x0+(e.x1-e.x0)*r(),Z=sd?e.z0+(e.z1-e.z0)*.75*r():e.z0-.3,j=r()*.3,x=l.x+X*c+Z*n,z=l.z-X*n+Z*c;add(A,x+j,z-j,.24+r()*.34);if(!sd&&r()<.03&&old>.5)add(models?'wild':'bush',l.x+X*c+(Z-.5)*n,l.z-X*n+(Z-.5)*c,.4+r()*.4);}}
+  for(const l of town.LOTS){if(!l.e||SPEC?.era==='japan')continue;const c=Math.cos(l.yaw),n=Math.sin(l.yaw),e=l.e,old=AGE[l.plan]??(l.kind==='house'?.22:.6);if(r()>old*.9)continue;for(let k=0,m=4+old*8*r()|0;k<m;k++){const sd=r()<.5,X=sd?(r()<.5?e.x0-.3:e.x1+.3):e.x0+(e.x1-e.x0)*r(),Z=sd?e.z0+(e.z1-e.z0)*.75*r():e.z0-.3,j=r()*.3,x=l.x+X*c+Z*n,z=l.z-X*n+Z*c;add(A,x+j,z-j,.24+r()*.34);if(!sd&&r()<.03&&old>.5)add(models?'wild':'bush',l.x+X*c+(Z-.5)*n,l.z-X*n+(Z-.5)*c,.4+r()*.4);}}
   // the corner of a yard nobody gets round to, and the strip along its back fence
   for(const l of town.LOTS){if(l.kind!=='house'||!l.pz||!l.e)continue;const p=l.pz,c=Math.cos(l.yaw),n=Math.sin(l.yaw),D=l.e.z0-p.z0;if(D<4)continue;const put=(X,Z,k,s)=>{const x=l.x+X*c+Z*n,z=l.z-X*n+Z*c;if(!near(x,z))add(k,x,z,s);};
     const lz=r(),sd=r()<.5?-1:1,R=1.2+lz*2.6;for(let i=0,m=5+lz*16|0;i<m;i++){const a=r()*1.57,q=Math.sqrt(r())*R;put((sd<0?p.x0:p.x1)-sd*(.3+Math.cos(a)*q),p.z0+.3+Math.sin(a)*q,A,(.26+r()*.34)*(1.25-.5*q/R));}

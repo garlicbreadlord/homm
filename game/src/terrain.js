@@ -3,6 +3,7 @@
 // Roads, drives, paths and lawns are drawn once as strips into "distance maps": every texel holds the signed distance in
 // metres to the nearest edge, so an edge stays a clean curve however close you stand. One map covers the whole town, a
 // second one (16 cm a texel) follows the camera. Where roads meet, their distances are blended, which rounds the corners.
+import {SPEC} from './maps/index.js';
 import * as THREE from 'three';
 import {patch} from './shaders.js';
 import {LI} from './texlist.js';
@@ -188,8 +189,8 @@ function shapes(list){const P=[],A=[],C=[],I=[];const v=(x,z,a,b,hu,hv,c)=>{P.pu
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aA',new THREE.Float32BufferAttribute(A,4));g.setAttribute('aC',new THREE.Float32BufferAttribute(C,4));g.setIndex(I);return g;}
 
 // Reads the town plan (roads, drives, lots, areas) into shapes. Missing parts are skipped, so older plans still work.
-export function groundPlan(T){const hard=[],zone=[],mt={asphalt:1,sidewalk:2,concrete:2,gravel:3,dirt:3,brick:2};
-  for(const r of T.roads||[]){const tr=r.kind==='track';const ds=r.disc,rp=ds?r.pts.filter(p=>Math.hypot(p[0]-ds.x,p[1]-ds.z)>ds.R-1.5):r.pts,wp=r.built?rp.filter(p=>p[0]>r.built[0]&&p[0]<r.built[1]):rp;hard.push({pts:rp,w:r.w,ch:tr?3:0});if(ds)hard.push({x:ds.x,z:ds.z,r:ds.R,ri:3.1,ch:0});
+export function groundPlan(T){const hard=[],zone=[],mt={asphalt:1,sidewalk:2,concrete:2,stone:2,gravel:3,dirt:3,brick:2};
+  for(const r of T.roads||[]){const tr=r.kind==='track'||r.dirt;const ds=r.disc,rp=ds?r.pts.filter(p=>Math.hypot(p[0]-ds.x,p[1]-ds.z)>ds.R-1.5):r.pts,wp=r.built?rp.filter(p=>p[0]>r.built[0]&&p[0]<r.built[1]):rp;hard.push({pts:rp,w:r.w,ch:tr?3:0});if(ds)hard.push({x:ds.x,z:ds.z,r:ds.R,ri:3.1,ch:0});
     if(r.walk){const[g,w]=r.walk;for(const s of[-1,1])hard.push({pts:offset(wp,s*(r.w/2+g+w/2)),w:w+(g?0:.3),ch:2,joint:1});if(ds){const c=[];for(let i=0;i<=40;i++){const a=i/40*Math.PI*2,R=ds.R+g+w/2;c.push([ds.x+Math.cos(a)*R,ds.z+Math.sin(a)*R]);}hard.push({pts:c,w,ch:2,joint:1});}zone.push({pts:wp,w:r.w+10,ch:0});}
     if(r.kerb??(r.kind==='main')){zone.push({pts:wp,w:r.w+5,ch:2});if(r.disc)zone.push({x:r.disc.x,z:r.disc.z,r:r.disc.R+2.5,ch:2});}}
   for(const d of T.drives||[])hard.push({pts:d.pts,w:d.w,ch:mt[d.m]??1,...(d.ap||(mt[d.m]!==2)?{}:{joint:d.path?2:3})});
@@ -205,7 +206,7 @@ export class Terrain{
     this.maps(plan);
     const none=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);none.needsUpdate=true;
     this.uni={tSpA:{value:W.tA},uSize:{value:SIZE},tHardW:{value:this.rtW.texture},tHardN:{value:this.rtN.texture},tZone:{value:this.rtZ.texture},uNear:{value:new THREE.Vector4(0,0,NEAR,0)},tCan:{value:none},uLag:{value:[0,1,2,3].map(i=>{const w=(town.MAP?.water||{}),l=w.lagoons?.[i],L=w.lake;return l?new THREE.Vector4(l.x,l.z,l.r*1.3+9,l.y):i===3&&L?new THREE.Vector4(L.x,L.z,L.rx*1.3+8,L.y):new THREE.Vector4(0,0,0,0);})},uDes:{value:town.MAP?.desert?new THREE.Vector4(town.MAP.desert.x,town.MAP.desert.z,town.MAP.desert.r,0):new THREE.Vector4()},uCanO:{value:new THREE.Vector2()},uCanD:{value:new THREE.Vector2(q.low?60:120,q.low?90:170)}};
-    this.mat=patch(new THREE.MeshStandardMaterial(),'terrain',{NSCALE:'1.0'},this.uni,{key:'v2',fp:HARD+GREEN+'uniform sampler2D tCan;uniform vec4 uLag[4];uniform vec4 uDes;uniform vec2 uCanO;uniform vec2 uCanD;uniform float uTime;\n'+CRK+'\n#ifndef HAS_SHADE\n#endif\n',map:TMAP.replaceAll('L_CONC',LI.concrete+'')});
+    this.mat=patch(new THREE.MeshStandardMaterial(),'terrain',{NSCALE:'1.0'},this.uni,{key:'v2',fp:HARD+GREEN+'uniform sampler2D tCan;uniform vec4 uLag[4];uniform vec4 uDes;uniform vec2 uCanO;uniform vec2 uCanD;uniform float uTime;\n'+CRK+'\n#ifndef HAS_SHADE\n#endif\n',map:TMAP.replaceAll('L_CONC',(SPEC?.old?LI.stone:LI.concrete)+'')});
     this.index(plan);this.mesh(scene,W,q);this.lines(scene,plan.roads);if(flora){this.grass(scene,flora,q);this.lawns();}
   }
   // ---- distance maps

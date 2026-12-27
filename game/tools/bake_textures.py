@@ -354,6 +354,16 @@ def t_roof_tile():
     cols, rows = 8, 6; w, h = S / cols, S / rows; r = (Y // h).astype(int); cidx = (X // w).astype(int); ids = r * cols + cidx; n = cols * rows; low = per(ids, n, -4, 4); yl = Y - r * h; xl = (X - cidx * w) / w * 2 - 1; barrel = np.sqrt(np.clip(1 - (xl / .72) ** 2, 0, 1)); pan = np.abs(xl) > .72; lip = (yl + low - 20 * barrel + 14) % h; shd = ss(26, 2, lip); prof = np.where(pan, 8 * (np.abs(xl) - .72) * 1.5, barrel * 34)
     c = ramp(per(ids, n) * .6 + .2 + .06 * noise(1.6, 6, 300), [(0, '#a5907f'), (.4, '#bfa997'), (.75, '#d2bfaf'), (1, '#e4d6c8')]); c = shade(c, 1 + .035 * noise(.7, 80, 500)); c = shade(c, (1 - .36 * shd) * np.where(pan, .66, .76 + .26 * barrel)); save('roof_tile', c, prof + lip / h * 12 + noise(1.5, 15, 300) * .5 + per(ids, n, -1.5, 1.5), .8, .75, .18, True, sat=.6)
 
+def t_thatch():
+    # straw laid in thick courses: long stalks down the slope, bundles, ragged ends where a course stops
+    a = T(noise(1.0, 10, 512, ax=20)); b = T(noise(1.4, 6, 200, ax=8)); w = T(noise(2.2, 3, 26, ax=3)); rows = 2; h = S / rows; end = T(noise(1.1, 12, 300, ax=4)) * 16 + noise(2., 3, 12) * 14; yl = (Y + end) % h; r = ((Y + end) // h).astype(int) % rows
+    shd = ss(60, 0, yl); dark = ss(1.0, 2.2, T(noise(1., 16, 400, ax=16))); c = ramp(.52 + .15 * a + .09 * b + .06 * w, [(0, '#6f5a38'), (.4, '#a98d58'), (.7, '#cdb27a'), (1, '#e6d3a2')])
+    c = shade(c, (1 - .34 * shd) * (1 - .34 * dark) * np.array([.97, 1.03])[r]); c = mix(c, c * np.array([.9, .95, .98], np.float32), ss(.3, 1.6, noise(2.2, 2, 14))); save('thatch', c, yl / h * 9 + a * 1.9 + b * 2.4 + w * 1.6 - dark * 3 - shd * 4, .95, .9, .45, True, sat=.55, con=.95)
+def t_tatami():
+    # woven rush, one mat wide with its cloth border left to the building
+    n = 64; w = S / n; x = X % w; rib = np.sin(np.pi * x / w); wv = np.sin(Y / S * 2 * np.pi * 96 + (X // w) * np.pi); f = noise(1.2, 20, 400, ay=12); c = ramp(.55 + .1 * f + .06 * per((X // w).astype(int), n, -1, 1), [(0, '#a8a070'), (.5, '#c4bc88'), (1, '#dcd6a8')])
+    c = shade(c, .84 + .16 * rib); save('tatami', c, rib * 2.4 + wv * .35 + f * .2, .85, .8, .3, True, sat=.6, con=1.)
+
 def t_cedar():
     rows = 11; ids, ed, n, v, r = planks(rows); ring, fib, kn = boardgrain(ids, n, F=24, knots=5, wav=2.6); h = S / rows; yy = v * h; gr = ss(5, 2, np.minimum(yy, h - yy)); butt = ss(1.5, .4, ed + 99 * ((yy < 4) | (yy > h - 4)))
     c = ramp(.62 - .24 * ring + .08 * fib - .3 * kn, [(0, '#8d6a50'), (.45, '#bb9574'), (.8, '#d3b08e'), (1, '#e4c8a8')]); c = shade(c, per(ids, n, .86, 1.09)); c = mix(c, c * np.array([1.06, .94, .84], np.float32), per(ids, n) * .7); c = shade(c, (1 - .5 * gr) * (1 - .6 * butt)); save('cedar', c, -gr * 6 + fib * .18 - ring * .3 - butt * 2, .5 + .06 * ring, .8, .3, True, sat=.45, con=.95)
