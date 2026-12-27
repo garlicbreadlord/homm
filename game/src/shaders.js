@@ -46,6 +46,7 @@ export const U={
   uW2:{value:v4(NW)}, // room box min relative to the window, cos yaw
   uW3:{value:v4(NW)}, // room box max, sin yaw
   uW4:{value:v4(NW)}, // light sent on by the room's floor and walls: tint, strength
+  tVol:{value:null},uVk:{value:0},uVa:{value:new THREE.Vector4()},uVb:{value:new THREE.Vector4()},uVc:{value:new THREE.Vector4()},uVn:{value:new THREE.Vector3(2,2,2)},uVs:{value:new THREE.Vector3(1,1,1)}, // light worked out for the rooms of one building (roomlight.js): how far in use; place, 1/spacing; first point, spacing; turn; points; brighter by now
   uTorP:{value:new THREE.Vector4()},uTorD:{value:new THREE.Vector4()} // flashlight by day: position + strength, direction + cos
 };
 
@@ -129,6 +130,7 @@ uniform vec4 uInH; uniform vec4 uInE;
  uniform vec3 uFogC; uniform float uFogD; uniform float uSnow; uniform float uWet; uniform vec3 uAmb; uniform vec3 uAmbIn; uniform float uIndoor; uniform float uPane;
 uniform vec3 uSunD; uniform vec3 uSunC; uniform vec3 uSkyU; uniform vec3 uSkyS; uniform vec3 uGnd; uniform vec3 uFogS; uniform vec3 uCldR; uniform sampler2D uSkyT; uniform sampler2D uNoiT; uniform mat4 uCsm[3]; uniform vec3 uCsmR; uniform vec4 uCld; uniform float uCsh; uniform float uLampK; uniform float uDay; uniform vec3 uWinC;
 uniform vec4 uW0[NW]; uniform vec4 uW1[NW]; uniform vec4 uW2[NW]; uniform vec4 uW3[NW]; uniform vec4 uW4[NW]; uniform vec4 uTorP; uniform vec4 uTorD; uniform vec4 uF0[16]; uniform vec4 uF1[16]; uniform vec4 uRealm;
+uniform highp sampler3D tVol; uniform float uVk; uniform vec4 uVa; uniform vec4 uVb; uniform vec4 uVc; uniform vec3 uVn; uniform vec3 uVs;
 #ifdef M_PRIM
 centroid varying vec3 vOP; centroid varying vec3 vON; varying vec3 vOS; centroid varying vec2 vQ;
 flat varying vec4 fT; flat varying vec4 fI; flat varying vec4 fL; flat varying vec4 fO; flat varying vec3 fZ;
@@ -432,6 +434,16 @@ vec3 wN=normalize((vec4(normal,0.)*viewMatrix).xyz);
 }
 `;
 const SHADE=`
+#ifdef VIEWMODEL
+#define VUNDER 1.
+#else
+#define VUNDER mix(1.,under(wp,gN),.75)
+#endif
+// Light worked out ahead of time for the building one is in (roomlight.js). n: the way the surface looks, m: the same with its fine relief.
+// Gives what comes in from all around; d gets where most of it comes from and how one-sided it is, o how open the place is.
+float volIn(vec3 p,out vec3 q){ vec3 d=p-uVa.xyz; d=vec3(uVc.x*d.x-uVc.y*d.z,d.y,uVc.y*d.x+uVc.x*d.z); q=(d-uVb.xyz)*uVa.w; vec3 e=min(q,uVn-1.-q); return smoothstep(-.5,.3,min(e.x,min(e.y,e.z))); }
+vec3 vol(vec3 q,vec3 n,vec3 m,out vec3 d,out float o){ vec3 r=vec3(uVc.x*n.x-uVc.y*n.z,n.y,uVc.y*n.x+uVc.x*n.z); q=clamp(q+r*.72,vec3(0.),uVn-1.); vec3 u=(q+.5)/vec3(uVn.xy,uVn.z*2.);
+  vec4 a=textureLod(tVol,u,0.),b=textureLod(tVol,u+vec3(0.,0.,.5),0.); float w=1./max(a.w,1e-3); b*=w; d=vec3(uVc.x*b.x+uVc.y*b.z,b.y,uVc.x*b.z-uVc.y*b.x); o=b.w; return a.rgb*w*uVs*max(.12,1.+2.*dot(d,m)); }
 // Corners of a room and the foot of the walls get less light. q: place in the room, n: which way the surface looks
 float cnr(vec3 q,vec3 lo,vec3 hi,vec3 n){ vec3 m=max(min(q-lo,hi-q),0.),o=(.30*exp(-m*4.5)+.16*exp(-m*1.3))*(1.-n*n); return (1.-o.x)*(1.-o.y)*(1.-o.z); }
 // Furniture keeps light from the floor below it and the wall behind it
@@ -500,7 +512,8 @@ const FLIGHTS=`
   #endif
   vec3 am,V_=(vec4(geometryViewDir,0.)*viewMatrix).xyz; float fr=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),5.);
   if(ins){
-    am=uAmbIn*(1.-.18*wN.y);
+    vec3 vq; float vw=uVk>0.?uVk*volIn(wp,vq):0.; am=vec3(0.);
+    if(vw<1.){ am=uAmbIn*(1.-.18*wN.y);
     // Daylight through the windows, each treated as a soft panel that lights its own room.
     for(int i=0;i<NW;i++){ float wt=uW1[i].w; if(wt<=0.)continue; vec3 lv=uW0[i].xyz-wp; vec2 cs=vec2(uW2[i].w,uW3[i].w); vec3 q=of-lv; q=vec3(cs.x*q.x-cs.y*q.z,q.y,cs.y*q.x+cs.x*q.z);
       vec3 e=min(q-uW2[i].xyz,uW3[i].xyz-q); float in_=smoothstep(-.14,-.05,min(e.x,min(e.y,e.z))); if(in_<=0.)continue;
@@ -515,6 +528,12 @@ const FLIGHTS=`
     #ifndef VIEWMODEL
     ct*=under(wp,gN);
     #endif
+    }
+    if(vw>0.){ vec3 vd; float vo; vec3 e=vol(vq,gN,wN,vd,vo)*mix(.50,1.06,smoothstep(.12,.72,vo))*VUNDER; float vl=length(vd),vo2=mix(.35,1.,smoothstep(.10,.85,vo)); vec3 hv=normalize(vd/max(vl,1e-4)+V_);
+      reflectedLight.directSpecular+=e*vw*(pow(saturate(dot(wN,hv)),mix(90.,6.,gRough))*(1.-gRough)*(.10+fr)*saturate(vl*2.2)*2.);
+      if(gThin>0.)e+=e*diffuseColor.rgb*gThin*.8;
+      // am is multiplied by ct further down: the light of the grid has its corners in it already
+      float c2=mix(ct,vo2,vw); am=mix(am*ct,e,vw)/max(c2,.01); ct=c2; }
     #ifndef NOSUN
     if(gThin>0.){ float bl=saturate(-dot(gN,uSunD)*1.4); if(bl>0.)am+=uSunC*diffuseColor.rgb*(bl*.10*sunSh(wp-gN*.09,-gN)*cloudSh(wp)); } // sun behind a curtain
     #endif
