@@ -3,7 +3,9 @@ const { contextBridge, ipcRenderer } = require('electron');
 if (location.protocol === 'game:') {
   const now = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('homm-')) o[k] = localStorage.getItem(k); } return o; };
   const kept = ipcRenderer.sendSync('saves-read'); for (const k in kept) if (localStorage.getItem(k) === null) localStorage.setItem(k, kept[k]);
-  let last = ''; const send = sync => { const o = now(), s = JSON.stringify(o); if (s === last) return; last = s; sync ? ipcRenderer.sendSync('saves', o) : ipcRenderer.send('saves', o); };
+  // looked at every second, so only a change costs anything: the save of a world can be a few hundred thousand letters
+  let last = {}; const same = (a, b) => { const k = Object.keys(a); return k.length === Object.keys(b).length && k.every(i => a[i] === b[i]); };
+  const send = sync => { const o = now(); if (same(o, last)) return; last = o; sync ? ipcRenderer.sendSync('saves', o) : ipcRenderer.send('saves', o); };
   send(); setInterval(() => send(), 1000); addEventListener('pagehide', () => send(true)); addEventListener('beforeunload', () => send(true));
 }
 
