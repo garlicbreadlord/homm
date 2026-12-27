@@ -24,6 +24,8 @@ const slit=c=>({c,w:.22,v0:.95,v1:2.35,type:'slit'}),door=(c,w=1.1,v1=2.15,o={})
 const lamp=(b,x,y,z,i=9)=>b.lights.push({p:[x,y,z],c:'#ffc27a',i,r:9});
 // a banner hanging flat on a wall that looks along yaw
 const banner=(b,x,y,z,yaw,c,w=.9,h=2.2)=>{const n=[sin(yaw),cos(yaw)];b.add('box','fabric',c,w,h,.03,x+n[0]*.06,y-h/2,z+n[1]*.06,{...TR,hp:8,snd:'fabric',r:[0,yaw,0]});b.add('box','fabric','#e0c060',w*.34,h*.24,.034,x+n[0]*.064,y-h*.42,z+n[1]*.064,{...TR,hp:8,snd:'fabric',r:[0,yaw,PI/4]});b.add('box',WW,OAK,w+.2,.06,.06,x+n[0]*.06,y+.02,z+n[1]*.06,{...TR,snd:'wood',r:[0,yaw,0]})};
+// a round roof that comes to a point: the 'cone' piece ends at .6 of its width, so a few stand one on the other
+const spire=(b,m,c,w,h,x,y,z,snd)=>{for(let i=0;i<4;i++){const q=.4*h*.6**i,d=w*.6**i;b.add('cone',m,c,d,q,d,x,y+q/2,z,{sup:'roof',hp:160,snd,b:0});y+=q}};
 const RED='#8a2320',BLUE='#27406e';
 
 // ---- an eight-sided tower standing round (cx,cz). doors(i,k) says what is in side k of floor i: 'door', 'gap', 'slit' or nothing
@@ -72,8 +74,8 @@ function gate(s){const w=8,d=4.4,t=.6,p=2.3,PH=5.2,b=base(s,'Gatehouse',SC,LITE_
     b.liteStair(S,y,FC,[q]);b.liteRail(hole,y,[q],1);b.prep(q);lamp(b,2,y+2.8,0,10);b.add('cyl',WW,OLD,.42,3,.42,0,y+1,2.6,{sup:'trim',hp:90,snd:'wood',r:[0,0,H2]});for(const x of[-1.6,1.6])b.bb(WW,OAK,x-.1,x+.1,y,y+1.3,2.3,2.9,{sup:'trim',hp:90,snd:'wood',b:0});b.along(q,F.table(r,b.P),{s:['x1','z0']});b.along(q,cask(),{s:['x1','z0'],corner:1})}
   {const y=yT,hole=b.holeOf(S,FC),q=room(b,'gate roof','hall',3,-w+t,w-t,-d+t,d-t,y,y+2.4);deck(b,-w,w,-d,d,y,hole,ST,'#a59a87',CE,'#7d6048',{in:0,snd:'concrete'});b.liteRail(hole,y,[q],1);b.bb(ST,'#a3977f',-w-.2,w+.2,y-.7,y,d,d+.25,{...TR,snd:'concrete'});for(const[A,B]of[[[-w,-d+.2],[w,-d+.2]],[[-w,d-.1],[w,d-.1]],[[-w+.2,-d+.4],[-w+.2,d-.3]],[[w-.2,-d+.4],[w-.2,d-.3]]])battle(b,A,B,y)}
   for(const x of[-1,1]){const R=2.1,cx=x*5.6,cz=d+.35,A=2*R*tan(PI/8)+.03;for(const k of[0,1,2,6,7]){const a=k*PI/4;for(let i=0;i<4;i++)b.add('box',ST,i?SC:'#a79c88',A,i?3.6:4.4,.4,cx+sin(a)*R,i?3.6*i+2+.0:1.6,cz+cos(a)*R,{...o,r:[0,a,0],sup:i?'wall':'found'});b.add('box',ST,'#a3977f',A+.25,.5,.5,cx+sin(a)*(R+.12),14.1,cz+cos(a)*(R+.12),{...TR,snd:'concrete',r:[0,a,0]})}
-    b.add('cone','slate','#5b6066',5.6,4.2,5.6,cx,16.4,cz,{sup:'roof',hp:200,snd:'ceramic',b:0});b.add('cyl',WW,OAK,.08,1.6,.08,cx,19.1,cz,{...TR,snd:'wood'});b.add('box','fabric',x<0?RED:BLUE,1.1,.55,.02,cx+.58,19.5,cz,{...TR,hp:8,snd:'fabric'});banner(b,cx,10.5,cz+R+.2,0,x<0?RED:BLUE,1.1,3.2)}
-  b.h=20;b.grow(-w-.2,w+.2,-d-.1,d+3.1);b.front=0;return b.done()}
+    spire(b,'slate','#5b6066',5.6,6.8,cx,14.3,cz,'ceramic');b.add('cyl',WW,OAK,.08,1.9,.08,cx,21.2,cz,{...TR,snd:'wood'});b.add('box','fabric',x<0?RED:BLUE,1.1,.55,.02,cx+.58,21.7,cz,{...TR,hp:8,snd:'fabric'});banner(b,cx,10.5,cz+R+.2,0,x<0?RED:BLUE,1.1,3.2)}
+  b.h=22.4;b.grow(-w-.2,w+.2,-d-.1,d+3.1);b.front=0;return b.done()}
 
 // ---- the keep: three floors in walls a metre thick, a roof with battlements and a turret at each corner
 function keep(s){const w=9,d=7.6,t=.9,FH=4.4,n=3,b=base(s,'The keep',SC,LITE_ST),r=b.r,S={x:-w+t+.2,zb:4.4,w:1.3,open:1},P=b.P;b.w=2*w;b.d=2*d;b.floors=n+1;const x0=-w+t,x1=w-t,z0=-d+t,z1=d-t;
@@ -188,9 +190,9 @@ function barn(s){const w=8.4,d=4.8,H=3.8,b=base(s,'Tithe barn',SC,LITE_TB),r=b.r
 
 // ---- windmill: a round stone tower with a timber cap and four sails that look to the front
 function windmill(s){const R=3.9,n=3,FH=3.1,b=base(s,'Windmill','#d8cfbc',LITE_ST),r=b.r,P=b.P;b.w=b.d=8.4;b.floors=n;const t=octagon(b,R,n,FH,{c:'#d3c9b4',doors:(i,k)=>!i&&k===2?'door':i&&k%4===2?'slit':'',names:['meal floor','stone floor','bin floor'],furnish:(q,i,e)=>{if(i===1){b.add('cyl',ST,'#8f8778',1.5,.35,1.5,e*.42,q.y0+.6,.3,{sup:'trim',hp:300,snd:'concrete',in:1});b.add('cyl',ST,'#a39a89',1.5,.3,1.5,e*.42,q.y0+.95,.3,{...TR,in:1})}else for(const k of['barrel','crate','boxes'])b.along(q,old_(k,r,b),{s:['x1','z1']})}});
-  const y=t.y;for(let k=0;k<8;k++){const a=k*PI/4;b.add('box',WW,OLD,2*R*tan(PI/8)+.1,2.2,.16,sin(a)*(R-.1),y+1.1,cos(a)*(R-.1),{sup:'wall',hp:90,snd:'wood',b:0,r:[0,a,0]})}b.add('cone','roof_shake','#6f5d49',9,3.6,9,0,y+4,0,{sup:'roof',hp:160,snd:'wood',b:0});
+  const y=t.y;for(let k=0;k<8;k++){const a=k*PI/4;b.add('box',WW,OLD,2*R*tan(PI/8)+.1,2.2,.16,sin(a)*(R-.1),y+1.1,cos(a)*(R-.1),{sup:'wall',hp:90,snd:'wood',b:0,r:[0,a,0]})}spire(b,'roof_shake','#6f5d49',9,5,0,y+2.2,0,'wood');
   const hy=y+1.9,hz=R+.75;b.add('cyl',WW,OAK,.4,1.9,.4,0,hy,R+.1,{sup:'trim',hp:200,snd:'wood',r:[H2,0,0]});for(let k=0;k<4;k++){const a=k*H2+.42,c=cos(a),n=sin(a),L=7.4,at=(u,v)=>[-n*u+c*v,hy+c*u+n*v,hz];b.add('box',WW,OAK,.18,L,.12,...at(L/2,0),{...TR,snd:'wood',r:[0,0,a]});b.add('box','linen','#e6dcc4',1.5,L-1.8,.03,...at(L/2+.8,.86),{...TR,hp:20,snd:'fabric',r:[0,0,a]});for(let i=0;i<7;i++)b.add('box',WW,OLD,1.75,.06,.07,...at(1.8+i*.93,.82),{...TR,snd:'wood',r:[0,0,a]});b.add('box',WW,OLD,.07,L-1.6,.07,...at(L/2+.8,1.64),{...TR,snd:'wood',r:[0,0,a]})}
-  b.h=y+6;b.grow(-R-.3,R+.3,-R-.3,R+1.2);b.front=0;return b.done()}
+  b.h=y+7.2;b.grow(-R-.3,R+.3,-R-.3,R+1.2);b.front=0;return b.done()}
 
 export const CASTLE={cas_corner:corner,cas_wall_n:curtain(54,1),cas_wall_s:curtain(19,0),cas_wall_e:curtain(44,1),cas_gate:gate,cas_keep:keep,cas_hall:hall,smithy_m:smithy,church_m:church,stable_m:stable,barn_m:barn,windmill_m:windmill};
 for(const k in TH)CASTLE[k]=s=>timber({...s,plan:k});
