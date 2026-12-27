@@ -85,6 +85,7 @@ const TMAP=`
   }
   float lip=smoothstep(.10,.0,abs(H.b+.03))*step(H.r,-.05)*(1.-smoothstep(12.,30.,dist)); C*=1.-.45*lip; // soil line along the slab
   if(ws>.001&&wa<.999){ SMP(float(L_CONC),cc,nn) cc=mix(vec3(dot(cc,LW)),cc,.6); cc=cc/max(dot(cc,LW),.02)*mix(.30,dot(cc,LW),.7)*vec3(1.05,1.01,.94)*(.52+.16*n1)*(.90+.2*n2); cc*=1.-.35*smoothstep(.16,.0,H.b)*n2; cc*=1.-.30*smoothstep(.48,.78,vn(p*.8+61.)*.7+n3*.3); cc*=mix(1.,.80,smoothstep(.45,.7,vn(p*.31+160.)*.65+n2*.35)); cc=mix(cc,vec3(.120,.098,.062)*(.6+.8*n3),smoothstep(.30,.0,H.b+n2*.10)*(.35+.4*n2)); cc=mix(cc,vec3(.060,.085,.028)*(.7+.6*n3),smoothstep(.17,.02,H.b)*smoothstep(.46,.70,vn(p*.63+210.)*.7+n3*.3)*.85); C=mix(C,cc,ws); N_=mix(N_,nn,ws); }
+  //COBBLE
   // asphalt: sun-bleached, darker where it was patched, polished along the wheel tracks, dusty at the edge
   if(wa>.001){ SMP(float(L_ASPH),cc,nn) float l=dot(cc,LW)/.036; float old=smoothstep(.25,.8,n0*.7+vn(p*.12+33.)*.3);
     cc=mix(vec3(.062,.063,.066),vec3(.118,.115,.109),old)*clamp(.55+.45*l,.45,1.4); cc*=.9+.2*n1;
@@ -177,6 +178,9 @@ const SLAB=`{ float fd=length(vWP-cameraPosition); vec2 q=vU,S=vS.xy; float px=m
   else if(K<5.5){ vec2 g=abs(q-S*.5); float d=max(g.x,g.y)/(S.x*.5),s=smoothstep(.20,.30,abs(fract(max(g.x,g.y)*16.)-.5)); c=mix(vec3(.060,.050,.042),vec3(.012,.010,.007),s*step(.26,d)); c=mix(c,vec3(.030,.021,.013),step(d,.26)); a=smoothstep(.0,.008,e); gRough=.8; }
   else { float d=length((q-S*.5)/(S*.5)); a=.55*smoothstep(1.,.35,d+(vn(vWP.xz*3.)-.5)*.7); c=vec3(.016); gRough=.5; }
   a*=1.-uSnow; if(a<.004)discard; diffuseColor=vec4(c,a); }`;
+// Granite setts in place of the slabs, in the quarters that the map names (SPEC.cobble: x0, x1, z0, z1): darker and mossy where nobody walks, polished on the way
+const COBBLE=`if(ws>.001){ float cb_=0.; for(int i=0;i<4;i++){ vec4 q=uCob[i]; vec2 e=min(p-q.xz,q.yw-p); cb_=max(cb_,smoothstep(-aa,aa,min(e.x,e.y))); }
+    if(cb_>.001){ SMP(${LI.cobble}.,cc,nn) float wy=smoothstep(.35,.65,vn(p*.09+12.)*.6+n1*.4); cc*=mix(vec3(.62,.63,.66),vec3(.98,.95,.90),wy)*(.82+.36*n2); cc=mix(cc,vec3(.050,.068,.028)*(.7+.6*n3),smoothstep(.56,.80,vn(p*.37+210.)*.65+n3*.35)*.42*(1.-wy)); C=mix(C,cc,ws*cb_); N_=mix(N_,vec4(nn.xy,nn.z*mix(1.,.80,wy),1.),ws*cb_); } }`;
 // Strips, rectangles and discs with a distance to their edge in every fragment
 function shapes(list){const P=[],A=[],C=[],I=[];const v=(x,z,a,b,hu,hv,c)=>{P.push(x,z,0);A.push(a,b,hu,hv);C.push(...c);return P.length/3-1};
   for(const s of list){const c=[0,0,0,0],m=FV[s.ch]+.2;c[s.ch]=1;
@@ -190,7 +194,7 @@ function shapes(list){const P=[],A=[],C=[],I=[];const v=(x,z,a,b,hu,hv,c)=>{P.pu
 
 // Reads the town plan (roads, drives, lots, areas) into shapes. Missing parts are skipped, so older plans still work.
 export function groundPlan(T){const hard=[],zone=[],mt={asphalt:1,sidewalk:2,concrete:2,stone:2,gravel:3,dirt:3,brick:2};
-  for(const r of T.roads||[]){const tr=r.kind==='track'||r.dirt;const ds=r.disc,rp=ds?r.pts.filter(p=>Math.hypot(p[0]-ds.x,p[1]-ds.z)>ds.R-1.5):r.pts,wp=r.built?rp.filter(p=>p[0]>r.built[0]&&p[0]<r.built[1]):rp;hard.push({pts:rp,w:r.w,ch:tr?3:0});if(ds)hard.push({x:ds.x,z:ds.z,r:ds.R,ri:3.1,ch:0});
+  for(const r of T.roads||[]){const tr=r.kind==='track'||r.dirt;const ds=r.disc,rp=ds?r.pts.filter(p=>Math.hypot(p[0]-ds.x,p[1]-ds.z)>ds.R-1.5):r.pts,wp=r.built?rp.filter(p=>p[0]>r.built[0]&&p[0]<r.built[1]):rp;hard.push({pts:rp,w:r.w,ch:tr?3:r.pave?2:0});if(ds)hard.push({x:ds.x,z:ds.z,r:ds.R,ri:3.1,ch:0});
     if(r.walk){const[g,w]=r.walk;for(const s of[-1,1])hard.push({pts:offset(wp,s*(r.w/2+g+w/2)),w:w+(g?0:.3),ch:2,joint:1});if(ds){const c=[];for(let i=0;i<=40;i++){const a=i/40*Math.PI*2,R=ds.R+g+w/2;c.push([ds.x+Math.cos(a)*R,ds.z+Math.sin(a)*R]);}hard.push({pts:c,w,ch:2,joint:1});}zone.push({pts:wp,w:r.w+10,ch:0});}
     if(r.kerb??(r.kind==='main')){zone.push({pts:wp,w:r.w+5,ch:2});if(r.disc)zone.push({x:r.disc.x,z:r.disc.z,r:r.disc.R+2.5,ch:2});}}
   for(const d of T.drives||[])hard.push({pts:d.pts,w:d.w,ch:mt[d.m]??1,...(d.ap||(mt[d.m]!==2)?{}:{joint:d.path?2:3})});
@@ -205,8 +209,8 @@ export class Terrain{
     this.W=W;this.SIZE=SIZE;this.q=q;this.half=SIZE/2;this.R=R;this.scene=scene;const plan=this.plan=groundPlan(town.PLAN||town.TOWN||{roads:town.ROADS});
     this.maps(plan);
     const none=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);none.needsUpdate=true;
-    this.uni={tSpA:{value:W.tA},uSize:{value:SIZE},tHardW:{value:this.rtW.texture},tHardN:{value:this.rtN.texture},tZone:{value:this.rtZ.texture},uNear:{value:new THREE.Vector4(0,0,NEAR,0)},tCan:{value:none},uLag:{value:[0,1,2,3].map(i=>{const w=(town.MAP?.water||{}),l=w.lagoons?.[i],L=w.lake;return l?new THREE.Vector4(l.x,l.z,l.r*1.3+9,l.y):i===3&&L?new THREE.Vector4(L.x,L.z,L.rx*1.3+8,L.y):new THREE.Vector4(0,0,0,0);})},uDes:{value:town.MAP?.desert?new THREE.Vector4(town.MAP.desert.x,town.MAP.desert.z,town.MAP.desert.r,0):new THREE.Vector4()},uCanO:{value:new THREE.Vector2()},uCanD:{value:new THREE.Vector2(q.low?60:120,q.low?90:170)}};
-    this.mat=patch(new THREE.MeshStandardMaterial(),'terrain',{NSCALE:'1.0'},this.uni,{key:'v2',fp:HARD+GREEN+'uniform sampler2D tCan;uniform vec4 uLag[4];uniform vec4 uDes;uniform vec2 uCanO;uniform vec2 uCanD;uniform float uTime;\n'+CRK+'\n#ifndef HAS_SHADE\n#endif\n',map:TMAP.replaceAll('L_CONC',(SPEC?.old?LI.stone:LI.concrete)+'')});
+    this.uni={tSpA:{value:W.tA},uSize:{value:SIZE},tHardW:{value:this.rtW.texture},tHardN:{value:this.rtN.texture},tZone:{value:this.rtZ.texture},uNear:{value:new THREE.Vector4(0,0,NEAR,0)},tCan:{value:none},uLag:{value:[0,1,2,3].map(i=>{const w=(town.MAP?.water||{}),l=w.lagoons?.[i],L=w.lake;return l?new THREE.Vector4(l.x,l.z,l.r*1.3+9,l.y):i===3&&L?new THREE.Vector4(L.x,L.z,L.rx*1.3+8,L.y):new THREE.Vector4(0,0,0,0);})},uCob:{value:[0,1,2,3].map(i=>new THREE.Vector4(...(SPEC?.cobble?.[i]||[1e5,1e5,1e5,1e5])))},uDes:{value:town.MAP?.desert?new THREE.Vector4(town.MAP.desert.x,town.MAP.desert.z,town.MAP.desert.r,0):new THREE.Vector4()},uCanO:{value:new THREE.Vector2()},uCanD:{value:new THREE.Vector2(q.low?60:120,q.low?90:170)}};
+    this.mat=patch(new THREE.MeshStandardMaterial(),'terrain',{NSCALE:'1.0'},this.uni,{key:'v2',fp:HARD+GREEN+'uniform sampler2D tCan;uniform vec4 uLag[4];uniform vec4 uDes;uniform vec4 uCob[4];uniform vec2 uCanO;uniform vec2 uCanD;uniform float uTime;\n'+CRK+'\n#ifndef HAS_SHADE\n#endif\n',map:TMAP.replace('//COBBLE',SPEC?.cobble?COBBLE:'').replaceAll('L_CONC',(SPEC?.old?LI.stone:LI.concrete)+'')});
     this.index(plan);this.mesh(scene,W,q);this.lines(scene,plan.roads);if(flora){this.grass(scene,flora,q);this.lawns();}
   }
   // ---- distance maps

@@ -336,7 +336,7 @@ const sideAt=(r,s,side,off)=>{const p=along(r,s),nx=side*-p.dz,nz=side*p.dx;retu
 const other=(r,q,m)=>roadsAt(q.x,q.z).some(o=>o.r!==r&&o.e<m);
 const inShopsX=x=>MP?MP.busy(x):x>-215&&x<305,town=(r,q)=>r.id==='main'&&inShopsX(q.x);
 // yaw of a lamp: its arm reaches along local +z, over the road
-const lamp=(r,s,side,off,kind)=>{for(const j of[0,1.2,-1.2,2.4,-2.4,3.6]){const q=sideAt(r,s+j,side,off);if(!other(r,q,.6)&&okAt(q.x,q.z,.35)){hold(q.x,q.z,.4);const T=kind==='town';lamps.push({id:lamps.length,p:[f3(q.x),f3(heightAt(q.x,q.z)),f3(q.z)],yaw:f3(q.yaw),h:T?5.4:6.6,arm:T?.9:1.6,kind,on:1,c:T?'#ffe9cc':'#fff0d8',i:T?60:80,r:T?17:20,...(T?{deco:1+floor(s/25)%2}:{})});return}}};
+const lamp=(r,s,side,off,kind)=>{if(MP?.gas?.(r)){kind='gas';off=.35}for(const j of[0,1.2,-1.2,2.4,-2.4,3.6]){const q=sideAt(r,s+j,side,off);if(!other(r,q,.6)&&okAt(q.x,q.z,.35)){hold(q.x,q.z,.4);const T=kind==='town',G=kind==='gas';lamps.push(G?{id:lamps.length,p:[f3(q.x),f3(heightAt(q.x,q.z)),f3(q.z)],yaw:f3(q.yaw),h:3.7,arm:0,kind,on:1,c:'#ffcf8a',i:38,r:13}:{id:lamps.length,p:[f3(q.x),f3(heightAt(q.x,q.z)),f3(q.z)],yaw:f3(q.yaw),h:T?5.4:6.6,arm:T?.9:1.6,kind,on:1,c:T?'#ffe9cc':'#fff0d8',i:T?60:80,r:T?17:20,...(T?{deco:1+floor(s/25)%2}:{})});return}}};
 const lampEvery={avenue:46,street:52,drive:58,lane:78,...MP?.lampEvery};
 for(let s=mx(-215),k=0;s<mx(305);s+=25,k++)lamp(byId.main,s,k%2?1:-1,.5,'town');
 for(const r of roads){const g=lampEvery[r.kind];if(g)for(let s=22,k=0;s<r.len-12;s+=g,k++)lamp(r,s,k%2?1:-1,r.walk?.75:.9,r.id==='square'?'town':'road');}
