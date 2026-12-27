@@ -12,7 +12,7 @@ import {RAPIER,G} from './physics.js';
 import {U} from './shaders.js';
 import {SPEC} from './maps/index.js';
 import {has} from './hulls.js';
-import {Bag,stationParts,tunnelPiece,placeMat,ROWS,NAMES,PL,BED,HALF,BOX,EDGE,WALL,FAR_W,HALL,FLIGHT,STEPS,RISE} from './metroplace.js';
+import {Bag,stationParts,tunnelPiece,placeMat,ROWS,NAMES,HUES,PL,BED,HALF,BOX,EDGE,WALL,FAR_W,HALL,FLIGHT,STEPS,RISE} from './metroplace.js';
 const V3=THREE.Vector3,{hypot,sin,cos,PI,min,max,abs,floor,ceil,sqrt,round,random}=Math,A=new V3(),B=new V3(),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),ONE=new V3(1,1,1),cl=(v,a=0,b=1)=>min(b,max(a,v)),damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
 export const OX=3000,Y=-45;
 // Where the stations lie under the city, and which way the trains go through them. hz: where the hall opens on the platform; way: which sign hangs over the stairs
@@ -35,7 +35,7 @@ export class Metro{
     this.tun=placeMat([0,0,0,0]);const s2=new THREE.Mesh(s.geometry,this.tun);s2.position.copy(s.position);s2.visible=false;scene.add(s2);
     this.trains=[];if(has('metro'))for(const k of[0,1]){const t=new Train(W,scene,this.track,Array.from({length:CARS},(_,i)=>({k:'metro',flip:i===CARS-1})),{far:330});t.k=k;t.group.visible=false;t.shown=1;this.trains.push(t);}
     this.half=(this.trains[0]?.len||50.8)/2;
-    this.arms=this.gates();this.board=this.boards();this.eyes=this.lamps();this.beam=api.light({kind:2,c:'#fff1d6',i:150,r:52,co:cos(.62),ci:cos(.2),on:0});}
+    this.doors=this.portals();this.arms=this.gates();this.board=this.boards();this.eyes=this.lamps();this.beam=api.light({kind:2,c:'#fff1d6',i:150,r:52,co:cos(.62),ci:cos(.2),on:0});}
   get free(){const W=this.W;return!this.shut&&!W.realm?.on&&!W.flat?.on&&!W.royale?.on&&!W.story?.on&&!W.net?.on;}
   get below(){const p=this.W.player?.p;return!!p&&p.x>2000&&p.x<3500&&!this.W.flat?.on;}
 
@@ -69,6 +69,20 @@ export class Metro{
   boards(){const c=document.createElement('canvas');c.width=640;c.height=128;this.pen=c.getContext('2d');const t=this.pic=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;const P=[],u=[],I=[],x0=-4.86,x1=-2.54,y0=PL+2.355,y1=PL+2.825;for(const z of[-13.2,13.2])for(const d of[-1,1]){const i=P.length/3,a=d>0?x0:x1,b=d>0?x1:x0,q=z+d*.094;P.push(a,y0,q,b,y0,q,b,y1,q,a,y1,q);u.push(0,0,1,0,1,1,0,1);I.push(i,i+1,i+2,i,i+2,i+3);}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(I);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:t,color:new THREE.Color(1.5,1.5,1.5)}));m.visible=false;this.scene.add(m);return m;}
   write(s){const d=this.due(s.i).map(v=>v<20?'now':ceil(v/60)+' min'),key=s.i+d.join();if(key===this.said)return;this.said=key;const g=this.pen,n=NAMES[(s.i+1)%4];g.fillStyle='#0a0b0b';g.fillRect(0,0,640,128);g.font='700 46px "Courier New",monospace';g.textBaseline='middle';d.forEach((t,i)=>{g.fillStyle='#ffa52a';g.textAlign='left';g.fillText(i+1+' '+n,18,36+i*58,440);g.textAlign='right';g.fillText(t,622,36+i*58,180);});this.pic.needsUpdate=true;}
+  // At the foot of the stairs in the street: a lit way in, with the name of the station, in place of the grille that hangs there while the metro is shut
+  portals(){const c=document.createElement('canvas');c.width=512;c.height=512;const g=c.getContext('2d');g.fillStyle='#24302b';g.fillRect(0,0,512,512);g.textAlign='center';g.textBaseline='middle';NAMES.forEach((n,i)=>{g.fillStyle=HUES[i]||'#2f6b4a';g.fillRect(0,i*112,512,112);g.strokeStyle='#efe9d6';g.lineWidth=5;g.strokeRect(9,i*112+9,494,94);g.fillStyle='#f4efdf';g.font='700 58px Georgia,serif';g.fillText(n.toUpperCase(),256,i*112+59,460);});
+    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;const mat=this.api.patch(new THREE.MeshStandardMaterial({map:t,roughness:.45}),'plain'),out=[];
+    for(const e of this.entr){const i=e.st,P=[],N=[],V=[],I=[],box=(x0,y0,z0,x1,y1,z1,uv)=>{const f=(a,b,c,d,n,q)=>{const k=P.length/3;P.push(...a,...b,...c,...d);for(let j=0;j<4;j++)N.push(...n);const[u0,v0,u1,v1]=q||[.02,.02,.04,.04];V.push(u0,v0,u1,v0,u1,v1,u0,v1);I.push(k,k+1,k+2,k,k+2,k+3);};f([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1],uv);f([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0]);f([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[1,0,0]);f([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],[0,1,0]);f([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[0,-1,0]);};
+      box(-.88,-2,2.07,-.80,-.56,2.3);box(.80,-2,2.07,.88,-.56,2.3);box(-.80,-.64,2.07,.80,-.56,2.3);box(-.52,-.545,2.13,.52,-.315,2.3,[0,1-(i+1)*112/512,1,1-i*112/512]);
+      const q=new THREE.BufferGeometry();for(const[k,a,n]of[['position',P,3],['normal',N,3],['uv',V,2]])q.setAttribute(k,new THREE.Float32BufferAttribute(a,n));q.setIndex(I);const G=new THREE.Group(),m=new THREE.Mesh(q,mat);m.receiveShadow=true;G.add(m);
+      // the way in is not there: a pixel works out what of a passage one would see through it
+      const w=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.36).rotateY(PI).translate(0,-1.32,2.11),new THREE.ShaderMaterial({uniforms:{uH:{value:new THREE.Color(HUES[i]||'#2f6b4a')}},vertexShader:'varying vec3 vP;varying vec3 vE;void main(){vP=position;vE=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader:`varying vec3 vP;varying vec3 vE;uniform vec3 uH;float ln(float a,float w){float f=abs(fract(a)-.5)*2.,d=fwidth(a)*2.;return smoothstep(1.-w-d,1.-w+d,f)*clamp(1.4-d*1.6,0.,1.);}
+void main(){vec3 d=normalize(vP-vE),p=vP;const float W=.8,B=-2.,T=-.64,D=4.2;float tx=((d.x>0.?W:-W)-p.x)/(abs(d.x)<1e-4?1e-4:d.x),ty=((d.y>0.?T:B)-p.y)/(abs(d.y)<1e-4?1e-4:d.y),tz=D/max(d.z,1e-4),t=min(tz,min(abs(tx),abs(ty)));vec3 h=p+d*t;float z=h.z-2.11;vec3 c;
+ if(t==abs(ty)){if(d.y>0.){c=vec3(.42,.42,.40)*(1.-.5*ln(z/.6,.03));c+=vec3(3.,3.1,3.)*step(abs(h.x),.09)*step(abs(fract(z/1.6)-.5),.38);}else c=vec3(.17,.165,.155)*(1.-.45*max(ln(z/.4,.03),ln(h.x/.4,.03)));}
+ else{float u=t==tz?h.x:z,y=(h.y+2.)/.09;c=vec3(.66,.65,.60);if(y>10.&&y<12.)c=uH*.8;if(y<2.)c=vec3(.05);float r=floor(y);c*=1.-.45*max(ln(y,.07),ln(u/.18+.5*mod(r,2.),.04));if(t==tz){float b=step(abs(h.x),.52)*step(abs(h.y+.98),.1);c=mix(c*.75,vec3(.03),b);}}
+ float k=.32+.68*smoothstep(0.,1.4,z);k*=.72+.28*cos((z/1.6-.5)*6.2832);gl_FragColor=vec4(c*k*.62,1.);}`}));
+      G.add(w);G.position.set(e.x,e.y,e.z);G.rotation.y=e.yaw;G.visible=false;this.scene.add(G);out.push(G);}return out;}
   // head and tail lamps of both trains
   lamps(){const m=new THREE.InstancedMesh(new THREE.CircleGeometry(.075,14),new THREE.MeshBasicMaterial({color:0xffffff}),8);for(let i=0;i<8;i++)m.setColorAt(i,new THREE.Color(...(i%4<2?[9,8.2,6.6]:[3.2,.12,.06])));m.frustumCulled=false;m.visible=false;this.scene.add(m);return m;}
 
@@ -90,8 +104,8 @@ export class Metro{
   front(i){const e=this.entr.find(e=>e.st===i),[x,z]=this.street(e,0,-6.5);return[x,z,e.yaw+PI];}
   go(e,down){const W=this.W,P=W.player;if(W.riding||!e?.s)return false;if(!this.free){if(!down&&this.below){const h=this.home();this.api.teleport(h.x,h.z,h.yaw);}else W.ui.toast('The metro is closed',2200);return false;}
     if(W.aboard?.on)W.aboard.leave();this.last=e;const f=e.f,s=e.s;for(let i=0;i<3;i++)setTimeout(()=>W.sfx.step('concrete',{}),120+i*230);
-    this.api.fade(()=>{if(down){this.at(s,HALL+.9,PL,f.z,B);this.build(B,1);this.api.teleport(B.x,B.z,s.yaw-PI/2,B.y);this.wake();this.solid(P.p);W.phys.w.step();W.log.push(['metro','down',s.name]);}
-      else{const[x,z]=this.street(e,0,1.15);this.api.teleport(x,z,e.yaw,e.y-2);W.scenery?.update();W.stream.solid([{x,y:e.y-1,z,r:7}],1e6);W.phys.w.step();this.api.teleport(x,z,e.yaw,e.y-2);this.sleep();W.log.push(['metro','up',s.name]);}});return true;}
+    this.api.fade(async()=>{if(down){this.at(s,HALL+.9,PL,f.z,B);this.build(B,1);this.api.teleport(B.x,B.z,s.yaw-PI/2,B.y);this.wake();this.solid(P.p);W.phys.w.step();W.log.push(['metro','down',s.name]);}
+      else{const[x,z]=this.street(e,0,1.15);this.api.teleport(x,z,e.yaw,e.y-2);W.scenery?.update();W.stream.solid([{x,y:e.y-1,z,r:7}],1e6);W.phys.w.step();this.api.teleport(x,z,e.yaw,e.y-2);this.sleep();W.log.push(['metro','up',s.name]);const c=this.api.cam;for(let i=0;i<9;i++)W.ter.update(c.position,W.fx_,W.fz_,6.3);await W.stream.settle(c,P.p,1300);}});return true;}
   wake(){if(this.on)return;this.on=true;for(const t of this.trains){this.move(t,0);t.settle();t.group.visible=true;}const d=this.api.dl;this.sky=U.uSkyT.value;U.uSkyT.value=this.grey||=grey();d.still=true;if(d.dome)d.dome.visible=false;}
   sleep(){if(!this.on)return;this.on=false;this.clear();for(const t of this.trains){for(const c of t.cars)t.body(c,false);t.group.visible=false;}for(const o of[...this.stations,...this.pieces])if(o.mesh)o.mesh.visible=false;this.arms.visible=this.board.visible=this.eyes.visible=false;this.beam.on=0;for(const k in this.lp)this.lp[k]?.set({v:0});this.crowd(null);
     const d=this.api.dl;U.uSkyT.value=this.sky;d.still=false;if(d.dome)d.dome.visible=true;d.dirty=1;d.jump=1;} // the sky works its light out again
@@ -146,7 +160,7 @@ export class Metro{
     if(on&&t.v>2){this.joint=(this.joint||0)+t.v*dt;if(this.joint>18){this.joint=0;W.sfx.play('rail_clack',{v:.35});}}}
 
   // ---- once a frame
-  update(dt){if(!this.on||!this.below)return;this.build(this.api.cam.position);this.hum(dt);const s=this.station(this.W.player.p);this.write(s);}
+  update(dt){{const c=this.api.cam.position,f=this.free&&!this.on;for(let i=0;i<this.entr.length;i++){const e=this.entr[i];this.doors[i].visible=f&&hypot(c.x-e.x,c.z-e.z)<45;}}if(!this.on||!this.below)return;this.build(this.api.cam.position);this.hum(dt);const s=this.station(this.W.player.p);this.write(s);}
   draw(a){if(!this.on)return;const C=this.api.cam.position,s=this.station(C);for(const q of this.stations)if(q.mesh)q.mesh.visible=hypot(q.x+OX-C.x,q.z-C.z)<260;for(const q of this.pieces)if(q.mesh)q.mesh.visible=hypot(q.x-C.x,q.z-C.z)<360;
     let n=0,near=null,nd=1e9;for(const t of this.trains){t.draw(a);for(const[i,z,y]of[[0,-1,0],[CARS-1,-1,1]]){const c=t.cars[i];for(const x of y?[-.82,.82]:[-1,1]){A.set(x,1.22,-8.075).applyQuaternion(c.g.quaternion).add(c.g.position);M.compose(A,Q.copy(c.g.quaternion).multiply(TURN),ONE);if(y)M.scale(B.set(.7,.7,.7));this.eyes.setMatrixAt(n++,M);}}const f=t.cars[0],d=hypot(f.p.x-C.x,f.p.z-C.z);if(d<nd){nd=d;near=f;}}this.eyes.count=n;this.eyes.visible=n>0;this.eyes.instanceMatrix.needsUpdate=true;
     const b=this.beam;if(near&&nd<95){const q=near.g;A.set(0,0,-1).applyQuaternion(q.quaternion);b.x=q.position.x+A.x*8.6;b.y=q.position.y+1.3;b.z=q.position.z+A.z*8.6;b.dx=A.x;b.dy=-.03;b.dz=A.z;b.on=1;}else b.on=0;

@@ -6,6 +6,7 @@ const YD=newYards(),STOPS=[];
 const {min,max,abs,hypot,sin,cos,floor,PI,atan2}=Math;
 const AV=[-85,25,135,245],ST=[-220,-147,-73,0,73,147,220],WEST=-240; // centre lines
 const SQ={x:80,z:36.5,w:92,d:56},PK={x:-113,z:0,w:32,d:250},GAR={x:190,z:-110};
+const APRON=[[-85.5,-75.2,-238,-225],[-85.5,-74.4,225,238]]; // pavement round the two entrances of the metro at the city's edge
 const inCity=(x,z)=>x>-98&&x<286&&abs(z)<248||x>-262&&x<-196&&abs(z)<166||x>PK.x-16&&x<-90&&abs(z)<140;
 const AVN=['RIVERSIDE AVE','FIRST AVE','SECOND AVE','HILL AVE'],STN=['NORTH ST','ALDER ST','CANAL ST','MARKET ST','FOUNDRY ST','BAKER ST','SOUTH ST'];
 export const city={
@@ -36,7 +37,7 @@ export const city={
   rough:(x,z,{noise,a,roadD,sm})=>inCity(x,z)?0:(noise(x/38+40,z/38+2)-.5)*.9+(a>0?a*42*(.4+noise(x/90+8,z/90+21))*(.05+.95*sm(8,90,roadD(x,z))):0),
   // drawn by scenery.js. They look at -z when yaw is 0
   cover:{seed:3,along:[['main',150,790,34],...[0,1,2,3,4,5].map(i=>['av0_'+i,0,99,25]),...[0,1,2,3,4,5].map(i=>['av1_'+i,0,99,25]),...[0,1,2,3,4,5].map(i=>['av2_'+i,0,99,25]),...[0,1,2,3,4,5].map(i=>['av3_'+i,0,99,25]),['dock0',0,200,30],['dock1',0,200,30]],fields:[[SQ.x,SQ.z,72,40,5]]},
-  stands:[{k:'subway',x:122.2,z:24,yaw:0,st:0},{k:'subway',x:37.8,z:50,yaw:PI,st:0},{k:'subway',x:-81,z:-240,yaw:PI,st:1},{k:'subway',x:-102.5,z:11,yaw:-PI/2,st:2},{k:'subway',x:-79.5,z:236,yaw:0,st:3},{k:'newsstand',x:58,z:62.2,yaw:0},{k:'newsstand',x:101,z:10.8,yaw:PI}],
+  stands:[{k:'subway',x:122.2,z:24,yaw:0,st:0},{k:'subway',x:37.8,z:50,yaw:PI,st:0},{k:'subway',x:-80,z:-232,yaw:PI,st:1},{k:'subway',x:-102.5,z:11,yaw:-PI/2,st:2},{k:'subway',x:-80,z:232,yaw:0,st:3},{k:'newsstand',x:58,z:62.2,yaw:0},{k:'newsstand',x:101,z:10.8,yaw:PI}],
   areas(area){area('plaza',SQ.x,SQ.z,SQ.w,SQ.d);area('park',PK.x,-73,PK.w,122);area('park',PK.x,73,PK.w,122);area('court',190,-183.5,58,13)},
   mx:x=>-236+(x+215)/520*478,
   busy:x=>x>-228&&x<252,
@@ -75,10 +76,11 @@ export const city={
   light:(r,t)=>t.kind==='main'&&r.kind==='av'||r.kind==='av'&&/st[245]/.test(t.id),
   // paved everywhere between the houses; a little green in the park and on the square
   ground(x,z,o,a,vn){if(a?.k==='plaza'){const u=abs(x-SQ.x),v=abs(z-SQ.z);return u>8&&v>9&&u<38&&v<21?'grass_ground':'sidewalk'}if(a?.k==='park')return abs(x-PK.x-3*sin(z/17))<1.7?'gravel':'grass_ground';if(a?.k==='court')return'asphalt';
-    if(!inCity(x,z))return null;if(inRects(YD.green,x,z))return'grass_ground';if(o&&o.r.kind==='backlane'&&o.e<1)return'asphalt';if(x<PK.x+16&&x>-200)return null;return vn(x/9+3,z/9)>.68?'gravel':vn(x/14,z/14+7)>.45?'asphalt':'sidewalk'},
+    if(!inCity(x,z))return null;if(inRects(APRON,x,z))return'sidewalk';if(inRects(YD.green,x,z))return'grass_ground';if(o&&o.r.kind==='backlane'&&o.e<1)return'asphalt';if(x<PK.x+16&&x>-200)return null;return vn(x/9+3,z/9)>.68?'gravel':vn(x/14,z/14+7)>.45?'asphalt':'sidewalk'},
   // the same as shapes for the ground's picture: concrete up to the kerbs, asphalt yards inside, walks across the square
   paved(){const L=[],R=(m,a,b,c,d)=>{for(const[x0,x1,z0,z1]of cut([a,b,c,d],YD.green.filter(g=>g[0]<b&&g[1]>a&&g[2]<d&&g[3]>c)))L.push({m,x:(x0+x1)/2,z:(z0+z1)/2,yaw:0,x0:(x0-x1)/2,x1:(x1-x0)/2,z0:(z0-z1)/2,z1:(z1-z0)/2})};
     for(let k=0;k<3;k++)for(let i=0;i<6;i++){if(k===1&&i===3)continue;const a=[AV[k]+6,AV[k+1]-6,ST[i]+4.6,ST[i+1]-4.6];R('concrete',a[0],a[1],a[2],a[3]);R('asphalt',a[0]+9,a[1]-9,a[2]+9,a[3]-9)}
+    for(const a of APRON)R('concrete',...a);
     const{x,z,w,d}=SQ;R('concrete',x-8,x+8,z-d/2,z+d/2);R('concrete',x-w/2,x+w/2,z-9,z+9);for(const s of[-1,1]){R('concrete',x-w/2,x+w/2,z+s*24.5-3.5,z+s*24.5+3.5);R('concrete',x+s*42-4,x+s*42+4,z-d/2,z+d/2)}
     for(const s of[-1,1]){R('concrete',WEST+s*6,WEST+s*14,-166,160);R('asphalt',WEST+(s>0?14:-24),WEST+(s>0?42:-14),-164,158)}
     return L},

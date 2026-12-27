@@ -172,7 +172,7 @@ export function stationParts(st){
     b.quad([x1,ty,z0],[DX-x1,HT-ty,0],[0,0,f.w],LI.plaster,C('#dedbd0'),{ao:.9});solid(x2-.3,PL,z0-.3,x2,ty,z1+.3);b.wx(x2,1,z0,z1,PL+h,PL+h+2.1,TILE,WHITE);b.wx(x2,1,z0,z1,PL+h+2.1,ty,PAINT,C('#dfe9f2'),{em:1.5});b.down(ty,x2,x1,z0,z1,PAINT,C('#dfe9f2'),{em:1.7}); // the light well of the street
     lamp(x1-.5,ty-.35,f.z,3.6,9,[.92,.97,1.05]);const sg=AT.way(f.way);b.box(DX,HT-.52,f.z-1.24,DX+.05,HT-.18,f.z+1.24,PAINT,BLACK,{no:'x-'});b.wx(DX+.055,1,f.z-1.22,f.z+1.22,HT-.5,HT-.2,SIGN,WHITE,{uv:sg});}
   for(const x of[-8.9,-11.6,-14.2])for(const e of[-2.1,2.1]){const id=lamp(x,HT-.2,hz+e,2.5,8);b.down(HT-.01,x-.55,x+.55,hz+e-.28,hz+e+.28,PAINT,TUBE,{em:2.4,id});lamps[id].flat=1;}
-  const geo=b.geo(),run=light(b,lamps,[.05,.052,.055]),bake=()=>{const a=geo.attributes.aL;run(a.array);a.needsUpdate=true;};bake();return{geo,boxes,lamps,bake,arms,tris:b.I.length/3};}
+  const geo=b.geo(),run=light(b,lamps,[.085,.087,.09]),bake=()=>{const a=geo.attributes.aL;run(a.array);a.needsUpdate=true;};bake();return{geo,boxes,lamps,bake,arms,tris:b.I.length/3};}
 // the hole the tunnel makes, from the right foot over the top to the left one
 export function mouth(){const o=[[2.2,BED],[2.2,1.4]];for(let i=0;i<=12;i++){const w=PI*i/12;o.push([2.2*cos(w),2.2+2.2*sin(w)]);}o.push([-2.2,1.4],[-2.2,BED]);return o;}
 
