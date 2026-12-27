@@ -2,6 +2,7 @@
 import {makeBuilding} from './buildings.js';
 import {URBAN_PLANS} from './urban.js';
 import {DOCK_PLANS} from './docks.js';
+import {CASTLE_PLANS} from './castle.js';
 // colours are written as paint-chart values; the textures darken a tint by about a third, so the big surfaces are lifted a little
 const lift=(c,k,g)=>{const v=[0,2,4].map(i=>parseInt(c.substr(i,2),16)/255),l=v[0]*.3+v[1]*.59+v[2]*.11;return'#'+v.map(x=>Math.round(Math.min(1,(x+(l-x)*g)*k)*255).toString(16).padStart(2,'0')).join('')};
 const pal=(...a)=>a.map(s=>{const[wall,trim,door,roof,accent]=s.split(' ');return{wall:lift(wall,1.12,.14),trim:'#'+trim,door:lift(door,1.15,.05),roof:lift(roof,1.12,.1),accent:lift(accent,1.12,.08)}});
@@ -26,6 +27,8 @@ const C={
  brickc:pal('9c5e4c d8cfba 24382c 4c4c4e 24504a','b58a62 e4dac4 2a3a4a 5a5a5c 7a2e28','7c4a40 cfc6b4 1e2a34 48484a 2c4a6a','c4a888 efe8d8 3a2a24 5c5a56 3a5a3c','a8705a e0d6c2 5a2a24 525254 8a5a24','8a6a5c d8cfba 2a3432 4e4c4a 5a2c40'),
  limestone:pal('d2c8b2 e8e2d2 2a3432 5c5c5e 2a4a5a','bfb6a4 e4dccb 24382c 58585a 6a2a26','dcd4c2 f0eadc 3a2c24 626260 2c5046','b0aaa0 dcd6c8 23323e 505254 8a6a2c'),
  stuccoc:pal('d8c4a0 f2ead8 3a5a52 5c5a56 8a3a2a','b8c0b4 f0ece0 5a3426 56585a 2c5a5e','e0d4c0 f6f0e2 2c4236 5e5c58 b07a2a','c89a80 f0e6d4 2a3a4a 5a5654 2c4a3a'),
+  // lime plaster between dark timbers
+ medi:pal('e6dcc4 4b3626 5b4028 a8583c 7a2a22','dccba6 4b3626 5b4028 c2a468 2f4a6a','efe9da 3e2c20 4a3420 62666a 5f6b4a','d8c0a0 5a4230 5b4028 9a5038 7a2a22','cfc3aa 4b3626 4a3420 7d6a54 3f5566'),
  civic:pal('aa7e70 f4f0e6 2a3a4a 5a5a5c 2a3a4a','d8d0c0 fbf9f2 6a2a24 585a5e 4a5a4a','b89c88 f7f3e8 24382c 545456 24382c','efece2 fbfaf6 7a2e28 5c5e62 3a4a5a')
 };
 const garage=(s,at,w,d,o={})=>({s,at,w,d,k:'garage',...o});
@@ -179,6 +182,9 @@ const E={
  tw_deco:{e:{x0:-10.3,x1:10.3,z0:-10,z1:11.4},front:0},
  tw_conc:{e:{x0:-10.8,x1:10.8,z0:-10,z1:11.4},front:0},
  tw_hotel:{e:{x0:-9.3,x1:9.3,z0:-10,z1:11.4},front:0},
+ parking_garage:{e:{x0:-15,x1:15,z0:-16,z1:16.3},front:0},
+ site_frame:{e:{x0:-9,x1:14.4,z0:-9,z1:9.3},front:0},
+ lookout:{e:{x0:-3.1,x1:3.1,z0:-3.3,z1:3.3},front:0},
  hr_walk:{e:{x0:-6.05,x1:6.05,z0:-9.45,z1:9.9},front:-3.75},
  hr_narrow:{e:{x0:-5.05,x1:5.05,z0:-9.45,z1:9.9},front:-2.75},
  hr_sliver:{e:{x0:-4.05,x1:4.05,z0:-8.45,z1:8.9},front:-1.75},
@@ -191,15 +197,32 @@ const E={
  hr_deco:{e:{x0:-11.05,x1:11.05,z0:-10.95,z1:11.4},front:0},
  hr_bronze:{e:{x0:-9.05,x1:9.05,z0:-9.95,z1:10.4},front:0},
  hr_glass:{e:{x0:-11.05,x1:11.05,z0:-10.95,z1:11.4},front:0},
- parking_garage:{e:{x0:-15,x1:15,z0:-16,z1:16.3},front:0},
- site_frame:{e:{x0:-9,x1:14.4,z0:-9,z1:9.3},front:0},
- lookout:{e:{x0:-3.1,x1:3.1,z0:-3.3,z1:3.3},front:0},
  ship_star:{e:{x0:-42.3,x1:42.2,z0:-7.4,z1:12.2},front:-21},
  quay_crane:{e:{x0:-9.3,x1:9.3,z0:-5.2,z1:5.2},front:0},
  wh_grey:{e:{x0:-13.1,x1:13.1,z0:-9.5,z1:9.5},front:-6.7},
  wh_blue:{e:{x0:-13.1,x1:13.1,z0:-9.5,z1:9.5},front:-6.7},
  wh_red:{e:{x0:-13.1,x1:13.1,z0:-9.5,z1:9.5},front:-6.7},
- light_tower:{e:{x0:-4.6,x1:4.6,z0:-4.6,z1:4.7},front:0}
+ light_tower:{e:{x0:-4.6,x1:4.6,z0:-4.6,z1:4.7},front:0},
+ cas_corner:{e:{x0:-5,x1:5,z0:-5,z1:5},front:0},
+ cas_wall_n:{e:{x0:-27,x1:27,z0:-2.1,z1:2.9},front:0},
+ cas_wall_s:{e:{x0:-9.5,x1:9.5,z0:-2.1,z1:1.6},front:0},
+ cas_wall_e:{e:{x0:-22,x1:22,z0:-2.1,z1:2.9},front:0},
+ cas_gate:{e:{x0:-8.2,x1:8.2,z0:-4.5,z1:7.5},front:0},
+ cas_keep:{e:{x0:-10,x1:10,z0:-8.6,z1:8.6},front:0},
+ cas_hall:{e:{x0:-11.35,x1:11.35,z0:-5.6,z1:5.6},front:0},
+ smithy_m:{e:{x0:-5.4,x1:5.4,z0:-3.7,z1:4.4},front:0},
+ church_m:{e:{x0:-5.4,x1:5.4,z0:-10.3,z1:12.7},front:0},
+ stable_m:{e:{x0:-8.4,x1:8.4,z0:-4,z1:4.7},front:0},
+ barn_m:{e:{x0:-8.8,x1:8.8,z0:-5.5,z1:5.5},front:0},
+ windmill_m:{e:{x0:-4.2,x1:4.2,z0:-4.2,z1:5.1},front:0},
+ th_cot:{e:{x0:-4.05,x1:4.05,z0:-3.8,z1:3.3},front:1.33},
+ th_long:{e:{x0:-5.65,x1:5.65,z0:-3.9,z1:3.4},front:-0.6},
+ th_two:{e:{x0:-3.85,x1:3.85,z0:-4.7,z1:4.7},front:1.26},
+ th_wide:{e:{x0:-5.05,x1:5.05,z0:-4.5,z1:4.45},front:0},
+ th_tall:{e:{x0:-3.25,x1:3.25,z0:-5.1,z1:5.3},front:1.04},
+ th_bake:{e:{x0:-4.15,x1:4.15,z0:-4.6,z1:4.55},front:1.37},
+ tavern_m:{e:{x0:-6.65,x1:6.65,z0:-5.2,z1:5.25},front:0},
+ barracks:{e:{x0:-6.85,x1:6.85,z0:-4,z1:3.5},front:-0.6}
 };
 // how the back yard is reached: a cedar, grey or painted deck, a roofed one, or a paved terrace
 const BK={foursq:{cover:1,dc:'#8c8880'},farm_classic:{cover:1,dc:'#8c8880'},col_center:{cover:1},col_porch:{cover:1,dc:'#9a9288'},tudor:{back:'patio'},medit:{back:'patio'},spanish:{back:'patio'},mid_low:{back:'patio'},mid_butterfly:{back:'patio'},modern_box:{back:'patio'},modern_shed:{dc:'#6a625a'},ranch_long:{back:'patio'},ranch_hip:{back:'patio'},ranch_small:{dc:'#8c8880'},ranch_ell:{dc:'#a87a5a'},split:{back:'patio'},col_brick:{back:'patio'},col_garage:{dc:'#8c8880'},cape:{dc:'#938e84'},cot_story:{back:'patio'},cot_ell:{dc:'#cfcac0'},craft_side:{dc:'#7a5a44'},craft_clip:{dc:'#8c8880'},vic_ell:{dc:'#8c8880'},folk:{dc:'#cfcac0'},fam_side:{dc:'#8c8880'},dutch:{dc:'#8c8880'},farm_gable:{cover:1,dc:'#938e84'},farm_long:{dc:'#8c8880'},log_cabin:{dc:'#7a5a40'}};
@@ -208,7 +231,7 @@ const EX=k=>E[k]||{e:{x0:-6,x1:6,z0:-6,z1:7},front:0};
 export const PLANS={};
 for(const k in H){const q=H[k],x=EX(k);PLANS[k]={spec:{type:'house',h:q.h},e:x.e,front:x.front,gar:x.gar||null,area:[q.t],w:q.w,pals:C[q.p]}}
 for(const k in O){const[t,p,w,spec]=O[k],x=EX(k),main=!/row|barn|shed|church/.test(k);PLANS[k]={spec,e:x.e,front:x.front,gar:x.gar||null,area:main?['main',...t]:t,w,pals:C[p]}}
-for(const[k,area,p]of[...URBAN_PLANS,...DOCK_PLANS]){const x=EX(k);PLANS[k]={spec:{type:'urban',style:k},e:x.e,front:x.front,gar:null,area,w:10,pals:C[p]}}
+for(const[k,area,p]of[...URBAN_PLANS,...DOCK_PLANS,...CASTLE_PLANS]){const x=EX(k);PLANS[k]={spec:{type:'urban',style:k},e:x.e,front:x.front,gar:null,area,w:10,pals:C[p]}}
 const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
 const rng=s=>()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0),((s^s>>>14)>>>0)/4294967296);
 // The same key always gives the same geometry; pal only changes colours. mirror flips it left to right.

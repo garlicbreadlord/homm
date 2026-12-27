@@ -46,7 +46,7 @@ class Way {
 export class Taxis {
   // Where they begin: spread over the map, never two near each other
   static start(W) {
-    const kind = VEHICLE_KINDS.includes('waymo') ? 'waymo' : 'taxi', L = ROADS.filter(r => usable(r) && r.len > 60 && (good(r, 1, r.len * .4) || good(r, -1, r.len * .6))), n = L.length ? { city: 9, harbor: 4, snow: 3 }[TOWN.id] || 6 : 0, out = [];
+    const kind = VEHICLE_KINDS.includes('waymo') ? 'waymo' : 'taxi', L = ROADS.filter(r => usable(r) && r.len > 60 && (good(r, 1, r.len * .4) || good(r, -1, r.len * .6))), n = L.length && !TOWN.old ? { city: 9, harbor: 4, snow: 3 }[TOWN.id] || 6 : 0, out = [];
     for (let k = 0; k < 400 && out.length < n; k++) { const r = L[floor(random() * L.length)], s = r.len * (.15 + random() * .7), dir = random() < .5 ? 1 : -1; if (!good(r, dir, s)) continue; const p = place(r, dir, s); if (out.some(o => hypot(o.x - p.x, o.z - p.z) < 120)) continue; out.push({ kind, x: p.x, z: p.z, y: null, yaw: atan2(-p.dx, -p.dz), taxi: { r, dir, s }, own: 1, color: kind === 'taxi' ? '#f0b01e' : '#eceeed' }); }
     return out;
   }

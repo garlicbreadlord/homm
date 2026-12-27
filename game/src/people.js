@@ -2,6 +2,7 @@
 // W.people.spawn(x,z,{sex,top,...,still}) puts one there, clear() sends all away, max limits the number (null: the town decides).
 import {ride,seen} from './rider.js';
 import * as THREE from 'three';
+import {SPEC} from './maps/index.js';
 import {TOWN,along,roadsAt,lotAt,waterD,bridgeAt,pavedAt,deckAt} from './town.js';
 import {Crowd,Pose,lookOf,HITS,JOINT,PART,PARENT,NB,TW,HIPS,CHEST,HEAD,UAL,UAR,FAL,FAR,HAL,HAR,THL,THR,SHL,SHR,FTL,FTR} from './body.js';
 import {HitMethods} from './hits.js';
@@ -43,7 +44,7 @@ const q0=new THREE.Quaternion(),q1=new THREE.Quaternion(),q2=new THREE.Quaternio
 
 let ID=0;
 class Person{
-  constructor(M,x,z,o={}){this.M=M;this.id=++ID;this.t='person';this.snd='fabric';this.L=lookOf(o);this.s=cl(this.L.tall,.85,1.15);this.x=x;this.z=z;this.y=M.floor(x,z);this.yaw=o.yaw??R(-PI,PI);this.v=0;this.vx=0;this.vz=0;this.pace=(this.L.old?1.0:1.28)+R(-.14,.22);this.pose=new Pose();this.pose.big=this.L.heavy||0;this.pose.apron=this.L.bits&BIT.apron;this.pose.f=this.L.f;this.hp=100;this.state=o.still?'stand':'walk';this.still=!!o.still;this.till=0;this.lane=R(-.8,.8);this.slot=M.crowd.take(this.L);this.think=random()*.2;this.cool=R(3,14);this.look=[0,0];this.stuck=0;this.px=x;this.pz=z;this.wt=0;this.age=0;this.mine=!!o.mine;this.blinkT=R(1,4);
+  constructor(M,x,z,o={}){this.M=M;this.id=++ID;this.t='person';this.snd='fabric';if(SPEC?.folk&&!o.costume&&!o.wizard)o={...o,work:null,costume:SPEC.folk(x,z,random)};this.L=lookOf(o);this.s=cl(this.L.tall,.85,1.15);this.x=x;this.z=z;this.y=M.floor(x,z);this.yaw=o.yaw??R(-PI,PI);this.v=0;this.vx=0;this.vz=0;this.pace=(this.L.old?1.0:1.28)+R(-.14,.22);this.pose=new Pose();this.pose.big=this.L.heavy||0;this.pose.apron=this.L.bits&BIT.apron;this.pose.f=this.L.f;this.hp=100;this.state=o.still?'stand':'walk';this.still=!!o.still;this.till=0;this.lane=R(-.8,.8);this.slot=M.crowd.take(this.L);this.think=random()*.2;this.cool=R(3,14);this.look=[0,0];this.stuck=0;this.px=x;this.pz=z;this.wt=0;this.age=0;this.mine=!!o.mine;this.blinkT=R(1,4);
     this.pos=new V3(x,this.y,z);this.parts={};this.anim={x,y:0,z,yaw:0,s:this.s,v:0,look:this.look,ground:(a,b)=>M.floor(a,b)};this.go(null);}
   get p(){return undefined;} // pieces of the town have p; people do not
   get dead(){return this.hp<=0;}
@@ -104,7 +105,7 @@ export class People{
   touch(e,d){const q=e.person;this.W.sfx.play('rustle',{p:q.pos,v:.8});if(q.rag){q.thaw();q.push(e.part,d,16);return;}q.vx+=d.x*1.1;q.vz+=d.z*1.1;q.pose.fx+=.1;if(!(q.fear>0)){q.greet=1.2;q.nudge=(q.nudge||0)+1;if(q.nudge%3===0){this.say(q,pick(ANGRY));this.voice(q,'voice_ouch',.5);}}}
   room(keep){const f=this.list.filter(p=>p.rag?.b&&p!==keep);if(f.length>=(this.W.q.low?2:7))f.sort((a,b)=>b.rag.t-a.rag.t)[0].freeze();}
   // how many people suit this place and hour
-  want(){const W=this.W;if(!this.on)return 0;let k=this.goal??0;if(this.max!=null)return min(this.max,48);const tm={day:1,morning:.75,dawn:.3,dusk:.45,night:.08}[W.time]??1;return max(0,Math.round(min(W.q.low||W.q.lite?10:25*(TOWN.crowd||1),k)*tm*(W.weather==='clear'?1:.5))-(W.shops?.n||0)-(W.cookout?.n||0));}
+  want(){const W=this.W;if(!this.on)return 0;let k=this.goal??0;if(this.max!=null)return min(this.max,48);const tm={day:1,morning:.75,dawn:.3,dusk:.45,night:.08}[W.time]??1;return max(0,Math.round(min(W.q.low||W.q.lite?10:25*(TOWN.crowd||1),k)*tm*(W.weather==='clear'?1:.5))-(W.shops?.n||0)-(W.cookout?.n||0)-(W.posts?.n||0));}
   // ---- every step
   update(dt){const W=this.W,P=W.drive?W.drive.pos:W.player.p,cam=W.cam.position;this.t+=dt;
     if(!W.drive&&W.player.noise>.93&&W.t-this.gun>.25){this.gun=W.t;this.alarm(P,48);}

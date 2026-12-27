@@ -26,7 +26,8 @@ export async function loadModels(file='models.png'){
 export function weeds(town){
   const out=[];let s=40961;const r=()=>(s=s*16807%2147483647)/2147483647,vn=(x,z)=>{const i=Math.floor(x),j=Math.floor(z),f=(a,b)=>{const q=Math.sin(a*127.1+b*311.7)*43758.5453;return q-Math.floor(q);},u=x-i,v=z-j,a=u*u*(3-2*u),b=v*v*(3-2*v);return(f(i,j)*(1-a)+f(i+1,j)*a)*(1-b)+(f(i,j+1)*(1-a)+f(i+1,j+1)*a)*b;};
   const H=town.SIZE/2-3,lot=(x,z,m)=>{for(const l of town.lotsNear(x,z,34)){const c=Math.cos(l.yaw),n=Math.sin(l.yaw),a=x-l.x,b=z-l.z,X=a*c-b*n,Z=a*n+b*c,e=l.e||{x0:-6,x1:6,z0:-6,z1:6};if(X>e.x0-m&&X<e.x1+m&&Z>e.z0-m&&Z<e.z1+m)return l;}return null;};
-  const free=(x,z)=>{if(Math.abs(x)>H||Math.abs(z)>H)return 0;const g=town.groundAt(x,z);return(g.a||0)+(g.s||0)<.08&&(g.r||0)<.5&&town.waterD(x,z)>.25&&(town.roadAt(x,z)?.e??9)>.22;};
+  const PV=town.PLAN?.paved||[],slab=(x,z)=>PV.some(q=>{const c=Math.cos(q.yaw),n=Math.sin(q.yaw),a=x-q.x,b=z-q.z,X=a*c-b*n,Z=a*n+b*c;return X>q.x0-.3&&X<q.x1+.3&&Z>q.z0-.3&&Z<q.z1+.3;});
+  const free=(x,z)=>{if(Math.abs(x)>H||Math.abs(z)>H||slab(x,z))return 0;const g=town.groundAt(x,z);return(g.a||0)+(g.s||0)<.08&&(g.r||0)<.5&&town.waterD(x,z)>.25&&(town.roadAt(x,z)?.e??9)>.22;};
   const add=(k,x,z,sz,m=1.2)=>{if(!free(x,z)||lot(x,z,m))return 0;out.push({k,v:r()<.6?0:1,x,z,s:sz,yaw:r()*6.28});return 1;};
   for(const R of town.ROADS){let carry=0;for(let i=1;i<R.pts.length;i++){const[a,b]=R.pts[i-1],[c,d]=R.pts[i],L=Math.hypot(c-a,d-b),dx=(c-a)/L,dz=(d-b)/L;for(let t=carry;t<L;t+=1.35)for(const q of[-1,1]){const x=a+dx*t,z=b+dz*t,p=vn(x*.07+q*9,z*.07);if(p<.42)continue; // in drifts, not in a row
         const o=R.w/2+.35+r()*r()*2.6,X=x-dz*o*q+(r()-.5)*.8,Z=z+dx*o*q+(r()-.5)*.8,near=lot(X,Z,9);if(R.walk){if(r()<.12)add('weeds',X,Z,.24+r()*.14);}else{if(near&&r()<.72)continue;add('weeds',X,Z,(near?.34:.5)+r()*.4*p);} // people mow the strip beside a sidewalk

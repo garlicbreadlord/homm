@@ -33,11 +33,14 @@ const FOOD = { food: 1 }, SHOPS = {
   bank: { top: '#2a2c34', hi: ['Good day. Do you have an account with us? No?', 'Welcome to the savings bank.'], life: 'I count other people\'s money. It is very calming.', sell: [] },
   postoffice: { top: '#3a5a86', hi: ['Next window. I am joking, there is one window.'], life: 'Half the letters are for houses that you knocked down.', sell: [it('letters', 1), it('tape', 3)], buy: { paper: 1 } },
   motel: { top: '#7a4a3a', late: 1, hi: ['Room or directions?'], life: 'Room six has a view. I will not say of what.', sell: [it('towel', 3), it('soap', 2)] },
+  tavern_m: { top: '#6a4a2c', late: 1, hi: ['Sit, sit. The stew is hot.', 'Welcome to the Crooked Crown. Mind the step, it is crooked, too.'], life: 'The crown on the sign was straight once. Then came a wedding.', sell: [it('beer', 2, 'Mug of ale'), meal('Bowl of stew', 4, 'Do not ask what is in it. It works.'), it('cheese', 3), it('cards', 3)], buy: FOOD, k: 1.5 },
+  th_bake: { top: '#e8dcc4', hi: ['Good timing, the loaves just came out.', 'Hello, dear. Smell that?'], life: 'I am up before the rooster. He resents it.', sell: [it('pie', 4), it('flour', 2), it('eggs', 2), it('butter', 2)], buy: FOOD },
+  smithy_m: { top: '#4a3a2c', hi: ['Mind the sparks.', 'Speak up! The hammer took my left ear.'], life: 'Horseshoes, mostly. Everybody wants a sword. Nobody wants to pay for a sword.', sell: [gun('axe', 'Axe', 14), gun('hammer', 'Sledgehammer', 24), it('nails', 2), it('scrap', 2)], buy: { metal: 1.8, bone: 1 } },
   cinema: { top: '#7a2a2c', late: 1, hi: ['One for the matinee? Go right in, it is free.', 'It starts when you walk in. It is that kind of cinema.'], life: 'I have seen every ending four hundred times. Now we show the news. It has you in it, did you know?', sell: [it('soda', 2)] } };
 // What a shop somewhere sells is never worth more than half of what it costs there, or one could buy and sell for ever
 const CAP = {}; for (const S of Object.values(SHOPS)) for (const g of S.sell) if (g.id && g.p) CAP[g.id] = min(CAP[g.id] ?? 1e9, g.p / 2);
 // what they wear for it: an apron in this colour over a pale shirt, or a uniform
-const APRON = { grocery: '#2f6f4a', hardware: '#7c5a34', bakery: '#e8dcc4', cafe: '#4a3428', diner: '#b03028', bar: '#1f2226', barber: '#26303a', workshop: '#5a4a34' }, UNIFORM = { police: 'police', firestation: 'fire' };
+const APRON = { grocery: '#2f6f4a', hardware: '#7c5a34', bakery: '#e8dcc4', cafe: '#4a3428', diner: '#b03028', bar: '#1f2226', barber: '#26303a', workshop: '#5a4a34', tavern_m: '#5a4028', th_bake: '#e8dcc4', smithy_m: '#3e2f24' }, UNIFORM = { police: 'police', firestation: 'fire' };
 const wear = k => APRON[k] ? { work: 'apron', outer: APRON[k], top: pick(['#e9e6de', '#b9d0d8', '#8a8f94', '#c9b48a', '#5f7fa3']) } : UNIFORM[k] ? { work: UNIFORM[k] } : { top: SHOPS[k].top };
 const NEAR = 30, FAR = 42, THEFT = ['Hey! Hands out of my register!', 'I saw that! Put it back!'];
 const hash = s => { let h = 7; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };

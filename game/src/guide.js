@@ -1,6 +1,7 @@
 // A first visit to free play: a few small things to do, the best one first, one after another, in the box where the story puts its goals. Each goes on when it is
 // done, or by itself after a while, and never comes back once seen. Also says what a rift is to whoever comes near one.
 // W.guide = new Guide(W); update(dt)
+import { SPEC } from './maps/index.js';
 const STEPS = [
   { t: 'Break something', h: W => { const n = W.ui.slots.findIndex(q => /^(hammer|axe|crowbar)$/.test(q?.id)); return `${n < 0 ? 'Anything' : `Press ${n + 1} for the ${W.ui.slots[n].name.toLowerCase()} and hit anything. The fence`} will do. Every wall, window and tree in this town can come down`; }, done: (W, g) => g.broken > 2, wait: 100 },
   { t: 'Go for a drive', h: 'Walk up to any car and press E to get in', done: W => W.drive, wait: 150 },
@@ -9,6 +10,7 @@ const STEPS = [
   { t: 'Get a place of your own', h: 'The house with the sign is for sale. People pay for favors: walk up to anybody and press E. Shops buy what you find and hunt', wait: 40, done: W => W.home?.lot, sale: 1 },
   { t: 'The town is yours', h: 'J is your notebook, with everything there is to do. M is the map, K makes things, I shows your pockets', wait: 14 },
 ];
+if (SPEC?.old) STEPS.splice(1, 1); // no cars stand about on the maps of long ago
 export class Guide {
   constructor(W) { this.W = W; this.t = 0; this.up = null; this.broken = 0; const de = W.des, gone = de.gone.bind(de); de.gone = (e, how) => { gone(e, how); this.broken++; }; }
   at() { return this.W.ui.seen?.guide | 0; }

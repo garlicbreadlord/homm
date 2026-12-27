@@ -25,9 +25,12 @@ export const CURL=BIT.cap; // hands closed round something: a bit of the older h
 export const carried=w=>FACE[(w||0)%FACE.length]&FWD?1:0;
 export let FRIENDS=null,FINE=0;const FACE=[32,64,128,4096,8192,1<<14,1<<15,1<<16,BIT.skirt], /* nobody wears a skirt with those heads, so the ninth has its bit */
   OWN=BIT.beard|BIT.glasses|BIT.sunhat|BIT.cap|BIT.short|BIT.messy|BIT.long|BIT.bob|BIT.pony;
+// Maps of another time (tools/people/costume.py): '' | 'medieval' | 'japan'. Set before the first Crowd is made. The parts of that set take the place
+// of the work clothes, the fighter's helmet and the knitted things with the same bits, and lookOf({costume}) puts them on
+export const ERA={now:''};
 export const headbits=()=>FRIENDS?FACE.reduce((a,b)=>a|b):FACE.slice(0,8).reduce((a,b)=>a|b);
-export const skirts=s=>FRIENDS?s.replaceAll('(has&16)','0'):s; // the ninth head's bit is no skirt to the shader
-export const wears=L=>{let b=L.bits;if(FRIENDS){b=b&~(HEADS|OWN|BIT.skirt|BIT.blouse);if(b&WORK)b=b&~(BIT.jacket|BIT.sweater|BIT.shorts|(b&BIT.police?BIT.tee:0));if(!(b&TOPS))b|=BIT.shirt;if(!(b&BIT.shorts))b|=BIT.trousers;if(FINE){if(!(b&TOPS&FINE))b=b&~TOPS|BIT.shirt;if(b&BIT.shorts&~FINE)b=b&~BIT.shorts|BIT.trousers;} /* only clothes of the newer, finer kind (tools/people/outfit.py), as far as there are any */return(b|gear(L)|warm(L)|FACE[(L.who||0)%FACE.length])>>>0;}if(!(b&HEADS))b|=L.f?BIT.head4:BIT.head0;if(!(b&TOPS))b|=BIT.shirt;if(!(b&(BIT.shorts|BIT.skirt)))b|=BIT.trousers;return b>>>0;};
+export const skirts=s=>{if(FRIENDS)s=s.replaceAll('(has&16)','0');if(!ERA.now)return s;for(const[a,b]of eras())s=s.replaceAll(a,b);return s;}; // the ninth head's bit is no skirt to the shader
+export const wears=L=>{let b=L.bits;if(FRIENDS){b=b&~(HEADS|OWN|BIT.skirt|BIT.blouse);if(b&WORK&&!ERA.now)b=b&~(BIT.jacket|BIT.sweater|BIT.shorts|(b&BIT.police?BIT.tee:0));if(!(b&TOPS))b|=BIT.shirt;if(!(b&BIT.shorts))b|=BIT.trousers;if(FINE){if(!(b&TOPS&FINE))b=b&~TOPS|BIT.shirt;if(b&BIT.shorts&~FINE)b=b&~BIT.shorts|BIT.trousers;} /* only clothes of the newer, finer kind (tools/people/outfit.py), as far as there are any */return(b|gear(L)|warm(L)|FACE[(L.who||0)%FACE.length])>>>0;}if(!(b&HEADS))b|=L.f?BIT.head4:BIT.head0;if(!(b&TOPS))b|=BIT.shirt;if(!(b&(BIT.shorts|BIT.skirt)))b|=BIT.trousers;return b>>>0;};
 // what is painted how: 0 shirt, 1 head, 2 skin, 3 trousers and skirts, 4 straw, 5 frame of glasses, 6 hair, 7 shoes, 8 jacket, 9 eyes, 10 lashes, 11 cap
 let DATA=null,TEX=null;
 export async function loadFigure(){if(DATA)return;const b=await loadBytes('people.png'),n=new DataView(b.buffer,b.byteOffset).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n))),d=b.subarray(4+n),S=32;FRIENDS=h.friends||null;FINE=h.fine||0;
@@ -38,7 +41,8 @@ export function textures(){if(TEX)return TEX;const t=(f,cs)=>{return soon('model
 export function buildFigure(q){ // q: 1 near by, 0 far off
   const P=[],N=[],M=[],T=[],S=[],V=[],F=[],H=[],I=[],W=[],need=[],lv=[];let LV=0;
   const add=(x,y,z,n,m,u,v,b0,b1,w,zone,bit,f,h)=>{P.push(x,y,z);N.push(...n);M.push(...m);T.push(u,v);S.push(b0,b1,w,zone);need.push(bit>>>0);lv.push(LV);V.push(q?0:bit);F.push(...f);H.push(...h);W.push(w>.5?b1:b0);}; // near by, only what is worn is in the index (Crowd.worn), so the shader need not look
-  for(const d of DATA){if(!!d.q!==!!q)continue;LV=d.l||0;const o=P.length/3,t=(a,i)=>a.subarray(i*3,i*3+3);
+  const mine=new Set(ERA.now?DATA.filter(d=>d.set===ERA.now).map(d=>d.b):[]);
+  for(const d of DATA){if(!!d.q!==!!q||(d.set?d.set!==ERA.now:d.z===14&&mine.has(d.b)))continue;LV=d.l||0;const o=P.length/3,t=(a,i)=>a.subarray(i*3,i*3+3);
     for(let i=0;i<d.n;i++)add(...t(d.P,i),t(d.N,i),t(d.M,i),d.T[i*2],d.T[i*2+1],d.B[i*3],d.B[i*3+1],d.B[i*3+2],d.z+(d.z===6||d.z===13?min(1,d.C[i])*.4-.2:d.z===1&&!q?.25:0),d.b,t(d.F,i),t(d.H,i));for(const i of d.I)I.push(o+i);}
   LV=0;
   // things made here: a grid of points, smooth normals
@@ -224,3 +228,30 @@ if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>(nw?(has&${TUCK})!=0?.985:.93:.79)||zn<.5&&(
  if(bump!=0.||eb!=vec2(0.)){vec3 dpx=dFdx(-vViewPosition),dpy=dFdy(-vViewPosition);float bxx=dFdx(bump)+eb.x,byy=dFdy(bump)+eb.y;vec3 R1=cross(dpy,normal),R2=cross(normal,dpx);float det=dot(dpx,R1);normal=normalize(abs(det)*normal-sign(det)*(bxx*R1+byy*R2));}
 }
 `;
+
+// ------------------------------------------------------------------ costumes: what the shader does differently on a map of another time
+const CLOTHS=`else if(zn>13.5&&vT.x<0.){ // -uv.x*16: iron, mail, wool, tabard, leather, laced rows, gold, wrapped cloth, hood, clay plates, a knot of hair, cord; uv.y: 1 at a rim
+  float m=floor(-vT.x*16.),e_=smoothstep(.55,.95,vT.y),gr=vn(p.xy*420.+p.zz*330.),sp=vn(p.xy*34.+p.zz*29.),an=atan(p.x,-p.z-.03);nm=vec2(0.);vec2 u=vec2(side>.17&&p.y<1.45?p.z:p.x,p.y);
+  if(p.y>1.5)u.x=atan(p.x,-p.z)*.12;else if(p.y<.98&&p.y>.5)u.x=an*.2;
+  if(m<.5){c=pHat.rgb*(.80+.18*gr)*mix(.72,1.15,sp)*mix(1.,.7,e_);r1=mix(.24,.42,sp);}
+  else if(m<1.5)c=mail(u,p,bump,r1,dist);
+  else if(m<3.5||m>6.5&&m<8.5){vec3 q=m<2.5?pTop.rgb:m<3.5?pOut.rgb:m<7.5?pBot.rgb:pHat.rgb;vec2 t=u*vec2(900.,820.);float f=smoothstep(1.3,.35,max(length(dFdx(t)),length(dFdy(t)))),w_=.5+.5*sin(t.x*6.2832)*sin(t.y*6.2832);
+   if(m>2.5&&m<3.5){vec2 g=abs(vec2(p.x,p.y-1.205));bool on=p.z<0.&&(max(g.x/.017,g.y/.095)<1.||max(g.x/.062,abs(p.y-1.235)/.017)<1.);if(p.x*(p.z<0.?1.:-1.)>0.)q=mix(q,vec3(.62,.58,.48),.88);if(on)q=vec3(.50,.33,.07);else if(max(g.x/.021,g.y/.099)<1.&&p.z<0.||max(g.x/.066,abs(p.y-1.235)/.021)<1.&&p.z<0.)q*=.3;}
+   c=q*.70*mix(1.,.72+.5*w_,f)*(.82+.32*sp)*(.93+.14*gr)*mix(1.,.66,e_);bump=w_*.00016*f+gr*.0002*fine;r1=.94;
+   if(m>6.5&&m<7.5&&(p.y<.6||side>.13)){float t_=fract(p.y*26.+u.x*3.+.25*sp),l=smoothstep(.0,.16,t_)*smoothstep(1.02,.86,t_);c*=mix(.5,1.,l);bump+=l*.0012*fine;}}
+  else if(m<4.5){c=vec3(.105,.052,.024)*(.7+.6*sp)*(.85+.3*gr)*mix(1.,.6,e_);r1=.55;}
+  else if(m<5.5){float y_=p.y*38.,r_=fract(y_),px=fwidth(y_),g=smoothstep(.9,.2,px),l=smoothstep(.0,.10,r_)*smoothstep(1.,.90,r_),x_=abs(fract(u.x*125.)-.5),k_=smoothstep(.62,.54,r_)*mix(.8,smoothstep(.02,.14,x_),smoothstep(.9,.3,fwidth(u.x*125.))); // lacquered rows, one over the other, tied with cords
+   vec3 la=pHat.rgb*(.75+.4*sp);c=mix(la,pOut.rgb*(.62+.30*gr+.25*x_),k_*.94);c*=mix(1.,mix(.35,1.,l),g);c=mix(c,vec3(.42,.27,.06),e_*.75);bump=(l*.0016+k_*.0010)*smoothstep(12.,3.,dist);r1=mix(.30,.85,k_);}
+  else if(m<6.5){c=vec3(.62,.40,.10)*(.8+.3*gr)*mix(1.,.8,e_);r1=.22;}
+  else if(m<9.5){vec2 g_=vec2(u.x*24.,p.y*20.),i=floor(g_),f_=abs(fract(g_)-.5);float px=max(fwidth(g_.x),fwidth(g_.y)),g=smoothstep(.9,.2,px),d_=max(f_.x,f_.y),l=smoothstep(.49,.43,d_),t_=vn(i*3.7+7.); // square plates with rivets and red cords
+   c=mix(vec3(.115,.082,.058),vec3(.20,.155,.115),t_)*(.72+.5*sp)*(.88+.24*gr);c*=mix(1.,mix(.30,1.,l),g);float rv=smoothstep(.10,.07,length(vec2(f_.x-.27,f_.y-.27)));c=mix(c,vec3(.30,.045,.030),rv*g);bump=(l*.0020+rv*.0010)*smoothstep(12.,3.,dist);c*=mix(1.,.6,e_);r1=.78;}
+  else if(m<10.5){c=pHair.rgb*(.55+.8*vn(vec2(an*60.,p.y*40.)+gr));r1=.6;}
+  else{c=pOut.rgb*(.7+.45*step(.5,fract((u.x+p.y)*260.)))*mix(1.,.7,e_);r1=.85;}}
+ `,MAIL=`vec3 mail(vec2 u,vec3 p,inout float bump,inout float r1,float dist){vec2 t=u*vec2(118.,150.);t.x+=mod(floor(t.y),2.)*.5;vec2 f=fract(t)-.5;float px=max(fwidth(t.y),fwidth(u.x*118.)),g=smoothstep(1.,.3,px),r=abs(length(f*vec2(1.,1.1))-.34),k=smoothstep(.17,.05,r),s=vn(p.xy*30.+p.zz*25.);bump+=k*.0011*g*smoothstep(9.,2.,dist);r1=mix(.52,.36,k*g);return mix(vec3(.105),mix(vec3(.018),vec3(.30,.30,.31),k),g)*(.7+.55*s);}
+`;
+const FB='(has&'+BIT.fire+')!=0',eras=()=>[
+  ['if((has&4)!=0)','if(false)'],['if(nw&&zn<.5&&(has&4)!=0)','if(false)'], // the sweater is woven, not knitted
+  ['bool dk=(has&'+TUCK+')!=0','bool dk=true'],['(has&'+TUCK+')!=0','false'],[FB+'&&zn>2.5','false&&zn>2.5'],['if((has&'+(WARM.hat|WARM.scarf)+')!=0&&zn>1.5','if(false&&zn>1.5'],
+  ['&&hat(p-vec3(0.,.022,0.),','&&false&&hat(p-vec3(0.,.022,0.),'],['else if(zn>12.5){if(','else if(zn>12.5){if((has&'+(GEAR.helmet|WARM.hat)+')!=0)discard;if('], // no hair under a hood or a helmet with a neck guard
+  [' else if(zn>13.5&&vT.x>.8125){',' '+CLOTHS+'else if(zn>13.5&&vT.x>.8125){'],['bool hat(vec3 p,float s){',MAIL+'bool hat(vec3 p,float s){'],
+  ['if(nw&&vZ-zn>.24)c*=.6;c*=dy;','if(nw&&vZ-zn>.24)c*=.6;c*=dy;'+'if(zn<.5)nm*=.35;'+(ERA.now==='medieval'?'if('+FB+'&&zn<.5){bump=0.;nm=vec2(0.);c=mail(vec2(side>.14?p.z:p.x,p.y),p,bump,r1,dist);}':'')]]; // a guard's sleeves are mail
