@@ -139,13 +139,13 @@ export class People{
     if(q.fear>0){q.fear-=dt;if(q.fear<=0){q.fear=0;if(q.state==='run'||q.state==='cower')q.state=q.still?'stand':'walk';q.cool=R(10,25);}}
     // where to and how fast
     if(q.tail&&q.state==='walk')q.state='tail';
-    let sp=0,tx=q.x,tz=q.z,face=null;const S=q.state;
+    let sp=0,tx=q.x,tz=q.z,face=null,way=null;const S=q.state; /* way: the next corner on a way through a house (inside.js) */
     if(S==='walk'||S==='run'){const a=q.to;if(!a){q.go(null);if(!q.to&&!q.mine){q.gone=1;return;}}else{sp=S==='run'?(q.L.old?2.7:3.9)+q.pace*.3:q.pace;const f=q.from;let ox=0,oz=0;if(f){const l=hypot(a.x-f.x,a.z-f.z)||1,k=q.lane*min(a.hw,f.hw);ox=-(a.z-f.z)/l*k;oz=(a.x-f.x)/l*k;}tx=a.x+ox;tz=a.z+oz;
         const ahead=f?((q.x-a.x)*(a.x-f.x)+(q.z-a.z)*(a.z-f.z))/(hypot(a.x-f.x,a.z-f.z)||1):-9,d=hypot(tx-q.x,tz-q.z);if(d<.55||ahead>-.35&&d<1.6){q.next();}else if(q.hold&&f){if(this.traffic(q,a,cars)){sp=0;face=atan2(-(a.x-q.x),-(a.z-q.z));}else q.hold=0;}}}
     else if(S==='toSeat'){tx=q.sx;tz=q.sz;sp=q.pace*.8;const d=hypot(tx-q.x,tz-q.z);if(d<.35){sp=min(sp,d*2.5+.15);face=q.sy;if(d<.09&&abs(wrap(q.yaw-q.sy))<.2){q.state='sit';q.x=q.sx;q.z=q.sz;}}if(T>q.till){q.leave();q.state='walk';q.go(null);}}
     else if(S==='sit'){face=q.sy;if(T>q.till){q.leave();q.state='walk';q.cool=R(20,60);q.go(null);}}
     else if(S==='chat'){const m=q.mate;if(!m||m.gone||m.state!=='chat'||T>q.till){q.leave();q.state='walk';}else{const d=hypot(m.x-q.x,m.z-q.z);face=atan2(-(m.x-q.x),-(m.z-q.z));if(d>1.25){tx=m.x;tz=m.z;sp=.8;}q.anim.talk=q.speak&&sin(T*.55+q.id)*(q.id<m.id?1:-1)>-.1?1:0;}}
-    else if(S==='tail'){const d=hypot(P.x-q.x,P.z-q.z);if(d>(q.haste?99:45)){q.tail=0;q.state='walk';}else if(d>(q.haste?1.6:2.3)){const c=this.follow(q,P,d);tx=c.x;tz=c.z;sp=q.haste||(d>7?3.9:d>4?2.4:q.pace);}else face=atan2(-(P.x-q.x),-(P.z-q.z));}
+    else if(S==='tail'){const d=hypot(P.x-q.x,P.z-q.z),n=far||W.drive||q.pup?null:W.inside?.next(q,P,{shut:'locked'});if(n){if(hypot(d,(P.y-q.y)*2)>(q.haste?1.6:1.9)){tx=n.x;tz=n.z;sp=q.haste||(d>7?3.9:d>4?2.4:q.pace);way=n;}else face=atan2(-(P.x-q.x),-(P.z-q.z));}else if(q.indoor&&W.inside.at(P))face=atan2(-(P.x-q.x),-(P.z-q.z));else if(d>(q.haste?99:45)){q.tail=0;q.state='walk';}else if(d>(q.haste?1.6:2.3)){const c=this.follow(q,P,d);tx=c.x;tz=c.z;sp=q.haste||(d>7?3.9:d>4?2.4:q.pace);}else face=atan2(-(P.x-q.x),-(P.z-q.z));}
     else if(S==='led'){const l=q.led;if(!l)q.state='walk';else{sp=l.v;if(sp>0){tx=l.x;tz=l.z;}face=l.yaw;}} // somebody else decides (company.js)
     else if(S==='greet'){face=q.face;if(!(q.greet>0))q.state=q.tail?'tail':q.still?'stand':'walk';}
     else if(S==='rise'){const f=q.from_;f.t+=dt*(q.hp<50?.5:.7);if(f.t>=1){q.from_=null;q.state=q.still?q.fear>0?'cower':'stand':q.fear>0?'run':'walk';}}
@@ -154,13 +154,15 @@ export class People{
     if(q.big&&q.big!==1)sp*=sqrt(q.big); /* long legs */
     if(q.dodge>0){q.dodge-=dt;sp=3.4;tx=q.x+q.dx*3;tz=q.z+q.dz*3;face=q.yaw;}
     if(q.pose.bench&&q.pose.sit>.06&&S!=='sit'){sp=0;face=q.yaw;} /* up from the bench first */
+    if(q.indoor&&!way&&sp>0&&!far&&(way=W.inside.next(q,{x:tx,y:q.y,z:tz}))){tx=way.x;tz=way.z;} /* out again by the door */
+    if(way){W.inside.open(q,way);q.stuck=0;if(lotAt(q.x,q.z,.2))q.indoor=1;}if(q.indoor&&!lotAt(q.x,q.z,.2))q.indoor=0;
     if(q.greet>0)q.greet-=dt;
     // steer: towards the goal, round people and posts
     let wx=0,wz=0;const gd=hypot(tx-q.x,tz-q.z);if(sp>0&&gd>.02){wx=(tx-q.x)/gd;wz=(tz-q.z)/gd;}
     if(!far||(this.tick+q.id)%3===0){let ax=0,az=0,slow=1;if(sp>0){for(const o of this.list){if(o===q||o.gone)continue;const ex=o.x-q.x,ez=o.z-q.z,d=ex*ex+ez*ez;if(d>5.5||d<1e-6||o===q.mate)continue;const l=sqrt(d),fr=(ex*wx+ez*wz)/l;if(fr<.1)continue;const sd=(ex*wz-ez*wx)>=0?1:-1,k=(1-l/2.4)*(o.rag?1.2:.9)*fr;/* pass on the side they are not on */ax+=-wz*sd*k;az+=wx*sd*k;if(l<.75&&fr>.8&&!o.v)slow=.6;}
         {const ex=P.x-q.x,ez=P.z-q.z,l=hypot(ex,ez);if(!W.drive&&l<2.2&&l>.01){const fr=(ex*wx+ez*wz)/l;if(fr>.1){const sd=(ex*wz-ez*wx)>=0?1:-1,k=(1-l/2.2)*1.3*fr;ax+=-wz*sd*k;az+=wx*sd*k;}}}
         for(let a=floor((q.x-2)/CELL);a<=floor((q.x+2)/CELL);a++)for(let b=floor((q.z-2)/CELL);b<=floor((q.z+2)/CELL);b++)for(const o of this.obst.get(a*4096+b)||NO){const ex=o.x-q.x,ez=o.z-q.z,d=ex*ex+ez*ez;if(d>(o.r+1.5)**2||d<1e-6)continue;if(q.seat&&q.state==='toSeat'&&hypot(o.x-q.seat.x,o.z-q.seat.z)<.8)continue;const l=sqrt(d),fr=ex*wx+ez*wz;if(fr<0)continue;const lat=ex*wz-ez*wx,m=o.r+.34-abs(lat);if(m<=0)continue;const sd=lat>=0?1:-1,k=min(1.4,m*2.2)*(1-cl((l-o.r)/1.5))*1.4;ax+=-wz*sd*k;az+=wx*sd*k;}
-      }q.ax=ax;q.az=az;q.slow=slow;}
+      }if(way){ax=az=0;slow=1;}q.ax=ax;q.az=az;q.slow=slow;}
     let ux=wx+(q.ax||0),uz=wz+(q.az||0);const ul=hypot(ux,uz);if(sp>0&&ul>.01){ux*=sp*(q.slow||1)/ul;uz*=sp*(q.slow||1)/ul;}else ux=uz=0;
     const ak=1-exp(-(q.stag>0?2.6:S==='run'||q.dodge>0?7:4.5)*dt);if(q.stag>0)ux=uz=0;q.vx+=(ux-q.vx)*ak;q.vz+=(uz-q.vz)*ak;let nx=q.x+q.vx*dt,nz=q.z+q.vz*dt;
     // never into a wall, a post, a person or the player
@@ -168,7 +170,7 @@ export class People{
       if(!far){const sit=q.seat&&S==='toSeat';for(let a=floor((nx-1.6)/CELL);a<=floor((nx+1.6)/CELL);a++)for(let b=floor((nz-1.6)/CELL);b<=floor((nz+1.6)/CELL);b++)for(const o of this.obst.get(a*4096+b)||NO){const ex=nx-o.x,ez=nz-o.z,m=o.r+.2,d=ex*ex+ez*ez;if(d>=m*m||d<1e-8||sit&&hypot(o.x-q.seat.x,o.z-q.seat.z)<.8)continue;const l=sqrt(d);nx=o.x+ex/l*m;nz=o.z+ez/l*m;}
         for(let k=0;k<i;k++){const o=this.list[k];if(o.rag||o.state==='sit')continue;const ex=nx-o.x,ez=nz-o.z,d=ex*ex+ez*ez,w=.2235*(min(4,q.big||1)+min(4,o.big||1));/* giants need more room, ants hardly any */if(d>w*w||d<1e-8)continue;const l=sqrt(d),m=(w-l)*.5;nx+=ex/l*m;nz+=ez/l*m;if(!lotAt(o.x-ex/l*m,o.z-ez/l*m,.2)){o.x-=ex/l*m;o.z-=ez/l*m;}}
         if(!W.drive&&dp<(q.big>2?3:1.2)&&abs(P.y-q.y)<1.6){const ex=nx-P.x,ez=nz-P.z,l=hypot(ex,ez),w=.52*(q.big>1?1+(q.big-1)*.2:1);if(l<w&&l>1e-4){nx=P.x+ex/l*w;nz=P.z+ez/l*w;if(T-(q.rt||0)>1.2){q.rt=T;W.sfx.play('rustle',{p:q.pos,v:.5});}}}}
-      if(lotAt(nx,nz,.16)&&!lotAt(q.x,q.z,.16)){const xo=!lotAt(nx,q.z,.16),zo=!lotAt(q.x,nz,.16);if(xo)nz=q.z;else if(zo)nx=q.x;else{nx=q.x;nz=q.z;}}
+      if(!way&&lotAt(nx,nz,.16)&&!lotAt(q.x,q.z,.16)){const xo=!lotAt(nx,q.z,.16),zo=!lotAt(q.x,nz,.16);if(xo)nz=q.z;else if(zo)nx=q.x;else{nx=q.x;nz=q.z;}}
       if(!Number.isFinite(nx+nz)){nx=q.px;nz=q.pz;q.vx=q.vz=0;}
     }else{nx=q.x;nz=q.z;q.vx=q.vz=0;}
     const mvx=(nx-q.x)/dt,mvz=(nz-q.z)/dt,real=hypot(mvx,mvz);q.x=nx;q.z=nz;
@@ -178,14 +180,14 @@ export class People{
     if(sp>.3){q.wt+=dt;if(q.wt>1.5){const m=hypot(q.x-q.px,q.z-q.pz);q.stuck=m<.35?q.stuck+1:0;q.wt=0;q.px=q.x;q.pz=q.z;if(q.stuck){q.lane=R(-1,1);if(q.stuck===1&&q.from)[q.from,q.to]=[q.to,q.from];else if(q.stuck>=2){if(q.seat)q.leave();q.state=q.fear>0?'run':'walk';q.go(null);if(q.stuck>4&&!q.mine&&!this.seen(q.x,q.z,W.cam.position))q.gone=1;}}}}else{q.wt=0;q.px=q.x;q.pz=q.z;}
     this.cars_(q,cars,dt);if(q.rag||q.gone)return;this.thrown(q,dp);if(q.rag)return;
     // feet on the ground: the eye does not notice a height that is 50 ms old
-    if(!far||(this.tick+q.id)%4===0)q.fy=this.floor(q.x,q.z);q.y+=((q.fy??q.y)-q.y)*(1-exp(-14*dt));if(q.y0!=null&&q.mine&&q.still)q.y=q.y0;q.pos.set(q.x,q.y,q.z);
+    if(!far||(this.tick+q.id)%4===0){q.fy=this.floor(q.x,q.z);if(q.indoor||way){const h=W.creatures?.hit(q.x,q.y+.75,q.z,0,-1,0,1.9,1);q.fy=h?max(h.p.y,q.fy):q.indoor?q.y:q.fy;}}q.y+=((q.fy??q.y)-q.y)*(1-exp(-14*dt));if(q.y0!=null&&q.mine&&q.still)q.y=q.y0;q.pos.set(q.x,q.y,q.z);
     this.show_(q,dt,P,dp,dy);
   }
   show_(q,dt,P,dp,dy){const W=this.W,C=W.cam.position,dc=hypot(q.x-C.x,q.z-C.z),vis=dc<4||((q.x-C.x)*W.fx_+(q.z-C.z)*W.fz_)/dc>cos(min(3,W.hf/2+.2+(q.big>1?1.6*q.big/dc:0)));q.vis=vis;const every=q.extra?1:vis?dc<28?1:dc<50?2:3:dc<16?2:12;q.dt=(q.dt||0)+dt;if((this.tick+q.id)%every)return;const D=q.dt;q.dt=0;
     // look at whoever greets, at the danger, at the player who comes close, or about
     const o=q.anim;let ly=0,lp=0;const at=(x,z,y=1.6)=>{ly=wrap(atan2(-(x-q.x),-(z-q.z))-q.yaw);lp=atan2(y+(0)-1.6,1);};if(dp<4.2&&(q.lt=(q.lt||0)-D)<0){q.lm=!q.lm&&random()<.55;q.lt=q.lm?R(.9,2.4):R(1.8,5);} /* people glance at whoever is near, they do not stare */
     if(q.greet>0||!q.extra&&q.lm&&dp<4.2&&!W.drive&&q.state!=='run'&&q.state!=='chat'){at(P.x,P.z);if(abs(ly)>1.75)ly=0;lp=cl(((W.player.p.y||0)-q.y)*.4,-.4,.4);}else if(q.extra&&q.state==='sit'){ly=q.scr+(q.ex||0)*.6;lp=.12;}else if(q.state==='chat'&&q.mate)at(q.mate.x,q.mate.z);else if(q.act?.at){at(q.act.at.x,q.act.at.z);if(abs(ly)>1.6)ly=0;lp=0;}else{q.gz=(q.gz||0)-D;if(q.gz<0){q.gz=R(1.2,5);q.gy=random()<.45?R(-.8,.8):0;q.gp=R(-.12,.06);}ly=q.gy||0;lp=q.gp||0;}
-    q.look[0]=ly;q.look[1]=lp;o.x=q.x;o.y=q.y;o.z=q.z;o.yaw=q.yaw;o.v=q.v;o.turn=dy;o.sit=q.state==='sit'?1:0;o.free=q.seat?1:0;o.wave=q.greet>.5&&q.state!=='chat'?1:0;o.fear=q.fear>0?1:0;{const u=q.arms||q.pup,on=u?.arm&&u.gun,gx=q.x-(q.gx??q.x),gz=q.z-(q.gz_??q.z);q.gx=q.x;q.gz_=q.z;o.guard=on&&u.aim!==0?1:0;o.box=on&&u.gun==='hands'?1:0;o.sw=o.box?u.sw||0:0;o.go=!on?0:gx*gx+gz*gz>1e-6?wrap(atan2(-gx,-gz)-q.yaw):o.go||0;}o.limp=q.limp||0;o.limpL=q.limpL;o.arm=q.arm;o.duck=q.duck>0||q.state==='cower'?1:q.state==='rise'&&q.from_&&q.from_.t<.55?1:0;o.hold=q.hold>0&&q.at&&q.state!=='run'?q.at:null;if(q.hold>0){q.hold-=D;if(o.hold&&q.at.k==null){const l=q.at.part;q.at.k=l===UAL||l===FAL?1:l===UAR||l===FAR?0:q.arm?.[1]?0:q.arm?.[0]?1:random()<.6?1:0;if(l>=SHL)q.at.k=l%2?0:1;}}if(q.state!=='chat'&&!q.pup)o.talk=q.act?.talk||0;o.ground=dc<18&&!(q.pup&&q.y>this.floor(q.x,q.z)+.4)/* upstairs the feet do not look for the street */?q.gf||(q.gf=(a,b)=>this.floor(a,b)):null;
+    q.look[0]=ly;q.look[1]=lp;o.x=q.x;o.y=q.y;o.z=q.z;o.yaw=q.yaw;o.v=q.v;o.turn=dy;o.sit=q.state==='sit'?1:0;o.free=q.seat?1:0;o.wave=q.greet>.5&&q.state!=='chat'?1:0;o.fear=q.fear>0?1:0;{const u=q.arms||q.pup,on=u?.arm&&u.gun,gx=q.x-(q.gx??q.x),gz=q.z-(q.gz_??q.z);q.gx=q.x;q.gz_=q.z;o.guard=on&&u.aim!==0?1:0;o.box=on&&u.gun==='hands'?1:0;o.sw=o.box?u.sw||0:0;o.go=!on?0:gx*gx+gz*gz>1e-6?wrap(atan2(-gx,-gz)-q.yaw):o.go||0;}o.limp=q.limp||0;o.limpL=q.limpL;o.arm=q.arm;o.duck=q.duck>0||q.state==='cower'?1:q.state==='rise'&&q.from_&&q.from_.t<.55?1:0;o.hold=q.hold>0&&q.at&&q.state!=='run'?q.at:null;if(q.hold>0){q.hold-=D;if(o.hold&&q.at.k==null){const l=q.at.part;q.at.k=l===UAL||l===FAL?1:l===UAR||l===FAR?0:q.arm?.[1]?0:q.arm?.[0]?1:random()<.6?1:0;if(l>=SHL)q.at.k=l%2?0:1;}}if(q.state!=='chat'&&!q.pup)o.talk=q.act?.talk||0;o.ground=dc<18&&!q.indoor&&!(q.pup&&q.y>this.floor(q.x,q.z)+.4)/* upstairs the feet do not look for the street */?q.gf||(q.gf=(a,b)=>this.floor(a,b)):null;
     if(q.state==='crawl')q.pose.crawl(D,o);else if(q.pup?.car){q.pose.t+=D;q.pose.look=0;ride(q,q.pup.car,q.pup.turn||0);}else{const h=q.pose.phase*2|0;q.pose.animate(D,o);if(q.big>3&&q.v>.4&&(q.pose.phase*2|0)!==h)W.magic?.tread(q,h);if(q.act&&(q.state==='stand'||q.state==='led')&&!(q.greet>0&&!q.act.role?.lead)&&!(q.duck>0))act(q,D);else if(q.held)q.held.length=0;}if((q.arms||q.pup)?.arm)W.net?.arms(q);else if(q.grips){q.grips=0;q.gunIn=null;this.crowd.grip(q.slot,0);}
     if(q.from_){const f=q.from_,k=f.t*f.t*(3-2*f.t);for(let i=0;i<NB;i++){q.pose.P[i].lerpVectors(f.P[i],q.pose.P[i],k);q0.copy(q.pose.R[i]);q.pose.R[i].copy(f.R[i]).slerp(q0,k);}this.join(q);}
     if(q.pup?.car)seen(q,this.crowd,q.nohead);else if(vis||dc<20)q.pose.write(this.crowd.d,q.slot,q.s);

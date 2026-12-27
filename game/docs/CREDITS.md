@@ -67,3 +67,8 @@ Files: src/sits.js, made by `tools/people/sits.py` from the free Standard pack.
 Poly Haven and its scanners. CC0 1.0. https://polyhaven.com
 
 Files: brick_wall_09, worn_asphalt, concrete_floor_02, concrete_floor_worn_02, plastered_wall, rustic_stone_wall, raw_plank_wall, old_planks_02, roof_slates_02. Turned into `assets/tex/` by `tools/scanned.py`.
+
+## navcat (the way through a house)
+Isaac Mason. MIT licence. https://github.com/isaac-mason/navcat
+
+Used by: src/inside.js
