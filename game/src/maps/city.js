@@ -42,7 +42,7 @@ export const city={
   land:(x,z,vn,sm)=>airLevel(x,z,2.6*sm(-120,260,x)+1.2*sm(-190,-270,x)+(vn(x/170+4,z/170+9)-.5)*1.5+sm(330,560,max(abs(x+70),abs(z)))*7+5*Math.exp(-(((x-OLD.cx)/85)**2)-(((z-OLD.cz)/110)**2)),sm),
   rough:(x,z,{noise,a,roadD,sm})=>inCity(x,z)?0:airFlat(x,z,sm)*(noise(x/38+40,z/38+2)-.5)*.9+(a>0?a*42*(.4+noise(x/90+8,z/90+21))*(.05+.95*sm(8,90,roadD(x,z))):0),
   // drawn by scenery.js. They look at -z when yaw is 0
-  cover:{seed:3,spots:[[60,-108],[-30,-182],[190,36],[-20,184],[190,184]].map(([x,z])=>['cov_dumpster',x,z+3.4,0]),along:[...['st0','st1','st5','st6'].map(i=>[i,0,400,31]),...[0,1,2,3,4,5].map(i=>['av1_'+i,0,99,25]),['st2',0,400,30],['st4',0,400,30]],fields:[[SQ.x,SQ.z,72,40,5]]},
+  cover:{seed:3,spots:[[60,-108],[-30,-182],[190,36],[-20,184],[190,184]].map(([x,z])=>['cov_dumpster',x,z+3.4,0]).concat([[60,-33],[135,110],[80,-184],[190,-110],[-30,110]].map(([x,z])=>['cov_wreck',x,z+1.6,1.4])),along:[...['st0','st1','st5','st6'].map(i=>[i,0,400,31]),...[0,1,2,3,4,5].map(i=>['av1_'+i,0,99,25]),['st2',0,400,30],['st4',0,400,30]],fields:[[SQ.x,SQ.z,72,40,5]]},
   // where people cycle: [road, from, to] legs of closed rounds, made from corners [avenue, street]; avenue -1 is 1st Avenue. A round of two corners goes there and back
   rounds:[],
   tour(sAt){const X=k=>k<0?WEST:AV[k],N=9,go=L=>{const out=[];L.forEach(([k,i],n)=>{const[a,b]=L[(n+1)%L.length];if(i===b){const id=i===3?'main':'st'+i,z=ST[i],e=a>k?1:-1;out.push([id,sAt(id,X(k),z)+e*N,sAt(id,X(a),z)-e*N])}else{const e=b>i?1:-1,m=Math.abs(b-i);for(let j=0;j<m;j++){const r=e>0?i+j:i-1-j,id='av'+k+'_'+r,s0=sAt(id,X(k),ST[r]),s1=sAt(id,X(k),ST[r+1]),A=j?0:N,B=j===m-1?N:0;out.push(e>0?[id,s0+A,s1-B]:[id,s1-A,s0+B])}}});return out};
@@ -119,7 +119,7 @@ export const city={
       for(const e of[0,1])for(const o of[-3.3,-1.1,1.1,3.3]){const s=e?q.len-10.6:10.6,p=along(q,s),x=p.x-p.dz*o,z=p.z+p.dx*o;if(!roadsAt(x,z).some(t=>t.r!==q&&t.e<1))prop('bollard',x,z,0,{},.25)}}
     oldStreets({prop,byId,along,sideAt,r,any});airStreets({prop});
     // behind the houses
-    const B=[];for(let k=0;k<3;k++)for(let i=0;i<6;i++)if(byId['al'+k+'_'+i])B.push({x0:AV[k]+7,x1:AV[k+1]-7,z0:ST[i],z1:ST[i+1],alley:(ST[i]+ST[i+1])/2-(k===1&&i===2?2.5:0)});yards(YD,B,{lots,prop,fence,hold,mul,toW,okAt});
+    const B=[];for(let k=0;k<3;k++)for(let i=0;i<6;i++)if(byId['al'+k+'_'+i])B.push({x0:AV[k]+7,x1:AV[k+1]-7,z0:ST[i],z1:ST[i+1],alley:(ST[i]+ST[i+1])/2-(k===1&&i===2?2.5:0)});yards(YD,B,{lots,prop,fence,hold,mul,toW,okAt,corners:1});
     // what is left standing along the alleys, against whatever closes them in
     for(const q of roads)if(q.kind==='backlane')for(const side of[-1,1])for(let s=10+r()*6;s<q.len-9;s+=11+r()*13){const k=any(['dumpster','pallets','bin','woodcrates','boxes','bin','planks']),p=sideAt(q,s,side,k==='bin'?.4:.7);if(!other(q,p,2))prop(k,p.x,p.z,p.yaw+(r()<.2?r()*.5:0),k==='dumpster'?{c:any(['#2f5140','#4a4f56','#5a3a2a'])}:{},k==='dumpster'?1.3:.7)}
     // the square: the bandstand in the middle, benches round the lawns, tables by the towers
@@ -137,6 +137,7 @@ export const city={
   cars({roads,car,pick,CARC,KD,r0,sideAt,along,crossAt,roadsAt,driveAt,bridgeAt}){
     // city buses wait at the stops
     for(const[x,z,yaw]of STOPS)car('bus',null,x,z,yaw);
-    for(const r of roads)if(/^(av|st)$/.test(r.kind))for(let s=15;s<r.len-14;s+=6.9)for(const side of[-1,1]){if(r.kind!=='st'||r0()>.5||crossAt(r,s,6))continue;const p=along(r,s),q=sideAt(r,s,side,-1.12);if(STOPS.some(b=>hypot(b[0]-q.x,b[1]-q.z)<9.5)||roadsAt(q.x,q.z).some(o=>o.r!==r&&o.e<6)||bridgeAt(q.x,q.z,4))continue;const t=r0();car(t<.08?'boxtruck':t<.36?'taxi':pick(KD),t>=.08&&t<.36?null:pick(CARC),q.x,q.z,atan2(-p.dx*side,-p.dz*side))}
+    const wide=STOPS.map(([x,z])=>({x,z,w:1})),near=(x,z,w)=>wide.some(o=>(w||o.w)&&hypot(o.x-x,o.z-z)<14.5&&abs(o.z-z)>4); // across from a bus, a truck or a van nobody parks: there cars can pass each other
+    for(const r of roads)if(/^(av|st)$/.test(r.kind))for(let s=15;s<r.len-14;s+=6.9)for(const side of[-1,1]){if(r.kind!=='st'||r0()>.5||crossAt(r,s,6))continue;const p=along(r,s),q=sideAt(r,s,side,-1.12);if(STOPS.some(b=>hypot(b[0]-q.x,b[1]-q.z)<9.5)||roadsAt(q.x,q.z).some(o=>o.r!==r&&o.e<6)||bridgeAt(q.x,q.z,4))continue;const t=r0(),k=t<.08?'boxtruck':t<.36?'taxi':pick(KD),col=t>=.08&&t<.36?null:pick(CARC),w=/truck|van/.test(k);if(near(q.x,q.z,w))continue;if(car(k,col,q.x,q.z,atan2(-p.dx*side,-p.dz*side)))wide.push({x:q.x,z:q.z,w})}
     for(const[x,z,yaw,k]of YD.bays)car(k||pick(KD),pick(CARC),x,z,yaw)}
 };
