@@ -260,3 +260,6 @@ Colour and normal pictures of half a million pixels or more (`_c`, `_n` in `dist
 - They travel as `.png` (see `src/blob.js`) or inside `smalls.png`; the decoder is `basis.png`. It runs without `eval`, see `noEval` in `tools/build.mjs`.
 - The first build compresses about 220 pictures, some 10 minutes on 4 cores; after that they come from `node_modules/.cache/ktx`. `KTX_CACHE` names another folder. `NOKTX=1` skips it all for a quick trial build.
 - Roughness and mask pictures stay WebP: ETC1S smears their channels, UASTC is ten times the download.
+
+## Sitting down and getting up
+`src/sits.js` (from Quaternius's free pack by `tools/people/sits.py`) holds how far down and back the hips are and how far the body bows. `sitter()` in motion.js plays it for whoever sits with `o.free` (a bench); in cars, trains and cinema seats people settle as before. people.js holds them still until they stand (`pose.sit`). How they sit in between is still calculated (body.js `legs`, `seated`): the pack's sitting clips hardly move. Pictures: `sits` in tools/figure.mjs. Test: `node tools/play.mjs sits`.
