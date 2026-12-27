@@ -5,6 +5,8 @@
 import * as THREE from 'three';
 import {F} from './lod.js';
 import {GONE} from './prims.js';
+import {pic} from './pics.js';
+import './pockets.css';
 const V3=THREE.Vector3,M4=THREE.Matrix4,PI=Math.PI,H2=PI/2,UP=new V3(0,1,0),AX=new V3(1,0,0),v0=new V3(),v1=new V3(),v2=new V3(),q0=new THREE.Quaternion(),e0=new THREE.Euler(),m0=new M4(),m1=new M4(),m2=new M4();
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ease=t=>t<.5?4*t*t*t:1-(2-2*t)**3/2;
 const dice=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);h>>>=0;return()=>{h=Math.imul(h^h>>>15,1|h)+0x6D2B79F5|0;return((h^h>>>14)>>>0)/4294967296;};};
@@ -121,7 +123,7 @@ const GIVE={ammo_pistol:[['pistol',24],['magnum',7],['smg',30]],ammo_shotgun:[['
 
 export class Storage{
   // o: addAmmo(id,n), say(text)
-  constructor(W,o){this.W=W;this.o=o;this.live=[];this.pocket=new Map([['battery',1]]);this.cash=0;this.t=0;this.n=0;this.hud();}
+  constructor(W,o){this.W=W;this.o=o;this.live=[];this.pocket=new Map([['battery',1]]);this.cash=0;this.t=0;this.n=0;this.fresh=new Map();this.hud();}
 
   // ---- which fronts a building has. Kept with the plan, since every house of a plan has the same ones
   fronts(B){const keep=B.t||B.rec||B;if(keep.fronts)return keep.fronts;const by=new Map();for(let i=0;i<B.ps.length;i++){const p=B.ps[i];if(!p.st)continue;const k=p.grp+'|'+p.st;let a=by.get(k);if(!a)by.set(k,a={k,grp:p.grp,st:p.st,f:-1,parts:[],body:-1});a.parts.push(i);if(p.sk)a.f=i;}
@@ -211,13 +213,13 @@ export class Storage{
   loose(e){return{label:'Take '+NAME(e.item).toLowerCase(),act:()=>{const D=this.W.des,i=D.live.indexOf(e);if(i>=0)D.drop(i);this.give(e.item,e.p0);}};}
   take(u,it){const i=u.items.indexOf(it);if(i<0)return;u.items.splice(i,1);u.m.t[it.i]=1;const c=v0.setFromMatrixPosition(it.parts[0].h?m1.multiplyMatrices(it.rides?u.M:u.M0,it.at):u.M).toArray();for(const q of it.parts){this.W.prims.remove(q.h);this.n--;u.list.splice(u.list.indexOf(q),1);}this.W.prims.fresh=1;this.give(it.id,c);}
   give(id,p){const W=this.W,S=W.sfxRaw,x=I[id];W.log.push(['take',id]);S.play('cloth',{p,v:2.2});S.play('pickup',{p});S.touch(x.snd||'plastic',{p,v:1,size:Math.max(...x.s)});
-    const g=GIVE[id];let say='';if(g){const L=Array.isArray(g[0])?g:[g];for(const[k,c]of L)this.o.addAmmo(k,c);say=`${x.n} +${L[0][1]}`;}
+    const g=GIVE[id];let say='';if(g){const L=Array.isArray(g[0])?g:[g];for(const[k,c]of L)this.o.addAmmo(k,c);say=`${x.n} +${L[0][1]}`;this.got(id,L[0][1]);}
     else if(id==='battery'){this.add(id);say='Batteries';if(W.bat<.6)this.reload(1),say='Fresh batteries in the flashlight';}
     else if(id==='bandage'){this.add(id);say='Bandage. Press H to put it on';}
-    else if(id==='cash'||id==='coins'){const n=id==='cash'?[5,10,12,20,25,40][Math.random()*6|0]:1;this.cash+=n;say=`$${n}`;}
+    else if(id==='cash'||id==='coins'){const n=id==='cash'?[5,10,12,20,25,40][Math.random()*6|0]:1;this.cash+=n;say=`$${n}`;this.got('cash',n);}
     else{this.add(id);say=x.n;}
     this.o.say(say);this.list(4);}
-  add(id,n=1){const c=(this.pocket.get(id)||0)+n;c>0?this.pocket.set(id,c):this.pocket.delete(id);}
+  add(id,n=1){if(n>0)this.got(id,n);const c=(this.pocket.get(id)||0)+n;c>0?this.pocket.set(id,c):this.pocket.delete(id);}
 
   // ---- breaking: the front is put back, and what was inside falls out
   broke(e){const B=e.B,g=e.p.grp;if(!g||!B.ps.some)return;const F_=this.fronts(B);if(!F_.length)return;for(const a of F_){if(a.grp!==g)continue;const id=this.id(B,a),m=this.mem(B)[id];if(m?.x)continue;const M=this.mem(B,id),u=B.sto?.get(a.k),k=u?.k||0;const rest=this.things(B,a).filter((o,i)=>!M.t[i]);
@@ -239,9 +241,18 @@ export class Storage{
   gauge(dt){const W=this.W;W.bat??=1;if(this.free)W.bat=Math.max(W.bat,1);else if(W.torch&&!W.drive&&W.play&&!W.paused){W.bat=Math.max(0,W.bat-dt/720);if(W.bat<=0&&!this.reload()){W.torch=false;W.sfxRaw.play('flashlight');this.o.say('The flashlight went out: the batteries are empty.');}}
     const E=this.el;if(!E)return;const on=!!W.torch&&!W.drive,n=Math.ceil(W.bat*5-.02),s=on?n+'|'+(this.pocket.get('battery')||0)+(this.free?'c':''):'';if(s!==this.gs){this.gs=s;E.g.hidden=!on;if(on){E.c.forEach((c,i)=>c.className=i<n?'on':'');E.g.classList.toggle('low',n<=1);E.x.textContent=this.free?'∞':'×'+(this.pocket.get('battery')||0);}}
     if(E.till&&performance.now()>E.till){E.till=0;E.l.classList.remove('on');}}
-  hud(){const root=this.W.ui?.root;if(!root?.nodeType)return;const g=document.createElement('div');g.className='batt';g.hidden=true;g.innerHTML='<span><i></i><i></i><i></i><i></i><i></i></span><em></em>';const l=document.createElement('div');l.className='pocket';(this.W.ui.$.hud||root).append(g,l);this.el={g,c:[...g.querySelectorAll('i')],x:g.querySelector('em'),l,till:0};}
-  // The pocket: shown for a moment after taking something, or with the I key
-  list(sec){const E=this.el;if(!E)return;if(sec===undefined){if(E.till){E.till=0;E.l.classList.remove('on');return;}sec=12;}const rows=[...this.pocket].map(([k,n])=>[NAME(k),n]);if(this.cash)rows.unshift(['Cash','$'+this.cash]);E.l.replaceChildren(...[['Pockets',''],...rows.slice(-14)].map(([a,b],i)=>{const d=document.createElement(i?'div':'b');d.textContent=a;if(b){const s=document.createElement('span');s.textContent=b;d.append(s);}return d;}));if(!rows.length){const d=document.createElement('div');d.textContent='Empty';E.l.append(d);}E.l.classList.add('on');E.till=performance.now()+sec*1000;}
+  hud(){const root=this.W.ui?.root;if(!root?.nodeType)return;const g=document.createElement('div');g.className='batt';g.hidden=true;g.innerHTML='<span><i></i><i></i><i></i><i></i><i></i></span><em></em>';const l=document.createElement('div');l.className='pocket';(this.W.ui.$.hud||root).append(g,l);this.el={g,c:[...g.querySelectorAll('i')],x:g.querySelector('em'),l,till:0,all:0};}
+  // What was just taken, for the mark on its tile: id -> [when, how many]
+  got(id,n){const t=performance.now(),o=this.fresh.get(id);this.fresh.set(id,[t,n+(o&&t-o[0]<900?o[1]:0)]);}
+  // The pocket: everything in it with the I key, or for a moment what was just taken and the newest things
+  list(sec){const E=this.el;if(!E)return;const now=performance.now(),open=E.till>now,P=[...this.pocket],MOST=this.pocket.size>12?8:12;if(sec===undefined){if(open&&(E.all||!E.more)){E.till=0;E.l.classList.remove('on');return;}sec=12;E.all=1;}else if(!open)E.all=0;
+    for(const[k,o]of this.fresh)if(now-o[0]>1200)this.fresh.delete(k);const F_=this.fresh,ammo=[...F_].filter(([k])=>GIVE[k]).map(([k,o])=>[k,'+'+o[1]]);let L=E.all?P:P.reverse().sort((a,b)=>F_.has(b[0])-F_.has(a[0])).slice(0,MOST-ammo.length);E.more=P.length-L.length;L=[...ammo,...L];
+    const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;},head=mk('header'),grid=mk('ul'),c=F_.get('cash')?.[1]||F_.get('coins')?.[1];
+    // as many columns as it takes to stay above the battery; only a very full pocket gets the low tiles
+    const room=innerHeight-250-62-54,n=L.length,big=innerHeight>950,fit=h=>Math.max(1,room/h|0);let h=big?96:80,cols=Math.max(4,Math.ceil(n/fit(h)));if(cols>(big?6:5)){h=big?80:64;cols=Math.max(big?6:5,Math.ceil(n/fit(h)));}if(cols>9)cols=Math.ceil(n/fit(h=46));if(!E.all)cols=4;
+    head.append(mk('b','','Pockets'));if(this.cash||!n)head.append(mk('strong',c?'new':'',this.cash?'$'+this.cash+(c?`  +$${c}`:''):'Empty'));grid.style.setProperty('--n',Math.min(cols,Math.max(n,this.cash?2:1)));grid.style.setProperty('--h',h-6+'px');
+    grid.append(...L.map(([k,v])=>{const e=mk('li',F_.has(k)?'new':''),p=pic('i_'+k);if(p)e.append(p);else e.classList.add('bare');e.append(mk('em','',NAME(k)));if(v!==1)e.append(mk('b','',v));return e;}));
+    E.l.replaceChildren(head,...(n?[grid]:[]),...(E.more?[mk('small','',`and ${E.more} more: press I`)]:[]));E.l.classList.add('on');E.till=Math.max(E.all&&open?E.till:0,now+sec*1000);}
 }
 function mat(p){const r=p.r||[0,0,0];return new M4().makeRotationFromEuler(e0.set(r[0],r[1],r[2],'YXZ')).setPosition(...p.p);}
 // Distance along the ray (world) to a box of size s around the origin of frame R (world to local); up: the box stands on the origin
