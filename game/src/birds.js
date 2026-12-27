@@ -231,7 +231,7 @@ export class Birds {
   stand(b, f, K, dt) {
     b.t -= dt; b.f = damp(b.f, 0, 9, dt); b.amp = damp(b.amp, 0, 12, dt); b.pitch = damp(b.pitch, 0, 10, dt); b.roll = damp(b.roll, 0, 12, dt); b.ph += dt * K.hz * 5 * b.f; let peck = 0, hop = 0;
     if (b.act === 'walk') {
-      const turn = wrap(b.to - b.yaw); b.yaw += turn * min(1, dt * 7); const sp = K.walk * (b.away ? 2 : 1) * (abs(turn) > .6 ? .15 : 1); b.go += sp * dt; const u = min(1, b.go / b.len); b.x = b.gx + (b.tx - b.gx) * u; b.z = b.gz + (b.tz - b.gz) * u; b.y = b.gy + (b.ty - b.gy) * u; const st = b.go / K.step;
+      const turn = wrap(b.to - b.yaw); b.yaw += turn * min(1, dt * 7); const sp = K.walk * (b.away ? 2 : 1) * (abs(turn) > .6 ? .15 : 1); b.go += sp * dt; const u = min(1, b.go / b.len); b.x = b.gx + (b.tx - b.gx) * u; b.z = b.gz + (b.tz - b.gz) * u; b.y = max(b.gy + (b.ty - b.gy) * u, this.floor(b.x, b.z) - .02); const st = b.go / K.step;
       if (K.hop) { hop = abs(sin(st * PI)) * K.hop; b.leg = 0; } else { b.leg = sin(st * PI) * .42; const w = st % 1; b.bob = K.head * (w < .7 ? -1 + w / .7 * 2 : 1 - (w - .7) / .3 * 2); } // the head stays where it is while the body moves on, then darts forward
       if (u >= 1) { b.away = 0; b.act = f.k !== 'egret' && random() < .72 ? 'peck' : 'look'; b.t = b.act === 'peck' ? R(.6, 2.6) : R(.4, 2.2); }
     } else {

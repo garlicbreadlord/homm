@@ -153,6 +153,9 @@ Carrier (`apc`) and helicopter (`heli`) come from army.bin: tools/pack_army.mjs 
 - With an empty reel it shows a film about nothing: a drawn tree. `cut()` makes the list of `[seconds, draw(t, u)]`; `age()` adds scratches, dust and sway.
 - `dim(post.fu)` runs right before each frame and takes the exposure down while the film runs; the screen gets brighter by the same factor. Lamps of the hall go off through `glow` and come back. Music is the piece `film` in score.js. Test: `node tools/play.mjs roxy`.
 
+## The audience of the Roxy
+`W.audience` (src/audience.js) fills every chair of the cinema but one, in the middle of the middle row, while the player is within 34 m of it; they go again at 46 m. They are ordinary people with `extra` set: people.js moves them at an eighth of the pace while they sit, gives them no shadow, and draws them only while the player is in the building (`W.people.extras`), in detail only up to 1 m (lite), 1.7 m (dim) or 3.4 m. `W.people.crowd.grow(n)` makes room for n more people than usual; slots in use stay as they are. `W.audience.sit()` takes the free chair, `off()` or walking gets up, `seat` is the chair in the shape rider.js knows. Test: `node tools/play.mjs audience` (town and city).
+
 ## Company
 - `src/company.js` (`W.pals`): people who come along ("Come with me" in `talk.js` calls `join`, "Stay here" `leave`), two at most. They get into the passenger seat and fight with a bat or a pan.
 - Nobody remembers what the player did (Ethan, Dec 26: "a terrible game mechanic"): no reputation, grudges, discounts or remarks about old deeds. `favors.save` is only a count. People may react at the moment something happens (witness.js, a clerk, Officer Hale), and that is all.
