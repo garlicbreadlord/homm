@@ -13,6 +13,7 @@ export const city={
   rifts:[['Canal Street arch',43,-39],['Square arch',118,54],['Riverside arch',-113,64],['Hill arch',236,86],['Dock arch',-214,92]],
   homes:[[/row_brown/,150,'The brownstone'],[/row_greek/,240,'The house with the columns'],[/wu_flats/,420,'The walk-up']],
   todo:['favor','home','paper','realm','dinner','six','thief','company','cell','film','fish'],
+  horses:[[PK.x+9,-46,1.2,{coat:'bay'}],[PK.x+9,-42,1.7,{coat:'black'}],[PK.x+9,52,1.4,{coat:'grey'}]], // for hire in the park, once
   fewer:.55, // of the trees along the streets this part is left out
   crowd:1.5, // how many more are out on foot than elsewhere
   match:{x:20,z:0,r:345,high:290},
