@@ -245,7 +245,7 @@ Who the player is, their hair and their clothes. One look for all worlds, in loc
 - `set(id, value)`, `shuffle()`; `onChange` is called after either. `bill()` is `{sum, cash, short, lines:[{n, p, k}]}`.
 - `close(true)` pays, keeps and saves; it returns false and stays open when the money is short. `close(false)` puts the old look back. `done` is called after closing.
 - `rect = {x, y, w, h}`, fractions of the window: where the player should stand in the picture. The canvas lies below the page, so leave a hole there. `turn(radians)`, `frame('head'|'body'|'feet'|null)`; null follows what was changed last.
-- `W.fit` (`wardrobeui.js`) is a plain page for it, `W.fit.open(mode)`. Shops call it (`DRESS` in shops.js), and "Your character" in the title menu.
+- `W.fit` (`wardrobeui.js`) is a plain page for it, `W.fit.open(mode)`. Shops call it (`DRESS` in shops.js), and "Your player" in the title menu.
 - Hair: `cut` 1 to 9 is whose hair, 99 a buzz cut, 0 one's own; `trim` 1, .75, .5; `dye` a colour. Any person can have them (`lookOf`). `node tools/heads.mjs out script.js` draws close heads with them.
 - Building plan `clothes` (9 wide, 11 deep, like `books`), with `F.fitting` for the booths. `barber` and `thrift` open the wardrobe too.
 - Tests: `node tools/play.mjs wardrobe`; pictures with `PAGE=1 node tools/play.mjs wardrobe_pics`.
