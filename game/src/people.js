@@ -127,7 +127,7 @@ export class People{
   follow(q,P,d){const T=W_t(this),L=q.trail;if(L){const n=L[0];if(n&&hypot(n.x-q.x,n.z-q.z)<.9)L.shift();if(!L.length||hypot(P.x-q.tgx,P.z-q.tgz)>max(4,d*.3))q.trail=null;}
     if(d>3&&T>(q.askT||0)&&this.askedAt!==this.tick){q.askT=T+(q.trail?.6:1.2)+random()*.3;this.askedAt=this.tick;if(open(this.W,q,P))q.trail=null;else if(!q.trail||q.stuck){q.trail=across(this.W,q,P)?.path;q.tgx=P.x;q.tgz=P.z;if(!q.trail?.length)q.trail=null;}}return q.trail?.[0]||P;}
   // ---- one person
-  step(q,dt,P,cars,i){const W=this.W,T=W.t;if((q.ice||q.toad)&&W.magic.hold(q,dt))return; /* under a spell */q.age+=dt;if(q.late){for(let k=q.late.length-1;k>=0;k--)if((q.late[k][0]-=dt)<0){const[,p]=q.late.splice(k,1)[0];q.scare(p);}if(!q.late.length)q.late=null;}
+  step(q,dt,P,cars,i){const W=this.W,T=W.t;if((q.ice||q.toad)&&W.magic.hold(q,dt))return; /* under a spell */if(q.stone){if(q.stone>20)return;q.stone++;}q.age+=dt;if(q.late){for(let k=q.late.length-1;k>=0;k--)if((q.late[k][0]-=dt)<0){const[,p]=q.late.splice(k,1)[0];q.scare(p);}if(!q.late.length)q.late=null;}
     if(q.cuts||q.bleed)this.bleeding(q,dt);if(q.blow)q.react();if(q.gone)return;
     if(q.rag){if(!q.rag.b)this.stir(q,cars,dt);const d=this.dist(q);if(q.rag?.b){q.stepRag(dt);if(!q.rag)return;}else{q.rag.t+=dt;if(q.hp>0&&d<60)q.rag.t=min(q.rag.t,30);if(q.rag.t>75){q.fade=(q.fade||0)+dt*.5;}if(q.fade>=1||q.rag.t>12&&d>35&&!this.seen(q.x,q.z,W.cam.position)){q.gone=1;return;}}if(!q.rag)return; /* just got up */if(q.rag.b||!q.rag.wrote||q.fade){q.rag.wrote=!q.rag.b;q.pose.write(this.crowd.d,q.slot,q.s);if(q.fade)this.sink(q);}return;}
     const dx=q.x-P.x,dz=q.z-P.z,dp=hypot(dx,dz),far=dp>55;

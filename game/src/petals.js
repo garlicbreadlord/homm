@@ -15,7 +15,7 @@ function picture() {
 }
 export class Petals {
   constructor(W, scene) {
-    this.W = W; const q = W.q, dim = q.low || q.lite || q.dim; this.trees = new Map(); this.n = q.low ? 50 : dim ? 110 : 320; this.nc = q.low ? 8 : dim ? 14 : 30; this.spots = new Array(this.nc).fill(null); this.t = 0;
+    this.W = W; const q = W.q, dim = q.low || q.lite || q.dim; this.trees = new Map(); this.n = q.low ? 60 : dim ? 200 : 800; this.nc = q.low ? 8 : dim ? 14 : 30; this.spots = new Array(this.nc).fill(null); this.t = 0;
     W.scat.T.list.forEach(t => { if (W.scat.fk.trees[t.k].name !== 'sakura') return; const k = floor(t.x / SQ) * 4096 + floor(t.z / SQ); (this.trees.get(k) || this.trees.set(k, []).get(k)).push(t); });
     const n = this.nc, P = new Float32Array(n * G * G * 3), U = new Float32Array(n * G * G * 2), N = new Float32Array(n * G * G * 3), I = []; for (let c = 0; c < n; c++) for (let i = 0; i < G; i++) for (let j = 0; j < G; j++) { const o = (c * G + i) * G + j; U[o * 2] = i / (G - 1); U[o * 2 + 1] = j / (G - 1); N[o * 3 + 1] = 1; if (i < G - 1 && j < G - 1) I.push(o, o + 1, o + G, o + 1, o + G + 1, o + G); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(I);
@@ -26,17 +26,17 @@ export class Petals {
     this.M = new THREE.Matrix4(); this.Q = new THREE.Quaternion(); this.E = new THREE.Euler(); this.A = new THREE.Vector3(); this.S = new THREE.Vector3();
   }
   near(p, r) { const L = []; for (let i = floor((p.x - r) / SQ); i <= floor((p.x + r) / SQ); i++) for (let j = floor((p.z - r) / SQ); j <= floor((p.z + r) / SQ); j++) for (const t of this.trees.get(i * 4096 + j) || []) { const d = hypot(t.x - p.x, t.z - p.z); if (d < r && !t.gone) L.push([d, t]); } return L.sort((a, b) => a[0] - b[0]).map(a => a[1]); }
-  lay(i, t) { const T = this.W.ter, A = this.rug.geometry.attributes.position, a = A.array, r = t ? 4.9 * t.s : 0, w = t ? t.x * 3.7 % 6.28 : 0, c = cos(w), s = sin(w); for (let u = 0; u < G; u++) for (let v = 0; v < G; v++) { const o = ((i * G + u) * G + v) * 3; if (!t) { a[o] = a[o + 1] = a[o + 2] = 0; continue; } const x = (u / (G - 1) * 2 - 1) * r, z = (v / (G - 1) * 2 - 1) * r, X = t.x + x * c - z * s, Z = t.z + x * s + z * c; a[o] = X; a[o + 1] = T.h(X, Z) + (T.lift?.(X, Z) || 0) + .02; a[o + 2] = Z; } A.addUpdateRange(i * G * G * 3, G * G * 3); A.needsUpdate = true; this.spots[i] = t; }
+  lay(i, t) { const T = this.W.ter, A = this.rug.geometry.attributes.position, a = A.array, r = t ? 6.3 * t.s : 0, w = t ? t.x * 3.7 % 6.28 : 0, c = cos(w), s = sin(w); for (let u = 0; u < G; u++) for (let v = 0; v < G; v++) { const o = ((i * G + u) * G + v) * 3; if (!t) { a[o] = a[o + 1] = a[o + 2] = 0; continue; } const x = (u / (G - 1) * 2 - 1) * r, z = (v / (G - 1) * 2 - 1) * r, X = t.x + x * c - z * s, Z = t.z + x * s + z * c; a[o] = X; a[o + 1] = T.h(X, Z) + (T.lift?.(X, Z) || 0) + .02; a[o + 2] = Z; } A.addUpdateRange(i * G * G * 3, G * G * 3); A.needsUpdate = true; this.spots[i] = t; }
   update(dt, cam) {
     const W = this.W, on = !W.realm?.on && !W.flat?.on; this.m.visible = this.rug.visible = on; if (!on) return;
-    if ((this.t -= dt) < 0) { this.t = .5; this.close = this.near(cam, 26); this.want = this.near(cam, SEE).slice(0, this.nc); this.rug.geometry.attributes.position.clearUpdateRanges(); }
+    if ((this.t -= dt) < 0) { this.t = .5; this.close = this.near(cam, 20); this.want = this.near(cam, SEE).slice(0, this.nc); }
     // one carpet moves a frame, to the nearest tree without one
     const t = this.want?.find(t => !this.spots.includes(t)); if (t) { const i = this.spots.findIndex(s => !s || !this.want.includes(s)); if (i >= 0) this.lay(i, t); }
     const L = this.close || [], wx = 1.1 + .5 * sin(W.t * .31), wz = .45 * cos(W.t * .23), P = W.player.p, spd = W.rain > .3 ? 1.6 : 1;
     this.p.forEach((q, i) => {
-      if (!q.on) { if ((q.wait -= dt) > 0 || !L.length) { this.m.setMatrixAt(i, this.M.makeScale(0, 0, 0)); return; } const t = L[min(L.length - 1, floor(random() ** 1.4 * L.length))], a = R(0, 6.28), r = sqrt(random()) * 4.2 * t.s; Object.assign(q, { on: 1, x: t.x + cos(a) * r, z: t.z + sin(a) * r, y: t.y + R(2.6, 5.4) * t.s, v: R(.55, .95), a: R(0, 6.28), b: R(.8, 2.2), s: R(.011, .017), lie: 0 }); }
+      if (!q.on) { if ((q.wait -= dt) > 0 || !L.length) { this.m.setMatrixAt(i, this.M.makeScale(0, 0, 0)); return; } const t = L[min(L.length - 1, floor(random() ** 2 * L.length))], a = R(0, 6.28), r = sqrt(random()) * 4.2 * t.s; Object.assign(q, { on: 1, x: t.x + cos(a) * r, z: t.z + sin(a) * r, y: t.y + R(2.6, 5.4) * t.s, v: R(.55, .95), a: R(0, 6.28), b: R(.8, 2.2), s: R(.016, .024), lie: 0 }); }
       if (q.lie) { if ((q.lie -= dt) < 0) { q.on = 0; q.wait = R(0, 2); } }
-      else { q.a += dt * q.b * 2; const k = sin(q.a); q.x += (wx + k * .5) * dt * spd; q.z += (wz + cos(q.a * .8) * .5) * dt * spd; q.y -= q.v * (1 + .4 * k) * dt * spd; const h = W.ter.h(q.x, q.z) + .02; if (q.y < h) { q.y = h; q.lie = R(2, 7); q.a = 0; } if (hypot(q.x - P.x, q.z - P.z) > 34) { q.on = 0; q.wait = R(0, 1); } }
+      else { q.a += dt * q.b * 2; const k = sin(q.a); q.x += (wx + k * .5) * dt * spd; q.z += (wz + cos(q.a * .8) * .5) * dt * spd; q.y -= q.v * (1 + .4 * k) * dt * spd; const h = W.ter.h(q.x, q.z) + .02; if (q.y < h) { q.y = h; q.lie = R(2, 7); q.a = 0; } if (hypot(q.x - P.x, q.z - P.z) > 24) { q.on = 0; q.wait = R(0, 1); } }
       this.E.set(q.lie ? 0 : sin(q.a) * 1.2, q.b * 5 + q.a * .4, q.lie ? 0 : cos(q.a * 1.3) * 1.1); this.m.setMatrixAt(i, this.M.compose(this.A.set(q.x, q.y, q.z), this.Q.setFromEuler(this.E), this.S.setScalar(q.s)));
     }); this.m.instanceMatrix.needsUpdate = true;
   }

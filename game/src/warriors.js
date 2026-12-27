@@ -27,12 +27,12 @@ export class Warriors {
     if (q.war || !KIND[side]) return q; const K = KIND[side], me = this, w = q.war = { side, K, foe: null, cd: R(.2, .8), sw: 0, think: R(0, .3), mad: 0, home: { x: q.x, z: q.z, yaw: q.yaw }, gun: 'katana', ...o }; q.hp = K.hp; q.brave = 1; q.pace = max(q.pace, 1.2); this.list.push(q); if (side === 'clay') { q.asked = 1; q.met = 1; q.mute = 1; }
     const hurt = q.hurt; q.hurt = function (d, p, dir, part, h = {}) { const by = h.by; me.struck(this, by); if (side === 'clay' && p) me.dust(p, 5); return hurt.call(this, d, p, dir, part, h); }; const scare = q.scare; q.scare = function (p, t, h) { if (w.foe || side === 'clay') return; return scare.call(this, p, t, h); }; return q;
   }
-  struck(q, by) { const w = q.war, T = this.W.t; if (w.asleep) this.wake(q); if (by && by.war) { if (!w.foe || w.foe === 'me') w.foe = by; return; } if (w.mad < T && w.side !== 'clay' && q.hp > 0) this.W.people.say(q, pick(CRY.mad)); w.mad = T + 18; w.foe = 'me'; for (const o of this.list) if (o !== q && o.war.side === w.side && !o.war.asleep && hypot(o.x - q.x, o.z - q.z) < 14) o.war.mad = T + 12; }
+  struck(q, by) { const w = q.war, T = this.W.t; if (w.asleep) { q.stone = 0; this.wake(q); } if (by && by.war) { if (!w.foe || w.foe === 'me') w.foe = by; return; } if (w.mad < T && w.side !== 'clay' && q.hp > 0) this.W.people.say(q, pick(CRY.mad)); w.mad = T + 18; w.foe = 'me'; for (const o of this.list) if (o !== q && o.war.side === w.side && !o.war.asleep && hypot(o.x - q.x, o.z - q.z) < 14) o.war.mad = T + 12; }
   // everybody dressed for it who walks into the neighbourhood
   scan() { for (const q of this.W.people.list) { const side = SIDE[q.L?.costume]; if (side && !q.war && !q.net && !q.fighter && !q.job) this.enlist(q, side, q.post?.clay ? { asleep: 1 } : {}); } }
   dust(p, n = 10, k = 1) { const W = this.W; W.fx.dust(p, n, .22 * k, [.62, .42, .28], .7); }
   wake(q, d = 0) {
-    const w = q.war, W = this.W; if (!w.asleep || w.waking) return; w.waking = 1; W.delay.push([d, () => { if (q.gone) return; w.asleep = 0; w.woke = W.t; q.hp = w.K.hp; const p = new V3(q.x, q.pos.y + 1.2, q.z); this.dust(p, W.q.low ? 6 : 16, 1.3); W.sfx.play('crash_stone_m', { p, v: .9 }); W.sfx.play('crash_stone_m', { p, v: .6 }); }]);
+    const w = q.war, W = this.W; if (!w.asleep || w.waking) return; w.waking = 1; W.delay.push([d, () => { if (q.gone) return; w.asleep = 0; q.stone = 0; w.woke = W.t; q.hp = w.K.hp; const p = new V3(q.x, q.pos.y + 1.2, q.z); this.dust(p, W.q.low ? 6 : 16, 1.3); W.sfx.play('crash_stone_m', { p, v: .9 }); W.sfx.play('crash_stone_m', { p, v: .6 }); }]);
     for (const o of this.list) if (o !== q && o.war.asleep && !o.war.waking && hypot(o.x - q.x, o.z - q.z) < 6.5) this.wake(o, d + R(.35, 1.3));
   }
 
@@ -55,7 +55,7 @@ export class Warriors {
   }
   think(q, dt) {
     const W = this.W, T = W.t, w = q.war, K = w.K; w.cd -= dt; if (q.gone || q.slot < 0) return; if (q.hp <= 0 || q.rag || q.state === 'rise' || q.state === 'crawl' || q.ice || q.toad) { q.arms = null; w.sw = 0; if (q.hp <= 0 && !w.dead) { w.dead = 1; if (w.side === 'clay') { const p = new V3(q.x, q.pos.y + .8, q.z); this.dust(p, W.q.low ? 8 : 20, 1.6); W.sfx.play('crash_stone_m', { p, v: .8 }); } } return; }
-    if (w.asleep) { q.greet = 0; q.fear = 0; q.look && (q.look[0] = q.look[1] = 0); const P = W.player.p, d = hypot(P.x - q.x, P.z - q.z); if (d < (W.player.crouched || W.in.crouch ? 2.6 : 5.2) && abs(P.y - q.y) < 2.5 && this.alive('me') && !this.off) this.wake(q, .15); return; }
+    if (w.asleep) { q.stone ||= 1; q.arms ||= { arm: 1, gun: 'katana', aim: 0, pitch: 0, sw: 0 }; q.greet = 0; q.fear = 0; q.look && (q.look[0] = q.look[1] = 0); const P = W.player.p, d = hypot(P.x - q.x, P.z - q.z); if (d < (W.player.crouched || W.in.crouch ? 2.6 : 5.2) && abs(P.y - q.y) < 2.5 && this.alive('me') && !this.off) this.wake(q, .15); return; }
     if (w.woke && T - w.woke < .7) return; if ((w.think -= dt) < 0) { w.think = R(.22, .4); const f = this.off ? null : this.foe(q); if (f && !w.foe) { if (T - (this.cry || -9) > 4 && w.side !== 'clay') { this.cry = T; W.people.say(q, pick(CRY[w.side])); } w.cd = max(w.cd, .35); } w.foe = f; }
     const f = w.foe; if (!f || !this.alive(f)) { w.foe = null; this.rest(q, dt); return; }
     const p = this.pos(f), dx = p.x - q.x, dz = p.z - q.z, d = hypot(dx, dz) || 1, yaw = atan2(-dx, -dz), l = q.led || (q.led = {}); if (q.state !== 'led') { q.leave?.(); q.state = 'led'; } q.fear = 0; q.duck = 0; q.greet = 0; q.arms ||= { arm: 1, pitch: 0 }; q.arms.gun = w.gun; q.arms.aim = 1; w.peace = 0;
@@ -98,6 +98,8 @@ export class Warriors {
   update(dt) {
     if (!this.on) return; const W = this.W; for (let i = this.list.length; i--;) { const q = this.list[i]; if (q.gone || q.slot < 0) { this.drop(q); this.list.splice(i, 1); } } if ((this.t = (this.t || 0) - dt) < 0) { this.t = .4; if (!this.off) this.scan(); }
     for (const q of [...this.list]) this.think(q, dt); this.fly(dt); if (this.off || !W.play || W.player.hp <= 0) return;
+    // who lives here runs from the clay
+    if ((this.fright = (this.fright ?? 1) - dt) < 0) { this.fright = 1.3; for (const c of this.list) if (c.war.side === 'clay' && !c.war.asleep && c.hp > 0 && !c.rag) for (const q of W.people.list) if (!q.war && !q.fear && !q.rag && hypot(q.x - c.x, q.z - c.z) < 11) q.scare({ x: c.x, z: c.z }, R(6, 10)); }
     // ninjas and clay in turn, the first of them soon
     if (this.list.some(q => q.war.raid && !q.war.dead)) { this.wait = max(this.wait, 25); if ((this.aid = (this.aid ?? 6) - dt) < 0) { this.aid = 14; this.help(); } return; } if (W.guide?.on || W.drive && abs(W.drive.fs || 0) > 8) return; if ((this.wait -= dt) > 0) return; this.wait = R(70, 130); if (this.raid(this.turn++ % 2 ? 'clay' : 'ninja')) W.log.push(['raid', this.turn]); else this.wait = 12;
   }

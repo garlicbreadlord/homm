@@ -1,0 +1,6 @@
+// Sakuradani (MAP=japan): on foot through every door and up every stair of the keep, the pagoda, the gate and the houses; the road up to the castle is free.
+const bad=[],HIGH={jp_keep:16,jp_pagoda:6,jp_gate:3.5,ma_inn:2.5,ma_tea:2.5,ma_silk:2.5,ma_sake:2.5,ma_house:2.5,ma_narrow:2.5,jp_temple:1,jp_shrine:.8,jp_dojo:0,jp_palace:0,jp_farm:0,ma_smith:0,ma_low:0,jp_tomb:0,jp_bell:.5,jp_garden:0};W.ui.playing=true;P.hp=1;W.people.max=0;W.people.clear();
+for(const p in HIGH){const l=lots().find(l=>l.plan===p);if(!l){bad.push('no '+p);continue}const e=l.l.e;await visit(l,l.l.front||0,e.z1+3);const c=Math.cos(l.yaw),s=Math.sin(l.yaw);for(let i=0;i<60;i++){GAME.step(1/60,1,false);if(i%10===0){W.stream.work(12);await sleep(1)}}W.stream.solid([{x:l.x,y:P.p.y+1,z:l.z,r:30}],1e6);W.phys.w.step();const y0=P.p.y;DOORS=0;
+ const w=Math.max(e.x1-e.x0,8)+8,d=e.z1-e.z0+12,f=flood({yaw:0,box:[Math.max(w,d)/2+4,Math.max(HIGH[p],2)+6,Math.max(w,d)/2+4],local:q=>[q.x-l.x,q.y-y0,q.z-l.z]},.2,1,500000);
+ const inn=f.filter(q=>{const a=q.x-l.x,b=q.z-l.z,X=a*c-b*s,Z=a*s+b*c;return X>e.x0+1.6&&X<e.x1-1.6&&Z>e.z0+1.2&&Z<e.z1-1.2}),hi=Math.max(-9,...inn.map(q=>q.y-y0));await say(`${p.padEnd(10)} ${inn.length} places inside, up to ${hi.toFixed(1)} m`);if(inn.length<20||hi<HIGH[p]-.01)bad.push(`${p}: ${inn.length} places, up to ${hi.toFixed(1)} m`);}
+return{bad};
