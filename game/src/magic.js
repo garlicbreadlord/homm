@@ -11,13 +11,17 @@ const cl = (v, a = 0, b = 1) => min(b, max(a, v)), R = (a, b) => a + random() * 
 export const SPELLS = [
   { id: 'fire', n: 'Fireball', gap: .5, col: [3.2, 1.1, .2], v: 42 }, { id: 'bolt', n: 'Lightning', gap: .9, col: [.7, 1.4, 3.4] }, { id: 'frost', n: 'Freeze', gap: .6, col: [.5, 1.7, 3], v: 55 },
   { id: 'lift', n: 'Levitate', gap: .6, col: [2.6, 2, .5] }, { id: 'hex', n: 'Turn into an animal', gap: .7, col: [.7, 3, .4], v: 48 }, { id: 'blink', n: 'Blink', gap: .4, col: [1.6, .5, 3] }, { id: 'ward', n: 'Shield', gap: .8, col: [.4, 1.5, 3] },
-  { id: 'gust', n: 'Gust', gap: .7, col: [1.4, 1.6, 1.8] }, { id: 'meteor', n: 'Meteor', gap: 1.6, col: [3.2, .8, .2] }, { id: 'grow', n: 'Grow and shrink', gap: .5, col: [3, .5, 1.8], v: 48 },
+  { id: 'gust', n: 'Gust', gap: .7, col: [1.4, 1.6, 1.8] }, { id: 'meteor', n: 'Meteor', gap: 1.6, col: [3.2, .8, .2] }, { id: 'grow', n: 'Change size', gap: .5, col: [3, .5, 1.8], v: 48 },
 ];
-const BEASTS = ['rabbit', 'rabbit', 'turkey', 'turkey', 'boar', 'deer', 'doe'], SIZES = [1, 1.9, .45], ICED = 8, FLOAT = 5, HEXED = 20, WARD = 8;
+const BEASTS = ['rabbit', 'rabbit', 'turkey', 'turkey', 'boar', 'deer', 'doe'], ICED = 8, FLOAT = 5, HEXED = 20, WARD = 8;
+
+// the sizes to choose from: name, times their own size
+export const SIZES = [['Ant', .012], ['Mouse', .06], ['Small', .4], ['Normal', 1], ['Big', 2], ['Giant', 5], ['Titan', 12]];
+const tough = k => cl(k ** 1.2, .03, 8); // how much more, or less, somebody of that size can take
 
 export class Magic {
   constructor(W, B) {
-    this.W = W; this.B = B; this.i = 0; this.bolts = []; this.floats = []; this.hexed = []; this.sizes = []; this.rocks = []; this.strikes = []; this.marks = []; this.rings = []; this.ices = new Set(); this.wardT = 0;
+    this.W = W; this.B = B; this.i = 0; this.size = 5; this.bolts = []; this.floats = []; this.hexed = []; this.sizes = []; this.rocks = []; this.strikes = []; this.marks = []; this.rings = []; this.ices = new Set(); this.wardT = 0;
     const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { v1.fromBufferAttribute(p, i); const k = 1 + .10 * sin(v1.x * 7.3 + v1.y * 3.1) * cos(v1.z * 6.1 - v1.y * 5.7) + .05 * sin(v1.y * 17 + v1.x * 11); p.setXYZ(i, v1.x * k, v1.y * k, v1.z * k); } g.computeVertexNormals(); this.iceG = g;
     this.iceM = patch(new THREE.MeshStandardMaterial({ color: '#a9dcf5', roughness: .1, metalness: 0, transparent: true, opacity: .46, depthWrite: false }), 'plain', { ICE: 1 });
     this.rockG = new THREE.DodecahedronGeometry(1, 1); const r = this.rockG.attributes.position; for (let i = 0; i < r.count; i++) { v1.fromBufferAttribute(r, i); const k = 1 + .16 * sin(v1.x * 5 + v1.y * 7) * cos(v1.z * 6); r.setXYZ(i, v1.x * k, v1.y * k, v1.z * k); } this.rockG.computeVertexNormals(); this.rockM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, .75, .14) }); this.rockM.userData.keep = 1;
@@ -35,6 +39,14 @@ void main(){vec3 n=normalize(vP);vec2 q=vec2(atan(n.z,n.x)*3.82,n.y*4.4);float e
 
   // ---- the wand
   pick(n) { this.i = (this.i + n + SPELLS.length) % SPELLS.length; this.play('mg_pick', null, { rate: .9 + this.i * .03 }); this.label(); if (!this.told) { this.told = 1; this.W.ui?.toast('R and right click turn to another spell', 2600); } }
+  // the wheel chooses the size, while the wand is out and turned to that spell
+  get sizing() { const W = this.W; return W.item?.id === 'wand' && this.spell.id === 'grow' && W.play && !W.paused && !W.drive; }
+  wheel(e) { if (!this.sizing) return false; const d = e.deltaY || e.deltaX, t = performance.now(); if (!d || t - (this.wt || 0) < 70) return true; this.wt = t; const i = cl(this.size - Math.sign(d), 0, SIZES.length - 1); if (i !== this.size) { this.size = i; this.play('mg_pick', null, { rate: 1.5 - i * .13 }); this.row(); } return true; }
+  // the sizes in a row above the slots, the chosen one lit
+  row() {
+    const on = !!this.sizing; if (!this.bar) { if (!on || !globalThis.document?.getElementById) return; const b = this.bar = document.createElement('div'); b.style.cssText = 'position:absolute;left:50%;bottom:118px;transform:translateX(-50%);display:flex;align-items:flex-end;gap:6px;padding:8px 12px;border-radius:10px;background:rgba(12,10,20,.62);color:#fff;font:600 13px system-ui,sans-serif;pointer-events:none;z-index:4'; (this.W.ui?.$?.hud || document.body).appendChild(b); this.tags = SIZES.map(([n], i) => { const t = document.createElement('div'); t.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;width:52px'; const h = 5 + i * 5; t.innerHTML = `<svg width="${Math.round(h * .62)}" height="${h}" viewBox="0 0 10 16" preserveAspectRatio="none"><circle cx="5" cy="2.6" r="2.4" fill="currentColor"/><path d="M1.5 6h7v5H7.2v5H2.8v-5H1.5z" fill="currentColor"/></svg><span>${n}</span>`; b.appendChild(t); return t; }); }
+    this.bar.style.display = on ? 'flex' : 'none'; if (on && this.shownSize !== this.size) { this.shownSize = this.size; this.tags.forEach((t, i) => { t.style.color = i === this.size ? '#ff9be6' : 'rgba(255,255,255,.55)'; }); }
+  }
   // the animals are fetched as soon as the wand is out, or the first person turned would be nothing for a moment
   label() { if (!this.fetched && this.W.creatures) { this.fetched = 1; this.W.creatures.preload([...new Set(BEASTS)]); }  this.W.ui?.setAmmo(`${this.spell.n}  ${this.i + 1}/${SPELLS.length}`); }
   cast(g, o, d, mz) {
@@ -91,7 +103,7 @@ void main(){vec3 n=normalize(vP);vec2 q=vec2(atan(n.z,n.x)*3.82,n.y*4.4);float e
   }
   // ---- larger, smaller, as before
   resize(x) {
-    if (this.calm || x.net || x.me || x.gone || x.rag || x.dead || x.toad || x.K && (x.K.m > 3 && !x.big || x.K.worm)) return false; if (x.ice) this.crack(x); x.s0 ??= x.s; x.big = ((x.big || 0) + 1) % 3; const k = SIZES[x.big], f = [2.2222, 1.9, .2368][x.big]; this.sizes = this.sizes.filter(z => z.x !== x); this.sizes.push({ x, a: x.s, b: x.s0 * k, t: 0 }); if (f > 1) x.hp = max(x.hp, min(x.hp * f, 600)); else x.hp = max(12, x.hp * .3); const p = this.B.mid(x); this.sound(p, k < 1 ? 'mg_shrink' : 'mg_grow'); this.spray(p, [3, .6, 2], 26, 2.2); this.rings.push({ p: p.clone().setY(p.y - .7), t: 0, L: .6, r: 1.6, col: [3, .5, 1.8] }); return true;
+    if (this.calm || x.net || x.me || x.gone || x.rag || x.dead || x.toad || x.K && (x.K.m > 3 && !x.big || x.K.worm)) return false; if (x.ice) this.crack(x); x.s0 ??= x.s; const was = x.big || 1, k = SIZES[this.size][1]; if (k === was) return false; x.big = k; this.sizes = this.sizes.filter(z => z.x !== x); this.sizes.push({ x, a: x.s, b: x.s0 * k, t: 0 }); x.hp = max(1, x.hp * tough(k) / tough(was)); const p = this.B.mid(x); this.sound(p, k < was ? 'mg_shrink' : 'mg_grow'); this.spray(p, [3, .6, 2], 26, 2.2); this.rings.push({ p: p.clone().setY(p.y - .7), t: 0, L: .6, r: 1.6 * max(.5, min(k, 6)), col: [3, .5, 1.8] }); return true;
   }
 
   // ---- lightning out of the sky
@@ -148,6 +160,7 @@ void main(){vec3 n=normalize(vP);vec2 q=vec2(atan(n.z,n.x)*3.82,n.y*4.4);float e
 
   // ---- the fixed step
   update(dt) {
+    this.row();
     const W = this.W, on = W.item?.id === 'wand' && !W.drive && W.play && !W.paused; if (on && !this.on) this.label(); this.on = on; if (on && W.in.aim && !this.rmb) this.pick(-1); this.rmb = !!W.in.aim;
     const run = (L, f) => { for (let i = L.length - 1; i >= 0; i--) if (f(L[i])) L.splice(i, 1); }; run(this.bolts, b => this.step(b, dt)); run(this.floats, f => this.float(f, dt)); run(this.rocks, r => this.rock(r, dt));
     run(this.sizes, z => { z.t += dt / .45; const u = min(1, z.t), k = 1 + .18 * sin(u * PI * 2) * (1 - u), s = (z.a + (z.b - z.a) * u) * k; z.x.s = s; if (z.x.anim && !z.x.K) z.x.anim.s = s; return u >= 1 || z.x.gone; });
