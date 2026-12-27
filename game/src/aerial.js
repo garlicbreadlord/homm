@@ -27,7 +27,7 @@ export function stopAerial(f) { off(f); }
 export function stepAerial(F, f, dt) {
   const W = F.W, P = W.player, L = f.lot; if (f.step === 9) return; if (f.g && (f.look = (f.look || 0) - dt) < 0) { f.look = .5; if (L.gone || L.B?.ready && !W.phys.ray({ x: f.top.x + .4, y: f.top.y + .5, z: f.top.z }, { x: 0, y: -1, z: 0 }, 1.5, null) && hypot(P.p.x - f.top.x, P.p.z - f.top.z) < 40) { F.fail(`${f.who} says that the picture is no better now`); return; } }
   if (!f.g) { const w = L.B?.ready && W.royale.heights.way(L); if (!w) return; build(F, f, w); }
-  const d = hypot(P.p.x - f.top.x, P.p.z - f.top.z), high = P.p.y > f.top.y - 1.2, up = high && d < 22; if (up !== f.up) { f.up = up; if (up) F.goal('Turn the antenna', `Press E at it and look round. ${f.who} shouts what it does`, [f.top.x, f.top.z]); else startAerial(F, f); }
+  const d = hypot(P.p.x - f.top.x, P.p.z - f.top.z), high = P.p.y > f.top.y - 1.2, up = high && d < 22; if (up !== f.up) { f.up = up; if (up) F.goal('Turn the antenna', `Press F at it and look round. ${f.who} shouts what it does`, [f.top.x, f.top.z]); else startAerial(F, f); }
   if (!up) { off(f); f.hold = 0; return; }
   // what comes in through the window under the roof: hiss, and voices when it points the right way
   const p = [f.top.x, f.top.y - .5, f.top.z], k = min(1, f.err / 1.2); f.snow ||= W.sfxRaw.loop('tv_snow', { p, v: 0 }); f.tele ||= W.sfxRaw.loop('tv', { p, v: 0 }); f.snow.set({ v: .06 + .5 * sqrt(k) }); f.tele.set({ v: .7 * max(0, 1 - k * 1.6) });

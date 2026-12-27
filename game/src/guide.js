@@ -4,18 +4,18 @@
 import { SPEC, WORLD } from './maps/index.js';
 // In a survival world there is no toolbox: how to come by things instead
 const ALONE = [
-  { t: 'Find something useful', h: 'Go into any house and press E on drawers, cupboards and fridges. What you take goes in your pockets', done: W => W.store.pocket.size > 3, wait: 240 },
+  { t: 'Find something useful', h: 'Go into any house and press F on drawers, cupboards and fridges. What you take goes in your pockets', done: W => W.store.pocket.size > 3, wait: 240 },
   { t: 'Make your first tool', h: 'Press K. Metal is in kitchens and tool chests. A crowbar needs four pieces', done: W => W.ui.slots.some(i => i && i.id !== 'hands'), wait: 300 },
-  { t: 'Get a place of your own', h: 'The house with the sign is for sale. People pay for favors: walk up to anybody and press E. Shops buy what you find and hunt', wait: 40, done: W => W.home?.lot, sale: 1 },
+  { t: 'Get a place of your own', h: 'The house with the sign is for sale. People pay for favors: walk up to anybody and press F. Shops buy what you find and hunt', wait: 40, done: W => W.home?.lot, sale: 1 },
   { t: 'This world is yours', h: 'It is saved as you go. M is the map, I shows your pockets, J is your notebook', wait: 14 },
 ];
 const OWN = WORLD && WORLD.mode !== 'creative', AT = OWN ? 'alone' : 'guide';
 const STEPS = OWN ? ALONE : [
   { t: 'Break something', h: W => { const n = W.ui.slots.findIndex(q => /^(hammer|axe|crowbar)$/.test(q?.id)); return `${n < 0 ? 'Anything' : `Press ${n + 1} for the ${W.ui.slots[n].name.toLowerCase()} and hit anything. The fence`} will do. Every wall, window and tree in this town can come down`; }, done: (W, g) => g.broken > 2, wait: 100 },
-  { t: 'Go for a drive', h: 'Walk up to any car and press E to get in', done: W => W.drive, wait: 150 },
-  { t: 'Open the toolbox', h: 'Press Q. Cars, guns, furniture, people and monsters are all in there', done: W => W.ui.menuOpen, wait: 45 },
+  { t: 'Go for a drive', h: 'Walk up to any car and press F to get in', done: W => W.drive, wait: 150 },
+  { t: 'Open the toolbox', h: 'Press E. Cars, guns, furniture, people and monsters are all in there', done: W => W.ui.menuOpen, wait: 45 },
   { t: 'Have a look at the black arch', h: 'It leads to the Shadow Realm. Walk in when you feel brave, and walk through another one to get back', done: W => W.realm?.on, wait: 45, arch: 1 },
-  { t: 'Get a place of your own', h: 'The house with the sign is for sale. People pay for favors: walk up to anybody and press E. Shops buy what you find and hunt', wait: 40, done: W => W.home?.lot, sale: 1 },
+  { t: 'Get a place of your own', h: 'The house with the sign is for sale. People pay for favors: walk up to anybody and press F. Shops buy what you find and hunt', wait: 40, done: W => W.home?.lot, sale: 1 },
   { t: 'The town is yours', h: 'J is your notebook, with everything there is to do. M is the map, K makes things, I shows your pockets', wait: 14 },
 ];
 if (SPEC?.old && !OWN) STEPS.splice(1, 1); // no cars stand about on the maps of long ago
