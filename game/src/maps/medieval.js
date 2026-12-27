@@ -13,7 +13,7 @@ export const medieval={
   id:'medieval',name:'Aldermoor',about:'A castle you can walk all round on its walls, a market village, farms and a river',size:900,start:'main',spawn:{x:-2,z:66,yaw:-.16},
   old:1,exact:1,noJetties:1,swap:{vinyl:'thatch'},crowd:1,
   match:{x:0,z:-20,r:385,high:270},
-  cover:null,
+  era:'medieval',folk:(x,z,r)=>cd(x,z)<30?r()<.7?'guard':'tunic':r()<.1?'guard':'tunic', // who wears what (COSTUME in body.js)
   rifts:[['Hill arch',150,-236],['Mill arch',-196,96],['Wood arch',-300,-250],['Field arch',300,190],['River arch',-150,320]],
   homes:[[/^mcot\//,120,'The thatched cottage'],[/^mhouse\/th_two/,260,'The timber house'],[/^mhouse\/th_wide/,420,'The merchant’s house']],
   todo:['favor','home','hunt','realm','dinner','six','thief','company','fish'],
@@ -66,7 +66,7 @@ export const medieval={
   paved:()=>[{m:'stone',x:SQ.x,z:SQ.z-12,yaw:0,x0:-26,x1:26,z0:-13,z1:22},{m:'stone',x:CAS.x,z:CAS.z,yaw:0,x0:-2.6,x1:2.6,z0:-3,z1:36},{m:'stone',x:CAS.x,z:CAS.z,yaw:0,x0:-19,x1:19,z0:-9.6,z1:-1.6}],
   open:(x,z)=>{const w=14*sin(x/23+z/41)+9*sin(z/17-x/29+1);return cd(x,z)<56+w||abs(x-40)<95+w&&z>-135&&z<-60||x>-165+w&&x<165+w&&z>-78+w&&z<150+w||x>150&&x<330+w&&z>-62+w&&z<270+w||x>-60+w&&x<150&&z>140&&z<330+w},
   tree:(k,c)=>c<.42?3:c<.6?4:c<.74?2:c<.9?5:6,
-  trees:()=>[[26,-10],[-52,-6],[-118,30],[92,96],[-26,140],[36,150],[-60,-78],[170,-20],[-176,70],[58,-168],[23,-168]].map(([x,z],i)=>({k:i<9?3:4,x,z})),
+  trees:()=>[[2,-66],[-52,-6],[-118,30],[92,96],[-26,140],[36,150],[-60,-78],[170,-20],[-176,70],[58,-168],[23,-168]].map(([x,z],i)=>({k:i<9?3:4,x,z})),
   parks:()=>[],
   exits:[['main',0],['main',1]],
   cars(){},
@@ -78,7 +78,7 @@ export const medieval={
     // the causeway
     for(const s of[-1,1])for(const z of[41,48])W('brazier',s*4.6,z,0,{},.5);for(const s of[-1,1])W('standard',s*4.4,37,0,{v:s<0?0:1},.4);
     // the market
-    const Q=(k,x,z,yaw,o,m)=>P(k,SQ.x+x,SQ.z+z,yaw,o,m);Q('well',0,-11,0,{},1.5);[[-17,-19,0],[-11,-20,0],[-5,-20.5,0],[11,-20,0],[17,-19,0],[-21,-12,H2],[-21,-6,H2],[21,-13,-H2]].forEach(([x,z,y],i)=>Q('marketstall',x,z,y,{v:i},1.7));Q('pillory',9,-9,.4,{},1.5);Q('oldcart',-10,-4,1.1,{v:1},1.8);Q('oldcart',17,-4,-.6,{v:0},1.8);Q('fingerpost',5,3.5,0,{txt:'CASTLE|MILL'},.4);for(const x of[-24,24])Q('standard',x,-1,0,{v:x<0?0:1},.4);for(const[x,z]of[[-15,-10],[-14,-11.5],[14,-15],[13,-16]])Q(any(['barrel','woodcrates']),x,z,r()*3,{},.5);
+    const Q=(k,x,z,yaw,o,m)=>P(k,SQ.x+x,SQ.z+z,yaw,o,m);Q('well',0,-11,0,{},1.5);[[-17,-19,0],[-11,-20,0],[-5,-20.5,0],[5,-20,0],[-21,-12,H2],[-21,-6,H2],[21,-13,-H2]].forEach(([x,z,y],i)=>Q('marketstall',x,z,y,{v:i},1.7));Q('pillory',9,-9,.4,{},1.5);Q('oldcart',-10,-4,1.1,{v:1},1.8);Q('oldcart',17,-4,-.6,{v:0},1.8);Q('fingerpost',5,3.5,0,{txt:'CASTLE|MILL'},.4);for(const x of[-24,24])Q('standard',x,-1,0,{v:x<0?0:1},.4);for(const[x,z]of[[-15,-10],[-14,-11.5],[9.5,-17],[8.6,-18]])Q(any(['barrel','woodcrates']),x,z,r()*3,{},.5);
     // along the streets: what stands before a house
     for(const l of lots){if(l.setback>=20)continue;const w=l.e.x1-l.e.x0,F=(k,x,off,yaw=0,o={},m=.5)=>{const[u,v]=toW(l,x,l.e.z1-.35+off);return prop(k,u,v,l.yaw+yaw,o,m)},B=(k,x,off,yaw=0,o={},m=.7)=>{const[u,v]=toW(l,x,l.e.z0-off);return prop(k,u,v,l.yaw+yaw,o,m)};
       if(/^th_|tavern/.test(l.plan)){const sd=l.front>0?-1:1;if(r()<.6)F(any(['barrel','barrel','bench','woodcrates']),sd*(w/2-1.4),.35,0,{},.5);if(r()<.3)F('oldlantern',-sd*(w/2-.4),.7,0,{},.25);if(r()<.7)B('woodpile',(r()-.5)*w*.6,.9,0,{},.9);if(r()<.35)B('beanrow',(r()-.5)*w*.6,3,0,{v:floor(r()*4)},1.3);if(r()<.3)B('basket',(r()-.5)*w*.6,.9)}
@@ -92,5 +92,8 @@ export const medieval={
     // the mill wheel stands where the river passes the house nearest to it; camps and wood piles in the forest
     for(const[x,z]of[[-296,-30],[-262,-168],[-120,-246],[252,-262],[226,-330]]){if(!okAt(x,z,2))continue;prop('stocks_logs',x,z,r()*3,{},1.7);prop('oldcart',x+5,z+2,r()*6,{v:2},1.8)}for(const[x,z]of[[-330,-130],[300,-190],[110,300]]){prop('tent',x,z,r()*6,{},1.8);prop('campfire',x+3.2,z+.8,0,{},.8);prop('logseat',x+3.4,z+2.5,.2,{},.8)}
     for(const x of[-150,-128,128,170,214,-214,-250])for(const s of[-1,1]){const q=sideAt(byId.main,byId.main.len*(x+450)/900,s,1.1);if(!other(byId.main,q,3)&&r()<.75)prop(any(['oldlantern','woodtrough','oldcart']),q.x,q.z,q.yaw+(r()<.5?H2:0),{v:floor(r()*3)},.9)}
+    // something to duck behind on the open ways and slopes: a laden cart, hay, a pile of logs, casks
+    for(const[id,a,b,g]of[['main',14,900,34],['castle',100,250,26],['south',70,520,36],['farm',20,900,46],['mill',14,600,48],['wood',30,900,60],['hill',16,900,60]]){const R=byId[id];let i=0,sd=1;for(let s=a+r()*6;s<min(b,R.len-16);s+=g*(.8+r()*.4)){sd=-sd;const q=sideAt(R,s,sd,1.5);if(other(R,q,3)||lotAt(q.x,q.z,2.5)||!okAt(q.x,q.z,1.2))continue;prop(['oldcart','haystack','stocks_logs','woodcrates'][i++%4],q.x,q.z,q.yaw+(r()-.5)*.8,{v:i%3},1.7)}}
+    for(let i=0,n=0;i<300&&n<26;i++){const a=r()*PI*2,d=62+r()*66,x=CAS.x+cos(a)*d,z=CAS.z+sin(a)*d;if(!okAt(x,z,2.4)||lotAt(x,z,4))continue;if(prop(['haystack','stocks_logs','haystack','oldcart'][n%4],x,z,r()*6,{v:n%3},2)!==0)n++}
     let d=30;const an=-.4;while(waterD(LK.x+cos(an)*d,LK.z+sin(an)*d)<2.5&&d<200)d+=1;prop('rowboat',LK.x+cos(an)*d,LK.z+sin(an)*d,.4,{force:1,dry:1},1.6)}
 };
