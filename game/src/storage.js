@@ -88,6 +88,21 @@ const I={
  feather:{n:'Feathers',s:[.2,.012,.08],snd:'fabric',g:()=>[-.02,.012].map((z,i)=>box('fabric',i?'#4a3626':'#7a5c40',.19,.003,.028,0,i*.004,z,{r:[0,i*.3-.1,0],b:.001}))},
  silk:{n:'Weaver silk',s:[.12,.08,.12],snd:'fabric',g:()=>[['cyl','linen','#e4e2dc',.11,.07,.11,0,0,0,{b:.02}],['cyl','linen','#d4d2cc',.118,.03,.118,0,.02,0]]},
  essence:{n:'Shadow essence',s:[.07,.12,.07],snd:'glass',g:()=>[['sph','plastic','#6a3ad0',.068,.075,.068,0,0,0,{e:2.4}],['cyl','plastic','#2a2230',.026,.034,.026,0,.068,0],['cyl','wood_grain','#6a4a2c',.022,.016,.022,0,.1,0]]},
+ weed:{n:'Weed',s:[.09,.06,.07],snd:'foliage',g:()=>[['sph','moss','#7f9a52',.07,.05,.05,0,0,0],['sph','moss','#94a85e',.05,.05,.045,.022,.008,.012],['sph','moss','#6d8a48',.045,.04,.045,-.026,.004,-.01]]},
+ shrooms:{n:'Shrooms',s:[.1,.07,.08],snd:'foliage',g:()=>[[-.025,.055,0],[.018,.07,.014],[.03,.045,-.02]].flatMap(([x,h,z])=>[['cyl','plastic','#e4dcc8',.012,h,.012,x,0,z],['sph','leather','#a8703c',.042,.026,.042,x,h-.012,z]])},
+ petal:{n:'Moonpetals',s:[.09,.03,.08],snd:'foliage',g:()=>[0,1,2,3].map(i=>['sph','fabric',i%2?'#8a6ae0':'#b4a4f4',.05,.008,.026,Math.sin(i*1.6)*.02,i*.005,Math.cos(i*1.6)*.02,{r:[0,i*1.6,0]}])},
+ snowleaf:{n:'Snowleaf',s:[.1,.03,.08],snd:'foliage',g:()=>[0,1,2,3].map(i=>['sph','moss',i%2?'#7d9c86':'#dfe8e0',.055,.006,.03,Math.sin(i*1.7)*.022,i*.005,Math.cos(i*1.7)*.02,{r:[0,i*1.1,0]}])},
+ frost:{n:'Frostcap crystals',s:[.08,.05,.07],snd:'glass',g:()=>[0,1,2,3].map(i=>box('plastic',i%2?'#8fd4ff':'#c4ebff',.014,.045-i*.006,.014,Math.sin(i*1.7)*.02,0,Math.cos(i*1.7)*.018,{r:[.3*Math.sin(i),i,.35*Math.cos(i*2)],e:.3,b:.002}))},
+ seed_weed:{n:'Weed seeds',s:[.06,.012,.08],snd:'paper',g:()=>[box('paper','#e6dcc2',.055,.006,.078,0,0,0,{b:.001}),box('paper','#5f8a3e',.04,.0065,.04,0,0,.005,{b:0})]},
+ seed_shroom:{n:'Shroom spores',s:[.06,.012,.08],snd:'paper',g:()=>[box('paper','#e6dcc2',.055,.006,.078,0,0,0,{b:.001}),box('paper','#a8703c',.04,.0065,.04,0,0,.005,{b:0})]},
+ seed_moon:{n:'Moonpetal seeds',s:[.06,.012,.08],snd:'paper',g:()=>[box('paper','#e6dcc2',.055,.006,.078,0,0,0,{b:.001}),box('paper','#8a6ae0',.04,.0065,.04,0,0,.005,{b:0})]},
+ seed_snow:{n:'Snowleaf seeds',s:[.06,.012,.08],snd:'paper',g:()=>[box('paper','#e6dcc2',.055,.006,.078,0,0,0,{b:.001}),box('paper','#c4d8cc',.04,.0065,.04,0,0,.005,{b:0})]},
+ seed_frost:{n:'Frostcap seeds',s:[.06,.012,.08],snd:'paper',g:()=>[box('paper','#e6dcc2',.055,.006,.078,0,0,0,{b:.001}),box('paper','#6ac0f0',.04,.0065,.04,0,0,.005,{b:0})]},
+ joint:{n:'Joint',s:[.09,.012,.012],snd:'paper',g:()=>[rod('paper','#ece6d6',.01,.085,0,0,0)]},
+ lsd:{n:'LSD',s:[.04,.006,.04],snd:'paper',g:()=>[box('paper','#f0ece0',.03,.002,.03,0,0,0,{b:0}),box('paper','#a24cff',.018,.0024,.018,0,0,0,{b:0,r:[0,.78,0]})]},
+ meth:{n:'Meth',s:[.05,.02,.06],snd:'plastic',g:()=>[box('plastic','#9fd8f8',.044,.012,.05,0,0,0,{b:.004}),box('plastic','#2c6ab0',.044,.013,.005,0,0,-.024,{b:0})]},
+ coke:{n:'Coke',s:[.04,.012,.05],snd:'paper',g:()=>[box('paper','#f4f4f0',.036,.008,.048,0,0,0,{b:.002})]},
+ dust:{n:'Realm dust',s:[.022,.055,.022],snd:'glass',g:()=>[['cyl','plastic','#7a3ad8',.018,.036,.018,0,0,0,{e:1.4}],['cyl','wood_grain','#a07a4c',.012,.012,.012,0,.036,0]]},
  book:{n:'Book',s:[.14,.03,.2],snd:'paper',g:r=>[box('paper','#ece6d4',.13,.024,.192,.003,.003,0,{b:0}),...[0,.0265].map(y=>box('leather',I.book.c=y?I.book.c:pick(r,CLOTH),.14,.003,.2,0,y,0,{b:.001})),box('leather',I.book.c,.004,.0295,.2,-.069,0,0)]}
 };
 export const NAME=id=>I[id].n;

@@ -63,7 +63,7 @@ export class Worlds {
   build(list) {
     const W = this.W, C = W.creative; for (const o of list) {
       if (!nums(o.p) || o.p.length !== 8) continue; const it = o.i ? C.items.find(i => i.id === o.i) : null; if (o.i && !it) continue; const [x, y, z, a, b, c, d, sc] = o.p;
-      try { const T = it ? C.fresh(it) : { it: null, name: o.n || 'Thing', ps: o.ps, lights: o.li || [], use: o.us || [], doors: [], q: new THREE.Quaternion() }; if (!it) T.bb = C.size(T.ps); Object.assign(T, { x, y, z, sc }); T.q.set(a, b, c, d).normalize(); if (o.b) T.box = o.b; C.build(T); if (o.l && T.ps) this.loose.push(T); } catch (e) { console.warn('worlds', e); }
+      try { const T = it ? C.fresh(it) : { it: null, name: o.n || 'Thing', ps: o.ps, lights: o.li || [], use: o.us || [], doors: [], q: new THREE.Quaternion() }; if (!it) T.bb = C.size(T.ps); Object.assign(T, { x, y, z, sc }); T.q.set(a, b, c, d).normalize(); if (o.b) T.box = o.b; if (o.g?.k) T.grow = { k: o.g.k, g: +o.g.g || 0, w: +o.g.w || 0 }; C.build(T); if (o.l && T.ps) this.loose.push(T); } catch (e) { console.warn('worlds', e); }
     }
     C.undo.length = 0;
   }
@@ -107,7 +107,7 @@ export class Worlds {
       if (L.length >= ROOM) break; if (T.gone || T.ghost || T.nid || T.v || T.car || !T.it?.id && !T.ps) continue; if (T.ps && !T.B && !T.d) continue; if (T.B) { let n = 0; for (let i = 0; i < T.B.n; i++) n += !!T.B.isDead(i); if (n > T.B.n / 2) continue; } if (T.o && (T.o.dead || T.o.gone)) continue;
       C.pose(T); const w = T.o?.pos || T, o = { p: [r3(w.x), r3(T.o ? T.y : w.y), r3(w.z), ...['x', 'y', 'z', 'w'].map(k => r3(T.q[k])), r3(T.sc)] }; if (!nums(o.p)) continue;
       if (T.it?.id && T.it.id !== 'copy' && C.items.some(i => i.id === T.it.id)) o.i = T.it.id; else if (T.ps) { o.n = T.name; o.ps = T.ps; if (T.lights?.length) o.li = T.lights; if (T.use?.length) o.us = T.use; } else continue;
-      if (T.d || this.loose.includes(T)) o.l = 1; if (T.box) o.b = T.box; L.push(o);
+      if (T.d || this.loose.includes(T)) o.l = 1; if (T.box) o.b = T.box; if (T.grow) o.g = { k: T.grow.k, g: r3(T.grow.g), w: r2(T.grow.w) }; L.push(o);
     } return L;
   }
   keep() {

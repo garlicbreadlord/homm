@@ -31,6 +31,7 @@ export class Notes {
       { id: 'fish', t: 'Catch a fish', done: W.fish?.save.n > 0, h: SPEC?.sea || SPEC?.ice ? W.fish?.where : 'A rod stands on every jetty. The lake is in the southwest' },
       ...(W.fish?.save.n > 2 ? [SPEC?.sea ? { id: 'walter', t: 'Meet the Harbormaster', done: !!W.fish.met, h: 'It has never paid for a berth. Off the end of the pier, for those who have caught a few others' } : SPEC?.ice ? { id: 'walter', t: 'Meet Grandmother', done: !!W.fish.met, h: 'Under the ice, for those who have caught a few others. She is larger than the hole' } : { id: 'walter', t: 'Meet Old Walter', done: !!W.fish.met, h: 'Older than the jetty. Far out in the lake, for those who have caught a few others' }] : []),
       ...(W.sled ? [{ id: 'sled', t: 'Be the fastest on the sled run', n: W.sled.standing, done: W.sled.best > 0 && W.sled.first, h: 'From the peak in the northeast down to the lodge. Go through the gates' }] : []),
+      { id: 'grow', t: 'Grow something of your own', done: W.garden?.save.n > 0, h: 'Wild plants give seeds. A grow box is made with K' },
       { id: 'paper', t: 'Get into the newspaper', done: W.paper?.no > 1, h: 'Do something worth writing about. A new one lies by the door every morning' },
       { id: 'realm', t: 'Walk into a black arch and come out again', done: !!got.realm, h: r ? `The nearest is the ${r.name}. Shadows hide you in there` : 'Shadows hide you in there' },
       { id: 'dial', t: 'Find out what the sundials are for', done: !!this.flags.dial, h: 'They stand on open ground, on the other side of the arches' },

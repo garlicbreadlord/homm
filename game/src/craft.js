@@ -2,11 +2,11 @@
 // Also what people and creatures sometimes leave behind when they fall.
 import * as THREE from 'three';
 const V3=THREE.Vector3,R=Math.random,pick=a=>a[R()*a.length|0];
-export const MATS={wood:'Wood',cloth:'Cloth',metal:'Metal',paper:'Paper',glass:'Glass',plastic:'Plastic',food:'Food',chem:'Chemicals',fire:'Fire',bone:'Claw and bone',silk:'Silk',feather:'Feathers',essence:'Shadow essence'};
-const OF={cloth:'socks shirt jeans*2 towel*2 cloth sponge shoes bandage hide*2 rope*3',metal:'cutlery spatula opener pan*3 pot*3 tray*2 can keys coins watch wrench*2 screwdriver*2 pliers*2 nails*2 tuna scrap*2',paper:'letters cards photo notebook*2 folder book*3 paper cereal cash',glass:'glassw jar beer bulb glasses mugs bowls plates',plastic:'pens tape*2 soda',food:'flour*2 milk eggs*2 cheese butter apple lettuce leftovers*2 pie*3 meat*3 fish*2',chem:'pills cleaner*2 soap toothpaste battery*2',fire:'matches lighter*2 candle',wood:'wood*2',bone:'claw*2 antler*3',silk:'silk*2',feather:'feather',essence:'essence'};
+export const MATS={wood:'Wood',cloth:'Cloth',metal:'Metal',paper:'Paper',glass:'Glass',plastic:'Plastic',food:'Food',chem:'Chemicals',fire:'Fire',bone:'Claw and bone',silk:'Silk',feather:'Feathers',essence:'Shadow essence',weed:'Weed'};
+const OF={cloth:'socks shirt jeans*2 towel*2 cloth sponge shoes bandage hide*2 rope*3',metal:'cutlery spatula opener pan*3 pot*3 tray*2 can keys coins watch wrench*2 screwdriver*2 pliers*2 nails*2 tuna scrap*2',paper:'letters cards photo notebook*2 folder book*3 paper cereal cash',glass:'glassw jar beer bulb glasses mugs bowls plates',plastic:'pens tape*2 soda',food:'flour*2 milk eggs*2 cheese butter apple lettuce leftovers*2 pie*3 meat*3 fish*2',chem:'pills cleaner*2 soap toothpaste battery*2',fire:'matches lighter*2 candle',wood:'wood*2',bone:'claw*2 antler*3',silk:'silk*2',feather:'feather',essence:'essence',weed:'weed'};
 export const WORTH={};for(const m in OF)for(const s of OF[m].split(' ')){const[id,n]=s.split('*');WORTH[id]=[m,+(n||1)];}
 // Where to look for each, shown while something is short
-const WHERE={wood:'trees, with an axe',cloth:'dressers and wardrobes',metal:'tool chests, kitchen cupboards',paper:'desks, filing cabinets',glass:'kitchen cupboards',plastic:'desks, fridges',food:'fridges, shops, or hunt and fish',chem:'bathrooms, under sinks',fire:'kitchen drawers',feather:'wild turkeys in the woods',bone:'deer antlers, hounds and big creatures',silk:'Weavers',essence:'Shadow Realm creatures'};
+const WHERE={wood:'trees, with an axe',cloth:'dressers and wardrobes',metal:'tool chests, kitchen cupboards',paper:'desks, filing cabinets',glass:'kitchen cupboards',plastic:'desks, fridges',food:'fridges, shops, or hunt and fish',chem:'bathrooms, under sinks',fire:'kitchen drawers',feather:'wild turkeys in the woods',bone:'deer antlers, hounds and big creatures',silk:'Weavers',essence:'Shadow Realm creatures',weed:'grows wild at the edge of the woods'};
 export const RECIPES=[
   {id:'bandage',n:'Bandage',d:'Press H to put it on when you are hurt',need:{cloth:2},item:'bandage'},
   {id:'meal',n:'Hot meal',d:'Restores your health right now',need:{food:3,fire:1},do:(W,c)=>{W.player.hp=1;c.say('That was good. You feel fine again');W.sfxRaw.play('cloth',{});}},
@@ -24,6 +24,10 @@ export const RECIPES=[
   {id:'bow',n:'Bow',d:'Silent, with eight arrows',need:{wood:4,cloth:2},gun:'bow',ammo:['bow',8]},
   {id:'campfire',n:'Campfire',d:'Set down in front of you',need:{wood:3,fire:1},place:'campfire'},
   {id:'crate',n:'Wooden crate',d:'To climb on or hide behind',need:{wood:4},place:'crate'},
+  {id:'joint',n:'Joint',d:'Press O for your stash',need:{weed:1,paper:1},item:'joint'},
+  {id:'dust',n:'Realm dust',d:'One foot on the other side. Press O for your stash',need:{essence:1,glass:1},item:'dust'},
+  {id:'growbox',n:'Grow box',d:'For seeds of your own. Set down in front of you',need:{wood:4},place:'growbox'},
+  {id:'labtable',n:'Lab table',d:'Turns Frostcap, Moonpetal and Snowleaf into something else',need:{wood:2,metal:3,glass:2},place:'labtable'},
   {id:'charm',n:'Shadow charm',d:'Creatures ignore you for one minute',need:{essence:2,silk:1},do:(W,c)=>{if(W.creatures)W.creatures.calm=Math.max(W.creatures.calm||0,W.t+60);c.say('The creatures cannot see you for a minute');}},
   {id:'tonic',n:'Bone tonic',d:'Run faster for a minute and a half',need:{bone:2,food:1,essence:1},do:(W,c)=>{W.player.swift=W.t+90;c.say('You feel light on your feet');}}
 ];
