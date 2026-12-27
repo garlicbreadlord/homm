@@ -12,7 +12,7 @@ const LONG = { rifle: [.36, -.075, -.012, -.30, .066], lever: [.36, -.075, 0, -.
 const LOAD = { rifle: [0, .06, -.06], sniper: [0, -.06, -.12], lever: [.03, 0, -.10, 2], shotgun: [0, -.03, -.14, 3], double: [0, .05, -.12], assault: [0, -.14, -.12], lmg: [0, -.10, -.12], smg: [0, -.12, -.10], glauncher: [0, .03, -.12, 2], pistol: [0, -.12, .01] }; // where the left hand puts in what is loaded, and how often in one loading
 const SHORT = { pistol: .053, revolver: .066, magnum: .074, ray: .092 };
 // everything else in the hands: a swung tool, a bow, a tube on the shoulder, something fired from the hip
-const SWING = { axe: .22, hammer: .24, crowbar: 0, saber: 0, bat: .12, pan: 0 }, HIP = { minigun: [.100, -.15, .06], flamer: [-.012, -.34, .02] }, ONE = { flashlight: 1, grenade: 1 };
+const SWING = { axe: .22, hammer: .24, crowbar: 0, saber: 0, sword: 0, rapier: 0, greatsword: -.14, katana: -.13, bat: .12, pan: 0 }, HIP = { minigun: [.100, -.15, .06], flamer: [-.012, -.34, .02] }, ONE = { flashlight: 1, grenade: 1, wand: 1, star: 1 };
 const UP = .272, FORE = .262, A = new V(), B = new V(), C = new V(), D = new V(), E = new V(), F = new V(), G = new V(), T = new V(), q0 = new QT(), q1 = new QT(), q2 = new QT(), YAW = new QT(), M = new THREE.Matrix4();
 const RIGHT = new V(-1, 0, 0), TOP = new V(0, -1, 0);
 const f0 = [new V(0, -.26, -1).normalize(), new V(.62, .18, -.76).normalize(), new V(.30, -.42, -.86).normalize(), new V(-.10, -.42, -.90).normalize(), new V(0, -.26, -1).normalize()], n0 = [new V(-1, 0, -.05), new V(-.18, 1, .08), new V(.93, .25, .20), new V(-.90, .42, 0), new V(1, 0, -.05)];

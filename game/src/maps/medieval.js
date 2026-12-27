@@ -20,7 +20,7 @@ export const medieval={
   kinds:{main:{w:6.6,walk:null,mark:'none',kerb:0,dirt:1},lane:{w:4.6,mark:'none',dirt:1},track:{w:3.2,mark:'none',dirt:1}},
   lampEvery:{lane:0,main:0,road:0},
   // the watch: at the gate, before the keep and the hall, up on the walls and in the winch room's doorways
-  posts:()=>[[-3.6,33.4,PI],[3.6,33.4,PI],[10.6,-3.6,PI],[14.4,-3.6,PI],[-14.6,-9.6,PI],[-17,26.9,PI,W0],[17,26.9,PI,W0],[-31.9,4,H2,W0],[31.9,-6,-H2,W0],[8,-26.9,0,W0]].map(([x,z,yaw,y])=>({x:CAS.x+x,z:CAS.z+z,yaw,y:y==null?undefined:CAS.h+y,costume:'guard'})),
+  posts:()=>[[-3.6,33.4,PI],[3.6,33.4,PI],[10.6,-3.6,PI],[14.4,-3.6,PI],[-14.6,-9.6,PI],[-17,26.9,PI,W0],[17,26.9,PI,W0],[-31.9,4,H2,W0],[31.9,-6,-H2,W0],[8,-26.9,0,W0]].map(([x,z,yaw,y])=>({x:CAS.x+x,z:CAS.z+z,yaw,y:y==null?undefined:CAS.h+y,costume:'guard'})).concat([[33,-172,2.4],[-318,-122,1],[20,31,.8]].map(([x,z,yaw])=>({x,z,yaw,wizard:1}))), // and three wizards: in the ward, at a camp in the wood, on the square
   roads(road,byId){
     road('main','KING’S ROAD','main',[[-450,34],[-360,52],[-260,38],[-170,44],[-90,58],[-6,62],[70,56],[150,66],[240,48],[340,66],[450,40]]);
     road('castle','CASTLE LANE','lane',[[8,60],[12,20],[34,-20],[74,-52],[72,-88],[44,-112],[40,-152]],{a:'main'});

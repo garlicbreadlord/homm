@@ -15,7 +15,7 @@ export class Posts {
     for (const p of this.list) { p.d = hypot(p.x - P.x, p.z - P.z); const q = p.q; if (!q) continue; if (q.hp <= 0) { p.wait = W.t + 240; p.q = null; q.mine = false; } else if (q.gone) p.q = null; else if (off || p.d > FAR) { W.people.remove(q); p.q = null; } }
     this.n = this.list.filter(p => p.q).length; if (off || this.n >= this.most) return;
     const p = this.list.filter(p => !p.q && p.d < NEAR && p.wait < W.t).sort((a, b) => a.d - b.d)[0]; if (!p) return;
-    const q = W.people.spawn(p.x, p.z, { still: 1, mine: 1, y: p.y, yaw: p.yaw, costume: p.costume }); if (!q) return;
+    const q = W.people.spawn(p.x, p.z, { still: 1, mine: 1, y: p.y, yaw: p.yaw, costume: p.costume, ...(p.wizard ? { wizard: 1 } : {}) }); if (!q) return;
     Object.assign(q, { brave: 1, post: p, asked: 1, about: p.say || SAY[random() * SAY.length | 0] }); if (p.y != null) Object.assign(q, { y0: p.y, y: p.y, fy: p.y, gf: () => p.y }); W.people.place(q); p.q = q; this.n++;
   }
   // back to the post after a shove

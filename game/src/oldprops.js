@@ -1,6 +1,7 @@
 // Things that stand outdoors on the maps from before engines and electricity: a well, carts, market stalls, a hitching rail, braziers,
 // archery targets, a pillory, banners. Each gets the kit k of world.js (k.b box, k.y cylinder, k.n cone, k.s ball) and the prop p.
-const PI=Math.PI,H2=PI/2,W='wood_worn',OAK='#4b3626',OLD='#6b5038',MT={snd:'metal',hp:90},ST={snd:'concrete',hp:260},CL={snd:'fabric',hp:14,nocol:1,b:0},CLOTH=['#8a2320','#27406e','#c9a04a','#3f5a3a','#e4dcc6'];
+import {SPEC} from './maps/index.js'; // straw has a picture of its own only where the map brings it
+const HAY=SPEC?.swap?.vinyl?'thatch':'fabric',PI=Math.PI,H2=PI/2,W='wood_worn',OAK='#4b3626',OLD='#6b5038',MT={snd:'metal',hp:90},ST={snd:'concrete',hp:260},CL={snd:'fabric',hp:14,nocol:1,b:0},CLOTH=['#8a2320','#27406e','#c9a04a','#3f5a3a','#e4dcc6'];
 const wheel=(k,x,y,z,R,ry=0)=>{const n=12;for(let i=0;i<n;i++){const a=i/n*2*PI;k.b(W,OAK,[.07,2*R*Math.tan(PI/n)+.01,.09],[x,y+Math.sin(a)*R,z+Math.cos(a)*R],{r:[-a,0,0],nocol:i%3?1:0,hp:60});}for(let i=0;i<5;i++)k.b(W,OLD,[.05,R*2-.06,.05],[x,y,z],{r:[i*PI/5,0,0],nocol:1});k.y(W,OAK,.2,.18,[x,y,z],{r:[0,0,H2],nocol:1});};
 const crop=(k,x,y,z,c,m='plastic')=>{for(let i=0;i<9;i++)k.s(m,c,[.12,.11,.12],[x+(i%3-1)*.13,y+(i%2)*.03,z+((i/3|0)-1)*.13],{snd:'foliage',nocol:1,hp:4});};
 export const OLD_PROPS={
@@ -19,7 +20,7 @@ export const OLD_PROPS={
   pillory(k){k.b(W,'#7a5c40',[2.4,.4,2],[0,.18,0],{hp:160});k.b(W,OAK,[.2,1.9,.2],[0,1.2,0],{hp:140});for(const y of[1.66,1.92])k.b(W,OLD,[1.5,.24,.1],[0,y,.1],{hp:70});for(const[x,r]of[[0,.2],[-.45,.1],[.45,.1]])k.y('dirt','#1a1512',r,.12,[x,1.79,.1],{r:[H2,0,0],nocol:1});},
   standard(k,p){const c=CLOTH[(p.v||0)%5];k.y(W,OAK,.1,5.4,[0,2.7,0],{hp:110});k.b(W,OAK,[1.15,.06,.06],[0,5.1,.06],{nocol:1});k.b('fabric',c,[1,2.5,.025],[0,3.82,.09],CL);for(const s of[-1,1])k.b('fabric',c,[.35,.35,.024],[s*.32,2.55,.09],{...CL,r:[0,0,PI/4]});k.b('fabric','#e0c060',[.42,.42,.03],[0,4.1,.092],{...CL,r:[0,0,PI/4]});k.n('metal_brushed','#a8a48c',.1,.3,[0,5.55,0],{...MT,nocol:1});},
   // a rick: straight sides that lean out a little, a steep round top, thinner towards the point, and the pole it was built round
-  haystack(k){const o={snd:'foliage',hp:120,b:0};k.y('thatch','#c9ab66',2.7,1.15,[0,.55,0],{...o,hp:200});k.n('thatch','#d0b472',3,.62,[0,1.4,0],o);k.n('thatch','#c4a660',2.1,.95,[0,2.1,0],o);k.n('thatch','#bb9d58',1.3,.75,[0,2.85,0],o);k.y(W,OAK,.08,.8,[0,3.4,0],{nocol:1});},
+  haystack(k){const o={snd:'foliage',hp:120,b:0};k.y(HAY,'#c9ab66',2.7,1.15,[0,.55,0],{...o,hp:200});k.n(HAY,'#d0b472',3,.62,[0,1.4,0],o);k.n(HAY,'#c4a660',2.1,.95,[0,2.1,0],o);k.n(HAY,'#bb9d58',1.3,.75,[0,2.85,0],o);k.y(W,OAK,.08,.8,[0,3.4,0],{nocol:1});},
   stocks_logs(k){for(let i=0;i<10;i++)k.y('bark_pine','#8a7a68',.34,3,[(i<4?-.54+i*.36:i<7?-.36+(i-4)*.36:i<9?-.18+(i-7)*.36:0),.17+(i<4?0:i<7?.3:i<9?.6:.9),0],{r:[H2,0,0],hp:120});},
   oldlantern(k){k.b(W,OAK,[.12,2.4,.12],[0,1.2,0],{hp:80});k.b(W,OAK,[.08,.08,.6],[0,2.3,.25],{nocol:1});k.b('metal_painted','#26282a',[.24,.34,.24],[0,1.98,.5],{...MT,nocol:1});k.b('plastic','#ffcf8a',[.2,.24,.26],[0,1.98,.5],{e:2.4,nocol:1,snd:'glass'});},
   woodcross(k){k.b(W,OAK,[.12,1.1,.08],[0,.5,0],{hp:30});k.b(W,OAK,[.6,.12,.08],[0,.74,.005],{hp:30,nocol:1});},
