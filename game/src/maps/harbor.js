@@ -60,7 +60,7 @@ export const harbor={
     one('main',M(-182),1,'cot_shingle',{set:7,gap:2,back:2,wd:-99});
     // the front: shops look at the harbor over the road, nothing stands on the water side
     one('hill',sAt('hill',-150,40),-1,'church',{set:7,gap:3,back:3});one('main',M(-60),-1,'townhall',{set:7,gap:2,back:3});
-    fill('main',-1,M(-206),M(-158),['bar','cafe','hardware','row'],S);fill('main',-1,M(-142),M(-84),['diner','row','books','grocery','row','bakery'],S);fill('main',-1,M(-36),M(26),['bar','row','cafe','laundry','postoffice','row','barber'],S);
+    fill('main',-1,M(-206),M(-158),['bar','cafe','hardware','row'],S);fill('main',-1,M(-142),M(-84),['diner','row','clothes','grocery','row','bakery'],S);fill('main',-1,M(-36),M(26),['bar','row','cafe','laundry','postoffice','row','barber'],S);
     fill('main',-1,M(-300),M(-222),['cottage','old'],{set:7,gap:4,back:6});
     // narrow houses climb the hill, wall to wall, with a cottage or an older house here and there
     const R={set:3.1,gap:.08,back:4,reach:8},O={set:5,vary:1.5,gap:3.2,back:6,reach:12};

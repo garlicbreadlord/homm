@@ -1,0 +1,21 @@
+// The player's own look: every choice can be worn, is kept, costs what it says in a shop, and friends in a room get it.
+const D=W.wardrobe,bad=[],out=[],ok=(n,c,x)=>{if(!c)bad.push(n+' '+JSON.stringify(x??''));},M=W.people,process_=()=>{try{localStorage.setItem('x','1');return localStorage.getItem('x')!=='1';}catch{return true;}},run=async n=>{for(let i=0;i<n;i++){step(1);if(i%10===0)await sleep(1);}};
+W.ui.playing=true;W.ui.seen={guide:9,rift:1};W.god=true;W.creatures?.set?.(false);await GAME.go(W.town.spawn.x,W.town.spawn.z,W.town.spawn.yaw);step(5);const n0=M.list.length;
+// the editor: everything can be put on, for nothing
+D.look={...D.constructor.LOOK0};D.wear();ok('opens',D.open('edit')&&D.on&&W.paused);ok('not twice',!D.open('edit'));let n=0;
+for(const i of D.kinds().map(k=>k.id))for(const o of(D.kinds().find(k=>k.id===i)?.options||[])){const k={id:i};ok('free '+k.id,!o.p);ok(k.id+' '+o.id,D.set(k.id,o.id));n++;GAME.step(1/60,1);if(!(D.q.L.who===D.look.who&&D.q.slot>=0))bad.push('not on the body '+k.id+o.id);}
+for(const top of['tee','shirt','sweater','jacket','padded']){D.set('top',top);for(const k of D.kinds())if(/pat|topC|coatC/.test(k.id))for(const o of k.options){ok(top+' '+k.id+' '+o.id,D.set(k.id,o.id));n++;}GAME.step(1/60,1);}
+ok('nonsense is refused',!D.set('top','crown')&&!D.set('who',44)&&!D.set('constructor',1));for(let i=0;i<30;i++)D.shuffle();ok('numbers',W.cam.matrixWorld.elements.every(Number.isFinite));
+D.set('who',5);D.set('cut',2);D.set('dye','blue');D.set('top','tee');D.set('topC','yellow');D.close(true);ok('closed',!D.on&&!W.paused&&!D.q);ok('kept',D.look.who===5&&D.look.cut===2&&D.look.topC==='yellow',D.look);ok('one body less',!M.list.some(q=>q.me),M.list.length-n0);
+if(globalThis.localStorage?.getItem&&!process_()){const s=JSON.parse(localStorage.getItem('homm-look-1')||'null');ok('saved',s?.look?.dye==='blue',s);const E=new D.constructor(W);ok('read again',JSON.stringify(E.look)===JSON.stringify(D.look));D.wear();}
+W.third.set(1);await run(4);ok('third person wears it',W.third.me.body?.L.who===5&&W.third.me.body.L.top==='#d9a441'&&W.third.me.body.L.dye==='#2f55a8',W.third.me.body?.L);W.third.set(0);await run(2);
+D.open('edit');D.set('who',0);D.close(false);ok('cancel puts it back',D.look.who===5);out.push(n+' choices worn');
+// friends
+{const N=D.constructor;{const l=N.unpack(JSON.parse(JSON.stringify(N.pack(D.look))));ok('sent and read',JSON.stringify(l)===JSON.stringify(D.look),l);for(const x of[null,[],[99,'x',{},[]],'boo',[NaN]]){const l=N.unpack(x);if(l.who!==0||l.top!=='shirt')bad.push('bad data worn '+JSON.stringify(x));}}}
+// the shops
+for(const plan of['clothes','thrift','barber']){const L=W.stream.lots.find(l=>l.l.plan===plan);if(!L){bad.push('no '+plan+' on this map');continue;}const S=W.shops,T=W.talk,B=await visit(L,0,9);for(let i=0;i<60&&!S.out.has(L);i++)await run(10);const o=S.out.get(L);if(!o){bad.push(plan+' nobody here '+JSON.stringify([B?.inner,!!S.spot(B||{uses:[]})]));continue;}
+  D.look={...D.constructor.LOOK0};D.own.clear();D.wear();const q=o.q;W.player.p.x=q.x;T.hello(q);const e=T.list.find(l=>l[1]===(plan==='barber'?'shop:barber':'shop:clothes'));ok(plan+' offers it',e,T.list);if(!e)continue;T.say(e);if(!D.on){D.open(plan==='barber'?'barber':'clothes');}ok(plan+' mode',D.on?.mode===(plan==='barber'?'barber':'clothes'));
+  const K=D.kinds().map(k=>k.id);ok(plan+' its own things',plan==='barber'?K.join()==='cut,trim,dye':K.includes('top')&&!K.includes('cut')&&!K.includes('who'),K);out.push([plan,o.S.sell.length,'room '+D.on.room.toFixed(2),K.length]);
+  W.store.cash=10;if(plan==='barber'){D.set('cut',3);D.set('dye','red');}else{D.set('top','jacket');D.set('shoeC','white');}let b=D.bill();ok(plan+' bill',b.sum===(plan==='barber'?30:68)&&b.short===b.sum-10,b);ok(plan+' no money, no clothes',D.close(true)===false&&D.on);W.store.cash=100;ok(plan+' pays',D.close(true)&&W.store.cash===100-b.sum,W.store.cash);
+  if(plan!=='barber'){D.open('clothes');D.set('top','shirt');D.set('topC','blue');D.set('top','jacket');D.set('topC','red');D.set('pat','plain');b=D.bill();ok(plan+' what is paid stays paid',!b.lines.some(l=>/Bomber/.test(l.n))||D.look.coatC,b);D.close(false);}T.close();}
+return{bad,out};
