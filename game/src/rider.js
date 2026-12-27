@@ -41,7 +41,7 @@ export function ride(q, v, wheel = 0) {
     at(UAL + k, CHEST); at(THL + k, HIPS);
     if (B) { gripAt(v, d, wheel, a); t.subVectors(P[UAL + k], a).normalize(); a.addScaledVector(t, .075 * s); } else if (steer) { const an = .28, x = d * cos(an) * v.steerR, y = sin(an) * v.steerR; a.set(x, y, .01).applyMatrix4(w); t.subVectors(P[UAL + k], a).normalize(); a.addScaledVector(t, .075 * s); } else a.set(sx + d * .15, hy + .13, hz - .34);
     two(UAL + k, FAL + k, HAL + k, a.clone(), .272 * s, .262 * s, c.set(d * .75, -.8, .15).clone(), 1); R[HAL + k].copy(R[FAL + k]);
-    if (B) a.set(sx + d * .33, floor + .1, hz - .46); else a.set(sx + d * .11, floor + .1, hz - .70 * s); two(THL + k, SHL + k, FTL + k, a.clone(), .425 * s, .4 * s, c.set(d * .22, 1, -.35).clone()); turn(R[FTL + k], .35, -d * .1, 0);
+    if (B) a.set(sx + d * .33, floor + .1, hz - .46); else a.set(sx + d * .11, floor + .1, hz - (S[6] || .70) * s); two(THL + k, SHL + k, FTL + k, a.clone(), .425 * s, .4 * s, c.set(d * .22, 1, -.35).clone()); turn(R[FTL + k], .35, -d * .1, 0);
   }
   const g = v.group; for (let i = 0; i < NB; i++) { P[i].applyQuaternion(g.quaternion).add(g.position); R[i].premultiply(g.quaternion); }
 }
