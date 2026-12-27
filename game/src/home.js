@@ -4,6 +4,7 @@
 //   W.home = new Home(W)   before W.signs.build(): the signs are drawn with the others of the town
 //   begin(api)  update(dt)  uses(c)  first(id)  present(name)  lot  spot()  buy(sale)
 // Furniture and plants put down in the house or its yard are there again next time, and so is the car that was parked in front.
+import { CROPS } from './garden.js';
 import { SPEC, WORLD, mapKey, saveKey } from './maps/index.js';
 import * as THREE from 'three';
 import { lotAt } from './town.js';
@@ -77,13 +78,13 @@ export class Home {
   // the list as text: [toolbox id, x, y, z, turn (4), size, loose]
   stuff() {
     const C = this.W.creative, r = v => round(v * 1000) / 1000, L = [];
-    for (const T of C.things) { if (L.length >= ROOM) break; if (!T.it?.id || !(T.ps || T.plant) || T.gone || T.ghost || T.nid || !T.B && !T.d && !T.plant) continue; if (T.B) { let n = 0; for (let i = 0; i < T.B.n; i++) n += !!T.B.isDead(i); if (n > T.B.n / 2) continue; } C.pose(T); if (this.mine(T.x, T.z)) L.push([T.it.id, r(T.x), r(T.y), r(T.z), r(T.q.x), r(T.q.y), r(T.q.z), r(T.q.w), r(T.sc), T.d ? 1 : 0]); }
+    for (const T of C.things) { if (L.length >= ROOM) break; if (!T.it?.id || !(T.ps || T.plant) || T.gone || T.ghost || T.nid || !T.B && !T.d && !T.plant) continue; if (T.B) { let n = 0; for (let i = 0; i < T.B.n; i++) n += !!T.B.isDead(i); if (n > T.B.n / 2) continue; } C.pose(T); if (this.mine(T.x, T.z)) L.push([T.it.id, r(T.x), r(T.y), r(T.z), r(T.q.x), r(T.q.y), r(T.q.z), r(T.q.w), r(T.sc), T.d ? 1 : 0, ...(T.grow ? [Object.keys(CROPS).indexOf(T.grow.k), r(T.grow.g), r(T.grow.w)] : [])]); }
     return JSON.stringify({ at: this.save.at, L, car: this.parked });
   }
   // reads the list. The things are set down once the house around them is there, see unpack()
-  fetch() { if (WORLD) return; /* a world keeps all of its things itself */ const s = read(STUFF), a = this.save.at; if (!Array.isArray(s.at) || s.at[0] !== a[0] || s.at[1] !== a[1]) return; const num = l => l.every(Number.isFinite); this.back = (Array.isArray(s.L) ? s.L : []).filter(l => Array.isArray(l) && l.length === 10 && num(l.slice(1))).slice(0, ROOM); const c = s.car; if (Array.isArray(c) && c.length === 6 && num(c.slice(2))) { this.parked = c; const v = this.api.addCar(c[0], c[1], c[2], c[4], c[5], c[3]); this.car = v?.rec; if (this.W.favors) this.W.favors.gave = 1; } }
+  fetch() { if (WORLD) return; /* a world keeps all of its things itself */ const s = read(STUFF), a = this.save.at; if (!Array.isArray(s.at) || s.at[0] !== a[0] || s.at[1] !== a[1]) return; const num = l => l.every(Number.isFinite); this.back = (Array.isArray(s.L) ? s.L : []).filter(l => Array.isArray(l) && (l.length === 10 || l.length === 13) && num(l.slice(1))).slice(0, ROOM); const c = s.car; if (Array.isArray(c) && c.length === 6 && num(c.slice(2))) { this.parked = c; const v = this.api.addCar(c[0], c[1], c[2], c[4], c[5], c[3]); this.car = v?.rec; if (this.W.favors) this.W.favors.gave = 1; } }
   unpack() {
-    const W = this.W, C = W.creative, L = this.back; this.back = null; for (const [id, x, y, z, a, b, c, d, sc, loose] of L) { const it = C.items.find(i => i.id === id); if (!it) continue; const T = C.fresh(it); Object.assign(T, { x, y, z, sc }); T.q.set(a, b, c, d).normalize(); C.build(T); if (loose && T.ps) C.free(T, 1); } W.log.push(['unpacked', L.length]);
+    const W = this.W, C = W.creative, L = this.back; this.back = null; for (const [id, x, y, z, a, b, c, d, sc, loose, gk, gg, gw] of L) { const it = C.items.find(i => i.id === id); if (!it) continue; const T = C.fresh(it); Object.assign(T, { x, y, z, sc }); T.q.set(a, b, c, d).normalize(); const gr = Object.keys(CROPS)[gk]; if (gr) T.grow = { k: gr, g: gg, w: gw }; C.build(T); if (loose && T.ps) C.free(T, 1); } W.log.push(['unpacked', L.length]);
   }
   // The last car the player drove counts as theirs when it is left at the house, and no longer when it is left somewhere else
   park() { const v = this.W.drive; if (v) { this.car = v.rec; return; } const r = this.car; if (!r) return; const p = r.v?.pos || r, q = r.v?.q || r.q, w = r.v || r.v0; if (!this.W.fleet.recs.includes(r) || w?.wreck || !this.mine(p.x, p.z)) { this.parked = null; return; } const f = q && new V3(0, 0, -1).applyQuaternion(new THREE.Quaternion(q.x, q.y, q.z, q.w)), n = v => round(v * 100) / 100; this.parked = [r.kind, r.hex || null, n(p.x), n(p.y + .1), n(p.z), n(f ? Math.atan2(-f.x, -f.z) : r.yaw)]; }

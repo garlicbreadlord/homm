@@ -153,6 +153,9 @@ Carrier (`apc`) and helicopter (`heli`) come from army.bin: tools/pack_army.mjs 
 - With an empty reel it shows a film about nothing: a drawn tree. `cut()` makes the list of `[seconds, draw(t, u)]`; `age()` adds scratches, dust and sway.
 - `dim(post.fu)` runs right before each frame and takes the exposure down while the film runs; the screen gets brighter by the same factor. Lamps of the hall go off through `glow` and come back. Music is the piece `film` in score.js. Test: `node tools/play.mjs roxy`.
 
+## The audience of the Roxy
+`W.audience` (src/audience.js) fills every chair of the cinema but one, in the middle of the middle row, while the player is within 34 m of it; they go again at 46 m. They are ordinary people with `extra` set: people.js moves them at an eighth of the pace while they sit, gives them no shadow, and draws them only while the player is in the building (`W.people.extras`), in detail only up to 1 m (lite), 1.7 m (dim) or 3.4 m. `W.people.crowd.grow(n)` makes room for n more people than usual; slots in use stay as they are. `W.audience.sit()` takes the free chair, `off()` or walking gets up, `seat` is the chair in the shape rider.js knows. Test: `node tools/play.mjs audience` (town and city).
+
 ## Company
 - `src/company.js` (`W.pals`): people who come along ("Come with me" in `talk.js` calls `join`, "Stay here" `leave`), two at most. They get into the passenger seat and fight with a bat or a pan.
 - Nobody remembers what the player did (Ethan, Dec 26: "a terrible game mechanic"): no reputation, grudges, discounts or remarks about old deeds. `favors.save` is only a count. People may react at the moment something happens (witness.js, a clerk, Officer Hale), and that is all.
@@ -208,3 +211,11 @@ On a frozen lake (`ice: 1`) there are holes instead of jetties (`spots` with `ic
 `across(W, from, to)` gives the way on foot round houses, fences and water, 2 m at a time, as corners: `{path, left}`, or null
 beyond about 70 m. `open(W, a, b)` says whether nothing stands in the straight line. Used by whoever follows the player
 (`people.follow`, state `tail`: friends, passengers, Officer Hale) and by the battle royale (`royale.cut`). Test: `follow`, on every map.
+
+## Drugs: growing, making, using (`garden.js`, `high.js`, `greens.js`, `trip.js`)
+All invented: no real recipe, amount or method belongs in here. `W.garden.wild`: about 60 wild plants at fixed places of each map (`CROPS` says where each kind likes
+to stand; never in a yard, on a road or under a tree), back ten minutes after picking. `growbox` and `labtable` are toolbox things and recipes (K). A grow box keeps
+`T.grow = {k, g, w}` (kind, grown 0..1, water 0..1), saved with worlds (`g`) and with the home (three more numbers in a row). Dry plants wait, they do not die. The lab
+is watching a color: `COOK` has the seconds in which it is right (2), before that 1, after that 0, and the flask blows up. `W.high.use(id)`, `STUFF` is the table of what
+each does, `W.high.clear()` ends everything (death, leaving). `W.trip.want` is what the picture shows, `W.trip.k` its strength (Settings). Stash: O. Not in the story and
+the battle royale. Tests: `node tools/play.mjs garden`, and `tools/worlds_check.mjs` for the save. Pictures: `tools/greens_sheet.mjs`, `tools/trip_sheet.mjs`.

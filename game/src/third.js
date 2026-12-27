@@ -23,7 +23,7 @@ export class Third {
     u.x = P.p.x; u.y = P.p.y - (P.swim ? 1.1 : 0); u.z = P.p.z; u.yaw = this.yaw; u.v = min(6, sp); u.arm = arm ? 1 : 0; u.gun = id; u.aim = W.in.aim || W.held || W.t < (W.next || 0) + .6 || sp < 3.6 ? 1 : 0; m.rm = W.reload > 0 ? max(m.rm || 0, W.reload) : 0; u.load = m.rm ? 1 - W.reload / m.rm : W.band?.on ? Math.min(1, W.band.t / 2.8) : 0; if (u.load) u.aim = 0; u.pitch = m.pitch = P.pitch; u.sw = m.sw; m.item = id || ''; q.duck = P.crouched || W.in.crouch || W.sled?.on ? .2 : 0; q.hp = 100;
     if (H) { u.car = H; H.look = P.yaw; u.v = 0; q.duck = 0; }
     const seat = W.rail?.sat || W.metro?.sat; if (seat) { u.car = seat; u.turn = 0; u.v = 0; u.yaw = this.yaw = seat.yaw; q.duck = 0; } else if (u.car === this.seat) u.car = null; this.seat = seat;
-    if (W.sled?.on) { u.car = W.sled.on; u.turn = (W.sled.on.st || 0) * .5; }
+    if (W.sled?.on) { u.car = W.sled.on; u.turn = (W.sled.on.st || 0) * .5; } const A = W.audience?.seat; if (A) { u.car = A; u.turn = 0; u.v = 0; u.yaw = A.yaw; q.duck = 0; }
     // the body moves with the steps of the game, the picture in between
     const dx = x - q.x, dy = y - (P.swim ? 1.1 : 0) - q.y, dz = z - q.z, B = q.pose.P; if (q.slot >= 0 && abs(dx) < 2 && abs(dz) < 2 && abs(dy) < 2) { for (const p of B) { p.x += dx; p.y += dy; p.z += dz; } q.pose.write(M.crowd.d, q.slot, q.s); }
     W.net?.tool(m); for (const p of B) if (abs(dx) < 2 && abs(dz) < 2 && abs(dy) < 2) { p.x -= dx; p.y -= dy; p.z -= dz; } return q;

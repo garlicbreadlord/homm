@@ -1,0 +1,19 @@
+// node tools/trip_sheet.mjs out.jpg picture.jpg [picture2.jpg]   Contact sheet of src/trip.js in seconds, without the town: every effect at .5 and 1,
+// two moments each, the second while the picture moves (trails). Pictures: any screenshots, e.g. from tools/shot.mjs. ONLY=lsd,dust  TILE=480  MIX='{"weed":1,"lsd":.5}'
+import{createRequire}from'node:module';import fs from'node:fs';import path from'node:path';import{fileURLToPath}from'node:url';import*as esbuild from'esbuild';
+const require=createRequire(import.meta.url);let pw;try{pw=require('playwright');}catch{pw=createRequire('/opt/node22/lib/node_modules/')('playwright');}
+const src=path.join(path.dirname(fileURLToPath(import.meta.url)),'..','src'),[out='trip.jpg',...pics]=process.argv.slice(2);if(!pics.length){console.error('name a picture or two');process.exit(1);}
+const js=(await esbuild.build({stdin:{resolveDir:src,contents:`import*as THREE from'three';import{Trip,HIGHS}from'./trip.js';
+globalThis.sheet=async(urls,only,TW,mix)=>{ const w=1280,h=720,R=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});R.outputColorSpace=THREE.LinearSRGBColorSpace;R.setSize(w,h,false);R.autoClear=false;
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));const q=new THREE.Mesh(g);q.frustumCulled=false;const sc=new THREE.Scene();sc.add(q);const cw=new THREE.Matrix4(),pm=new THREE.PerspectiveCamera(75,w/h).projectionMatrix;
+  const post={R,q,sc,cam:new THREE.Camera(),type:THREE.HalfFloatType,c:{uCW:{value:cw},uP:{value:pm}},pass(m,rt){q.material=m;R.setRenderTarget(rt);R.render(sc,this.cam);}};
+  const fin=new THREE.ShaderMaterial({uniforms:{t:{value:null},o:{value:0}},vertexShader:'varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 v;uniform sampler2D t;uniform float o;void main(){gl_FragColor=vec4(texture2D(t,vec2(v.x*.86+.07+o,v.y*.86+.07)).rgb,1.);}',depthTest:false,toneMapped:false});
+  const T=[];for(const u of urls){const i=new Image();i.src=u;await i.decode();const t=new THREE.Texture(i);t.colorSpace=THREE.NoColorSpace;t.needsUpdate=true;T.push(t);}
+  const trip=new Trip({},post),names=mix?['mix']:only||HIGHS,TH=Math.round(TW*h/w),C=document.createElement('canvas');C.width=TW*4;C.height=TH*names.length;const X=C.getContext('2d');X.font='bold 20px sans-serif';
+  names.forEach((n,y)=>[.5,1].forEach((v,a)=>[0,1].forEach(m=>{ trip.look(mix?null:n,v);if(mix){Object.assign(trip.now,mix);Object.assign(trip.want,mix);trip.on=true;}trip.t=m?17.5:6;fin.uniforms.t.value=T[(m+y)%T.length];trip.free();
+    for(let i=0;i<14;i++){trip.update(1/60);if(!mix)trip.now[n]=v;const s=m?i*.0035-.022:0;fin.uniforms.o.value=s;cw.makeRotationY(-s*1.8);post.pass(fin,trip.rt());trip.draw();}
+    if(R.getContext().getError())console.error('GL error');X.drawImage(R.domElement,(a*2+m)*TW,y*TH,TW,TH);X.fillStyle='#000';X.fillText(n+' '+v+(m?' moving':''),(a*2+m)*TW+11,y*TH+25);X.fillStyle='#fff';X.fillText(n+' '+v+(m?' moving':''),(a*2+m)*TW+10,y*TH+24);})));
+  return C.toDataURL('image/jpeg',.92); };`},bundle:true,write:false,format:'iife'})).outputFiles[0].text;
+const b=await pw.chromium.launch({args:['--use-gl=angle','--use-angle='+(process.env.GL||'swiftshader'),'--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await b.newPage();p.on('console',m=>{const t=m.text();if(!/GPU stall|GL Driver/.test(t))console.log(t.slice(0,1500));});p.on('pageerror',e=>console.log(e.stack));
+await p.addScriptTag({content:js});const d=await p.evaluate(a=>sheet(...a),[pics.map(f=>'data:image/jpeg;base64,'+fs.readFileSync(f).toString('base64')),process.env.ONLY?.split(',')||null,+process.env.TILE||480,process.env.MIX?JSON.parse(process.env.MIX):null]);
+fs.writeFileSync(out,Buffer.from(d.split(',')[1],'base64'));await b.close();console.log(out);
