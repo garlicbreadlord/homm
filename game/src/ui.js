@@ -12,7 +12,7 @@ const SAVE = 'homm-town-ui-2';
 const file = n => globalThis.__EMBED?.[`models/${n}.webp`] || `models/${n}.webp`, PRINTS = ['free', 'story', 'royale', 'worlds', 'friends', 'player'];
 const shot = n => { const i = PRINTS.indexOf(n); return `<i class="im" style="background-image:url(${file('prints')});background-size:300% 200%;background-position:${i % 3 * 50}% ${(i / 3 | 0) * 100}%"></i>`; };
 const mapShot = id => `<i class="im" style="background-image:url(${file('map_' + id)})"><s></s></i>`, HERE = MAPS.find(m => m.id === MAP_ID).name;
-const MODES = { free: 'Free play', story: 'Story', flat: 'Flat world', royale: 'Battle royale', friends: 'With friends' };
+const MODES = { free: 'Free play', story: 'Story', flat: 'Flat world', royale: 'Battle royale', friends: 'With friends', player: 'Your player' };
 const ic = (d, x = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" ${x}>${d}</svg>`;
 const ICON = {
   jump: ic('<path d="M12 20V5M5.500 11.500 12 5l6.500 6.500"/>'),
@@ -212,7 +212,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   showTitle() {
     const first = !this.up, w = this.want; this.up = true; this.want = null; this.$.title.hidden = false; this.root.classList.add('at-title'); this.h.onTitle?.(true); if (!first) return;
     for (const p of this.late || []) { const [s, k] = p.split('.'); (s === 'world' ? this.h.onWorld : this.h.onSetting)?.(k, this[s][k]); } this.late = null;
-    if (w) { if (performance.now() - w.t < 4000) this.start(w.mode, w.arg); else this.ready(w); } this.$.load.hidden = true;
+    if (w) { if (w.mode === 'player') this.h.onWardrobe?.('edit'); else if (performance.now() - w.t < 4000) this.start(w.mode, w.arg); else this.ready(w); } this.$.load.hidden = true;
   }
   // ---------- worlds of the player's own (worlds.js)
   // What was picked before the page had to load again. One click is needed: only then may the page have the mouse and make sound
@@ -244,7 +244,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     this.$.mpx.onclick = () => this.page(null); this.$.mp.onclick = e => { if (e.target === this.$.mp) this.page(null); };
     this.$.resume.onclick = () => this.resume();
     this.$.opts.onclick = () => { this.setPaused(false); this.openMenu('settings'); };
-    this.$.player.onclick = () => this.h.onWardrobe?.('edit'); this.$.topts.onclick = () => this.openMenu('settings'); if (this.$.costs) this.$.costs.onclick = () => { if (!this.playing) return this.toast('Start playing first, then run the test where it feels slow'); this.closeMenu(); this.h.onCosts?.(); };
+    this.$.player.onclick = () => (this.up ? this.h.onWardrobe?.('edit') : this.hold('player')); this.$.topts.onclick = () => this.openMenu('settings'); if (this.$.costs) this.$.costs.onclick = () => { if (!this.playing) return this.toast('Start playing first, then run the test where it feels slow'); this.closeMenu(); this.h.onCosts?.(); };
     this.$.flat.onclick = () => this.start('flat');
     this.$.royale.onclick = () => this.start('royale');
     this.$.quit.onclick = () => this.toTitle();
