@@ -226,4 +226,11 @@ The building the player is in (or the nearest low one within 12 m, looking in) g
 
 ## Recorded movement (`src/motion.js`, `src/moves.js`, `tools/people/moves.py`)
 Walking, running, standing and talking come from recordings of real people (CMU motion capture database, see CREDITS.md). `moves.py` turns walks and runs into one average double step (32 frames of 19 numbers, plus how the foot rolls and lifts) and the rest into clips of 12 frames a second; `moves.js` is all of it as text, 40 KB, no file on the link. Everybody has their own walk and run (`Pose.gw`, `gr`, from `style`), half of them mirrored. On the ground the foot still goes back exactly as fast as the body goes ahead, so shoes stay where they are put. `Stander` plays the clips and lets one run softly into the next. Sitting, hands in pockets, fear, wounds and guns still lie on top, as before. `MOVE.on=false` in motion.js gives the calculated movement; `MOVE.arms` and `MOVE.body` say how strong the recording is.
+Fists: `Boxer` in motion.js, a guard and four blows, on whenever `q.arms`/`q.pup` has `arm:1, gun:'hands'`; `sw` counts down from .42 and the fist is out when half of it is left.
 Look at it: `node tools/figure.mjs out script.js` with `clip:[number,frame]` for one moment of a clip, `old:1` for the calculated movement.
+
+## The better look of Dec 27: mirrors, folds, wear
+- `gMirror` in graphics.js (on in Ultra only): polished floors and tables mirror the room. The prim shader writes how polished a spot is into alpha (1 to 2) and post.js uses its wet street search on it (`post.mirror`).
+- Folds of shirts, sweaters and jackets on the trunk: figure.js, up to 14 m, everybody's own; the bump fades out before it is finer than a pixel.
+- Close heads: up to four on Ultra, two below (`MOST`, `LOTS` in closehead.js).
+- Furniture up close (not on `uFast`, up to 9 m): edges rubbed pale, uneven gloss, rims and coloured lines on plates, in shaders.js. `cyl` and `cone` have rounded rims (`rounded()` in prims.js); Low and all far views keep the plain ones.

@@ -75,7 +75,7 @@ if(aS.w>.9&&aS.w<1.1||aS.w>9.5&&aS.w<10.5){ // a head near by: lids and jaw move
 }else{bool hd_=aS.w>1.5&&aS.w<2.5&&y_<.860&&(aS.x>${HAL-.5}&&aS.x<${HAR+.5}||aS.y>${HAL-.5}&&aS.y<${HAR+.5});if(hd_)wm_=(has&${CURL})!=0?1.:0.; // a hand has its grip where the others have a woman's shape
  q_+=aF*wm_+aH*hv_;no_=normalize(mix(normal,aM,wm_));
  if(aS.w>1.5&&aS.w<2.5&&y_<.790&&(aS.x>${HAL-.5}&&aS.x<${HAR+.5}||aS.y>${HAL-.5}&&aS.y<${HAR+.5})){ // the hand closes half way when running: the fingers bend at the knuckles and once more; the thumb, in front, less
-  float cu_=(has&${CURL})!=0?0.:fract(pt(${ROW+8}).w);if(cu_>.01){float sg=q_.x>0.?-1.:1.,th=q_.z<-.032&&y_>.7515&&abs(q_.x)<.137?1.:0.;vec2 f_=vec2(.786-y_,(q_.x+sg*.170)*sg),m_=vec2(-no_.y,no_.x*sg);float x_=f_.x;for(int i=1;i>=0;i--){float k_=i==1?.036:0.,a_=smoothstep(k_-.004,k_+.010,x_)*(i==1?.70:.95)*(1.-.6*th)*cu_,c_=cos(a_),s_=sin(a_);f_.x-=k_;f_=vec2(f_.x*c_-f_.y*s_,f_.x*s_+f_.y*c_);f_.x+=k_;m_=vec2(m_.x*c_-m_.y*s_,m_.x*s_+m_.y*c_);}
+  float cu_=(has&${CURL})!=0?0.:fract(pt(${ROW+8}).w);if(cu_>.01){float sg=q_.x>0.?-1.:1.,th=q_.z<-.032&&y_>.7515&&abs(q_.x)<.137?1.:0.;vec2 f_=vec2(.786-y_,(q_.x+sg*.170)*sg),m_=vec2(-no_.y,no_.x*sg);float x_=f_.x;for(int i=1;i>=0;i--){float k_=i==1?.036:0.,a_=smoothstep(k_-.004,k_+.010,x_)*(i==1?.70:.95)*(1.-.6*th)*cu_*(1.+.75*smoothstep(.75,.95,cu_)),c_=cos(a_),s_=sin(a_);f_.x-=k_;f_=vec2(f_.x*c_-f_.y*s_,f_.x*s_+f_.y*c_);f_.x+=k_;m_=vec2(m_.x*c_-m_.y*s_,m_.x*s_+m_.y*c_);}
   q_.y=.786-f_.x;q_.x=f_.y*sg-sg*.170;no_.y=-m_.x;no_.x=m_.y*sg;}}
 if(aS.w>12.5&&aS.w<13.5){vec4 h_=pt(${HR});vec3 e_=q_-vec3(0.,1.64,-.01);float l_=clamp((length(e_)-.105)*9.,0.,1.)*smoothstep(1.86,1.66,y_);q_+=l_*(h_.xyz+h_.w*vec3(e_.z,0.,-e_.x));}
  if(aS.w>2.5&&aS.w<3.5&&(has&16)==0&&aS.w<3.1)q_.xz*=1.-.05*smoothstep(.76,.83,y_); // the waistband stays under the shirt
@@ -146,6 +146,11 @@ if(zn>2.5&&zn<3.5&&(has&16)==0&&p.y>(nw?(has&${TUCK})!=0?.985:.93:.79)||zn<.5&&(
   if(!nw&&zn<.5&&(has&4)!=0)c*=1.+.16*(abs(fract(u.x*170.+.25*sin(u.y*900.))-.5)-.25)*2.*fine; // knitted
   if(zn>7.5&&zn<8.5&&mod(floor(kd/2.),2.)>.5&&vZ-zn<.24){ // a padded jacket: rolls of down with a seam between
    float s_=abs(fract(p.y*15.5+.012*sin(u.x*60.))-.5)*2.,q_=pow(clamp(1.-s_,0.,1.),.45),g=smoothstep(1.2,.3,fwidth(p.y*15.5)*2.),pk=vn(vec2(u.x*170.,p.y*42.));bump+=(q_*.0050+(1.-q_)*pk*.0024)*g*smoothstep(26.,9.,dist);c*=mix(1.,(.62+.46*q_)*(1.-.16*(1.-q_)*pk),g);rk=.52;}
+  if(nw&&p.y>.84&&p.y<1.40&&(zn<.5||zn>7.5)&&dist<14.){ // how the cloth hangs on the trunk: long folds down to the hem, some across where it lies on the belt, and a fan of them from the armpit; everybody's own
+   float id=fract(vI*.377)*23.,a_=atan(p.x,-p.z)*.15,on=smoothstep(14.,6.,dist)*smoothstep(.185,.145,side)*smoothstep(1.40,1.30,p.y);vec2 ap=vec2(side-.155,p.y-1.30);
+   float r1_=smoothstep(.18,.85,vn(vec2(a_*44.+id+1.1*vn(vec2(p.y*4.,a_*9.+id)),p.y*2.7+id))),r2_=smoothstep(.2,.85,vn(vec2(p.y*34.+id+2.6*vn(vec2(a_*15.+id,p.y*4.)),a_*9.+id))),r3_=(.5+.5*sin(atan(ap.y,-ap.x+.03)*8.+id+3.*vn(ap*12.+id)))*smoothstep(.02,.075,length(ap));
+   float h1_=r1_*smoothstep(1.36,1.0,p.y),h2_f=r2_*smoothstep(.13,.0,abs(p.y-1.0)),h3_=r3_*exp(-dot(ap,ap)/.0085),kn=(has&4)!=0?.75:1.;
+   float px_=length(vec2(length(dFdx(p)),length(dFdy(p))));bump+=on*kn*smoothstep(.009,.003,px_)*(h1_*.0085+h2_f*.0050*smoothstep(.006,.002,px_)+h3_*.0060);/* a bump finer than the pixels breaks into steps */c*=1.+on*kn*((h1_-.5*smoothstep(1.36,1.0,p.y))*.30+(h2_f-.5*smoothstep(.13,.0,abs(p.y-1.0)))*.16+(h3_-.5*exp(-dot(ap,ap)/.0085))*.20);}
   if(nw&&vZ-zn>.24)c*=.6;c*=dy;c=mix(c,dot(dy,vec3(.33))>.35?vec3(.30,.27,.23):vec3(.62,.59,.53),k.r);r1=nw?rk:mix(.88,.4,k.r);
   if((has&${BIT.fire})!=0&&zn>2.5&&zn<3.5){float b=abs(p.y-.30);if(b<.040){float t=smoothstep(.0205,.0195,b);c=mix(vec3(.62,.66,.05),vec3(.60,.62,.62),t)*(.85+.2*dot(c,vec3(.33)));r1=mix(.7,.38,t);}} // the bright bands of a fireman's trousers
   if((has&16)!=0&&zn>2.5&&zn<3.5)gAO*=mix(.72,1.,smoothstep(1.0,.8,p.y));
