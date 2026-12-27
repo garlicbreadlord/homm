@@ -6,8 +6,8 @@ export class Bars{
     for(let i=0;i<N;i++){const e=document.createElement('div');e.innerHTML='<b></b><span><i></i></span>';e.hidden=true;box.append(e);this.pool.push({e,n:e.querySelector('b'),i:e.querySelector('i'),w:-1,s:''});}
     const h=this.me=document.createElement('div');h.className='myhp';h.innerHTML='<b>Health <em></em></b><span><i></i></span>';this.mi=h.querySelector('i');this.me_=h.querySelector('em');(W.ui.$.hud||root).append(h);}
   note(s){if(this.me_)this.me_.textContent=s;}
-  max(o){return o.K?.hp||100;}
-  top(o){return o.K?(o.y??o.pos.y)+(o.L?.H.height||o.L?.H.h||(o.L?.C?o.L.C.y+o.L.R*.75:1.9))*(o.s&&!o.L?.C?o.s:1)+.15:(o.pos.y)+2.05;}
+  max(o){return o.K?.hp||o.hpMax||100;}
+  top(o){return o.K?(o.y??o.pos.y)+(o.L?.H.height||o.L?.H.h||(o.L?.C?o.L.C.y+o.L.R*.75:1.9))*(o.s&&!o.L?.C?o.s:1)+.15:(o.pos.y)+2.05*(o.big||1);}
   find(){const W=this.W,C=W.cam.getWorldPosition(new V3()),D=W.cam.getWorldDirection(new V3()),h=W.phys.ray(C,D,45,null),aim=h?.e?.t==='person'?h.e.person:h?.e?.t==='creature'?h.e.c:null,out=[],calm=W.story?.lines||W.talk?.q||!W.item||/^(hands|flashlight)$/.test(W.item.id); /* nobody measures up a friend */
     const see=o=>{if(!o.pos||o.me||o.hp<=0||o.dead||o.gone||o.sub||o.net)return;const x=o.pos.x-C.x,z=o.pos.z-C.z,l=x*x+z*z;if(l>2500||x*D.x+z*D.z<0)return;const m=this.max(o);if(o.hp>=m-.5&&(o!==aim||calm&&!o.K))return;const y=this.top(o)-C.y,L=Math.hypot(x,y,z),q=W.phys.ray(C,d.set(x/L,y/L,z/L),L-.3,null);if(o!==aim&&q&&q.e?.person!==o&&q.e?.c!==o&&q.t<L-.6)return;out.push([l,o]);};
     for(const p of W.people?.list||[])see(p);for(const c of W.creatures?.list||[])see(c);out.sort((a,b)=>a[0]-b[0]);this.show=out.slice(0,N).map(a=>a[1]);}
