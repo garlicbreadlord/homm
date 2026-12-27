@@ -4,6 +4,7 @@
 //   run: how fast the legs are, fall: how strong gravity feels, punch: how hard a blow is   on: {id: seconds left}   load: how much is in the blood
 import * as THREE from 'three';
 import { itemGeo, makeMat } from './greens.js';
+import { pic } from './pics.js';
 const { min, max, sin, PI } = Math, V3 = THREE.Vector3, clamp = v => min(1, max(0, v)), io = t => t * t * (3 - 2 * t), LIMIT = 6.5;
 // t: seconds it lasts, eff: which look, load: how much of it is too much, after: [seconds of coming down, how bad]
 export const STUFF = {
@@ -17,7 +18,7 @@ export const STUFF = {
 export class High {
   constructor(W, api) {
     this.W = W; this.api = api; this.on = {}; this.load = 0; this.low = null; this.act = null; this.k = 0; this.out = 0; this.run = this.fall = this.punch = 1; const root = W.ui?.root; if (!root?.nodeType) return;
-    const e = this.el = document.createElement('div'); e.className = 'craft stash'; e.hidden = true; e.innerHTML = '<header><h2>Stash</h2><button type="button">Close</button></header><p></p><div class="recipes"></div>'; root.append(e); e.querySelector('button').onclick = () => this.close(); e.onclick = x => { const b = x.target.closest?.('[data-id]'); if (b) { this.close(); this.use(b.dataset.id); } };
+    const e = this.el = document.createElement('div'); e.className = 'craft stash'; e.hidden = true; e.innerHTML = '<header><h2>Stash</h2><button type="button">Close</button></header><p></p><div class="cards"><div class="set"></div></div>'; root.append(e); e.querySelector('button').onclick = () => this.close(); e.onclick = x => { const b = x.target.closest?.('[data-id]'); if (b) { this.close(); this.use(b.dataset.id); } };
   }
   get endless() { return !!this.W.creative?.on; }
   get free() { const W = this.W; return !W.story?.on && !W.royale?.on; }
@@ -29,7 +30,7 @@ export class High {
   close() { const u = this.W.ui; if (u.sheet !== this) return; u.sheet = null; this.el.hidden = true; u.root.classList.toggle('in-map', false); u.lock?.(); }
   draw() {
     const L = Object.keys(STUFF), any = L.some(id => this.has(id)), full = this.load > 3.2; this.el.querySelector('p').textContent = full ? 'You already have a lot in you. More of it may be too much.' : any ? 'What will it be?' : 'Nothing yet. Pick wild plants, grow your own in a grow box, and turn them into something with K or on a lab table.';
-    this.el.querySelector('.recipes').replaceChildren(...L.map(id => { const S = STUFF[id], b = document.createElement('button'), h = document.createElement('b'), d = document.createElement('small'), i = document.createElement('i'), s = document.createElement('span'), n = this.has(id); b.type = 'button'; b.dataset.id = id; b.disabled = !n; h.textContent = S.n; d.textContent = S.d; i.className = n ? 'ok' : ''; i.textContent = this.endless ? 'As much as you like' : `You have ${n}`; s.append(i); if (this.on[id]) { const q = document.createElement('i'); q.className = 'ok'; q.textContent = `${Math.ceil(this.on[id])} s left`; s.append(q); } b.append(h, d, s); return b; }));
+    this.el.querySelector('.set').replaceChildren(...L.map(id => { const S = STUFF[id], n = this.has(id), b = mk('button'), f = mk('span', 'ph'), t = mk('span', 't'), q = mk('span', 'need'), i = pic('i_' + id); b.type = 'button'; b.dataset.id = id; b.disabled = !n; if (i) f.append(i); else b.classList.add('bare'); q.append(mk('em', n ? 'ok' : '', this.endless ? 'As much as you like' : n ? `You have ${n}` : 'None')); if (this.on[id]) q.append(mk('em', 'ok', `${Math.ceil(this.on[id])} s left`)); t.append(mk('strong', '', S.n), mk('small', '', S.d), q); b.append(f, t); return b; }));
   }
 
   // ---------- using it
@@ -71,4 +72,5 @@ export class High {
     this.sl = (this.sl ?? 1) + (slow - (this.sl ?? 1)) * min(1, dt * 3); if (this.on.lsd || this.set !== undefined) this.time(this.sl > .985 ? 1 : this.sl); this.run = run; this.fall = fall; this.punch = punch; if (!Object.keys(this.on).length && !this.low && !this.out) this.busy = 0;
   }
 }
+const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const v0 = new V3(), v1 = new V3(), q0 = new THREE.Quaternion(), e0 = new THREE.Euler(), rnd = k => (Math.random() - .5) * 2 * k, bump = (t, a, b, c, d) => t < a || t > d ? 0 : t < b ? io((t - a) / (b - a)) : t < c ? 1 : 1 - io((t - c) / (d - c));
