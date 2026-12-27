@@ -17,7 +17,7 @@ def pool(p):
     if p not in files:
         fs=[]
         for g in POOL[p]:
-            f=sorted(glob.glob(os.path.join(SRC,g),recursive=True))
+            g,bar,at=g.partition('|');f=[q+bar+at for q in sorted(glob.glob(os.path.join(SRC,g),recursive=True))]   # file|12.5: from second 12.5 on
             if not f:raise SystemExit(f'pool {p}: nothing matches {g}')
             fs+=f if '*' in os.path.basename(g) else f[:1]
         files[p]=fs
@@ -28,8 +28,10 @@ def loud(x):   # the loudest 50 ms, without the deep end that small speakers and
     y=flt(np.concatenate([x,np.zeros(2400)]),'highpass',150);c=np.cumsum(np.concatenate([[0],y*y]));return float(np.sqrt(max(1e-12,(c[2400:]-c[:-2400]).max()/2400)))
 def load(f):
     if f not in raw:
-        x=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f,'-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout,np.float32).astype(np.float64)
-        x=flt(x,'highpass',28);e=np.convolve(np.abs(x),np.ones(96)/96,'same');on=max(0,int(np.argmax(e>e.max()*.04))-96);x=x[on:]
+        f_,bar,at=f.partition('|');x=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f_,'-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True).stdout,np.float32).astype(np.float64)
+        x=flt(x,'highpass',28)
+        if bar:x=x[int(float(at)*SR):][:60*SR].copy();x[:96]*=np.linspace(0,1,96)
+        else:e=np.convolve(np.abs(x),np.ones(96)/96,'same');on=max(0,int(np.argmax(e>e.max()*.04))-96);x=x[on:]
         raw[f]=x
     used.add(f);return raw[f]
 TOK=re.compile(r'([@*><,~|#^!])([\d.]+)|(R)')
@@ -101,7 +103,7 @@ def main():
             c.append(limit(x))
         clips[k]=c
     def enc(j):
-        k,i,x=j;return k,i,subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-c:a','libopus','-b:a','28k' if re.match('mon_|tail_|realm|under|explosion_far',k) else '38k','-vbr','on','-frame_duration','20','-map_metadata','-1','-fflags','+bitexact','-flags:a','+bitexact','-f','ogg','-'],input=x.astype(np.float32).tobytes(),capture_output=True,check=True).stdout
+        k,i,x=j;return k,i,subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-c:a','libopus','-b:a',M[k][2]['kb'] if 'kb' in M[k][2] else '28k' if re.match('mon_|tail_|realm|under|explosion_far',k) else '38k','-vbr','on','-frame_duration','20','-map_metadata','-1','-fflags','+bitexact','-flags:a','+bitexact','-f','ogg','-'],input=x.astype(np.float32).tobytes(),capture_output=True,check=True).stdout
     with ThreadPoolExecutor(4) as ex:
         for k,i,b in ex.map(enc,[(k,i,x) for k in clips for i,x in enumerate(clips[k])]):blob.setdefault(k,[None]*len(clips[k])) if i or k not in blob or k not in todo else blob.__setitem__(k,[None]*len(clips[k]));blob[k][i]=b
     out=bytearray();REC={}
@@ -114,7 +116,7 @@ def main():
     if not only:
         cr=['# Sound credits','','The sudden sounds of the town are made from real recordings out of the open game and sound collections below. They were cut, pitched, filtered','and layered by `tools/pack_sounds.py`; `tools/sound_manifest.py` names the files behind each sound. The finished clips are shared under CC BY-SA 3.0.','']
         for t,who,lic,url,keys in ns['CREDITS']:
-            fs=sorted({os.path.basename(f) for f in used if any(os.path.relpath(f,SRC).startswith(q) for q in keys)})
+            fs=sorted({os.path.basename(f.partition('|')[0]) for f in used if any(os.path.relpath(f,SRC).startswith(q) for q in keys)})
             if fs:cr+=[f'## {t}',f'{who}. {lic}. {url}','','Files: '+', '.join(fs),'']
         open(os.path.join(ROOT,'docs','CREDITS.md'),'w').write('\n'.join(cr)+'\n')
         open(os.path.join(OUT,'credits.txt'),'w').write('Sounds made from recordings by:\n'+'\n'.join(f'- {t}, {w}: {l}, {u}' for t,w,l,u,q in ns['CREDITS'])+'\nChanged: cut, pitched, filtered and layered. The finished clips are shared under CC BY-SA 3.0.\nLicences: https://creativecommons.org/licenses/by-sa/3.0/ https://creativecommons.org/licenses/by/3.0/ https://creativecommons.org/licenses/by/4.0/ https://creativecommons.org/publicdomain/zero/1.0/\n')
