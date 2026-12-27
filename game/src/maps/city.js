@@ -3,6 +3,7 @@
 // streets take up about 500 m of that, hills close it off. town.js calls these functions in the order they stand here.
 import {yards,newYards,inRects,cut} from './yards.js';
 import {OLD,westOf,SQUARE,COBBLE,GREENS,inOld,lanes,oldLots,oldStreets,OLDT} from './oldtown_plan.js';
+import {AIR,SOCK,inAir,airOpen,airLevel,airFlat,airRoads,airLots,airGround,airPaved,airPaint,airStreets,airTrees} from './airfield.js';
 const YD=newYards(),STOPS=[],WALKT=[],BIKES=['#8a2a24','#2c4a6e','#3a5a3c','#1f2124','#b08a3a'];
 const {min,max,abs,hypot,sin,cos,floor,PI,atan2}=Math;
 const AV=[-85,25,135,245],ST=[-220,-147,-73,0,73,147,220],WEST=-240; // centre lines
@@ -13,6 +14,7 @@ const inCity=(x,z)=>x>-98&&x<286&&abs(z)<248||x>-249&&x<-196&&abs(z)<166||inOld(
 const AVN=['2ND AVE','3RD AVE','4TH AVE','5TH AVE'],STN=['7TH ST','6TH ST','5TH ST','4TH ST','3RD ST','2ND ST','1ST ST'];
 export const city={
   id:'city',name:'Harrow',about:'A crowded river city: skyscrapers, alleys, fire escapes and rooftops',size:1200,metro:{names:['4 St','7 St','2 Av','1 St']},swap:{log:'cobble'},cobble:COBBLE,gas:r=>/^cobb|^walk/.test(r.kind),start:'st2',spawn:{x:77.4,z:61.4,yaw:.02},
+  air:AIR,sock:SOCK,
   rifts:[['5th Street arch',43,-39],['Square arch',118,54],['Riverside arch',-113,64],['5th Avenue arch',236,86],['1st Avenue arch',-214,92]],
   homes:[[/row_brown/,150,'The brownstone'],[/row_greek/,240,'The house with the columns'],[/wu_flats/,420,'The walk-up']],
   todo:['favor','home','paper','realm','dinner','six','thief','company','cell','film','fish'],
@@ -33,14 +35,18 @@ export const city={
     // alleys through the middle of the blocks
     for(let k=0;k<3;k++)for(let i=0;i<6;i++){if(k===1&&(i===3||i===4))continue;const z=(ST[i]+ST[i+1])/2-(k===1&&i===2?2.5:0); // the glass tower and the cinema are deep
       road('al'+k+'_'+i,'ALLEY','backlane',[[AV[k],z],[(AV[k]+AV[k+1])/2,z+(i%2?1:-1)],[AV[k+1],z]],{a:'av'+k+'_'+i,b:'av'+(k+1)+'_'+i})}
-    lanes(road)},
+    airRoads(road);lanes(road)},
   lake:{x:-262,z:318,rx:78,rz:52,name:'The Basin'},
   creeks:[[[-138,-640],[-146,-420],[-152,-330],[-158,-230],[-148,-147],[-153,-60],[-150,20],[-155,147],[-172,220],[-215,290],[-255,318]]],
   creekW:(x,z,vn)=>8.6+1.2*vn(x/40+5,z/40+8),
-  land:(x,z,vn,sm)=>2.6*sm(-120,260,x)+1.2*sm(-190,-270,x)+(vn(x/170+4,z/170+9)-.5)*1.5+sm(330,560,max(abs(x+70),abs(z)))*7+5*Math.exp(-(((x-OLD.cx)/85)**2)-(((z-OLD.cz)/110)**2)),
-  rough:(x,z,{noise,a,roadD,sm})=>inCity(x,z)?0:(noise(x/38+40,z/38+2)-.5)*.9+(a>0?a*42*(.4+noise(x/90+8,z/90+21))*(.05+.95*sm(8,90,roadD(x,z))):0),
+  land:(x,z,vn,sm)=>airLevel(x,z,2.6*sm(-120,260,x)+1.2*sm(-190,-270,x)+(vn(x/170+4,z/170+9)-.5)*1.5+sm(330,560,max(abs(x+70),abs(z)))*7+5*Math.exp(-(((x-OLD.cx)/85)**2)-(((z-OLD.cz)/110)**2)),sm),
+  rough:(x,z,{noise,a,roadD,sm})=>inCity(x,z)?0:airFlat(x,z,sm)*(noise(x/38+40,z/38+2)-.5)*.9+(a>0?a*42*(.4+noise(x/90+8,z/90+21))*(.05+.95*sm(8,90,roadD(x,z))):0),
   // drawn by scenery.js. They look at -z when yaw is 0
   cover:{seed:3,along:[...['st0','st1','st5','st6'].map(i=>[i,0,400,31]),...[0,1,2,3,4,5].map(i=>['av1_'+i,0,99,25]),['st2',0,400,30],['st4',0,400,30]],fields:[[SQ.x,SQ.z,72,40,5]]},
+  // where people cycle: [road, from, to] legs of closed rounds, made from corners [avenue, street]; avenue -1 is 1st Avenue. A round of two corners goes there and back
+  rounds:[],
+  tour(sAt){const X=k=>k<0?WEST:AV[k],N=9,go=L=>{const out=[];L.forEach(([k,i],n)=>{const[a,b]=L[(n+1)%L.length];if(i===b){const id=i===3?'main':'st'+i,z=ST[i],e=a>k?1:-1;out.push([id,sAt(id,X(k),z)+e*N,sAt(id,X(a),z)-e*N])}else{const e=b>i?1:-1,m=Math.abs(b-i);for(let j=0;j<m;j++){const r=e>0?i+j:i-1-j,id='av'+k+'_'+r,s0=sAt(id,X(k),ST[r]),s1=sAt(id,X(k),ST[r+1]),A=j?0:N,B=j===m-1?N:0;out.push(e>0?[id,s0+A,s1-B]:[id,s1-A,s0+B])}}});return out};
+    this.rounds.push(...[[[0,3],[2,3],[2,4],[0,4]],[[0,2],[0,3],[2,3],[2,2]],[[2,3],[3,3],[3,4],[2,4]],[[3,2],[2,2],[2,3],[3,3]],[[-1,3],[3,3]],[[0,1],[0,5]],[[1,0],[1,3]],[[1,3],[1,6]],[[2,0],[2,6]],[[3,0],[3,6]]].map(go),[['q0',6,136],['q0',136,6]],[['q1',6,134],['q1',134,6]])},
   stands:[{k:'subway',x:122.2,z:24,yaw:0,st:0},{k:'subway',x:37.8,z:50,yaw:PI,st:0},{k:'subway',x:-80,z:-232,yaw:PI,st:1},{k:'subway',x:-102.5,z:11,yaw:-PI/2,st:2},{k:'subway',x:-80,z:232,yaw:0,st:3},{k:'newsstand',x:58,z:62.2,yaw:0},{k:'newsstand',x:101,z:10.8,yaw:PI}],
   areas(area){area('plaza',SQ.x,SQ.z,SQ.w,SQ.d);area('park',PK.x,-73,PK.w,122);area('park',PK.x,73,PK.w,122);area('court',190,-183.5,58,13);area('minster',SQUARE.x,SQUARE.z,SQUARE.w,SQUARE.d);area('minster',-385,0,66,28);for(const[x,z,w,d]of GREENS)area('park',x,z,w,d)},
   mx:x=>-236+(x+215)/520*478,
@@ -52,7 +58,7 @@ export const city={
     one('st2',sAt('st2',190,-73),-1,'tw_conc',{set:2.4,gap:.4,back:.4});one('main',sAt('main',-24,0),1,'tw_deco',{set:2.6,gap:.1,back:.4});one('st5',sAt('st5',190,147),1,'tw_hotel',{set:2.2,gap:.1,back:.4});
     // public buildings and the big plots
     one('dock0',sAt('dock0',WEST,-24),-1,'barber',W);one('main',sAt('main',60,0),-1,'barber',W);one('st2',sAt('st2',60,-73),1,'thrift',W);one('dock1',sAt('dock1',WEST,24),-1,'thrift',W);one('st4',sAt('st4',-40,73),1,'barber',W);
-    oldLots({byId,tryLot,putLot,along});one('dock1',sAt('dock1',WEST,40),1,'site',{set:4.5,gap:1.5,back:1});
+    airLots(putLot);oldLots({byId,tryLot,putLot,along});one('dock1',sAt('dock1',WEST,40),1,'site',{set:4.5,gap:1.5,back:1});
     one('st1',sAt('st1',188,-147),1,'garage',{set:3.4,gap:.5,back:.4});one('st1',sAt('st1',78,-147),1,'site',{set:3.6,gap:1,back:.4});
     one('st5',sAt('st5',84,147),-1,'cinema',{set:3.2,gap:.1,back:.4});one('st1',sAt('st1',-24,-147),-1,'library',{set:3.4,gap:1,back:.5});one('st4',sAt('st4',-28,73),-1,'police',{set:3.3,gap:.3,back:.4});one('main',sAt('main',190,0),1,'bank',{set:3.2,gap:.1,back:.4});
     one('dock1',sAt('dock1',WEST,112),1,'workshop',{set:5,gap:1,back:1});one('dock1',sAt('dock1',WEST,80),-1,'gas',{set:4,gap:1,back:.6});one('dock0',sAt('dock0',WEST,-70),1,'church',{set:4,gap:1,back:.6});
@@ -82,19 +88,20 @@ export const city={
   light:(r,t)=>t.kind==='main'&&r.kind==='av'||r.kind==='av'&&/st[15]/.test(t.id),
   // paved everywhere between the houses; a little green in the park and on the square
   ground(x,z,o,a,vn){if(a?.k==='plaza'){const u=abs(x-SQ.x),v=abs(z-SQ.z);return u>8&&v>9&&u<38&&v<21?'grass_ground':'sidewalk'}if(a?.k==='park'&&x<-300)return abs(z-a.z-2*sin(x/9))<1.1?'gravel':'grass_ground';if(a?.k==='park')return abs(x-PK.x-3*sin(z/17))<1.7?'gravel':'grass_ground';if(a?.k==='court')return'asphalt';
-    if(inOld(x,z))return'sidewalk';if(!inCity(x,z))return null;if(inRects(APRON,x,z))return'sidewalk';if(inRects(YD.green,x,z))return'grass_ground';if(o&&o.r.kind==='backlane'&&o.e<1)return'asphalt';if(x<PK.x+16&&x>-200)return null;return vn(x/9+3,z/9)>.68?'gravel':vn(x/14,z/14+7)>.45?'asphalt':'sidewalk'},
+    if(inOld(x,z))return'sidewalk';if(!inCity(x,z))return airGround(x,z);if(inRects(APRON,x,z))return'sidewalk';if(inRects(YD.green,x,z))return'grass_ground';if(o&&o.r.kind==='backlane'&&o.e<1)return'asphalt';if(x<PK.x+16&&x>-200)return null;return vn(x/9+3,z/9)>.68?'gravel':vn(x/14,z/14+7)>.45?'asphalt':'sidewalk'},
   // the same as shapes for the ground's picture: concrete up to the kerbs, asphalt yards inside, walks across the square
   paved(){const L=[],R=(m,a,b,c,d)=>{for(const[x0,x1,z0,z1]of cut([a,b,c,d],YD.green.filter(g=>g[0]<b&&g[1]>a&&g[2]<d&&g[3]>c)))L.push({m,x:(x0+x1)/2,z:(z0+z1)/2,yaw:0,x0:(x0-x1)/2,x1:(x1-x0)/2,z0:(z0-z1)/2,z1:(z1-z0)/2})};
     for(let k=0;k<3;k++)for(let i=0;i<6;i++){if(k===1&&i===3)continue;const a=[AV[k]+6,AV[k+1]-6,ST[i]+4.6,ST[i+1]-4.6];R('concrete',a[0],a[1],a[2],a[3]);R('asphalt',a[0]+9,a[1]-9,a[2]+9,a[3]-9)}
     for(const a of APRON)R('concrete',...a);
     const{x,z,w,d}=SQ;R('concrete',x-8,x+8,z-d/2,z+d/2);R('concrete',x-w/2,x+w/2,z-9,z+9);for(const s of[-1,1]){R('concrete',x-w/2,x+w/2,z+s*24.5-3.5,z+s*24.5+3.5);R('concrete',x+s*42-4,x+s*42+4,z-d/2,z+d/2)}
     for(const[x0,x1,z0,z1]of Array.from({length:43},(_,i)=>OLD.z0+i*8).flatMap(z=>cut([westOf(z+4),OLD.x1,z,z+8.02],GREENS.map(([x,z,w,d])=>[x-w/2,x+w/2,z-d/2,z+d/2]))))R('concrete',x0,x1,z0,z1);R('concrete',-187,-160,-140,140);for(const s of[1]){R('concrete',WEST+s*6,WEST+s*14,-166,160);R('asphalt',WEST+(s>0?14:-24),WEST+(s>0?42:-14),-164,158)}
-    return L},
-  paint:()=>YD.lines,trees:()=>[...YD.trees,...WALKT,...OLDT],
-  open:(x,z)=>inCity(x,z)||x>-189&&x<-157&&abs(z)<144,
+    L.push(...airPaved());return L},
+  paint:()=>[...YD.lines,...airPaint()],trees:()=>[...YD.trees,...airTrees(),...WALKT,...OLDT],
+  open:(x,z)=>inCity(x,z)||airOpen(x,z)||x>-189&&x<-157&&abs(z)<144,
   parks:areas=>areas.filter(a=>a.k==='park').map(a=>[a,13,3]).concat(areas.filter(a=>a.k==='plaza').map(a=>[a,7,3])),
   exits:[['main',1],['north',1]],
   streets({roads,byId,lots,areas,prop,props,sideAt,along,other,toW,hold,busy,okAt,lotAt,sAt,roadsAt,heightAt,f3,mk,mul,crossAt,LY,fence}){
+    city.tour(sAt);
     // room for the subway entrances and newsstands, before anything else is put down
     for(const q of city.stands){const w=q.k==='subway'?[3.5,4.8]:[1.4,1];for(const a of[-1,0,1])for(const b of[-1,0,1]){const[u,v]=toW(q,a*w[0]*.66,b*w[1]*.75);hold(u,v,q.k==='subway'?1.5:1)}if(q.k==='newsstand'){const[u,v]=toW(q,0,-2.8);hold(u,v,2.2)}
       else{const[u,v]=toW(q,3.5,0);props.push({k:'subwaypad',p:[q.x,f3(heightAt(u,v)),q.z],yaw:f3(q.yaw)})}}
@@ -110,7 +117,7 @@ export const city={
         if(k===0||k===3){WALKT.push({x:p.x,z:p.z,k:n%4?4:5});hold(p.x,p.z,.8);for(const e of[-1,1])prop('bench',p.x+p.dx*2*e,p.z+p.dz*2*e,yaw+PI/2*e,{},.9)}
         else if(k===1||k===4)prop('terrace',X,Z,yaw+r()*3,{v:floor(r()*4)},1.5);else if(k===2){prop('bikerack',X,Z,yaw+PI/2,{},1.1);for(const e of[-.8,0,.8])if(r()<.8)prop('bike',X+p.dx*e,Z+p.dz*e,yaw+PI,{c:any(BIKES),v:r()<.4?1:0,force:1},.2)}else{prop('planter',X,Z,yaw,{v:floor(r()*3)},.8);prop('planter',X+p.dx*1.7,Z+p.dz*1.7,yaw,{v:floor(r()*3)},.8)}}
       for(const e of[0,1])for(const o of[-3.3,-1.1,1.1,3.3]){const s=e?q.len-10.6:10.6,p=along(q,s),x=p.x-p.dz*o,z=p.z+p.dx*o;if(!roadsAt(x,z).some(t=>t.r!==q&&t.e<1))prop('bollard',x,z,0,{},.25)}}
-    oldStreets({prop,byId,along,sideAt,r,any});
+    oldStreets({prop,byId,along,sideAt,r,any});airStreets({prop});
     // behind the houses
     const B=[];for(let k=0;k<3;k++)for(let i=0;i<6;i++)if(byId['al'+k+'_'+i])B.push({x0:AV[k]+7,x1:AV[k+1]-7,z0:ST[i],z1:ST[i+1],alley:(ST[i]+ST[i+1])/2-(k===1&&i===2?2.5:0)});yards(YD,B,{lots,prop,fence,hold,mul,toW,okAt});
     // what is left standing along the alleys, against whatever closes them in

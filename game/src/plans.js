@@ -4,6 +4,7 @@ import {URBAN_PLANS} from './urban.js';
 import {DOCK_PLANS} from './docks.js';
 import {CASTLE_PLANS} from './castle.js';
 import {JAPAN_PLANS} from './japan.js';
+import {AIRPORT_PLANS} from './airport.js';
 import {OLDTOWN_PLANS,L as OLDLOOK} from './oldtown.js';
 // colours are written as paint-chart values; the textures darken a tint by about a third, so the big surfaces are lifted a little
 const lift=(c,k,g)=>{const v=[0,2,4].map(i=>parseInt(c.substr(i,2),16)/255),l=v[0]*.3+v[1]*.59+v[2]*.11;return'#'+v.map(x=>Math.round(Math.min(1,(x+(l-x)*g)*k)*255).toString(16).padStart(2,'0')).join('')};
@@ -28,7 +29,7 @@ const C={
  // the city: soot-dark and sand-coloured brick, limestone, painted stucco
  brickc:pal('9c5e4c d8cfba 24382c 4c4c4e 24504a','b58a62 e4dac4 2a3a4a 5a5a5c 7a2e28','7c4a40 cfc6b4 1e2a34 48484a 2c4a6a','c4a888 efe8d8 3a2a24 5c5a56 3a5a3c','a8705a e0d6c2 5a2a24 525254 8a5a24','8a6a5c d8cfba 2a3432 4e4c4a 5a2c40'),
  canal:pal('4a302a e8e0cc 1f3b2c 4a4c50 1f3b2c','6a3a2e ece6d6 23272b 54433c 23272b','2f3234 e8e4d8 7a2320 44484c 7a2320','8a5a44 efe8d6 1d2f4a 505256 1d2f4a','c8b894 f2ecdc 1f3b2c 5a4a40 1f3b2c','5a4a44 e0d8c4 5a2c1a 46484c 5a2c1a','9a4a38 efe6d2 1c1e20 4c4e52 1c1e20'),loftrow:pal('e3ddcc f0ebdd 23272b 4a4c50 1d3a30','b9c2b4 cdd4c6 1f3b33 4a4c50 23272b','3a4a44 4a5b53 5a1f22 4a4c50 5a2c1a','d9c8a8 e9dcc0 1d2f4a 4a4c50 1d2f4a','8a4a3a c2b6a0 23272b 4a4c50 1f3b33','c7cdd0 dfe3e4 23272b 4a4c50 5a1f22'),brownrow:pal('9a7660 b3917a 23272b 4a4c50 2c2622','8a6a58 a88872 5a1f22 4a4c50 23302a','a8866c c0a088 1f3b2c 4a4c50 2c2622','94745f b08e76 3a2a1e 4a4c50 241f1c'),
- paintrow:pal('e2b64c f4ecd8 1d4a4a 5a4a40 1d4a4a','d4785c f6ecda 23402f 5a4a40 23402f','7fa8b4 f2efe4 7a2320 4c4e52 7a2320','e6cfa8 f8f2e2 2c4a6e 5a4a40 2c4a6e','8aa67a f2ecd8 5a2c1a 4c4e52 5a2c1a','d89a94 f8efe4 1d2f4a 5a4a40 1d2f4a','ece6d8 d4ccba 8a5a18 4c4e52 8a5a18'),modernrow:pal('ebe8e0 d8d4ca 23272b 4a4c50 8a6238','b4b0a8 c4c0b8 23272b 4a4c50 6e4c2e','d6cfc2 e6e0d4 3a2a1e 4a4c50 946c42','8f8c86 aaa69e 23272b 4a4c50 7a5434'),goths:pal(...OLDLOOK.stone||OLDLOOK.brick),gothb:pal(...OLDLOOK.brick||OLDLOOK.stone),
+ paintrow:pal('e2b64c f4ecd8 1d4a4a 5a4a40 1d4a4a','d4785c f6ecda 23402f 5a4a40 23402f','7fa8b4 f2efe4 7a2320 4c4e52 7a2320','e6cfa8 f8f2e2 2c4a6e 5a4a40 2c4a6e','8aa67a f2ecd8 5a2c1a 4c4e52 5a2c1a','d89a94 f8efe4 1d2f4a 5a4a40 1d2f4a','ece6d8 d4ccba 8a5a18 4c4e52 8a5a18'),modernrow:pal('ebe8e0 d8d4ca 23272b 4a4c50 8a6238','b4b0a8 c4c0b8 23272b 4a4c50 6e4c2e','d6cfc2 e6e0d4 3a2a1e 4a4c50 946c42','8f8c86 aaa69e 23272b 4a4c50 7a5434'),hangars:pal('8f9a96 dcdcd4 23272b 6c7674 7c2622','7f8f9a dcdcd4 23272b 5f6a72 1c2f3c'),goths:pal(...OLDLOOK.stone||OLDLOOK.brick),gothb:pal(...OLDLOOK.brick||OLDLOOK.stone),
  limestone:pal('d2c8b2 e8e2d2 2a3432 5c5c5e 2a4a5a','bfb6a4 e4dccb 24382c 58585a 6a2a26','dcd4c2 f0eadc 3a2c24 626260 2c5046','b0aaa0 dcd6c8 23323e 505254 8a6a2c'),
  stuccoc:pal('d8c4a0 f2ead8 3a5a52 5c5a56 8a3a2a','b8c0b4 f0ece0 5a3426 56585a 2c5a5e','e0d4c0 f6f0e2 2c4236 5e5c58 b07a2a','c89a80 f0e6d4 2a3a4a 5a5654 2c4a3a'),
   // lime plaster between dark timbers
@@ -288,7 +289,11 @@ const E={
  md_white:{e:{x0:-6.75,x1:6.75,z0:-6.3,z1:7.2},front:1.07},
  md_slab:{e:{x0:-4.85,x1:4.85,z0:-6.3,z1:7.2},front:3.41},
  md_wood:{e:{x0:-5.75,x1:5.75,z0:-6.3,z1:7.2},front:4.36},
- md_tall:{e:{x0:-6.75,x1:6.75,z0:-6.3,z1:7.2},front:1.07}
+ md_tall:{e:{x0:-6.75,x1:6.75,z0:-6.3,z1:7.2},front:1.07},
+ ap_terminal:{e:{x0:-24.4,x1:24.4,z0:-10.2,z1:12.9},front:-9},
+ ap_tower:{e:{x0:-5.1,x1:5.1,z0:-5.1,z1:5.1},front:1},
+ ap_hangar:{e:{x0:-14.4,x1:14.4,z0:-11.4,z1:11.6},front:0},
+ ap_hangar2:{e:{x0:-14.4,x1:14.4,z0:-11.4,z1:11.6},front:0}
 };
 // how the back yard is reached: a cedar, grey or painted deck, a roofed one, or a paved terrace
 const BK={foursq:{cover:1,dc:'#8c8880'},farm_classic:{cover:1,dc:'#8c8880'},col_center:{cover:1},col_porch:{cover:1,dc:'#9a9288'},tudor:{back:'patio'},medit:{back:'patio'},spanish:{back:'patio'},mid_low:{back:'patio'},mid_butterfly:{back:'patio'},modern_box:{back:'patio'},modern_shed:{dc:'#6a625a'},ranch_long:{back:'patio'},ranch_hip:{back:'patio'},ranch_small:{dc:'#8c8880'},ranch_ell:{dc:'#a87a5a'},split:{back:'patio'},col_brick:{back:'patio'},col_garage:{dc:'#8c8880'},cape:{dc:'#938e84'},cot_story:{back:'patio'},cot_ell:{dc:'#cfcac0'},craft_side:{dc:'#7a5a44'},craft_clip:{dc:'#8c8880'},vic_ell:{dc:'#8c8880'},folk:{dc:'#cfcac0'},fam_side:{dc:'#8c8880'},dutch:{dc:'#8c8880'},farm_gable:{cover:1,dc:'#938e84'},farm_long:{dc:'#8c8880'},log_cabin:{dc:'#7a5a40'}};
@@ -297,7 +302,7 @@ const EX=k=>E[k]||{e:{x0:-6,x1:6,z0:-6,z1:7},front:0};
 export const PLANS={};
 for(const k in H){const q=H[k],x=EX(k);PLANS[k]={spec:{type:'house',h:q.h},e:x.e,front:x.front,gar:x.gar||null,area:[q.t],w:q.w,pals:C[q.p]}}
 for(const k in O){const[t,p,w,spec]=O[k],x=EX(k),main=!/row|barn|shed|church/.test(k);PLANS[k]={spec,e:x.e,front:x.front,gar:x.gar||null,area:main?['main',...t]:t,w,pals:C[p]}}
-for(const[k,area,p]of[...URBAN_PLANS,...DOCK_PLANS,...CASTLE_PLANS,...JAPAN_PLANS,...OLDTOWN_PLANS]){const x=EX(k);PLANS[k]={spec:{type:'urban',style:k},e:x.e,front:x.front,gar:null,area,w:10,pals:C[p]}}
+for(const[k,area,p]of[...URBAN_PLANS,...DOCK_PLANS,...CASTLE_PLANS,...JAPAN_PLANS,...OLDTOWN_PLANS,...AIRPORT_PLANS]){const x=EX(k);PLANS[k]={spec:{type:'urban',style:k},e:x.e,front:x.front,gar:null,area,w:10,pals:C[p]}}
 const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
 const rng=s=>()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0),((s^s>>>14)>>>0)/4294967296);
 // The same key always gives the same geometry; pal only changes colours. mirror flips it left to right.
