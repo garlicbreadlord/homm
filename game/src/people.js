@@ -153,6 +153,7 @@ export class People{
     if(q.limp>0&&sp>0)sp=min(sp,q.pace*(1.15-.6*q.limp)+(S==='run'?.45:0));if(q.duck>0){q.duck-=dt;sp=0;}if(q.stag>0)q.stag-=dt;
     if(q.big&&q.big!==1)sp*=sqrt(q.big); /* long legs */
     if(q.dodge>0){q.dodge-=dt;sp=3.4;tx=q.x+q.dx*3;tz=q.z+q.dz*3;face=q.yaw;}
+    if(q.pose.bench&&q.pose.sit>.06&&S!=='sit'){sp=0;face=q.yaw;} /* up from the bench first */
     if(q.greet>0)q.greet-=dt;
     // steer: towards the goal, round people and posts
     let wx=0,wz=0;const gd=hypot(tx-q.x,tz-q.z);if(sp>0&&gd>.02){wx=(tx-q.x)/gd;wz=(tz-q.z)/gd;}
