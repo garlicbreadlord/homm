@@ -249,3 +249,6 @@ Who the player is, their hair and their clothes. One look for all worlds, in loc
 - Hair: `cut` 1 to 9 is whose hair, 99 a buzz cut, 0 one's own; `trim` 1, .75, .5; `dye` a colour. Any person can have them (`lookOf`). `node tools/heads.mjs out script.js` draws close heads with them.
 - Building plan `clothes` (9 wide, 11 deep, like `books`), with `F.fitting` for the booths. `barber` and `thrift` open the wardrobe too.
 - Tests: `node tools/play.mjs wardrobe`; pictures with `PAGE=1 node tools/play.mjs wardrobe_pics`.
+- Food: a piece with `lb` `LB.crust`, `apple`, `orange`, `sandwich` or `cake` (code `k` 0, the kind in the upper bits) is painted by `food()` in shaders.js, with the piece's own colour as the main one.
+- Sitting: `legs()` in body.js picks how the legs lie (one foot ahead, ankles crossed, apart, drawn back, one leg over the other on benches only) and lets the body settle now and then. To see one: `seat:[hands,legs]` in tools/figure.mjs.
+- `SOFTSUN`: `sFar()` is compiled only for ground, layers and prims, `rowOf()` not for glass, so the other shaders stay short. `MOSSY` is a plain switch, how much is `uMossy`.
