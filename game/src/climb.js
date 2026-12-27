@@ -25,7 +25,7 @@ export class Climb {
     this.glass.length = 0; for (const y of [.12, .5, .95]) { const h = this.free(p.y + edge + y, dx, dz, t + .95, 1); if (h && h.t < t + .75) return null; } // room to get through
     O.set(p.x, p.y + 1.2, p.z); const over = W.phys.ray(O, new V3(0, 1, 0), max(.1, edge + .5), null); if (over && over.t < edge - .2) return null; // nothing right above the head
     let to = null, flat = 0; for (const d of [t + .42, t + .62, t + .85]) { const h = down(d, edge + .5, 4.2); if (!h) continue; const y = h.p.y - p.y; if (h.n.y < .6 || !this.stand(h.p)) continue; to = { x: h.p.x, y: h.p.y + .03, z: h.p.z }; flat = y > edge - .35; if (flat || d > t + .5) break; } if (!to) return null;
-    return { h: edge, t, to, over: !flat, e: first.e, at: first.p.clone(), dx, dz, glass: this.glass.slice() };
+    return { h: edge, t, to, over: !flat, e: first.e, n: first.n, at: first.p.clone(), dx, dz, glass: this.glass.slice() };
   }
   // room for a bent body where one ends up: nothing between the knees and the neck
   stand(q) { const W = this.W; for (const y of [.55, 1.05]) for (const a of [0, PI / 2, PI, PI * 1.5]) { O.set(q.x, q.y + y, q.z); D.set(cos(a), 0, sin(a)); const h = W.phys.ray(O, D, .26, null); if (h && !this.pane(h.e)) return false; } O.set(q.x, q.y + .3, q.z); const h = W.phys.ray(O, new V3(0, 1, 0), BODY - .3, null); return !h || this.pane(h.e); }
@@ -33,7 +33,7 @@ export class Climb {
   step(dt) {
     const W = this.W, P = W.player, I = W.in, o = this.on; if (!o) {
       const go = I.jump && I.my > .2 && !this.held; if (!I.jump) this.held = 0; this.wait = max(0, (this.wait || 0) - dt); if (!go || this.wait > 0 || P.swim && P.wet > 1.6 || W.shade?.slip || W.drive || P.hp <= 0 || W.royale?.down || W.creative?.fly) return false;
-      this.wait = .08; const q = this.look(); if (!q) return false; this.begin(q); return true;
+      this.wait = .08; const q = this.look(); if (!q || W.hop && !W.hop.into(q.n)) return false; this.begin(q); return true;
     }
     o.t += dt; const k = cl(o.t / o.T), up = ease(cl(k / o.u)), on = ease(cl((k - o.u * .62) / (1 - o.u * .62))), a = o.from, b = o.to, top = a.y + o.h + .06; P.pp.copy(P.p);
     // first up along the edge, then across, and down on the other side when there is one
