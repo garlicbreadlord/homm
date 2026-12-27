@@ -51,7 +51,7 @@ export class Rail{
   say(t,n,v=1,at){if(t.nd<HEAR*(n==='train_horn'?1.6:1))this.W.sfx.play(n,{p:at||this.nose(t),v});}
 
   step(dt){
-    const W=this.W,[p_,f_]=this.trains;f_.top=cl(16.5+(on(p_.s-f_.s)-L.len/2)*.003,12,18); /* the two keep to opposite sides of the ring */if(this.off!==(this.free?0:1)){this.off=this.free?0:1;if(this.off){this.leave();for(const t of this.trains){for(const c of t.cars)t.body(c,false);this.hush(t);}for(const l of this.lamps)if(l)l.on=0;}for(const t of this.trains)t.group.visible=!this.off;this.arms.visible=this.lit.visible=!this.off;for(const p of this.posts)if(p.l)p.l.on=0;}
+    const W=this.W,[p_,f_]=this.trains;f_.top=cl(16.5+(on(p_.s-f_.s)-L.len/2)*.003,12,18); /* the two keep to opposite sides of the ring */if(this.off!==(this.free?0:1)){this.off=this.free?0:1;if(this.off){this.leave();for(const t of this.trains){for(const c of t.cars)t.body(c,false);this.hush(t);}for(const l of this.lamps)if(l)l.on=0;}for(const t of this.trains)t.group.visible=!this.off;this.arms.visible=this.lit.visible=!this.off;}
     if(this.off)return;this.t+=dt;this.n++;const O=W.aboard?.on,E_=W.drive?.pos||W.player.p;if(this.mine&&!(O&&O.t===this.mine.t&&O.i===0))this.leave();
     // whoever stands on a wagon goes with it: found before the wagons move
     const P=W.player;let on_=null;if(!O&&!W.drive&&P.hp>0)for(const t of this.trains)if(t.nd<90){const n=t.near_;if(n&&n.d<18){const h=W.phys.ray(A.set(P.p.x,P.p.y+.35,P.p.z),B.set(0,-1,0),P.gr?.8:.42,null);if(h?.e?.t==='train'){on_=h.e;t.local(t.cars.indexOf(h.e.car),P.p,D);}}}

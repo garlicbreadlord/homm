@@ -98,7 +98,7 @@ export class Worlds {
   }
   parked() {
     const F = this.W.fleet, at = r => { const p = r.v?.pos || r, q = r.v?.q || r.q; return { p, q }; }, mine = new Set(this.cars0.map(c => c.r)), moved = [], gone = [], cars = [], own = r => !r.wreck && ((r.v || r.v0)?.wreck || (r.v || r.v0)?.flat);
-    this.cars0.forEach(({ r, x, z }, i) => { if (/^waymo$/.test(r.kind)) return; if (!F.recs.includes(r) || own(r)) return gone.push(i); const { p, q } = at(r); if (q && hypot(p.x - x, p.z - z) > .6) moved.push([i, r2(p.x), r2(p.y), r2(p.z), r3(q.x), r3(q.y), r3(q.z), r3(q.w)]); }); // a burnt out wreck is towed away
+    this.cars0.forEach(({ r, x, z }, i) => { if (/^waymo$/.test(r.kind)) return; if (!F.recs.includes(r) && !r.hid || own(r)) return gone.push(i); const { p, q } = at(r); if (q && hypot(p.x - x, p.z - z) > .6) moved.push([i, r2(p.x), r2(p.y), r2(p.z), r3(q.x), r3(q.y), r3(q.z), r3(q.w)]); }); // a burnt out wreck is towed away
     const f = new THREE.Vector3(), t = new THREE.Quaternion(); for (const r of F.recs) { if (mine.has(r) || own(r) || r.kind === 'waymo' || cars.length >= CARS) continue; const { p, q } = at(r); let yaw = r.yaw || 0; if (q) { f.set(0, 0, -1).applyQuaternion(t.set(q.x, q.y, q.z, q.w)); yaw = atan2(-f.x, -f.z); } cars.push([r.kind, r.hex || null, r2(p.x), r2(p.y), r2(p.z), r2(yaw)]); }
     return { moved, gone, cars };
   }
