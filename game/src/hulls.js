@@ -11,7 +11,7 @@ import {patch} from './shaders.js';
 import {loadModels} from './models.js';
 import {soon} from './late.js';
 let M=null;const T={},S={},GL={};
-export const HUE={loco:'#8f1d1a',coach:'#2f6ea8',boxcar:'#8e3a22',tanker:'#17181a',metro:'#c8362b',plane:'#b3201c',jet:'#6f7a83',airliner:'#1f4f6b',blimp:'#c9ccd0'};
+export const HUE={loco:'#8f1d1a',coach:'#2f6ea8',boxcar:'#8e3a22',tanker:'#17181a',metro:'#24508f',plane:'#b3201c',jet:'#6f7a83',airliner:'#1f4f6b',blimp:'#c9ccd0'};
 export async function loadCraft(){if(M)return true;try{M=await loadModels('craft.png');}catch(e){console.warn('craft',e);}return!!M;}
 export const DOWN={value:0}; // 1: down in the metro. No sun there: what lights a car inside is its own lamps
 export const has=k=>!!M?.has('s.'+k),info=k=>M?.info.city[k],geo=(k,part)=>M.geo('s.'+k+(part==='far'?'_far':part?'.'+part:''),'color2');

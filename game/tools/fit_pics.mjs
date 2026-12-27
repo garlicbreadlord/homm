@@ -1,0 +1,12 @@
+// node tools/fit_pics.mjs out-dir   Pictures of the player editor, the clothes shop and the barber in the built game. W=1600 H=900
+import fs from'node:fs';globalThis.SHOWUI=1;const{open}=await import('./shot.mjs');const out=process.argv[2]||'/tmp/fit';fs.mkdirSync(out,{recursive:true});
+const g=await open({w:+process.env.W||1600,h:+process.env.H||900,early:async p=>{await p.waitForSelector('.p-player');await p.click('.p-player');}}),p=g.p,ev=(f,a)=>p.evaluate(f,a),pic=async(n,k=60)=>{for(let i=0;i<k;i+=6){await ev(()=>GAME.step(1/60,6));await p.waitForTimeout(12);}await ev(()=>GAME.render());await p.screenshot({path:`${out}/${n}.jpg`,type:'jpeg',quality:90,timeout:150000});console.log(n);};
+try{console.log('opened by itself after loading',await ev(()=>!!W_.wardrobe.on&&W_.ui.$.title.hidden));
+await pic('person',150);await p.click('[data-fit=tabhair]');await p.click('[data-fit=cut3]');await p.click('[data-fit=dyecopper]');await pic('hair',150);
+await p.click('[data-fit=tabclothes]');await p.click('[data-fit=topjacket]');await p.click('[data-fit=coatCcognac]');await p.click('[data-fit=botCkhaki]');await p.click('[data-fit=shoeCwhite]');await p.hover('.fit-print');await p.mouse.wheel(0,100);await pic('clothes',90);
+const b=await p.locator('.fit-print').boundingBox(),y0=await ev(()=>W_.wardrobe.spin);await p.mouse.move(b.x+200,b.y+200);await p.mouse.down();await p.mouse.move(b.x+300,b.y+200);await p.mouse.up();console.log('turns',await ev(y=>W_.wardrobe.spin-y,y0));
+await p.click('.fit-foot .note');console.log('saved, back on the table',await ev(()=>!W_.wardrobe.on&&!W_.ui.$.title.hidden&&JSON.parse(localStorage.getItem('homm-look-1')).look.top==='jacket'));
+await ev(()=>{W_.ui.start();W_.store.cash=40;GAME.step(1/60,10);W_.fit.open('clothes');});await p.click('[data-fit=toppadded]');await p.click('[data-fit=hatwool]');await pic('shop');console.log('short, cannot pay',await ev(()=>[document.querySelector('.fit-foot .note').disabled,W_.wardrobe.bill().short]));await p.keyboard.press('Escape');console.log('Escape cancels',await ev(()=>!W_.wardrobe.on&&W_.wardrobe.look.top==='jacket'));
+await ev(()=>{W_.store.cash=70;W_.fit.open('barber');});await p.click('[data-fit=cut6]');await pic('barber');await p.click('.fit-foot .note');console.log('paid',await ev(()=>[W_.store.cash,W_.ui.live]));
+}catch(e){console.log('ERR',String(e.stack||e).slice(0,700));}
+console.log([...new Set(g.log)].slice(0,8).join('\n'));await g.close();process.exit(0);

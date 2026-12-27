@@ -1,4 +1,4 @@
-# Sound credits
+# Credits
 
 The sudden sounds of the town are made from real recordings out of the open game and sound collections below. They were cut, pitched, filtered
 and layered by `tools/pack_sounds.py`; `tools/sound_manifest.py` names the files behind each sound. The finished clips are shared under CC BY-SA 3.0.
@@ -57,3 +57,8 @@ Files: 675300.mp3 (“S33-11 Train wheels moving 70 mph” by craigsmith), 21389
 "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217." Free for any use, also commercial. Joint positions from DeepMind's copy in dm_control (cmu_2020).
 
 Files: src/moves.js
+
+## Poly Haven (surfaces: brick, asphalt, sidewalk, concrete, stucco, stone, floorboards, barn wood, wooden roof shingles)
+Poly Haven and its scanners. CC0 1.0. https://polyhaven.com
+
+Files: brick_wall_09, worn_asphalt, concrete_floor_02, concrete_floor_worn_02, plastered_wall, rustic_stone_wall, raw_plank_wall, old_planks_02, roof_slates_02. Turned into `assets/tex/` by `tools/scanned.py`.

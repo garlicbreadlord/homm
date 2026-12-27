@@ -217,7 +217,7 @@ All invented: no real recipe, amount or method belongs in here. `W.garden.wild`:
 to stand; never in a yard, on a road or under a tree), back ten minutes after picking. `growbox` and `labtable` are toolbox things and recipes (K). A grow box keeps
 `T.grow = {k, g, w}` (kind, grown 0..1, water 0..1), saved with worlds (`g`) and with the home (three more numbers in a row). Dry plants wait, they do not die. The lab
 is watching a color: `COOK` has the seconds in which it is right (2), before that 1, after that 0, and the flask blows up. `W.high.use(id)`, `STUFF` is the table of what
-each does, `W.high.clear()` ends everything (death, leaving). `W.trip.want` is what the picture shows, `W.trip.k` its strength (Settings). Stash: O. Not in the story and
+each does, `W.high.clear()` ends everything (death, leaving). `W.trip.want` is what the picture shows, `W.trip.k` its strength (Settings). Stash: O. In the toolbox they lie in the drawer Drugs (`drugItems()`, `it.drug`): in hand, a click takes one, `use(id, 1)`, and the stash is left alone. Not in the story and
 the battle royale. Tests: `node tools/play.mjs garden`, and `tools/worlds_check.mjs` for the save. Pictures: `tools/greens_sheet.mjs`, `tools/trip_sheet.mjs`.
 
 ## Stored room light (`src/bake.js`, `src/roomlight.js`)
@@ -237,3 +237,26 @@ Look at it: `node tools/figure.mjs out script.js` with `clip:[number,frame]` for
 - Rows of bottles and tins (`lb` 2 and 12): within 5.5 m and not on `uFast`, `rowOf()` in shaders.js follows the ray into the block and finds each one round; from further off and on Low they stay painted. `gRn` is a normal that replaces the piece's own.
 - Ultra shadows (`uSoft`, `sFar()`): sharp where they touch, softer with the distance from what throws them.
 - People in the stored room light get a stronger bright and shaded side (`gSoft` where `vol()` is read).
+- Food: a piece with `lb` `LB.crust`, `apple`, `orange`, `sandwich` or `cake` (code `k` 0, the kind in the upper bits) is painted by `food()` in shaders.js, with the piece's own colour as the main one.
+- Sitting: `legs()` in body.js picks how the legs lie (one foot ahead, ankles crossed, apart, drawn back, one leg over the other on benches only) and lets the body settle now and then. To see one: `seat:[hands,legs]` in tools/figure.mjs.
+- `SOFTSUN`: `sFar()` is compiled only for ground, layers and prims, `rowOf()` not for glass, so the other shaders stay short. `MOSSY` is a plain switch, how much is `uMossy`.
+
+## The player's look (`src/wardrobe.js`, `W.wardrobe`)
+Who the player is, their hair and their clothes. One look for all worlds, in localStorage `homm-look-1`; friends in a room get it with the presence (`packLook`, checked by `unpackLook`). It is worn by the third-person body, the arms and hands, and the legs one sees looking down. On the old maps only the head is one's own.
+- `open('edit'|'clothes'|'barber', done)` pauses the game, puts the player where they stand and films them on the game's canvas instead of the usual view. False when it cannot open. `edit` is free and offers everything; the shops offer their own things, for money.
+- `kinds()` gives the rows to draw: `[{id, n, g, value, options:[{id, n, p, own, color, pic}]}]`. `p` is what it costs now (0 when it is owned), `color` a swatch, `pic` a small face (only `who`, empty without the private files). Ask again after every `set`: rows come and go (`coatC` only with a jacket). Ids: who, cut, trim, dye, top, topC, coatC, pat, bottom, botC, shoeC, hat, scarf, hatC.
+- `set(id, value)`, `shuffle()`; `onChange` is called after either. `bill()` is `{sum, cash, short, lines:[{n, p, k}]}`.
+- `close(true)` pays, keeps and saves; it returns false and stays open when the money is short. `close(false)` puts the old look back. `done` is called after closing.
+- `rect = {x, y, w, h}`, fractions of the window: where the player should stand in the picture. The canvas lies below the page, so leave a hole there. `turn(radians)`, `frame('head'|'body'|'feet'|null)`; null follows what was changed last.
+- `W.fit` (`wardrobeui.js`) is a plain page for it, `W.fit.open(mode)`. Shops call it (`DRESS` in shops.js), and "Your player" in the title menu.
+- Hair: `cut` 1 to 9 is whose hair, 99 a buzz cut, 0 one's own; `trim` 1, .75, .5; `dye` a colour. Any person can have them (`lookOf`). `node tools/heads.mjs out script.js` draws close heads with them.
+- Building plan `clothes` (9 wide, 11 deep, like `books`), with `F.fitting` for the booths. `barber` and `thrift` open the wardrobe too.
+- Tests: `node tools/play.mjs wardrobe`; pictures with `PAGE=1 node tools/play.mjs wardrobe_pics`.
+
+## Compressed pictures
+
+Colour and normal pictures of half a million pixels or more (`_c`, `_n` in `dist/models`) are turned into KTX2 by `tools/ktx.mjs` during the build and stay compressed on the graphics card, at an eighth of the memory. Main Street in our software renderer: 2,014 MB before, 1,275 MB after.
+- Load pictures through `src/late.js` only: `soon`, `later` or `picture`, always by the `.webp` name. It knows from `__KTX__` which ones arrive compressed. A plain `TextureLoader` finds no file.
+- They travel as `.png` (see `src/blob.js`) or inside `smalls.png`; the decoder is `basis.png`. It runs without `eval`, see `noEval` in `tools/build.mjs`.
+- The first build compresses about 220 pictures, some 10 minutes on 4 cores; after that they come from `node_modules/.cache/ktx`. `KTX_CACHE` names another folder. `NOKTX=1` skips it all for a quick trial build.
+- Roughness and mask pictures stay WebP: ETC1S smears their channels, UASTC is ten times the download.

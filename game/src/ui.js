@@ -5,8 +5,14 @@ import { worldList, makeWorld, renameWorld, deleteWorld, go, waiting } from './w
 import { BLANK, CONTROLS, LEVELS } from './graphics.js';
 import { pic } from './pics.js';
 import './style.css';
+import './prints.css';
 
 const SAVE = 'homm-town-ui-2';
+// The opening screen is a table with instant photos on it. Sheet of pictures: tools/prints.py; the picture of a map comes from the map menu
+const file = n => globalThis.__EMBED?.[`models/${n}.webp`] || `models/${n}.webp`, PRINTS = ['free', 'story', 'royale', 'worlds', 'friends', 'player'];
+const shot = n => { const i = PRINTS.indexOf(n); return `<i class="im" style="background-image:url(${file('prints')});background-size:300% 200%;background-position:${i % 3 * 50}% ${(i / 3 | 0) * 100}%"></i>`; };
+const mapShot = id => `<i class="im" style="background-image:url(${file('map_' + id)})"><s></s></i>`, HERE = MAPS.find(m => m.id === MAP_ID).name;
+const MODES = { free: 'Free play', story: 'Story', flat: 'Flat world', royale: 'Battle royale', friends: 'With friends', player: 'Your player' };
 const ic = (d, x = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" ${x}>${d}</svg>`;
 const ICON = {
   jump: ic('<path d="M12 20V5M5.500 11.500 12 5l6.500 6.500"/>'),
@@ -30,18 +36,20 @@ const ICON = {
   close: ic('<path d="M5 5l14 14M19 5 5 19"/>'),
   search: ic('<circle cx="10.500" cy="10.500" r="6"/><path d="m15 15 5 5"/>'),
 };
-const TABS = [['weapons', 'Weapons'], ['vehicles', 'Vehicles'], ['props', 'Furniture'], ['street', 'Street'], ['plants', 'Plants'], ['build', 'Building'], ['houses', 'Houses'], ['people', 'People'], ['creatures', 'Creatures'], ['world', 'Weather'], ['graphics', 'Graphics'], ['settings', 'Settings']];
+const TABS = [['weapons', 'Weapons'], ['vehicles', 'Vehicles'], ['props', 'Furniture'], ['street', 'Street'], ['plants', 'Plants'], ['drugs', 'Drugs'], ['build', 'Building'], ['houses', 'Houses'], ['people', 'People'], ['creatures', 'Creatures'], ['world', 'Weather'], ['graphics', 'Graphics'], ['settings', 'Settings']];
 const FORMS = { world: 1, graphics: 1, settings: 1 };
 // the thing whose picture stands for a drawer of the toolbox; the first in it when there is none of these
-const FACE = { weapons: 'shotgun', vehicles: 'pickup', props: 'f_armchair', street: 's_hydrant', plants: 't_oak', build: 'b_win_brick', houses: 'h_craft_bung', people: 'p_walk', creatures: 'cr_deer' };
+const FACE = { weapons: 'shotgun', vehicles: 'pickup', props: 'f_armchair', street: 's_hydrant', plants: 't_oak', drugs: 'd_joint', build: 'b_win_brick', houses: 'h_craft_bung', people: 'p_walk', creatures: 'cr_deer' };
 // How the weapons lie in their drawer. What no list and no rule knows comes under More, so nothing new is ever missing
 const RACK = [['Hand tools', 'hands hammer axe crowbar flashlight'], ['Blades', 'sword greatsword katana rapier star'], ['Pistols', 'pistol revolver magnum'], ['Long guns and bow', 'rifle lever sniper shotgun double smg assault bow'], ['Heavy and explosive', 'lmg minigun flamer launcher glauncher grenade'], ['Far-out', 'ray plasma rail tesla saber portal gravity blackhole sofa sky'], ['Magic', 'wand'], ['More', '']].map(([n, l]) => [n, l.split(' ')]);
 const rackOf = (it, g) => { const i = RACK.findIndex(([, l]) => l.includes(it.id)); if (i >= 0) return i; const a = it.aka || ''; return /sci-fi/.test(a) ? 5 : /magic|spell/.test(a) ? 6 : /blade|sword/.test(a) ? 1 : g?.melee ? 0 : 7; };
 // One plain line on each
 const ABOUT = { hands: 'Nothing held. Click to punch, hold for a heavy one', hammer: 'Slow and heavy. Brings walls down', axe: 'Fells trees and splits doors', crowbar: 'Quick in one hand', flashlight: 'Metal, so it also hits', pistol: 'Light and easy to keep on target', revolver: 'Six rounds that hit hard', magnum: 'A big pistol with a big kick', rifle: 'One careful shot at a time', lever: 'Eight rounds, worked by the lever', sniper: 'Looks through a scope. The bullet takes time to arrive and drops', shotgun: 'A wide spread, best up close', double: 'Two barrels and then a reload', smg: 'Small and very fast', assault: 'Steady at any distance', bow: 'Hold to draw, let go to shoot', lmg: 'A long belt and a slow reload', minigun: 'The barrels have to spin up first', flamer: 'A stream of burning fuel. Sets things alight', launcher: 'One rocket, one large hole', glauncher: 'Lobs shells that go off where they land', grenade: 'Goes off a few seconds after the throw',
   ray: 'Turns whatever it finishes off into glowing dust', plasma: 'Fast glowing bolts', rail: 'Hold to charge. Goes through everything until it meets the ground', tesla: 'Lightning that jumps from one to the next', saber: 'Cuts clean through things. R changes its color', portal: 'Left and right click make two doorways that lead to each other', gravity: 'Hold to lift something and carry it. Let go to throw it', blackhole: 'Pulls in everything around it', sofa: 'Fires real furniture', sky: 'Marks a place. Two seconds later a beam comes down', star: 'Thrown, and they stay where they hit', wand: 'Ten spells. R goes to the next one', sword: 'A straight knight\u2019s blade', greatsword: 'Two hands, slow, very heavy', katana: 'Fast and sharp', rapier: 'The longest reach for a light blade' };
+// Two things lie in a second drawer as well
+const ALSO = { growbox: 'drugs', labtable: 'drugs' }, lies = (i, t) => i.tab === t || ALSO[i.id] === t;
 const KIND = { vehicles: 'Put it down outdoors, then press F to get in', props: 'Furniture and things for the house', street: 'For the street or the yard', plants: 'Grows where you put it', build: 'A piece to build with', houses: 'A whole building to walk into', people: 'Somebody for the town', creatures: 'It lives, and it may not like you' };
-const about = it => ABOUT[it.id] || (it.tab === 'people' ? it.person === 'still' ? 'Stays where you put them' : 'Walks about the town' : /^cr_(deer|doe|rabbit|turkey|boar|horse)/.test(it.id) ? 'An animal of the woods and fields' : it.snap ? 'Snaps to the pieces beside it' : KIND[it.tab] || '');
+const about = it => ABOUT[it.id] || (it.drug ? it.d + '. Click to take it' : '') || (it.tab === 'people' ? it.person === 'still' ? 'Stays where you put them' : 'Walks about the town' : /^cr_(deer|doe|rabbit|turkey|boar|horse)/.test(it.id) ? 'An animal of the woods and fields' : it.snap ? 'Snaps to the pieces beside it' : KIND[it.tab] || '');
 // How far those reach that do not fire a common bullet (see flame() in shots.js and the rays in bonkers.js), in metres
 const FAR = { flamer: 11, tesla: 26, gravity: 34, portal: 160, ray: 260, rail: 420, sky: 420 };
 const num = v => v.toLocaleString('en-US');
@@ -82,7 +90,7 @@ export class UI {
     root.innerHTML = this.html();
     this.$ = {}; root.querySelectorAll('[data-r]').forEach(e => { this.$[e.dataset.r] = e; });
     this.bindScreens(); this.bindMenu(); this.touch ? this.bindTouch() : this.bindMouse(); this.bindKeys();
-    this.drawSlots(); this.syncControls();
+    this.drawSlots(); this.syncControls(); this.$.title.hidden = false; root.classList.add('at-title'); this.ready(waiting());
   }
 
   // ---------- saved state
@@ -116,8 +124,8 @@ export class UI {
     <div class="bar"><i><b data-r="bat"></b></i>${ICON.bolt}</div>
     <div class="slots" data-r="slots"></div>
     <div class="bar loud"><i><b data-r="noise"></b></i>${ICON.sound}</div>
-    <div class="ammo" data-r="ammo" hidden></div>
   </div>
+  <div class="ammo" data-r="ammo" hidden></div>
   <div class="cmode" data-r="cmode" hidden></div><div class="chold" data-r="chold" hidden></div><div class="chold tip" data-r="tip" hidden></div>
   <div class="goal" data-r="goal" hidden><b data-r="gtext"></b><span data-r="ghint"></span></div>
   <div class="dash" data-r="dash" hidden><div class="spd"><b data-r="spd">0</b><span>mph</span></div><div class="rev"><b data-r="rev"></b></div><div class="gear" data-r="gear">P</div></div>
@@ -159,44 +167,59 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       <div class="picked"><span data-r="pname"></span><button class="btn main" data-r="place" hidden>Take it out</button></div></footer>
   </div>
 </div>
-<div class="title" data-r="title" hidden>
-  <div class="tin"><h1>HŌMM <br>TOWN</h1>
-    <nav class="mm" aria-label="Main menu"><button data-r="goon" hidden>Continue story<small data-r="goonT"></small></button>
-      ${SPEC ? '' : '<button data-pg="story">Story</button>'}<button class="play" data-r="play">Free play</button><button data-r="royale">Battle royale</button><button data-pg="worlds">My worlds<small>Survival and creative</small></button><button data-pg="maps">Map<small>${MAPS.find(m => m.id === MAP_ID).name}</small></button><button data-r="flat">Flat world</button>${this.h.friends ? '<button data-pg="friends">Play with friends</button>' : ''}
-      <button data-r="topts">Settings</button><button data-pg="controls">Controls</button><button data-pg="credits">Credits</button></nav></div>
-  <div class="mp" data-r="mp" hidden>
-    <section data-mp="story" hidden><h2>The Other Town</h2><p>Wren went out before sunrise and never came back. The town is as sunny as ever, but somebody has been seeing a second one.</p><div class="chs" data-r="chs"></div></section>
+<div class="title table" data-r="title" hidden>
+  <div class="scene"><h1>HŌMM TOWN</h1><p class="say1" data-r="tsay">Pick a picture to start</p>
+    <button class="print play p-free" data-r="play">${shot('free')}<b>Free play</b></button>
+    <button class="print p-story" data-pg="story">${shot('story')}<b>Story</b></button>
+    <button class="print p-royale" data-r="royale">${shot('royale')}<b>Battle royale</b></button>
+    <button class="print p-worlds" data-pg="worlds">${shot('worlds')}<b>My worlds</b></button>
+    ${this.h.friends ? `<button class="print p-friends" data-pg="friends">${shot('friends')}<b>With friends</b></button>` : ''}
+    <button class="print p-player" data-r="player">${shot('player')}<b>Your player</b></button>
+    <button class="print p-map" data-pg="maps">${mapShot(MAP_ID)}<b>Map: ${HERE}</b></button>
+    <button class="note goon" data-r="goon" hidden><b>Continue</b><span data-r="goonT"></span></button>
+    <nav class="links" aria-label="More"><button data-r="flat">Flat world</button><button data-r="topts">Settings</button><button data-pg="controls">Controls</button><button data-pg="credits">Credits</button></nav></div>
+  <div class="mpage" data-r="mp" hidden><div class="mp"><button class="x" data-r="mpx" aria-label="Back to the table">${ICON.close}</button>
+    <section data-mp="story" hidden><h2>The Other Town</h2><p>Wren went out before sunrise and never came back. The town is as sunny as ever, but somebody has been seeing a second one.</p><div class="chs" data-r="chs"><p>The chapters show here as soon as the map has loaded.</p></div></section>
     <section data-mp="worlds" hidden><h2>My worlds</h2><p>Each world is saved by itself. In survival you start with empty hands, in creative you have everything.</p><div data-r="wlist"></div>
       <form class="wnew" data-r="wnew"><h3>New world</h3><label><span>Name</span><input data-r="wname" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Survival world"></label>
         <div class="seg" role="group" aria-label="Kind of world">${[['survival', 'Survival'], ['creative', 'Creative']].map(([v, n], i) => `<button type="button" data-wm="${v}" aria-pressed="${!i}">${n}</button>`).join('')}</div>
         <label><span>Map</span><select data-r="wmap">${MAPS.map(m => `<option value="${m.id}">${m.name}. ${m.about}</option>`).join('')}</select></label><button class="btn main">Create and play</button></form></section>
     <section data-mp="maps" hidden><h2>Pick a map</h2><p>For free play and the battle royale. Another map takes a moment to load.</p><div class="maps">${MAPS.map(m => `<button data-map="${m.id}"${m.id === MAP_ID ? ' class="on" aria-current="true"' : ''}><img src="${(globalThis.__EMBED && globalThis.__EMBED[`models/map_${m.id}.webp`]) || `models/map_${m.id}.webp`}" alt=""><b>${m.name}</b><small>${m.about}</small></button>`).join('')}</div></section>
-    <section data-mp="friends" hidden><h2>Play with friends</h2><div data-r="friends"></div></section>
+    <section data-mp="friends" hidden><h2>Play with friends</h2><div data-r="friends"><p>You can join as soon as the map has loaded.</p></div></section>
     <section data-mp="controls" hidden><h2>Controls</h2>${this.touch ? keyList(TOUCH) : keyPage()}</section>
     <section data-mp="credits" hidden><h2>Credits</h2><pre data-r="creds">Loading</pre></section>
-  </div>
+  </div></div>
 </div>
-<div class="ready" data-r="ready" hidden><div><h2 data-r="rname"></h2><p data-r="rtext"></p><button class="play" data-r="rgo">Play</button><button data-r="rback">Main menu</button></div></div>
+<div class="ready table" data-r="ready" hidden><button class="print big" data-r="rgo">${mapShot(MAP_ID)}<b data-r="rname"></b></button><div class="lsay"><h2>Click the picture to walk in</h2><p data-r="rtext"></p><button class="note" data-r="rback">Back to the table</button></div></div>
 <div class="pause" data-r="pause" hidden><div class="tin"><h2>Paused</h2><nav class="mm" aria-label="Paused"><button class="play" data-r="resume">Keep playing</button><button data-r="opts">Settings</button><button data-r="quit">Main menu</button></nav></div>${this.touch ? '' : keyPage()}</div>
 <div class="talk" data-r="talk" hidden><b data-r="who"></b><p data-r="line"></p><i>F</i></div>
 <div class="paper" data-r="paper" hidden><div><h3 data-r="ptitle"></h3><p data-r="ptext"></p><i>F to put it away</i></div></div>
 <div class="chcard" data-r="chcard" hidden><p data-r="cnum"></p><h2 data-r="cname"></h2></div>
-<div class="load" data-r="load"><h1>HŌMM TOWN</h1><div class="lbar"><i data-r="lbar"></i></div><p data-r="ltext">Starting</p></div>
+<div class="load table" data-r="load" hidden><div class="print big">${mapShot(MAP_ID)}<b data-r="lname"></b></div><div class="lsay"><h2 data-r="lpc">0%</h2><p data-r="ltext" role="status">Starting</p><button class="note" data-r="lback">Back to the table</button></div></div>
 <div class="ghost" data-r="ghost" hidden></div>`;
   }
 
   // ---------- loading, title, pause
+  // The menu is there at once and the map loads behind it: its picture develops meanwhile, on the table and on the page that waits
   setProgress(p, label) {
-    this.$.lbar.style.transform = `scaleX(${clamp(p, 0, 1)})`;
+    p = clamp(p, 0, 1); for (const k of ['title', 'load']) this.$[k].style.setProperty('--dev', p.toFixed(3)); this.$.lpc.textContent = `${Math.round(p * 100)}%`;
     if (label) this.$.ltext.textContent = label;
   }
-  showTitle() { this.$.load.classList.add('gone'); setTimeout(() => { this.$.load.hidden = true; }, 700); this.$.title.hidden = false; this.root.classList.add('at-title'); this.h.onTitle?.(true); if (!this._asked) { this._asked = 1; this.ready(waiting()); } }
+  // Something was picked before the map is there. The browser hands over the mouse only shortly after a click, so who waited longer clicks once more
+  hold(mode, arg, t = performance.now()) { this.want = { mode, arg, t }; this.$.lname.textContent = this.called(mode); this.$.load.hidden = false; }
+  called(mode) { return mode === 'world' && WORLD ? WORLD.name : mode === 'free' ? HERE : MODES[mode] || HERE; }
+  /** The first call says that the map is there, the later ones come from quitting */
+  showTitle() {
+    const first = !this.up, w = this.want; this.up = true; this.want = null; this.$.title.hidden = false; this.root.classList.add('at-title'); this.h.onTitle?.(true); if (!first) return;
+    for (const p of this.late || []) { const [s, k] = p.split('.'); (s === 'world' ? this.h.onWorld : this.h.onSetting)?.(k, this[s][k]); } this.late = null;
+    if (w) { if (w.mode === 'player') this.h.onWardrobe?.('edit'); else if (performance.now() - w.t < 4000) this.start(w.mode, w.arg); else this.ready(w); } this.$.load.hidden = true;
+  }
   // ---------- worlds of the player's own (worlds.js)
   // What was picked before the page had to load again. One click is needed: only then may the page have the mouse and make sound
   ready(g) {
-    if (!g) { if (WORLD) this.page('worlds'); return; } if (g.page) return this.page(g.page);
-    const names = { free: 'Free play', story: 'Story', flat: 'Flat world', royale: 'Battle royale' }, own = g.mode === 'world' && WORLD; if (!own && !names[g.mode]) return;
-    this.$.rname.textContent = own ? WORLD.name : names[g.mode]; this.$.rtext.textContent = own ? `${WORLD.mode === 'creative' ? 'Creative' : 'Survival'}, ${MAPS.find(m => m.id === MAP_ID).name}` : ''; this.$.ready.hidden = false; this.$.rgo.focus();
+    if (!g) { if (WORLD) this.page('worlds'); return; } if (g.page) return this.page(g.page); if (!MODES[g.mode] && !(g.mode === 'world' && WORLD)) return;
+    if (!this.up) return this.hold(g.mode, g.arg, -1e9); const own = g.mode === 'world';
+    this.$.rname.textContent = this.called(g.mode); this.$.rtext.textContent = own ? `${WORLD.mode === 'creative' ? 'Creative' : 'Survival'}, ${HERE}` : g.mode === 'free' ? '' : HERE; this.$.ready.hidden = false; this.$.rgo.focus();
     this.$.rgo.onclick = () => this.start(g.mode, g.arg); this.$.rback.onclick = () => { this.$.ready.hidden = true; if (own) this.page('worlds'); };
   }
   enterWorld(w) { if (WORLD?.id === w.id) return this.start('world'); if (!go(w.id, { mode: 'world' })) this.toast('This browser keeps nothing between visits, so there can be no worlds here'); }
@@ -217,15 +240,16 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   }
   bindScreens() {
     this.bindWorlds();
-    this.$.play.onclick = () => this.start();
+    this.$.play.onclick = () => this.start(); this.$.lback.onclick = () => { this.want = null; this.$.load.hidden = true; };
+    this.$.mpx.onclick = () => this.page(null); this.$.mp.onclick = e => { if (e.target === this.$.mp) this.page(null); };
     this.$.resume.onclick = () => this.resume();
     this.$.opts.onclick = () => { this.setPaused(false); this.openMenu('settings'); };
-    this.$.topts.onclick = () => this.openMenu('settings'); if (this.$.costs) this.$.costs.onclick = () => { if (!this.playing) return this.toast('Start playing first, then run the test where it feels slow'); this.closeMenu(); this.h.onCosts?.(); };
+    this.$.player.onclick = () => (this.up ? this.h.onWardrobe?.('edit') : this.hold('player')); this.$.topts.onclick = () => this.openMenu('settings'); if (this.$.costs) this.$.costs.onclick = () => { if (!this.playing) return this.toast('Start playing first, then run the test where it feels slow'); this.closeMenu(); this.h.onCosts?.(); };
     this.$.flat.onclick = () => this.start('flat');
     this.$.royale.onclick = () => this.start('royale');
     this.$.quit.onclick = () => this.toTitle();
     this.$.goon.onclick = () => this.start('story', this.story?.at);
-    this.root.querySelectorAll('[data-pg]').forEach(b => { b.onclick = () => this.page(b.dataset.pg); });
+    this.root.querySelectorAll('[data-pg]').forEach(b => { b.onclick = () => { if (b.dataset.pg === 'story' && SPEC && chooseMap('town')) { go(null, { page: 'story' }); return; } this.page(b.dataset.pg); }; }); // the story is set in Hollow Pine
     this.root.querySelectorAll('[data-map]').forEach(b => { b.onclick = () => { if (WORLD) { chooseMap(b.dataset.map); go(null, null); return; } if (b.dataset.map === MAP_ID) return this.page('maps'); if (!chooseMap(b.dataset.map)) return this.toast('This browser keeps nothing between visits, so the map cannot be changed here'); this.save?.(); location.reload(); }; });
   }
   // One page of the main menu beside its list; the same button again closes it
@@ -257,7 +281,9 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   card(num, name, ms = 4200) { const c = this.$.chcard; this.$.cnum.textContent = num; this.$.cname.textContent = name; c.hidden = false; this.replay(c, 'on'); clearTimeout(this._card); this._card = setTimeout(() => { c.hidden = true; }, ms); }
   start(mode = 'free', arg) {
     if (WORLD && mode !== 'world' && mode !== 'friends') { go(null, { mode, arg }); return; } // the page still holds somebody's world: load the town as it was
-    this.$.ready.hidden = true;
+    if (!this.up) return this.hold(mode, arg);
+    if (!this.$.ready.hidden) { const e = this.$.ready; e.classList.add('going'); setTimeout(() => { e.classList.remove('going'); }, 420); } // into the picture
+    this.$.ready.hidden = true; if (this._page) this.page(null);
     if (this.menuOpen) this.closeMenu(true);
     this.$.load.hidden = true; this.$.title.hidden = true; this.root.classList.remove('at-title'); this.root.classList.toggle('in-royale', mode === 'royale'); this.h.onTitle?.(false); this.playing = true; this.$.hud.hidden = false; document.activeElement?.blur?.();
     if (this.touch) this.$.touch.hidden = false;
@@ -318,7 +344,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   }
   // A photograph of the real thing where there is one, or else the picture it brought along
   icon(it) {
-    const s = document.createElement('span'); s.className = 'ico'; if (!it) return s; const p = it.tab !== 'people' && pic(it.id); if (p) { s.append(p); return s; }
+    const s = document.createElement('span'); s.className = 'ico'; if (!it) return s; const p = it.tab !== 'people' && pic(it.photo || it.id); if (p) { s.append(p); return s; }
     s.classList.add('drawn'); if (it.lazy) { (this.todo ||= []).push([it, s]); if (this.todo.length === 1) requestAnimationFrame(() => this.drawIcons()); return s; }
     this.fillIcon(it, s); return s;
   }
@@ -353,7 +379,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   drawSlots() {
     this.tiles(this.$.slots); this.tiles(this.$.mslots, true); const it = this.slots[this.sel];
     this.$.pname.textContent = it ? it.name : 'Pick an item to put it in this slot';
-    this.$.place.hidden = !it || it.tab === 'weapons'; if (this.menuOpen) { this.marks(); this.show(this.over_ || it, 1); }
+    this.$.place.hidden = !it || it.tab === 'weapons' || !!it.drug; if (this.menuOpen) { this.marks(); this.show(this.over_ || it, 1); }
   }
   selectSlot(i, quiet) {
     i = (i + 9) % 9; this.sel = i; this.drawSlots(); this.save();
@@ -405,7 +431,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     addEventListener('pointermove', e => this.dragMove(e)); addEventListener('pointerup', e => this.dragEnd(e)); addEventListener('pointercancel', () => this.dragEnd());
   }
   setVal(path, v) {
-    const [s, k] = path.split('.'); this[s][k] = v; if (k === 'quality') Object.assign(this.settings, BLANK); this.syncControls(); this.save();
+    const [s, k] = path.split('.'); this[s][k] = v; if (k === 'quality') Object.assign(this.settings, BLANK); this.syncControls(); this.save(); if (!this.up) { (this.late ||= new Set()).add(path); return; } // the game asks for it once it is there
     (s === 'world' ? this.h.onWorld : this.h.onSetting)?.(k, v);
   }
   syncControls() {
@@ -424,7 +450,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   // The drawers at the side: a picture of something in each and how much there is
   drawRail() {
     this.root.querySelectorAll('[data-tab]').forEach(b => {
-      if (FORMS[b.dataset.tab]) return; const L = this.items.filter(i => i.tab === b.dataset.tab), it = L.find(i => i.id === FACE[b.dataset.tab]) || L[0]; b.lastChild.textContent = L.length || '';
+      if (FORMS[b.dataset.tab]) return; const L = this.items.filter(i => lies(i, b.dataset.tab)), it = L.find(i => i.id === FACE[b.dataset.tab]) || L[0]; b.lastChild.textContent = L.length || '';
       if (it && b._it !== it) { b._it = it; b.firstChild.replaceWith(this.icon(it)); }
     });
   }
@@ -432,7 +458,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     const q = this.$.q.value.trim().toLowerCase(), out = [], T = this.tileOf ||= new WeakMap(), groups = [];
     if (q) for (const [k, n] of TABS) groups.push([n, this.items.filter(i => i.tab === k && (i.name + ' ' + (i.aka || '')).toLowerCase().includes(q))]);
     else if (this.tab === 'weapons') { const at = i => { const k = RACK[rackOf(i, this.h.gun?.(i.id))][1].indexOf(i.id); return k < 0 ? 99 : k; }; for (const i of this.items) if (i.tab === 'weapons') { const k = rackOf(i, this.h.gun?.(i.id)); (groups[k] ||= [RACK[k][0], []])[1].push(i); } for (const g of groups) g?.[1].sort((a, b) => at(a) - at(b)); }
-    else groups.push(['', this.items.filter(i => i.tab === this.tab)]);
+    else groups.push(['', this.items.filter(i => lies(i, this.tab))]);
     for (const g of groups) {
       if (!g?.[1].length) continue; if (g[0]) { const h = document.createElement('h3'); h.textContent = g[0]; out.push(h); }
       for (const it of g[1]) {
@@ -481,7 +507,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   }
 
   // ---------- input shared by keyboard, mouse and touch
-  get live() { return this.playing && !this.menuOpen && !this.paused && !this.over && !this.mapOpen && !this.craftOpen && !this.sheet; }
+  get live() { return this.playing && !this.menuOpen && !this.paused && !this.over && !this.mapOpen && !this.craftOpen && !this.wardOpen && !this.sheet; }
   btn(name, down) {
     if (down === this.held.has(name) || (down && !this.live)) return;
     down ? this.held.add(name) : this.held.delete(name);
@@ -489,6 +515,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     if (name === 'next') { if (down) this.cycle(1); return; }
     if (name === 'menu') { if (down) { this.held.delete(name); this.openMenu(); } return; }
     const it = this.held_;
+    if (it?.drug && !this.driving && (name === 'fire' || name === 'aim')) { if (down && name === 'fire') this.h.onTake?.(it.drug); return; }
     if (name === 'fire' && !this.driving && it && it.tab !== 'weapons') { if (down) { this.h.onSpawn?.(it); return; } }
     this.h.onButton?.(name, down);
   }
@@ -509,6 +536,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       const typing = e.target.matches?.('input[type=search]');
       if (this.mapOpen) { if (/^(Escape|KeyM|Tab)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) this.h.onMap?.(false); } return; }
       if (this.sheet) { if (/^(Escape|KeyF|KeyJ|Tab)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) this.sheet.close(); } return; } // something to read in the hand
+      if (this.wardOpen) { if (e.code === 'Escape') { e.preventDefault(); if (!e.repeat) this.h.onWardrobe?.(null); } return; }
       if (this.craftOpen) { if (/^(Escape|KeyK|Tab)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) this.h.onCraft?.(false); } return; }
       if (e.code === 'KeyK' && !e.repeat && this.live) { e.preventDefault(); this.h.onCraft?.(true); return; }
       if (e.code === 'KeyM' && !e.repeat && this.live) { e.preventDefault(); this.h.onMap?.(true); return; }

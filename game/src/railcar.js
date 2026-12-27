@@ -13,7 +13,7 @@ const V3=THREE.Vector3,{hypot,atan2,sin,cos,PI,min,max,abs,floor}=Math,A=new V3(
 // Lamps inside: half width, from, to, strength
 const LAMP={loco:{w:1.5,y0:1.56,y1:4.24,k:.10,z0:-5.16,z1:-2.74,day:2},coach:{w:1.45,y0:1.2,y1:3.97,k:.5},metro:{w:1.31,y0:1.05,y1:3.4,k:1}};
 // Where the middle of a walking person may be, in the car: x from, to, z from, to
-export const WALK={coach:[[-.28,.28,-10.7,10.7],[-1.15,1.15,-10.6,-9.15],[-1.15,1.15,9.7,10.6]],metro:[[-.52,.52,-7.6,7.6],[-1.05,1.05,-5.05,-4.25],[-1.05,1.05,-.4,.4],[-1.05,1.05,4.25,5.05]]};
+export const WALK={coach:[[-.28,.28,-10.7,10.7],[-1.15,1.15,-10.6,-9.15],[-1.15,1.15,9.7,10.6]],metro:[[-.52,.52,-7.6,-2],[-.24,.52,-2,-.8],[-.52,.52,-.8,.8],[-.52,.24,.8,2],[-.52,.52,2,7.6],[-1.05,1.05,-5.05,-4.25],[-1.05,1.05,-.4,.4],[-1.05,1.05,4.25,5.05]]};
 export const THROUGH={coach:1}; // cars one can walk through to the next of their kind
 const NEAR=110,FAR=900,BODY=130;
 

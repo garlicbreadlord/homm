@@ -8,6 +8,7 @@ import { makeWeapon } from './weapons.js';
 import { drawn } from './gunsmith.js';
 import { UAR, FAR, HAR, UAL, FAL, HAL, MOVE } from './body.js';
 import { seats } from './rider.js';
+import { packLook, unpackLook, outfit } from './wardrobe.js';
 import { stance, settle, lay } from './holdgun.js';
 const V3 = THREE.Vector3, { hypot, min, max, atan2, PI, sin, cos } = Math, SIZE = 1500;
 const COLORS = ['#ffb347', '#6ec6ff', '#b5e36b', '#ff8fa3', '#c9a4ff', '#6fe0c5', '#ffd95e', '#f58a4b'];
@@ -86,7 +87,7 @@ export class Net {
     const W = this.W, P = W.player, v = W.drive, now = performance.now(); this.flushBits(); this.ring = this.ring.filter(e => now - e.t < 1600); let len = this.ring.reduce((a, e) => a + e.l, 0);
     while (this.out.length) { const e = [++this.n, ...this.out[0]], l = JSON.stringify(e).length + 1; if (len + l > 2900) { this.n--; break; } this.out.shift(); this.ring.push({ e, l, t: now }); len += l; }
     const s = (W.realm?.on ? 1 : 0) | (W.torch ? 2 : 0) | (P.crouched || W.in.crouch ? 4 : 0) | (W.in.aim ? 8 : 0) | (P.swim ? 16 : 0) | (W.creative?.spec ? 32 : 0), pos = v ? v.pos : P.p;
-    const o = { v: 1, n: this.name, g: this.since, p: [r2(pos.x), r2(pos.y), r2(pos.z), r3(P.yaw), r3(P.pitch), r2(P.sp || 0)], s, i: W.item?.id || '', k: this.deaths, a: this.swings, w: [W.want || W.time, W.weather, r2(W.fog || 0)], c: v ? [v.rec.i, v.kind, v.rec.tint || v.rec.hex || '', r2(v.pos.x), r2(v.pos.y), r2(v.pos.z), r3(v.q.x), r3(v.q.y), r3(v.q.z), r3(v.q.w), r2(v.fs || 0), r2(v.steer || 0), (v.on ? 1 : 0) | (v.hn ? 2 : 0)] : null, e: this.ring.map(q => q.e) };
+    const o = { v: 1, n: this.name, g: this.since, p: [r2(pos.x), r2(pos.y), r2(pos.z), r3(P.yaw), r3(P.pitch), r2(P.sp || 0)], s, i: W.item?.id || '', k: this.deaths, a: this.swings, l: W.wardrobe ? packLook(W.wardrobe.look) : 0, w: [W.want || W.time, W.weather, r2(W.fog || 0)], c: v ? [v.rec.i, v.kind, v.rec.tint || v.rec.hex || '', r2(v.pos.x), r2(v.pos.y), r2(v.pos.z), r3(v.q.x), r3(v.q.y), r3(v.q.z), r3(v.q.w), r2(v.fs || 0), r2(v.steer || 0), (v.on ? 1 : 0) | (v.hn ? 2 : 0)] : null, e: this.ring.map(q => q.e) };
     if (W.realm?.on) o.w = [W.realm.back?.time || 'day', W.realm.back?.weather || 'clear', 0]; const j = JSON.stringify(o); if (!first && j === this.last && now - this.lt < 1000) return; this.last = j; this.lt = now; this.room.presence(o)?.catch?.(e => { if (/invalid/.test(e?.code || '')) console.warn('presence', e.message); });
   }
 
@@ -95,7 +96,7 @@ export class Net {
     const here = new Set(); for (const q of list) {
       if (q.sameTab || q.kind === 'agent') continue; const d = q.presence; if (!d || d.v !== 1 || !Array.isArray(d.p)) continue; here.add(q.peer); let p = this.peers.get(q.peer);
       if (!p) { if (this.peers.size >= 15) continue; p = { id: q.peer, col: COLORS[hash(q.peer) % COLORS.length], buf: [], last: null, k: null, a: null }; this.peers.set(q.peer, p); p.name = txt(d.n, 18) || 'Player'; this.W.ui.toast(p.name + ' is here', 3000); p.since = num(d.g, 0, 1e15); this.newcomer(p, d); }
-      if (d === p.d) continue; p.d = d; const n = d.p; p.name = txt(d.n, 18) || 'Player'; p.s = num(d.s, 0, 255) | 0; p.item = txt(d.i, 20);
+      if (d === p.d) continue; p.d = d; const n = d.p; p.name = txt(d.n, 18) || 'Player'; p.s = num(d.s, 0, 255) | 0; p.item = txt(d.i, 20); { const l = Array.isArray(d.l) ? JSON.stringify(d.l.slice(0, 20)) : ''; if (l !== p.lk && l.length < 400) { p.lk = l; p.look = l ? unpackLook(d.l) : null; if (p.body) { this.W.people.remove(p.body); p.body = null; } } } /* changed clothes */
       p.buf.push({ t: performance.now(), x: num(n[0], -SIZE, SIZE), y: num(n[1], -60, 400), z: num(n[2], -SIZE, SIZE), yaw: num(n[3], -1e5, 1e5), pitch: num(n[4], -1.6, 1.6), v: num(n[5], 0, 12) }); if (p.buf.length > 12) p.buf.shift();
       p.car = Array.isArray(d.c) ? d.c : null; const k = num(d.k, 0, 1e6) | 0; if (p.k !== null && k > p.k) this.died(p); p.k = k; const a = num(d.a, 0, 1e9) | 0; if (p.a !== null && a !== p.a) p.sw = .38; p.a = a;
       const ev = Array.isArray(d.e) ? d.e : [], top = ev.reduce((m, e) => max(m, Array.isArray(e) ? num(e[0], 0, 1e12) : 0), 0); if (p.last === null) p.last = top; else { for (const e of ev) if (Array.isArray(e) && num(e[0], 0, 1e12) > p.last) try { this.did(p, e); } catch (x) { console.warn('event', e[1], x.message); } p.last = max(p.last, top); }
@@ -139,7 +140,7 @@ export class Net {
       const x = p.x = far ? B.x : A.x + (B.x - A.x) * k, y = p.y = far ? B.y : A.y + (B.y - A.y) * k, z = p.z = far ? B.z : A.z + (B.z - A.z) * k, yaw = p.yaw = A.yaw + dy * k; p.pitch = B.pitch; p.sw = max(0, (p.sw || 0) - dt); if (p.wait > 0) p.wait -= dt;
       const same = !!(p.s & 1) === !!W.realm?.on, in_ = same && p.car && seats(p.rec?.v) ? p.rec.v : null, show = same && (!p.car || in_) && !(p.s & 32) && !(p.wait > 0) && hypot(x - W.cam.position.x, z - W.cam.position.z) < 170; p.same = same;
       if (p.body && (!W.people.list.includes(p.body) || p.body.rag)) { if (p.body.rag && W.people.list.includes(p.body)) W.people.remove(p.body); p.body = null; }
-      if (show && !p.body) { const h = hash(p.id), on = W.people.on, q = W.people.spawn(x, z, { sex: h & 1 ? 'man' : 'woman', still: 1, yaw, y, top: p.col }); W.people.on = on; if (q) { q.net = p.id; p.body = q; q.pup = { x, y, z, yaw, v: 0 }; } } else if (!show && p.body) { W.people.remove(p.body); p.body = null; }
+      if (show && !p.body) { const h = hash(p.id), on = W.people.on, q = W.people.spawn(x, z, { ...(p.look ? outfit(p.look) : { sex: h & 1 ? 'man' : 'woman', top: p.col }), still: 1, yaw, y }); W.people.on = on; if (q) { q.net = p.id; p.body = q; q.pup = { x, y, z, yaw, v: 0 }; } } else if (!show && p.body) { W.people.remove(p.body); p.body = null; }
       if (p.body) { const u = p.body.pup, v = hypot(x - u.x, z - u.z) / max(dt, .001); u.x = x; u.y = y - (p.s & 16 ? 1.1 : 0); u.z = z; u.yaw = yaw; u.v = min(6, u.v + (v - u.v) * min(1, dt * 9)); u.arm = !in_ && p.item && p.item !== 'hands' ? 1 : 0; u.gun = p.item; u.aim = u.v > 3.6 ? 0 : 1; u.car = in_; if (in_) { u.turn = max(-1.1, min(1.1, (in_.steer || 0) * 1.9)); const g = in_.group; S.fromArray(in_.seat).applyQuaternion(g.quaternion).add(g.position); u.x = S.x; u.y = S.y - 1.2; u.z = S.z; u.v = 0; S.set(0, 0, -1).applyQuaternion(g.quaternion); u.yaw = atan2(-S.x, -S.z); } u.pitch = p.pitch; u.sw = p.sw; }
       this.drive(p, same, dt); this.tool(p);
     }
