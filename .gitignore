@@ -4,3 +4,4 @@ dist/
 dist-single/
 private/
 game/private/
+__pycache__/
