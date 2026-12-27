@@ -2,6 +2,7 @@
 // baked maps, and street furniture as breakable pieces that are built only when somebody asks for them.
 import * as T from './town.js';
 import {OLD_PROPS} from './oldprops.js';
+import {JAPAN_PROPS} from './japanprops.js';
 import {TOWN,heightAt,groundAt as gAt,forestAt,roadAt,noise,lawnAt,areaAt,waterD,mul} from './town.js';
 export * from './town.js';
 export const SIZE=TOWN.size;
@@ -31,7 +32,7 @@ const veg=(k,x,y,z,t,r)=>{const a0=r()*6.3,G=[['#b4d860','#c8e678','#9cc64e'],['
   else if(t===2){k.y('wood_worn','#8f7450',.016,.72,[x,y+.34,z],{nocol:1,hp:8});for(let i=0;i<14;i++)leaf(k,G[i%3],.13+r()*.05,[x,y+.08+i*.045,z],a0+i*2.4,-.35+r()*.8);for(let i=0;i<3;i++){const a=a0+i*2.2;k.s('plastic',i===1?'#c4682a':'#b8321c',[.062,.056,.062],[x+Math.cos(a)*.07,y+.16+i*.13,z+Math.sin(a)*.07],{snd:'foliage',nocol:1,hp:3})}}
   else if(t===3)for(let j=0;j<3;j++)for(let i=0;i<4;i++)leaf(k,G[i%3],.17+r()*.07,[x+(j-1)*.08,y,z+(r()-.5)*.05],a0+j+i*1.57,.95+r()*.4,.035);
   else for(let i=0;i<6;i++){const a=a0+i*1.05,t2=.9+r()*.3,h=.1+r()*.04;leaf(k,'#a8324a',h,[x,y,z],a,t2,.014,'plastic');leaf(k,G[i%3],.19,[x+Math.cos(a)*Math.cos(t2)*h*.85,y+Math.sin(t2)*h*.85,z+Math.sin(a)*Math.cos(t2)*h*.85],a,t2-.3);}};
-const P={...OLD_PROPS,
+const P={...OLD_PROPS,...JAPAN_PROPS,
   pole(k,p){const h=p.h||8.4;k.y('wood_worn','#6a5846',.27,h+.6,[0,h/2-.3,0],{hp:240});k.b('wood_worn','#6a5846',[2.1,.11,.1],[0,h-.55,.165],{hp:90});for(const x of[-.95,-.35,.35,.95])k.y('plastic','#6a3a2c',.08,.14,[x,h-.44,.165],{snd:'ceramic',nocol:1});k.y('metal_painted','#6d7472',.4,.75,[.05,h-1.7,.32],{...M,nocol:1});},
   bench(k){for(const x of[-.72,.72]){k.b('metal_painted','#26302c',[.06,.42,.44],[x,.21,0],M);k.b('metal_painted','#26302c',[.06,.46,.05],[x,.66,-.24],{...M,r:[-.2,0,0]});}for(let i=0;i<4;i++)k.b('wood_worn','#8a6440',[1.7,.035,.095],[0,.44,-.16+i*.112]);for(let i=0;i<3;i++)k.b('wood_worn','#8a6440',[1.7,.095,.03],[0,.58+i*.13,-.215-i*.026],{r:[-.2,0,0]});},
   bin(k,p){if(p.wheelie){k.b('plastic',p.c||'#3a3f4a',[.56,.86,.6],[0,.5,0],{snd:'plastic',b:.04});k.b('plastic',p.c||'#3a3f4a',[.6,.06,.68],[0,.97,.02],{snd:'plastic',b:.02});k.b('plastic',p.c||'#3a3f4a',[.5,.04,.05],[0,.93,-.36],{snd:'plastic',nocol:1});for(const x of[-.24,.24])k.y('rubber','#222',.2,.05,[x,.1,-.26],{r:[0,0,H2],snd:'rubber',nocol:1});}

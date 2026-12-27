@@ -194,6 +194,8 @@ function windmill(s){const R=3.9,n=3,FH=3.1,b=base(s,'Windmill','#d8cfbc',LITE_S
   const hy=y+1.9,hz=R+.75;b.add('cyl',WW,OAK,.4,1.9,.4,0,hy,R+.1,{sup:'trim',hp:200,snd:'wood',r:[H2,0,0]});for(let k=0;k<4;k++){const a=k*H2+.42,c=cos(a),n=sin(a),L=7.4,at=(u,v)=>[-n*u+c*v,hy+c*u+n*v,hz];b.add('box',WW,OAK,.18,L,.12,...at(L/2,0),{...TR,snd:'wood',r:[0,0,a]});b.add('box','linen','#e6dcc4',1.5,L-1.8,.03,...at(L/2+.8,.86),{...TR,hp:20,snd:'fabric',r:[0,0,a]});for(let i=0;i<7;i++)b.add('box',WW,OLD,1.75,.06,.07,...at(1.8+i*.93,.82),{...TR,snd:'wood',r:[0,0,a]});b.add('box',WW,OLD,.07,L-1.6,.07,...at(L/2+.8,1.64),{...TR,snd:'wood',r:[0,0,a]})}
   b.h=y+7.2;b.grow(-R-.3,R+.3,-R-.3,R+1.2);b.front=0;return b.done()}
 
+// for japan.js, which builds in the same way
+export const KIT={base,room,bar,deck,walls,slit,door,gap,win,lamp,spire,rug};
 export const CASTLE={cas_corner:corner,cas_wall_n:curtain(54,1),cas_wall_s:curtain(19,0),cas_wall_e:curtain(44,1),cas_gate:gate,cas_keep:keep,cas_hall:hall,smithy_m:smithy,church_m:church,stable_m:stable,barn_m:barn,windmill_m:windmill};
 for(const k in TH)CASTLE[k]=s=>timber({...s,plan:k});
 export const CASTLE_PLANS=[['cas_corner',['cas'],'limestone'],...Object.keys(CASTLE).filter(k=>k!=='cas_corner').map(k=>[k,k==='th_cot'||k==='th_long'?['mcot',k]:/^th_/.test(k)?['mhouse',k]:[k],'medi'])];

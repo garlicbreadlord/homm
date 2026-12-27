@@ -7,11 +7,12 @@
 // list items: {k,x,z,y?,s,yaw,v?}. k is a kind name (see KIND) or the index used by the town plan.
 import * as THREE from 'three';
 import {patch,U} from './shaders.js';
+import {SPEC} from './maps/index.js';
 import {LI} from './texlist.js';
 import {LEAVES,UNDER} from './flora.js';
 
 const V3=THREE.Vector3,SQ=50,hash=(x,z)=>{const s=Math.sin(x*12.9898+z*78.233)*43758.5453;return s-Math.floor(s);};
-const KIND={pine:['pine_tall','pine_bent'],spruce:['spruce'],oak:['oak'],maple:['maple'],elm:['elm'],birch:['birch'],fruit:['plum','myrtle'],plum:['plum'],myrtle:['myrtle'],young:['young'],street:['maple','elm','young'],columnar:['columnar'],snag:['snag']};
+const KIND={pine:['pine_tall','pine_bent'],spruce:['spruce'],oak:['oak'],maple:['maple'],elm:['elm'],birch:['birch'],fruit:['plum','myrtle'],plum:['plum'],myrtle:['myrtle'],young:['young'],street:['maple','elm','young'],columnar:['columnar'],snag:['snag'],sakura:['sakura'],bamboo:['bamboo']};
 export const ren=g=>{g=g.clone();const c=g.attributes.color,n=g.attributes.position.count,a=new Float32Array(n*4);for(let i=0;i<n;i++){a[i*4]=c?c.getX(i):1;a[i*4+1]=c?c.getY(i):0;a[i*4+2]=c?c.getZ(i):0;a[i*4+3]=1;}g.deleteAttribute('color');g.setAttribute('color2',new THREE.BufferAttribute(a,4));if(!g.attributes.uv)g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));return g;};
 // ---- shader pieces
 const put16=(a,i,b,j)=>{for(let k=0;k<16;k++)a[i+k]=b[j+k];};
@@ -28,9 +29,11 @@ void lodFade(){ float n=ignz(); if(uLod.y>0.&&n>smoothstep(uLod.x,mix(uLod.x,uLo
 // one hue per tree, one tone per cluster of leaves
 vec3 treeTint(float r,float tone){ vec3 t=mix(vec3(.80,.92,.80),vec3(1.08,1.02,.84),r); t=mix(t,vec3(1.5,1.12,.55),smoothstep(.965,1.,fract(r*7.13))*.7); return t*mix(.80,1.22,tone); }
 `;
+// Blossom is no leaf: what is pink or white takes none of the green and gold of the trees, but the pink of the cherry, a little different on each
+const PINK=SPEC?.cherry?'float bl=smoothstep(.93,1.02,diffuseColor.b/max(diffuseColor.g,.001))*step(.22,diffuseColor.r); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b))*mix(vec3(1.02,.74,.81),vec3(1.05,.86,.89),fract(vRnd*5.3)),bl);':'';
 const LEAF=`{ vec4 c=texture2D(tLeaf,vQ); vec3 cx=dFdx(vWP),cy=dFdy(vWP),cn=normalize(cross(cx,cy)); // a spray seen from its edge would show as a streak: it thins out instead
   c.a*=smoothstep(.10,.34,abs(dot(cn,normalize(cameraPosition-vWP)))); float aa=(c.a-.42)/max(fwidth(c.a),.0001)+.5; if(aa<uCut)discard;
-  diffuseColor=vec4(c.rgb*uTint*treeTint(vRnd,vCol.b)*1.5,clamp(aa,0.,1.)); gAO=vCol.r; gRough=1.; gUv=vQ; }`;
+  diffuseColor=vec4(c.rgb*uTint*treeTint(vRnd,vCol.b)*1.5,clamp(aa,0.,1.)); gAO=vCol.r; gRough=1.; gUv=vQ; ${PINK} }`;
 const IMPV=`
 { vec3 ip=instanceMatrix[3].xyz; mat3 im=mat3(instanceMatrix); float s2=dot(im[0],im[0]); vec3 tc=cameraPosition-ip; float hd=max(length(tc.xz),.01); vec3 to=vec3(tc.x/hd,0.,tc.z/hd),rt=vec3(to.z,0.,-to.x);
   int k=int(aK+.5); vec4 b=uKind[k]; vec2 q=uv; vLod=length(tc);
@@ -43,7 +46,7 @@ const IMPV=`
 const IMPF=`{ lodFade(); float tl=fract(ignz()*7.31+.37)<smoothstep(.15,.85,vTile.z)?vTile.y:vTile.x; vec2 q=clamp(vIu,.004,.996),t=(vec2(tl,vTile.w)+q)/vec2(8.,KN);
   vec2 gx=dFdx(vIu)/vec2(8.,KN),gy=dFdy(vIu)/vec2(8.,KN); vec2 ts=vec2(textureSize(tImA,0)); float lo=max(0.,.5*log2(max(dot(gx*ts,gx*ts),dot(gy*ts,gy*ts))));
   vec4 c=textureGrad(tImA,t,gx,gy),n=textureGrad(tImN,t,gx,gy); float al=c.a*(1.+min(lo,4.)*.07),aa=(al-.42)/max(fwidth(al)*.8,.0001)+.5; if(aa<uCut)discard;
-  float bark=step(.97,n.z*0.); diffuseColor=vec4(c.rgb*c.rgb*treeTint(vRnd,.5),clamp(aa,0.,1.)); gAO=n.a; gRough=.7; vec3 l=n.xyz*2.-1.; gIm=normalize(vec3(vYaw.x*l.x-vYaw.y*l.z,l.y,vYaw.y*l.x+vYaw.x*l.z)); gUv=vIu; }
+  float bark=step(.97,n.z*0.); diffuseColor=vec4(c.rgb*c.rgb*treeTint(vRnd,.5),clamp(aa,0.,1.)); ${PINK} gAO=n.a; gRough=.7; vec3 l=n.xyz*2.-1.; gIm=normalize(vec3(vYaw.x*l.x-vYaw.y*l.z,l.y,vYaw.y*l.x+vYaw.x*l.z)); gUv=vIu; }
 #define sunSh(a,b) 1.
 `;
 
@@ -104,14 +107,14 @@ export class Scatter{
   trees(src,h){const T=this.fk.trees,list=src.map(t=>({...t,y:(h?h(t.x,t.z):t.y)-.05,k:this.kindOf(t),s:t.s||1})).map(t=>{if(T[t.k].leafMid){const a=hash(t.x+3.1,t.z),b=hash(t.x,t.z+7.7);t.s*=.86+.28*a;t.sy=t.sy||.93+.16*b;t.tx=(a-.5)*.07;t.tz=(b-.5)*.07;}return t;}),low=this.q.low,D=this.D,S=this.T={list,M:this.matrices(list),K:new Uint8Array(list.map(t=>t.k))};this.grid(list,S);
     const nl=this.lod(null,D.near),ml=this.lod(D.near,D.mid),b0=this.lod(null,D.b0),b1=this.lod(D.b0,D.b1),b2=this.lod(D.b1,D.mid),wide=this.lod(null,[1e6,1e6+1]);S.kinds=T.map((k,i)=>{const n=list.reduce((a,t)=>a+(t.k===i),0),fl=this.farLeaf(k);if(!n)return null;
       if(k.leafMid&&this.tex[k.leafMid])return this.levels(k,n,[b0,b1,b2],nl,ml,wide);const cn=Math.min(n,low?60:160),cm=Math.min(n,low?260:900),L=k.leaves?.attributes.position.count,tg=ren(k.trunk),tl=ren(k.trunkLod),lg=L&&ren(k.leaves),ll=L&&ren(k.leavesLod),lm=L&&ren(k.leavesMid||k.leavesLod);
-      const o={near:[this.mesh(low?tl:tg,this.bark(k.layer,null,.8,nl,'n'),cn)],mid:[this.mesh(tl,this.bark(k.layer,null,.8,ml,'m'),cm)],sh:[]};
+      const o={near:[this.mesh(low?tl:tg,this.bark(k.layer,k.tint||null,.8,nl,'n'),cn)],mid:[this.mesh(tl,this.bark(k.layer,k.tint||null,.8,ml,'m'),cm)],sh:[]};
       if(L){o.near.push(this.mesh(low?lm:lg,this.leaf(low?fl:k.leaf,null,nl,'n',.5),cn));o.mid.push(this.mesh(low?ll:lm,this.leaf(fl,null,ml,'m',.5),cm));}
       // shadows: a list of its own for each sun cascade, simpler leaves for the widest
-      for(let c=0;c<(low?2:3);c++){const p={cast:true,layers:2<<c},cs=Math.min(n,c?low?220:c<2?300:1100:60),a=[L?this.mesh(onto(c>1&&!low?post(tl):tl,low||c>1?ll:lm,this.tex[fl]),this.leaf(fl,null,wide,'s'),cs,{...p,leaf:fl}):this.mesh(tl,this.bark(k.layer,null,.8,wide,'s'),cs,p)];o.sh.push(a);}o.r=k.spread||3;o.h=k.h||9;return o;});
+      for(let c=0;c<(low?2:3);c++){const p={cast:true,layers:2<<c},cs=Math.min(n,c?low?220:c<2?300:1100:60),a=[L?this.mesh(onto(c>1&&!low?post(tl):tl,low||c>1?ll:lm,this.tex[fl]),this.leaf(fl,null,wide,'s'),cs,{...p,leaf:fl}):this.mesh(tl,this.bark(k.layer,k.tint||null,.8,wide,'s'),cs,p)];o.sh.push(a);}o.r=k.spread||3;o.h=k.h||9;return o;});
     return list;}
   farLeaf(k){return this.tex[k.leafMid]?k.leafMid:this.tex[k.leaf+'_far']?k.leaf+'_far':k.leaf;}
   // A tree made in Blender. Shadows come from the middle level close by, from the simple one further off.
-  levels(k,n,B,nl,ml,wide){const low=this.q.low,g=[[k.trunk,k.leaves],[k.trunkMid,k.leavesMid],[k.trunkLod,k.leavesLod]].map(p=>p.map(ren)),set=(l,ld,key,cap,near)=>[this.mesh(g[l][0],this.bark(k.layer,null,.8,ld,key),Math.min(n,cap)),this.mesh(g[l][1],this.leaf(near?k.leaf:k.leafMid,null,ld,key,.5),Math.min(n,cap))];
+  levels(k,n,B,nl,ml,wide){const low=this.q.low,g=[[k.trunk,k.leaves],[k.trunkMid,k.leavesMid],[k.trunkLod,k.leavesLod]].map(p=>p.map(ren)),set=(l,ld,key,cap,near)=>[this.mesh(g[l][0],this.bark(k.layer,k.tint||null,.8,ld,key),Math.min(n,cap)),this.mesh(g[l][1],this.leaf(near?k.leaf:k.leafMid,null,ld,key,.5),Math.min(n,cap))];
     const o=low?{near:set(1,nl,'n',60),mid:set(2,ml,'m',260)}:{near:set(0,B[0],'b0',40,1),mid:set(1,B[1],'b1',160),far:set(2,B[2],'b2',700)};o.sh=[];
     for(let c=0;c<(low?2:3);c++){const l=c||low?2:1;o.sh.push([this.mesh(onto(c>1?post(g[2][0]):g[l][0],c>1?half(half(g[2][1])):g[l][1],this.tex[k.leafMid]),this.leaf(k.leafMid,null,wide,'s'),Math.min(n,c?low?220:c<2?300:1100:60),{cast:true,layers:2<<c,leaf:k.leafMid})]);}
     o.r=k.spread||3;o.h=k.h||9;return o;}

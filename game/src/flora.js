@@ -2,6 +2,7 @@
 // Attributes on every geometry: position, normal, uv, color.
 //   color.r = ambient occlusion (grass: per-blade random), color.g = wind weight, color.b = moss amount (leaves: tone of the cluster, grass: second random)
 // Bark and wood uv are in texture tiles (metres / metres-per-tile), leaf card uv has the stem at (0.5, 0) growing to v = 1.
+import { SPEC } from './maps/index.js';
 import * as THREE from 'three';
 import { LAYERS, LI } from './texlist.js';
 
@@ -243,6 +244,20 @@ const TREES = [ // kinds 0-6 keep the order the first town used
   { name: 'columnar', seed: 71, layer: 'bark_pine', leaf: 'box', h: 5.2, r: .08, top: .2, taper: 1, bend: 0, lump: .03, sides: 6, rings: 8, rootN: 3, stubs: 0, crown: .02, spread: .85, shape: t => Math.pow(1 - Math.pow(t, 2.2), .6) * .95 + .05, lobes: 26, lobe: .5, per: 11, flat: 1.3, sweep: .5, leafSize: .72, far: 70, farLimbs: 0, moss: 0, grow: growCrown },
 ];
 
+// The cherries and the bamboo stand on the Japanese map only, so that no other map makes their pictures
+if (SPEC?.cherry) TREES.push(
+  { name: 'sakura', seed: 91, layer: 'bark_pine', leaf: 'blossom', h: 7.6, r: .25, top: .2, taper: .7, bend: .05, lump: .12, sides: 11, rings: 11, rootN: 5, stubs: 1, crown: .3, spread: 4.7, shape: dome(.5, .5), lobes: 40, lobe: 1.25, per: 21, sweep: .55, limb: 1.7, leafSize: 1.18, far: 130, moss: .3, grow: growCrown },
+  { name: 'bamboo', seed: 93, layer: 'bark_birch', leaf: 'elm', tint: '#a3b558', h: 10.5, r: .05, top: .4, taper: 1, bend: .05, lump: 0, sides: 6, rings: 10, rootN: 0, stubs: 0, crown: .3, spread: 1.7, far: 90, farLimbs: 6, moss: 0, grow: growBamboo });
+// Bamboo: a clump of canes that lean outwards at the top, with small sprays from half their height on
+function growBamboo(T, r, s) {
+  for (let k = 0; k < 7; k++) {
+    const a = k * 2.39996 + r.range(-.3, .3), o = V(Math.cos(a), 0, Math.sin(a)), q0 = k ? r.range(.25, .95) : 0, H = s.h * r.range(.78, 1.04), out = r.range(.5, 1.5), at = t => o.clone().multiplyScalar(q0 + out * t * t * t).setY(H * t - .1 - .35 * t * t * t * t);
+    if (k) T.limbs.push({ q: [0, .3, .55, .78, 1].map(at), r: .048, r1: .014, sides: 6 });
+    for (let j = 0; j < 17; j++) { const t = lerp(.36, .99, (j + r()) / 17), p = k ? at(t) : T.at(s.h * t), b = r.range(0, TAU), d = V(Math.cos(b), r.range(-.35, .3), Math.sin(b)).normalize(), z = r.range(.75, 1.25) * lerp(1.1, .8, t), side = V(-d.z, r.range(-.5, .5), d.x).normalize();
+      T.cards.push({ at: p, dir: d, side, w: z * .8, h: z, n: d.clone().multiplyScalar(.7).add(V(0, .6, 0)).normalize(), ao: clamp(.45 + .5 * t), wind: .4 + .5 * t, tone: r(), bow: r.sign() }) }
+  }
+}
+
 /* ---------- logs and stumps ---------- */
 // The torn end of a trunk: bark runs out in uneven splinters, the inner wood sits lower and is ragged too.
 // ring: outer ring positions, axis: outward direction, c: centre, len: splinter length
@@ -477,7 +492,7 @@ export function floraKit() { const s = floraSteps(); let r; do r = s.next(); whi
 export function* floraSteps() {
   const trees = []; for (const s of TREES) {
     const T = describeTree(s), [trunk, leaves] = writeTree(s, T, 0), [trunkLod, leavesLod] = writeTree(s, T, 1), leavesMid = writeTree(s, T, 2)[1];
-    yield; trees.push({ name: s.name, spread: s.spread, crown: s.crown, trunk, leaves, trunkLod, leavesLod, leavesMid, layer: s.layer, leaf: s.leaf, h: s.h, r: s.r, snd: 'wood' });
+    yield; trees.push({ name: s.name, spread: s.spread, crown: s.crown, trunk, leaves, trunkLod, leavesLod, leavesMid, layer: s.layer, tint: s.tint, leaf: s.leaf, h: s.h, r: s.r, snd: 'wood' });
   }
   return {
     trees, grassBlades,

@@ -4,8 +4,8 @@
 # uv.x is below 0: -(material + .5) / 16; uv.y is 1 at a rim.
 import sys,json,struct,numpy as np
 o=sys.argv[1];S=32;b=open(f'{o}/people.bin','rb').read();n=struct.unpack('<I',b[:4])[0];h=json.loads(b[4:4+n]);d=b[4+n:];blob=d;pi=np.pi
-POLICE,FIRE,APRON,HELMET,HOOD,COWL=1<<18,1<<22,1<<23,2048,1<<17,1<<20
-STEEL,MAIL,WOOL,TABARD,LEATHER,LAME,GOLD,WRAP,HOODING,CLAY,KNOT,CORD=range(12)
+POLICE,FIRE,APRON,HELMET,HOOD,COWL,JACKET,SHORTS=1<<18,1<<22,1<<23,2048,1<<17,1<<20,2,8
+STEEL,MAIL,WOOL,TABARD,LEATHER,LAME,GOLD,WRAP,HOODING,CLAY,KNOT,CORD,STRAW=range(13)
 if any(p.get('set') for p in h['parts']):sys.exit('the costumes are in already: run private.sh')
 def unstep(b,s):a=np.frombuffer(b,np.uint8);k=len(a)//s;return np.stack([np.cumsum(a[i*k:(i+1)*k],dtype=np.uint8) for i in range(s)],1)
 step=lambda a:np.concatenate([np.diff(a[:,k].astype(np.int16),prepend=0).astype(np.uint8) for k in range(a.shape[1])]).tobytes()
@@ -65,7 +65,9 @@ class Suit:
             if fall and i:R[i]=np.maximum(R[i],R[i-1])
             for j,a in enumerate(An if narrow is None else (a0+a1)/2+(An-(a0+a1)/2)*narrow(y)):
                 e=R[i,j]+(t(i/(n-1),j/k) if callable(t) else t)+(flare(a,y) if flare else 0);P[i,j]=O(y)+A(np.sin(a),0,-np.cos(a))*e+A(0,tilt*np.cos(a),0)
-                if legs and y<.99:x=P[i,j,0];g=smooth(.96,.80,y)*smooth(0,.06,abs(x))*.95;W[i,j]=(0,9 if x<0 else 10,round(float(g)*255))
+                if legs==2 and y<.99: # down to the shins: from the hips to the thighs, then both legs share what is between them
+                    x=P[i,j,0];l=round(float(smooth(-.10,.10,x))*255);W[i,j]=(0,9 if x<0 else 10,round(float(smooth(.96,.82,y)*smooth(0,.06,abs(x))*.95)*255)) if y>.80 else (9,10,l) if y>.50 else (11,12,l)
+                elif legs and y<.99:x=P[i,j,0];g=smooth(.96,.80,y)*smooth(0,.06,abs(x))*.95;W[i,j]=(0,9 if x<0 else 10,round(float(g)*255))
         s.sheet(P,W,m,H,v);return P
     # ---- round an arm or a leg, from the joint a to the joint b. arc: only a part of the way round, about the direction `out`
     def limb(s,C,a,b,ts,k,m,t,out=None,arc=2*pi,w=None,v=None,lim=.13,off=0):
@@ -207,7 +209,7 @@ for q in(1,0):
     s=Suit('japan',FIRE,q);skirt(s,.80,WOOL,.010,.030,6,amp=.006)
     if q:
         for z in(-1,1): # the band of the collar runs from the neck across the chest into the sash; the wearer's left lies on top
-            t0=.012 if z>0 else .017;n=16;P=np.zeros((n,4,3));H=np.zeros_like(P)
+            t0=.017 if z>0 else .012;n=16;P=np.zeros((n,4,3));H=np.zeros_like(P)
             for i,u in enumerate(lin(0,1,n)):
                 y=1.445-.46*u;x=-z*.070+z*.150*smooth(0,1,u)*1.0;sl=A(z*.80,-1,0)/1.28;pr=A(-sl[1],sl[0],0)
                 for j,w in enumerate((-1,-.7,.7,1)):p=A(x,y,0)+pr*w*.024;r=whole.ray(A(p[0],p[1],-.6),A(0,0,1.),1);P[i,j]=r[0]+A(0,0,-(t0 if abs(w)<1 else .003));H[i,j]=r[1]
@@ -218,6 +220,27 @@ for q in(1,0):
         if q:s.limb(sleeve,J[5 if z<0 else 6],J[7 if z<0 else 8],lin(.14,.94,7),12,WRAP,lambda u,v:.006 if 0<u<1 else .001,v=edges(7,13,cols=()))
         s.limb(trou,J[11 if z<0 else 12],J[13 if z<0 else 14],lin(-.02,.88,8) if q else [0,.86],12 if q else 5,WRAP,(lambda u,v:.007-.012*u if 0<u<1 else -.004) if q else .012,v=edges(8,13,cols=()) if q else None,lim=.088)
     s.save()
+    # townspeople: a kimono, the wearer's left side over the right, a wide sash with a knot behind, wide sleeves
+    s=Suit('japan',JACKET,q);ys=[1.395,1.385,1.32,1.25,1.18,1.11,1.05] if q else [1.39,1.22,1.05];s.trunk(trunk,ys,K,WOOL,(lambda u,v:.001+.012*smooth(0,.30,u)) if q else .024,pull=3)
+    ys=lin(1.0,.30,13) if q else [1.0,.82,.56,.44,.30];k=44 if q else 12;v=edges(len(ys),k+1,(-1,),(-1,));s.trunk(both,ys,k,WOOL,(lambda u,v:.012+.012*smooth(.80,.93,v)) if q else .024,.42-2*pi-.75,.42,1,lambda a,y:(.030+.006*np.cos(a*8))*smooth(1.0,.6,y)-.012*smooth(.5,.30,y),2,v,legs=2)
+    for z in((-1,1) if q else ()): # the crossed collar; the paler cloth under it is painted (figure.js)
+        for m,sh,wd,t0 in((WOOL,0,.025,.023),):
+            t0+=.004*(z>0);n=14;P=np.zeros((n,4,3));H=np.zeros_like(P)
+            for i,u in enumerate(lin(0,.82 if m==WOOL else .56,n)):
+                wd_=wd*(1 if m==WOOL else 1-smooth(.40,.56,u));y=1.436-.385*u;x=-z*(.066-sh*.8)+z*.135*smooth(-.1,1,u);sl=unit(A(z*.36,-1,0));pr=A(-sl[1],sl[0],0)
+                for j,w in enumerate((-1,-.75,.75,1)):p=A(x,y+sh*.6,0)+pr*w*wd_;r=next(r for r in(whole.ray(A(p[0]*(1+.05*c),p[1]-.004*c,-.6),A(0,0,1.),1) for c in range(40)) if r);P[i,j]=A(p[0],p[1],r[0][2])+A(0,0,-(t0 if abs(w)<1 else .006));H[i,j]=r[1]
+            s.sheet(P,(1,1,0),m,H,edges(n,4,()),(0,1.2,0))
+    P=s.trunk(both,[.985,.990,1.045,1.10,1.105] if q else [.985,1.105],K,CORD if 0 else HOODING if 0 else CORD,(lambda u,v:.030 if .05<u<.95 else .012) if q else .040,v=edges(5,K+1,(0,4),()) if q else None)
+    if q: # the knot
+        r=both.ray(A(0,1.045,-.03),A(0,0,1.));e=np.array([[(x*.075,1.055+y*.045,r[0][2]+.022+.040*(1-x*x*.7)*(1-y*y*.8)*(.55+.45*abs(x))) for x in(-1,-.6,-.15,0,.15,.6,1)] for y in(-1,-.5,0,.5,1)]);s.sheet(e,(0,0,0),CORD,np.tile(r[1],(5,7,1)),edges(5,7),(0,1.05,0))
+    for z in(-1,1): # the sleeves hang down behind the forearm
+        a,b=J[3 if z<0 else 4],J[7 if z<0 else 8];ts=[.0,.08,.2,.34,.48,.60,.72,.84,.93,.95] if q else [.05,.5,.94];k=16 if q else 6
+        s.limb(sleeve,a,b,ts,k,WOOL,lambda u,v:(.0005+.014*smooth(0,.45,u) if q else .022)+.085*smooth(.25,1,u)*max(0,-np.cos((v-.5)*2*pi))**1.5,v=edges(len(ts),k+1,(-1,),()))
+    s.save()
+    # the straw hat, a flat cone
+    s=Suit('japan',SHORTS,q);k=28 if q else 10;C=A(0,1.6,-.02);f=lambda r:1.885-.62*r
+    G=[[A(np.sin(a)*r,y,-.02-np.cos(a)*r) for a in lin(0,2*pi,k+1)] for r,y in([(0,1.882),(.012,1.880),(.05,f(.05)),(.11,f(.11)),(.17,f(.17)),(.222,f(.222)),(.232,f(.236)),(.228,f(.236)-.008)] if q else [(0,1.885),(.232,f(.232))])];s.sheet(np.array(G),(2,2,0),STRAW,None,edges(len(G),k+1,(-1,),()) if q else None,C)
+    G=[[A(np.sin(a)*r,y,-.02-np.cos(a)*r) for a in lin(0,2*pi,k+1)] for r,y in((.228,f(.236)-.008),(.10,f(.10)-.012))];s.sheet(np.array(G),(2,2,0),STRAW,None,np.ones((2,k+1)),A(0,2.6,-.02));s.save()
     # the hood leaves only the eyes free
     s=Suit('japan',HOOD,q);k=28 if q else 10
     s.head([(1.8149,.014,0),(1.805,.014,0),(1.78,.014,0),(1.74,.014,0),(1.70,.013,0),(1.676,.012,0),(1.664,.008,0)] if q else [(1.8149,.022,0),(1.76,.022,0),(1.668,.022,0)],k,HOODING,edges(7,k+1,(-1,),()) if q else None)
