@@ -23,7 +23,7 @@ export class Perf{
   detail(){const P=this.W.post,q=this.W.qn,A=this.W.adapt,r=this.api.size();return`${r[0]} × ${r[1]}, ${QN[q]||q}${this.W.auto?' (Auto)':''}${P.w!==r[0]?`, drawn at ${P.w} × ${P.h}`:''}${this.W.auto&&A.fx?', '+FX[A.fx]:''}`;}
   show(v){v=!!v;if(v===this.on)return;this.on=v;const root=this.W.ui.root;if(!root?.append)return;if(!this.el){const e=this.el=document.createElement('div');e.className='perf';e.innerHTML='<b></b><span></span><canvas width="180" height="40"></canvas><i></i>';root.append(e);[this.big,this.sub,this.cv,this.inf]=e.children;this.c=this.cv.getContext('2d');}this.el.hidden=!v;this.t=0;}
   toggle(){const u=this.W.ui;u.setVal?u.setVal('settings.fps',!this.on):this.show(!this.on);}
-  key(e){if(e.code==='F3'){if(!e.repeat)this.toggle();return true;}if(this.panel&&!this.panel.hidden&&e.code==='Enter'){this.panel.hidden=true;return true;}if(this.run&&e.code==='KeyE'){this.stop();return true;}return false;}
+  key(e){if(e.code==='F3'){if(!e.repeat)this.toggle();return true;}if(this.panel&&!this.panel.hidden&&e.code==='Enter'){this.panel.hidden=true;return true;}if(this.run&&e.code==='KeyF'){this.stop();return true;}return false;}
   draw(ms){if(!this.c)return;graph(this.c,180,40,this.a,this.i,this.n);if((this.t-=ms)>0)return;this.t=300;const s=sum(this.n<N?this.a.subarray(0,this.n):this.a),i=this.W.post.info||{};
     this.big.textContent=Math.round(s.avg)+' fps';this.sub.textContent=`slowest ${s.worst.toFixed(0)} ms`;this.inf.textContent=`${this.soft?'No graphics card in use: turn on graphics acceleration in the browser\n':''}${this.card}\ngame ${this.cpu.toFixed(1)} ms${this.gpu?`, card ${this.gpu.toFixed(1)} ms`:''}\n${this.detail()}\n${i.calls||0} draws, ${((i.tris||0)/1e6).toFixed(2)} M triangles`;}
 
@@ -33,7 +33,7 @@ export class Perf{
   at(s){const{p,at}=this.path;let i=0;while(i<p.length-2&&at[i+1]<s)i++;const k=clamp((s-at[i])/(at[i+1]-at[i]||1),0,1);return[p[i][0]+(p[i+1][0]-p[i][0])*k,p[i][1]+(p[i+1][1]-p[i][1])*k];}
   async bench(sec=SECONDS){if(this.run||this.costs.on)return'The test is already running';const W=this.W,P=W.player,api=this.api,r=this.route(),v=Math.min(15,(r.len-50)/(sec+3));if(this.panel)this.panel.hidden=true;
     const back={p:P.p.clone(),yaw:P.yaw,time:W.time,weather:W.weather,fog:W.fog,god:W.god,view:W.views.i,item:W.item};this.back=back;W.god=1;const run=this.run={sec,v,s:22,t:-2.5,ms:[],cpu:0,gpu:0,gn:0,wait:1};
-    api.mood('day','clear',0);const a=this.at(run.s),b=this.at(run.s+4);api.teleport(a[0],a[1],Math.atan2(a[0]-b[0],a[1]-b[1]));W.ui.toast('Test drive: half a minute. E stops it.',4000);await W.stream.settle(W.cam,P.p,8000);if(this.run!==run)return;
+    api.mood('day','clear',0);const a=this.at(run.s),b=this.at(run.s+4);api.teleport(a[0],a[1],Math.atan2(a[0]-b[0],a[1]-b[1]));W.ui.toast('Test drive: half a minute. F stops it.',4000);await W.stream.settle(W.cam,P.p,8000);if(this.run!==run)return;
     run.car=api.addCar('sedan','#8a2f2a',a[0],a[1],P.yaw);api.enterCar(run.car);W.views.i=0;W.views.cy=null;W.camMode=false;run.wait=0;}
   // Before each step of the world: the car is led along the road
   lead(){const r=this.run;if(!r||r.wait||!r.car?.body3)return;const W=this.W,b=r.car.body3,t=b.translation(),q=this.at(r.s+7),dx=q[0]-t.x,dz=q[1]-t.z,l=Math.hypot(dx,dz)||1,y=Math.atan2(-dx,-dz),n=b.linvel(),fx=dx/l,fz=dz/l,up=Math.atan2(W.ter.h(t.x+fx*1.6,t.z+fz*1.6)-W.ter.h(t.x-fx*1.6,t.z-fz*1.6),3.2),k=Math.min(1.5,l/7)*r.v,cy=Math.cos(y/2),sy=Math.sin(y/2),cp=Math.cos(up/2),sp=Math.sin(up/2);

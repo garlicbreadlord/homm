@@ -1,4 +1,4 @@
-// Talking with the people of the town: E says hello and opens a few things to say, picked with the number keys. Everybody
+// Talking with the people of the town: F says hello and opens a few things to say, picked with the number keys. Everybody
 // has a temper of their own, can show the way, lend a hand, or come along for a while.
 // They also speak up by themselves about what goes on around them.
 import {SPEC} from './maps/index.js';

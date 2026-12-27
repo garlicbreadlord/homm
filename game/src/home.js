@@ -1,4 +1,4 @@
-// A home of one's own, and what the player keeps between visits. Some houses have a sign in the yard: E on it buys the house with
+// A home of one's own, and what the player keeps between visits. Some houses have a sign in the yard: F on it buys the house with
 // what favors, hunting and shops bring in. The player wakes up there from then on, can sleep in the bed, and one wall fills up with
 // things to remember: a present from everybody they helped, a trophy of everything they hunted or fought. Moving takes them along.
 //   W.home = new Home(W)   before W.signs.build(): the signs are drawn with the others of the town
@@ -69,7 +69,7 @@ export class Home {
   buy(q) {
     const W = this.W, S = W.store, p = this.cost(q); if (S.cash < p) { W.sfx.play('ui_tick'); W.ui.toast(`You have $${S.cash} of $${p}. People pay for favors, and shops buy what you find or hunt`, 6500); return false; }
     S.cash -= p; const moved = !!this.lot; this.save.at = [round(q.L.x * 10) / 10, round(q.L.z * 10) / 10]; this.save.paid = max(this.save.paid, q.price); this.takeDown(); this.keep(); this.settle(); this.back = null; this.parked = null; W.sfx.play('register', {}); W.log.push(['bought', q.name, p]);
-    W.ui.card(moved ? 'You moved' : 'This house is yours', moved ? q.name + ' is yours now. The furniture stays in the old one' : 'You will wake up here from now on', 5600); W.ui.tip?.('home', [['The bed', 'sleep until morning'], ['One wall', 'fills up with what you did in town'], W.ui.limited ? ['K', 'make things for it'] : ['Q', 'put furniture in. It stays']]); return true;
+    W.ui.card(moved ? 'You moved' : 'This house is yours', moved ? q.name + ' is yours now. The furniture stays in the old one' : 'You will wake up here from now on', 5600); W.ui.tip?.('home', [['The bed', 'sleep until morning'], ['One wall', 'fills up with what you did in town'], W.ui.limited ? ['K', 'make things for it'] : ['E', 'put furniture in. It stays']]); return true;
   }
 
   // ---------- what the player put there
@@ -143,7 +143,7 @@ export class Home {
     if (this.heads && (!near || this.of !== B)) this.offWall(); if (near && W.inB === B && (this.rec?.B || this.none) && !W.realm?.on) this.trophies(B); if (this.heads) for (const h of Object.values(this.heads)) if (h.m) h.m.visible = !h.off && !W.realm?.on;
   }
   bed(B) { return B.bed_ ||= B.ps.filter(p => p.m === 'fabric' && /^(bed|cot)$/.test(p.fk) && p.s[2] > 1.8).map(p => B.world([p.p[0], p.p[1] + .2, p.p[2]])); }
-  // what E does near all of it
+  // what F does near all of it
   uses(c) {
     if (!this.free) return; const W = this.W, P = W.player.p; for (const q of this.sales) { const r = q.rec; if (!r.B || r.B.dead?.[2] || hypot(r.x - P.x, r.z - P.z) > 4) continue; const p = this.cost(q); c({ x: r.x, y: r.y + .9, z: r.z }, `Buy this house${p ? ', $' + p : ''}`, () => this.buy(q), .6, -.4); }
     const B = this.lot?.B; if (!B || W.inB !== B || W.realm?.on) return; if (!B.dead) for (const b of this.bed(B)) c(b, 'Sleep until morning', () => { if (!this.nap) { this.nap = { t: 0 }; W.sfxRaw.play('cloth', { v: 2 }); } }, .7, .1);

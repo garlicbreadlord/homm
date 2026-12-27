@@ -40,7 +40,7 @@ const rackOf = (it, g) => { const i = RACK.findIndex(([, l]) => l.includes(it.id
 // One plain line on each
 const ABOUT = { hands: 'Nothing held. Click to punch, hold for a heavy one', hammer: 'Slow and heavy. Brings walls down', axe: 'Fells trees and splits doors', crowbar: 'Quick in one hand', flashlight: 'Metal, so it also hits', pistol: 'Light and easy to keep on target', revolver: 'Six rounds that hit hard', magnum: 'A big pistol with a big kick', rifle: 'One careful shot at a time', lever: 'Eight rounds, worked by the lever', sniper: 'Looks through a scope. The bullet takes time to arrive and drops', shotgun: 'A wide spread, best up close', double: 'Two barrels and then a reload', smg: 'Small and very fast', assault: 'Steady at any distance', bow: 'Hold to draw, let go to shoot', lmg: 'A long belt and a slow reload', minigun: 'The barrels have to spin up first', flamer: 'A stream of burning fuel. Sets things alight', launcher: 'One rocket, one large hole', glauncher: 'Lobs shells that go off where they land', grenade: 'Goes off a few seconds after the throw',
   ray: 'Turns whatever it finishes off into glowing dust', plasma: 'Fast glowing bolts', rail: 'Hold to charge. Goes through everything until it meets the ground', tesla: 'Lightning that jumps from one to the next', saber: 'Cuts clean through things. R changes its color', portal: 'Left and right click make two doorways that lead to each other', gravity: 'Hold to lift something and carry it. Let go to throw it', blackhole: 'Pulls in everything around it', sofa: 'Fires real furniture', sky: 'Marks a place. Two seconds later a beam comes down', star: 'Thrown, and they stay where they hit', wand: 'Ten spells. R goes to the next one', sword: 'A straight knight\u2019s blade', greatsword: 'Two hands, slow, very heavy', katana: 'Fast and sharp', rapier: 'The longest reach for a light blade' };
-const KIND = { vehicles: 'Put it down outdoors, then press E to get in', props: 'Furniture and things for the house', street: 'For the street or the yard', plants: 'Grows where you put it', build: 'A piece to build with', houses: 'A whole building to walk into', people: 'Somebody for the town', creatures: 'It lives, and it may not like you' };
+const KIND = { vehicles: 'Put it down outdoors, then press F to get in', props: 'Furniture and things for the house', street: 'For the street or the yard', plants: 'Grows where you put it', build: 'A piece to build with', houses: 'A whole building to walk into', people: 'Somebody for the town', creatures: 'It lives, and it may not like you' };
 const about = it => ABOUT[it.id] || (it.tab === 'people' ? it.person === 'still' ? 'Stays where you put them' : 'Walks about the town' : /^cr_(deer|doe|rabbit|turkey|boar|horse)/.test(it.id) ? 'An animal of the woods and fields' : it.snap ? 'Snaps to the pieces beside it' : KIND[it.tab] || '');
 // How far those reach that do not fire a common bullet (see flame() in shots.js and the rays in bonkers.js), in metres
 const FAR = { flamer: 11, tesla: 26, gravity: 34, portal: 160, ray: 260, rail: 420, sky: 420 };
@@ -57,13 +57,13 @@ function facts(id, g, am) {
 }
 // every key, by what one is doing
 const KEYS = [
-  ['On foot', [['W A S D', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump, climb, swim up'], ['Space on landing', 'Keep your speed'], ['A or D, and turn', 'Gain speed in the air'], ['Z or Ctrl', 'Crouch'], ['E', 'Use, open, say hello, get in'], ['Left click', 'Use what you hold, punch'], ['Right click', 'Aim'], ['Hold C', 'Zoom, the wheel changes it'], ['R', 'Reload'], ['F', 'Flashlight'], ['V', 'See yourself']]],
-  ['Driving', [['W A S D', 'Drive'], ['Space', 'Handbrake'], ['H', 'Horn'], ['F', 'Headlights'], ['V', 'Next view'], ['E', 'Get out'], ['Tank', 'Left click cannon, right click gun'], ['Helicopter', 'Space up, Z down']]],
-  ['Your things', [['J', 'Notebook'], ['M', 'Town map'], ['I', 'Pockets'], ['K', 'Crafting'], ['O', 'Stash'], ['Q or Tab', 'Toolbox'], ['1 to 9', 'Pick a slot']]],
+  ['On foot', [['W A S D', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump, climb, swim up'], ['Space on landing', 'Keep your speed'], ['A or D, and turn', 'Gain speed in the air'], ['Z or Ctrl', 'Crouch'], ['F', 'Use, open, say hello, get in'], ['Left click', 'Use what you hold, punch'], ['Right click', 'Aim'], ['Hold C', 'Zoom, the wheel changes it'], ['R', 'Reload'], ['Q', 'Flashlight'], ['V', 'See yourself']]],
+  ['Driving', [['W A S D', 'Drive'], ['Space', 'Handbrake'], ['H', 'Horn'], ['Q', 'Headlights'], ['V', 'Next view'], ['F', 'Get out'], ['Tank', 'Left click cannon, right click gun'], ['Helicopter', 'Space up, Z down']]],
+  ['Your things', [['J', 'Notebook'], ['M', 'Town map'], ['I', 'Pockets'], ['K', 'Crafting'], ['O', 'Stash'], ['E or Tab', 'Toolbox'], ['1 to 9', 'Pick a slot']]],
   ['Making things', [['G', 'Creative mode'], ['Space twice', 'Fly, in creative mode'], ['X, U', 'Delete, undo'], ['T', 'Change what you look at'], ['B', 'Spectator mode'], ['/', 'Command line'], ['F3', 'Frame counter'], ['Enter', 'Chat with friends']]]];
 const keyList = L => `<dl class="how">${L.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`, keyPage = () => `<div class="keys">${KEYS.map(([n, L]) => `<section><h3>${n}</h3>${keyList(L)}</section>`).join('')}</div>`;
 const TOUCH = [['Left side', 'Drag to move, push far to run'], ['Right side', 'Drag to look'], ['Hand button', 'Use, open, get in'], ['Grid button', 'Item menu'], ['Slots', 'Tap to switch']];
-const CODES = { Space: 'jump', KeyC: 'zoom', ControlLeft: 'crouch', ControlRight: 'crouch', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyE: 'use', KeyF: 'light', KeyR: 'reload', KeyH: 'horn', KeyV: 'camera', KeyZ: 'crouch' };
+const CODES = { Space: 'jump', KeyC: 'zoom', ControlLeft: 'crouch', ControlRight: 'crouch', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyF: 'use', KeyQ: 'light', KeyR: 'reload', KeyH: 'horn', KeyV: 'camera', KeyZ: 'crouch' };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -178,8 +178,8 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
 </div>
 <div class="ready" data-r="ready" hidden><div><h2 data-r="rname"></h2><p data-r="rtext"></p><button class="play" data-r="rgo">Play</button><button data-r="rback">Main menu</button></div></div>
 <div class="pause" data-r="pause" hidden><div class="tin"><h2>Paused</h2><nav class="mm" aria-label="Paused"><button class="play" data-r="resume">Keep playing</button><button data-r="opts">Settings</button><button data-r="quit">Main menu</button></nav></div>${this.touch ? '' : keyPage()}</div>
-<div class="talk" data-r="talk" hidden><b data-r="who"></b><p data-r="line"></p><i>E</i></div>
-<div class="paper" data-r="paper" hidden><div><h3 data-r="ptitle"></h3><p data-r="ptext"></p><i>E to put it away</i></div></div>
+<div class="talk" data-r="talk" hidden><b data-r="who"></b><p data-r="line"></p><i>F</i></div>
+<div class="paper" data-r="paper" hidden><div><h3 data-r="ptitle"></h3><p data-r="ptext"></p><i>F to put it away</i></div></div>
 <div class="chcard" data-r="chcard" hidden><p data-r="cnum"></p><h2 data-r="cname"></h2></div>
 <div class="load" data-r="load"><h1>HŌMM TOWN</h1><div class="lbar"><i data-r="lbar"></i></div><p data-r="ltext">Starting</p></div>
 <div class="ghost" data-r="ghost" hidden></div>`;
@@ -263,7 +263,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     if (this.touch) this.$.touch.hidden = false;
     this.h.onPlay?.(mode, arg);
     const it = this.slots[this.sel]; if (it) this.h.onSelect?.(it, this.sel);
-    this.tip('start', [['W A S D', 'walk'], ['Shift', 'run'], ['E', 'open, use, drive'], ...(this.limited ? [['M', 'map']] : [['Q', 'toolbox']]), ['F', 'flashlight'], ['Esc', 'all keys']]);
+    this.tip('start', [['W A S D', 'walk'], ['Shift', 'run'], ['F', 'open, use, drive'], ...(this.limited ? [['M', 'map']] : [['E', 'toolbox']]), ['Q', 'flashlight'], ['Esc', 'all keys']]);
     this.lock();
   }
   setPaused(on) { this.paused = on; this._pt = performance.now(); this.$.pause.hidden = !on; this.root.classList.toggle('is-paused', on); if (on) this.releaseAll(); this.h.onPause?.(on); }
@@ -282,12 +282,12 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     const k = p ? `${p.key}|${p.label}` : '';
     if (k === this._prompt) return; this._prompt = k;
     this.$.prompt.hidden = !p; this.root.classList.toggle('can-use', !!p);
-    if (p) { this.$.pkey.textContent = this.touch ? 'Tap' : p.key || 'E'; this.$.plabel.textContent = p.label; }
+    if (p) { this.$.pkey.textContent = this.touch ? 'Tap' : p.key || 'F'; this.$.plabel.textContent = p.label; }
   }
   setDriving(on, own) { // own: tells its keys itself
     if (on === this.driving) return; this.driving = on; this.releaseAll();
     this.root.classList.toggle('driving', on); this.$.dash.hidden = !on; this.$.belt.hidden = on; if (!on && this.$.tip.dataset.for === 'drive') this.$.tip.hidden = true;
-    if (on && own) this.endTip(); else if (on && this.tip('drive', [['W A S D', 'drive'], ['Space', 'handbrake'], ['V', 'next view'], ['H', 'horn'], ['F', 'lights'], ['E', 'get out']])) { /* shown */ } else if (on) this.endTip();
+    if (on && own) this.endTip(); else if (on && this.tip('drive', [['W A S D', 'drive'], ['Space', 'handbrake'], ['V', 'next view'], ['H', 'horn'], ['Q', 'lights'], ['F', 'get out']])) { /* shown */ } else if (on) this.endTip();
   }
   setSpeed(mph, gear = 'D', rpm = 0) {
     const s = Math.round(Math.abs(mph)); if (s !== this._spd) this.$.spd.textContent = this._spd = s;
@@ -508,7 +508,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       if (!this.playing) { if (e.code === 'Escape') { if (this.menuOpen) this.closeMenu(); else if (this._page) this.page(this._page); } else if (e.code === 'Enter' && !this.menuOpen && !this.$.title.hidden && !/BUTTON|INPUT|SELECT/.test(document.activeElement?.tagName)) this.start(); return; }
       const typing = e.target.matches?.('input[type=search]');
       if (this.mapOpen) { if (/^(Escape|KeyM|Tab)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) this.h.onMap?.(false); } return; }
-      if (this.sheet) { if (/^(Escape|KeyE|KeyJ|Tab)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) this.sheet.close(); } return; } // something to read in the hand
+      if (this.sheet) { if (/^(Escape|KeyF|KeyJ|Tab)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) this.sheet.close(); } return; } // something to read in the hand
       if (this.craftOpen) { if (/^(Escape|KeyK|Tab)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) this.h.onCraft?.(false); } return; }
       if (e.code === 'KeyK' && !e.repeat && this.live) { e.preventDefault(); this.h.onCraft?.(true); return; }
       if (e.code === 'KeyM' && !e.repeat && this.live) { e.preventDefault(); this.h.onMap?.(true); return; }
@@ -516,8 +516,8 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       if (e.code === 'KeyI' && !e.repeat && this.live) { this.h.onPocket?.(); return; }
       if (!typing && !this.menuOpen && !this.paused && !e.metaKey && this.h.onKey?.(e)) { e.preventDefault(); return; }
       if (this.over) return;
-      if (this.limited && !typing && (e.code === 'Tab' || e.code === 'KeyQ') && !this.menuOpen) { e.preventDefault(); if (!e.repeat) this.toast(WORLD ? 'There is no toolbox in survival. Press K to make things' : 'The toolbox is for free play'); return; }
-      if (e.code === 'Tab' || (e.code === 'KeyQ' && !typing)) { e.preventDefault(); if (e.repeat || this.paused || this.over) return; this.menuOpen ? this.closeMenu() : this.openMenu(); return; }
+      if (this.limited && !typing && (e.code === 'Tab' || e.code === 'KeyE') && !this.menuOpen) { e.preventDefault(); if (!e.repeat) this.toast(WORLD ? 'There is no toolbox in survival. Press K to make things' : 'The toolbox is for free play'); return; }
+      if (e.code === 'Tab' || (e.code === 'KeyE' && !typing)) { e.preventDefault(); if (e.repeat || this.paused || this.over) return; this.menuOpen ? this.closeMenu() : this.openMenu(); return; }
       if (e.code === 'Escape') { if (this.menuOpen) this.closeMenu(); else if (this.paused) { if (!e.repeat && performance.now() - this._pt > 400) this.resume(); } else this.setPaused(true); return; }
       const n = /^Digit([1-9])$/.exec(e.code); if (n && !typing && !this.paused) { e.preventDefault(); if (this.menuOpen && this.over_) this.putInSlot(this.over_, n[1] - 1); else this.selectSlot(n[1] - 1); return; }
       if (!this.live || e.metaKey) return;
