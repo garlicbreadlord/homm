@@ -5,8 +5,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mapKey } from './maps/index.js';
+import { named } from './names.js';
 const { hypot, sin, cos, min, max, abs, PI, atan2, sqrt, floor, exp } = Math, V3 = THREE.Vector3, A = new V3(), B = new V3(), N = new V3(), X = new V3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), cl = (v, a, b) => min(b, max(a, v)), wrap = a => atan2(sin(a), cos(a));
-const TIMES = [['Sam', 44], ['Lou', 36], ['Marty', 31], ['Robin', 28], ['Frankie', 26]], MISS = 2, GATE = 3.1, SEAT = .74, SAVE = 'homm-sled-1';
+const TIMES = named([['Sam', 44], ['Lou', 36], ['Marty', 31], ['Robin', 28], ['Frankie', 26]]), MISS = 2, GATE = 3.1, SEAT = .74, SAVE = 'homm-sled-1';
 // the run is groomed: no grass on it. w: the loaded world, before the ground is made from it
 export function groom(w, line, size, wide = 11) {
   const T = w.tA.image, n = T.width, k = size / n; for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i], vx = b[0] - a[0], vz = b[1] - a[1], q = vx * vx + vz * vz, at = v => floor((v / size + .5) * n);
@@ -104,7 +105,7 @@ export class Sled {
   finish(c) {
     const W = this.W, t = c.t + c.miss * MISS, was = this.best; this.run = null; this.done = 1; if (!this.fav) W.ui.setGoal(null); const record = !was || t < was; if (record) { this.best = t; try { localStorage.setItem(mapKey(SAVE), String(+t.toFixed(2))); } catch { /* storage may be blocked */ } }
     const beat = TIMES.filter(q => t < q[1]).at(-1), next = TIMES.find(q => q[1] <= this.best), old = TIMES.filter(q => was && was < q[1]).at(-1), say = record && beat && beat !== old ? `You are faster than ${beat[0]}` : record ? (was ? `${(was - t).toFixed(1)} s faster than before` : 'Your first time') : `Your best is ${clock(was)}`;
-    W.ui.card(clock(t) + (c.miss ? ` with ${c.miss} missed` : ''), say, 4800); W.delay.push([2.4, () => W.ui.toast(next ? `Next is ${next[0]}, with ${clock(next[1])}. The sled gets a lift to the top` : 'Nobody in the valley is faster. Not even Frankie', 4600)]); W.sfx.play('shop_bell', { v: .8 }); W.log.push(['sled', 'time', +t.toFixed(2), c.miss]); this.last = t;
+    W.ui.card(clock(t) + (c.miss ? ` with ${c.miss} missed` : ''), say, 4800); W.delay.push([2.4, () => W.ui.toast(next ? `Next is ${next[0]}, with ${clock(next[1])}. The sled gets a lift to the top` : `Nobody in the valley is faster. Not even ${TIMES.at(-1)[0]}`, 4600)]); W.sfx.play('shop_bell', { v: .8 }); W.log.push(['sled', 'time', +t.toFixed(2), c.miss]); this.last = t;
   }
   draw(a) { const r = this.on; if (!r) { this.roll *= .8; return; } const o = r.o, k = a, y = r.pyaw + wrap(r.yaw - r.pyaw) * k; this.pose(o.m, r.px + (o.x - r.px) * k, r.py + (r.y - r.py) * k, r.pz + (o.z - r.pz) * k, y, r.st * .07 * min(1, r.v / 6), r.air); this.roll += (r.st * .075 * min(1, r.v / 8) - this.roll) * .12; }
 }

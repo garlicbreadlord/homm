@@ -3,6 +3,7 @@
 // thing comes up. Its owner gets it back in town. Whoever has something missing says so, asked about strange things, and marks the dial.
 //   W.lost = new Lost(W)   update(dt)   uses(c)   opts(q)   say(q, k)   clue(q)   .n how many are back   .all every one
 import { mapKey } from './maps/index.js';
+import { named, plain } from './names.js';
 import * as THREE from 'three';
 import { relic, free } from './relics.js';
 import { REALM_SUN } from './sky.js';
@@ -10,7 +11,7 @@ import { lotAt, roadsAt } from './town.js';
 import { waterD } from './townapi.js';
 const { hypot, sin, cos, min, max, abs, PI, random } = Math, V3 = THREE.Vector3, SAVE = mapKey('homm-lost-1'), AWAY = 13, PAY = 40, v = new V3();
 // owner: [thing, how it is called, how big it is drawn, what they say has happened, what they say when it is back]
-const THINGS = {
+const THINGS = named({
   Robin: ['candle', 'the last birthday candle', 2.6, 'I put a candle on a cake last week and blew it out. The light went, and then the candle went, straight down into its own shadow.', 'It is still warm! Do you want some cake? There is only the corner left.'],
   Jules: ['mugs', 'a favorite mug', 2.6, 'I put my mug down in the shade of the porch. When I reached for it there was only the shade.', 'My mug! And there is coffee in it. I am not going to drink that.'],
   Sam: ['cards', 'the missing queen', 2.8, 'I have played with fifty-one cards since spring. I dropped the queen, and the ground closed over her.', 'There she is. You have no idea how many games I have lost without her.'],
@@ -18,15 +19,15 @@ const THINGS = {
   Casey: ['watch', 'a stopped watch', 3, 'My watch fell off at noon exactly, when there is hardly any shadow. It found one anyway.', 'It runs again. It is four minutes fast now. Where has it been for four minutes?'],
   Alex: ['notebook', 'an unfinished story', 2, 'I left a notebook on the lawn, with half a story in it. The shadow of the fence went over it, and then it was a lawn.', 'Somebody has written the other half. It is good! It is better than mine.'],
   Lou: ['keys', 'the key to a house that is gone', 3, 'I had a key to the house I grew up in. The house is gone, and now so is the key.', 'Thank you. I know it opens nothing. That is not what it is for.'],
-  Frankie: ['photo', 'the only photo of everybody', 2.6, 'I had one picture with all of us in it. I held it up to the sun to look at it, and it fell into my own shadow.', 'Look, there we all are. And at the back, is that you? You were not here yet.'] };
+  Frankie: ['photo', 'the only photo of everybody', 2.6, 'I had one picture with all of us in it. I held it up to the sun to look at it, and it fell into my own shadow.', 'Look, there we all are. And at the back, is that you? You were not here yet.'] });
 const NAMES = Object.keys(THINGS);
 
 export class Lost {
   constructor(W) {
-    this.W = W; this.t = 0; this.told = new Set(); this.save = {}; try { const s = JSON.parse(localStorage.getItem(SAVE) || '{}'); for (const k of NAMES) if (s[k] === 1 || s[k] === 2) this.save[k] = s[k]; } catch { /* storage may be blocked */ }
+    this.W = W; this.t = 0; this.told = new Set(); this.save = {}; try { const s = JSON.parse(localStorage.getItem(SAVE) || '{}'); for (const k of NAMES) { const v = s[plain(k)]; if (v === 1 || v === 2) this.save[k] = v; } } catch { /* storage may be blocked */ }
     this.list = this.place();
   }
-  keep() { try { localStorage.setItem(SAVE, JSON.stringify(this.save)); } catch { /* storage may be blocked */ } }
+  keep() { try { localStorage.setItem(SAVE, JSON.stringify(Object.fromEntries(Object.entries(this.save).map(([k, v]) => [plain(k), v])))); } catch { /* storage may be blocked */ } }
   get n() { return NAMES.filter(k => this.save[k] === 2).length; }
   get found() { return NAMES.filter(k => this.save[k]).length; }
   get all() { return this.n === NAMES.length; }
