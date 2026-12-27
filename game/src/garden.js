@@ -31,14 +31,14 @@ const SPOTS = [[0, 0], [.2, .13], [-.2, .11], [.13, -.2], [-.17, -.17]], stageOf
 // The two things to build, for the toolbox and for crafting
 const p = (m, c, s, at, o) => ({ k: 'box', m, c, s, p: at, snd: 'wood', hp: 40, b: .006, ...o });
 export const THINGS = [
-  { id: 'growbox', name: 'Grow box', tab: 'props', still: 1, make: () => ({ ps: [...[1, -1].flatMap(s => [p('wood_worn', '#94704a', [.9, .15, .035], [0, .078, s * .43]), p('wood_worn', '#86633f', [.9, .15, .035], [0, .234, s * .43]), p('wood_worn', '#8c6a45', [.035, .15, .83], [s * .43, .078, 0]), p('wood_worn', '#94704a', [.035, .15, .83], [s * .43, .234, 0]), ...[1, -1].map(q => p('wood_worn', '#74553a', [.06, .33, .06], [s * .4, .165, q * .39]))]), p('dirt', '#6a4a34', [.83, .22, .83], [0, .13, 0], { snd: 'dirt', b: 0 })] }) },
-  { id: 'labtable', name: 'Lab table', tab: 'props', still: 1, make: () => ({ ps: [p('metal_brushed', '#b4b8ba', [1.7, .035, .72], [0, .88, 0], { snd: 'metal' }), p('metal_painted', '#59636a', [1.6, .025, .62], [0, .3, 0], { snd: 'metal' }), ...[-1, 1].flatMap(a => [-1, 1].map(b => p('metal_painted', '#59636a', [.045, .865, .045], [a * .8, .4325, b * .31], { snd: 'metal' }))), p('cardboard', '#b89868', [.34, .24, .3], [-.45, .435, 0], { snd: 'paper', hp: 8 }), { k: 'cyl', m: 'plastic', c: '#3a6a94', s: [.24, .34, .24], p: [.4, .485, 0], snd: 'plastic', hp: 14 }] }) }];
+  { id: 'growbox', name: 'Grow box', tab: 'props', still: 1, make: () => ({ ps: [...[1, -1].flatMap(s => [p('barnwood', '#b3a48e', [.9, .15, .035], [0, .078, s * .43]), p('barnwood', '#a39480', [.9, .15, .035], [0, .234, s * .43]), p('barnwood', '#ab9c86', [.035, .15, .83], [s * .43, .078, 0]), p('barnwood', '#b3a48e', [.035, .15, .83], [s * .43, .234, 0]), ...[1, -1].map(q => p('barnwood', '#8f8270', [.06, .33, .06], [s * .4, .165, q * .39]))]), p('dirt', '#6a4a34', [.83, .22, .83], [0, .13, 0], { snd: 'dirt', b: 0 })] }) },
+  { id: 'labtable', name: 'Lab table', tab: 'props', still: 1, make: () => ({ ps: [p('metal_brushed', '#b4b8ba', [1.7, .035, .72], [0, .88, 0], { snd: 'metal' }), p('metal_painted', '#59636a', [1.6, .025, .62], [0, .3, 0], { snd: 'metal' }), ...[-1, 1].flatMap(a => [-1, 1].map(b => p('metal_painted', '#59636a', [.045, .865, .045], [a * .8, .4325, b * .31], { snd: 'metal' }))), p('painted_wood', '#a89272', [.34, .24, .3], [-.45, .435, 0], { snd: 'paper', hp: 8 }), { k: 'cyl', m: 'plastic', c: '#3a6a94', s: [.24, .34, .24], p: [.4, .485, 0], snd: 'plastic', hp: 14 }] }) }];
 
 export class Garden {
   constructor(W, scene) {
     this.W = W; this.scene = scene; this.t = 0; this.mat = makeMat(W); this.geo = {}; this.live = new Map(); this.pool = []; this.boxes = []; this.labs = []; this.save = { n: 0, off: {} };
     try { const s = JSON.parse(localStorage.getItem(SAVE) || '{}'); if (s.n > 0) this.save.n = s.n | 0; for (const k in s.off || {}) if (s.off[k] > 0) this.save.off[k] = +s.off[k]; } catch { /* storage may be blocked */ }
-    this.wild = this.sow(); for (const k in CROPS) { this.shape(k, 3); this.shape(k, 'far'); } this.warm = new THREE.Mesh(this.shape('weed', 3), this.mat); this.warm.visible = false; scene.add(this.warm);
+    this.wild = []; for (const k in CROPS) { this.shape(k, 3); this.shape(k, 'far'); } this.warm = new THREE.Mesh(this.shape('weed', 3), this.mat); this.warm.visible = false; scene.add(this.warm);
   }
   keep() { const now = Date.now(); for (const i in this.save.off) if (now > this.save.off[i]) delete this.save.off[i]; try { localStorage.setItem(SAVE, JSON.stringify(this.save)); } catch { /* storage may be blocked */ } }
   get free() { const W = this.W; return !W.flat?.on && !W.royale?.on && !W.realm?.on; }
@@ -47,9 +47,12 @@ export class Garden {
 
   // ---------- in the wild: always the same places
   sow() {
-    const W = this.W, r = dice(4711), L = [], H = SIZE / 2 - 45, free = (x, z) => !lotAt(x, z, 2.5) && (roadsAt(x, z)[0]?.e ?? 99) > 2 && waterD(x, z) > 1.5 && /grass|leaves|dirt/.test(W.ter.surface(x, z)) && !W.people?.hitOb?.(x, z, .4);
+    const W = this.W, r = dice(4711), L = [], H = SIZE / 2 - 45, free = (x, z) => !lotAt(x, z, 2.5) && (roadsAt(x, z)[0]?.e ?? 99) > 2 && waterD(x, z) > 1.5 && /grass|leaves|dirt/.test(W.ter.surface(x, z)) && this.trees(x, z) > 1.5;
     for (const k in CROPS) { const K = CROPS[k]; let n = 0; for (let i = 0; i < 2600 && n < K.w; i++) { const loose = i > 1500, x = (r() * 2 - 1) * H, z = (r() * 2 - 1) * H; if (!loose && !K.ok(forestAt(x, z), waterD(x, z), x, z) || L.some(o => hypot(o.x - x, o.z - z) < 14) || !free(x, z)) continue; n++; L.push({ k, x, y: W.ter.h(x, z), z, yaw: r() * 6.28, s: .88 + r() * .24, i: L.length }); } } return L;
   }
+
+  // nothing grows where a tree would hide it
+  trees(x, z) { const g = this.W.solidGrid; let d = 99; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const t of g?.get(((x >> 4) + i) + ',' + ((z >> 4) + j)) || []) d = min(d, hypot(t.x - x, t.z - z) - (t.tree === undefined ? 0 : 1.6)); return d; }
 
   // ---------- drawing: one mesh for each plant close by
   show(key, k, stage, x, y, z, yaw, s, d) {
@@ -63,8 +66,8 @@ export class Garden {
 
   update(dt) {
     const W = this.W, P = W.drive ? W.drive.pos : W.player.p; this.mat.userData.time.value = W.t; if (this.mat.userData.wind) this.mat.userData.wind.value = .8 + (W.rain || 0) * 1.4;
-    for (const l of this.labs) this.boil(l, dt); if ((this.t -= dt) > 0) return; const step = .25 - this.t; this.t = .25; this.n = (this.n || 0) + 1;
-    if (this.free) for (const o of this.wild) { const d = hypot(o.x - P.x, o.z - P.z); if (d < 62 && !(this.save.off[o.i] > Date.now()) && abs(P.x) < 2000) this.show('w' + o.i, o.k, 3, o.x, o.y - .01, o.z, o.yaw, o.s, d); }
+    for (const l of this.labs) this.boil(l, dt); if ((this.t -= dt) > 0) return; if (!this.wild.length && W.solidGrid?.size) this.wild = this.sow(); const step = .25 - this.t; this.t = .25; this.n = (this.n || 0) + 1;
+    if (this.free) for (const o of this.wild) { const d = hypot(o.x - P.x, o.z - P.z); if (d < 62 && !(this.save.off[o.i] > Date.now()) && abs(P.x) < 2000) for (let i = 0; i < (CROPS[o.k].many || 1); i++) { const x = o.x + SPOTS[i][0] * 1.3, z = o.z + SPOTS[i][1] * 1.3; this.show('w' + o.i + (i ? ':' + i : ''), o.k, 3, x, i ? W.ter.h(x, z) - .01 : o.y - .01, z, o.yaw + i * 2, o.s * (CROPS[o.k].many ? 1.35 - i * .12 : 1), d); } }
     this.boxes.length = 0; const labs = []; for (const T of W.creative?.things || []) {
       const id = T.it?.id; if (id !== 'growbox' && id !== 'labtable' || T.ghost || T.gone) continue; T.gid ||= ++Garden.ids; if (T.d) W.creative.pose(T); const d = hypot(T.x - P.x, T.z - P.z), whole = T.d || T.B && !this.broken(T);
       if (id === 'growbox') { if (!whole) { T.grow = null; continue; } this.boxes.push(T); this.age(T, step); if (d < 62) this.draw(T, d); } else if (whole && T.B && d < 40) labs.push(this.labs.find(l => l.T === T) || this.setUp(T));

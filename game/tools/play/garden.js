@@ -3,7 +3,7 @@
 const G=W.garden,H=W.high,S=W.store.pocket,bad=[],out=[],ok=(n,c,x)=>{if(!c)bad.push(n+' '+JSON.stringify(x??''));},run=async(n,f)=>{for(let i=0;i<n;i++){step(1);if(f?.()===true)return i;if(i%15===0)await sleep(1);}return n;};
 W.ui.playing=true;W.ui.menuOpen=false;W.ui.seen={guide:9,rift:1,start:1};W.god=true;W.animals.hold=1e9;W.creatures.max=0;W.people.max=0;W.creative.on=false;S.clear();G.save={n:0,off:{}};
 const uses=()=>{const L=[];G.uses((p,l,a)=>L.push([l,a,p]));return L;},find=re=>uses().find(u=>re.test(u[0]));
-try{
+try{await run(20);
 // wild
 const cnt={};for(const o of G.wild)cnt[o.k]=(cnt[o.k]||0)+1;out.push('wild '+JSON.stringify(cnt));ok('all five grow wild',Object.keys(cnt).length===5&&Object.values(cnt).every(n=>n>=5),cnt);
 for(const k of['weed','shroom','moon','snow','frost']){const o=G.wild.find(q=>q.k===k);if(!o)continue;await GAME.go(o.x+1.1,o.z,0);await run(40);const u=find(/^Pick/);ok('pick '+k,u,[uses().map(q=>q[0]),hyp(P.p.x-o.x,P.p.z-o.z)]);u?.[1]();await run(20);ok('gone '+k,!G.live.has('w'+o.i)&&!find(/^Pick/));ok('seed '+k,S.get('seed_'+k)>0,[...S]);}
