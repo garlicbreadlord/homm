@@ -78,7 +78,7 @@ export class Traffic extends Taxis {
   out(T, v) {
     const W = this.W, q = this.free(T, v), P = W.player.p, w = v.size[0] / 2 + .6, l = v.body3.linvel(); let x, z; S.set(1, 0, 0).applyQuaternion(v.q);
     for (const k of [-1, 1]) { x = v.pos.x + S.x * w * k; z = v.pos.z + S.z * w * k; q.yaw = atan2(-S.x * k, -S.z * k); if (!lotAt(x, z, .3) && (W.drive || hypot(P.x - x, P.z - z) > .8)) break; }
-    q.x = q.px = x; q.z = q.pz = z; q.y = q.fy = W.people.floor(x, z); q.vx = q.vz = q.v = 0; q.state = 'walk'; q.go(null); W.people.place(q); if (hypot(l.x, l.z) > 6) q.fall({ x: l.x * .5, y: .3, z: l.z * .5 }, null, null, 0, { tone: .6 }); return q;
+    q.x = q.px = x; q.z = q.pz = z; q.y = q.fy = W.people.floor(x, z); q.vx = q.vz = q.v = 0; q.state = 'walk'; q.afar = 1; q.go(null); W.people.place(q); if (hypot(l.x, l.z) > 6) q.fall({ x: l.x * .5, y: .3, z: l.z * .5 }, null, null, 0, { tone: .6 }); return q;
   }
   runs(q, from) { if (!q.rag) q.scare({ x: from.x, z: from.z }, 11 + random() * 5, 1); this.W.people.voice(q, random() < .5 ? 'voice_scream' : 'voice_fright'); }
   // gets out by themselves and runs; the car stays where it is

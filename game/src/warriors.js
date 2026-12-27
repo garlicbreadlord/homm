@@ -25,8 +25,10 @@ export class Warriors {
   // ---------- who fights
   enlist(q, side, o = {}) {
     if (q.war || !KIND[side]) return q; const K = KIND[side], me = this, w = q.war = { side, K, foe: null, cd: R(.2, .8), sw: 0, think: R(0, .3), mad: 0, home: { x: q.x, z: q.z, yaw: q.yaw }, gun: 'katana', ...o }; q.hp = K.hp; q.brave = 1; q.pace = max(q.pace, 1.2); this.list.push(q); if (side === 'clay') { q.asked = 1; q.met = 1; q.mute = 1; }
-    const hurt = q.hurt; q.hurt = function (d, p, dir, part, h = {}) { const by = h.by; me.struck(this, by); if (side === 'clay' && p) me.dust(p, 5); return hurt.call(this, d, p, dir, part, h); }; const scare = q.scare; q.scare = function (p, t, h) { if (w.foe || side === 'clay') return; return scare.call(this, p, t, h); }; return q;
+    const hurt = q.hurt; q.hurt = function (d, p, dir, part, h = {}) { const by = h.by; if (me.mine(h)) me.struck(this, by); else if (w.asleep) me.wake(this); if (side === 'clay' && p) me.dust(p, 5); return hurt.call(this, d, p, dir, part, h); }; const scare = q.scare; q.scare = function (p, t, h) { if (w.foe || side === 'clay') return; return scare.call(this, p, t, h); }; return q;
   }
+  // did a warrior or the player do it? Things that fall on them, fires, wizards and cars that drive themselves are nobody's insult
+  mine(h) { const W = this.W; if (h.by) return true; if (h.kind === 'thrown') return false; if (h.kind === 'car') return !!W.drive; if (/^(fire|frost|gust)$/.test(h.kind || '')) return W.item?.id === 'wand'; return true; }
   struck(q, by) { const w = q.war, T = this.W.t; if (w.asleep) { q.stone = 0; this.wake(q); } if (by && by.war) { if (!w.foe || w.foe === 'me') w.foe = by; return; } if (w.mad < T && w.side !== 'clay' && q.hp > 0) this.W.people.say(q, pick(CRY.mad)); w.mad = T + 18; w.foe = 'me'; for (const o of this.list) if (o !== q && o.war.side === w.side && !o.war.asleep && hypot(o.x - q.x, o.z - q.z) < 14) o.war.mad = T + 12; }
   // everybody dressed for it who walks into the neighbourhood
   scan() { for (const q of this.W.people.list) { const side = SIDE[q.L?.costume]; if (side && !q.war && !q.net && !q.fighter && !q.job) this.enlist(q, side, q.post?.clay ? { asleep: 1 } : {}); } }

@@ -5,11 +5,14 @@
 //   W.taxis = new Taxis(W)  step(dt) before the cars are stepped: sets v.auto = {st, th, br} for main.js stepCar()
 // The game makes a Traffic (traffic.js) of it, which adds cars with a person at the wheel (T.man). all: the robotaxis, every: those too
 import { along, TOWN } from './town.js';
+import { SPEC } from './maps/index.js';
 import { VEHICLE_KINDS } from './vehicles.js';
 const { hypot, abs, min, max, atan2, atan, sin, cos, sqrt, floor, random, PI } = Math, cl = (v, a = 0, b = 1) => min(b, max(a, v)), wrap = a => atan2(sin(a), cos(a));
 export const ROADS = TOWN.roads;
 const STEP = 2, HALF = .97, KEEP = 1.25; // metres between points of a way, half a car, half a car and some air
 const LIMIT = { main: 11, avenue: 10.5, av: 10.5, st: 9, street: 8.5, drive: 7.5, lane: 8, road: 13, dock: 8, hill: 7 };
+// barriers, pallets, dumpsters and wrecks that a map puts on its streets (maps/cover.js): half as wide and half as long as the room they need
+const COVER = { cov_barrier: [1.2, 2.1], cov_pallets: [1.1, 1.1], cov_dumpster: [1.3, 1.5], cov_wreck: [1.4, 2.7] }, STANDS = (SPEC?.stands || []).filter(s => COVER[s.k]).map(s => ({ x: s.x, z: s.z, w: COVER[s.k][0], l: COVER[s.k][1], yaw: s.yaw || 0 }));
 const SHUT = { harbor: /^(quay|freight|light)$/ }[TOWN.id]; // the docks with their barriers and the narrow way to the lighthouse
 export const usable = r => LIMIT[r.kind] && !r.disc && r.w > 5.5 && !SHUT?.test(r.id);
 // Every place where a road can be left or joined: on road r at s, onto road to at ts; end: r ends here
@@ -61,7 +64,7 @@ export class Taxis {
   }
   shape(T, from = 0) {
     const P = T.way.P, N = P.length, sh = new Float32Array(N), i0 = max(from, T.i + (from ? 0 : 0)), a = P[i0], b = P[N - 1]; if (!a || !b) return; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = i0; i < N; i++) { const p = P[i]; x0 = min(x0, p.x); x1 = max(x1, p.x); z0 = min(z0, p.z); z1 = max(z1, p.z); }
-    const O = []; for (const r of this.W.fleet.recs) { if (r.taxi && (r !== T.rec ? this.every.find(t => t.rec === r)?.off !== 1 : true) || r.v && r.v === this.W.drive) continue; const p = r.v?.pos || r; if (p.x > x0 - 6 && p.x < x1 + 6 && p.z > z0 - 6 && p.z < z1 + 6) { const S = r.v?.size || (/bus|truck|cargo|plow/.test(r.kind) ? [2.4, 3, 8] : [1.9, 1.5, 4.7]); O.push({ x: p.x, z: p.z, w: S[0] / 2, l: S[2] / 2, yaw: r.yaw || 0 }); } } for (const q of T.avoid) O.push({ w: .5, l: .5, yaw: 0, ...q });
+    const O = []; for (const r of this.W.fleet.recs) { if (r.taxi && (r !== T.rec ? this.every.find(t => t.rec === r)?.off !== 1 : true) || r.v && r.v === this.W.drive) continue; const p = r.v?.pos || r; if (p.x > x0 - 6 && p.x < x1 + 6 && p.z > z0 - 6 && p.z < z1 + 6) { const S = r.v?.size || (/bus|truck|cargo|plow/.test(r.kind) ? [2.4, 3, 8] : [1.9, 1.5, 4.7]); O.push({ x: p.x, z: p.z, w: S[0] / 2, l: S[2] / 2, yaw: r.yaw || 0 }); } } for (const q of T.avoid) O.push({ w: .5, l: .5, yaw: 0, ...q }); for (const o of STANDS) if (o.x > x0 - 6 && o.x < x1 + 6 && o.z > z0 - 6 && o.z < z1 + 6) O.push(o);
     for (let i = i0; i < N; i++) { const p = P[i]; p.bx ??= p.x; p.bz ??= p.z; let s = 0; for (const o of O) { const ex = o.x - p.bx, ez = o.z - p.bz, f = ex * p.dx + ez * p.dz; if (abs(f) > 8 + o.l) continue; const t = -ex * p.dz + ez * p.dx, c = abs(-sin(o.yaw) * p.dx - cos(o.yaw) * p.dz), wide = o.w * c + o.l * sqrt(max(0, 1 - c * c)), long = o.l * c + o.w * sqrt(max(0, 1 - c * c)); if (abs(f) > long + 4.2 || t > wide + KEEP || t < -wide - KEEP) continue; s = min(s, t - wide - KEEP); } sh[i] = max(s, -(p.o + p.w / 2 - 1.15)); }
     for (let k = 0; k < 3; k++) { let q = sh[i0]; for (let i = i0 + 1; i < N - 1; i++) { const v = (q + sh[i] * 2 + sh[i + 1]) / 4; q = sh[i]; sh[i] = v; } }
     for (let i = i0; i < N; i++) { const p = P[i], h = T.i && i < T.i + 3 && p.off != null ? p.off : sh[i]; p.off = h; p.x = p.bx - p.dz * h; p.z = p.bz + p.dx * h; }
@@ -105,6 +108,7 @@ export class Taxis {
   }
   probe(T, o, d, l, v) { return this.W.phys.ray(o, d, l, v.body3); }
   high(x, z) { return max(this.W.ter.h(x, z), this.W.town?.deckY?.(x, z) ?? -1e9); }
+  put(v, p) { const a = atan2(-p.dx, -p.dz) / 2; v.body3.setTranslation({ x: p.x, y: this.high(p.x, p.z) + .25, z: p.z }, true); v.body3.setRotation({ x: 0, y: sin(a), z: 0, w: cos(a) }, true); }
   drive(T, v, dt) {
     const W = this.W, A = v.auto || (v.auto = { st: 0, th: 0, br: 0 }), P = T.way.P, me = W.drive === v, I = W.in; if (me && (abs(I.mx) > .1 || abs(I.my) > .1 || I.handbrake)) { v.auto = null; v.si = 0; T.off = 1; T.idle = 0; W.ui?.toast('You are driving now', 2200); return; }
     const x = v.pos.x, z = v.pos.z, q = v.q, fx = -2 * (q.x * q.z + q.w * q.y), fz = -(1 - 2 * (q.x * q.x + q.y * q.y)), s = v.fs || 0; T.rec.x = x; T.rec.z = z; T.rec.yaw = atan2(-fx, -fz); T.v = max(0, s);
@@ -123,8 +127,10 @@ export class Taxis {
     if (me && !T.go) { T.go = 1; T.sit = 2.2; W.ui?.toast('Sit back, it drives itself. Any driving key takes the wheel', 4600); } if (!me && T.go) { T.go = 0; T.rest = 20; } if (T.sit > 0) { T.sit -= dt; want = 0; }
     const e = want - s; A.th = e > 0 ? cl(e * .35, .06, T.flee > 0 ? 1 : .62) : 0; A.br = e < -.35 ? cl(-e * .4, .12, 1) : want < .1 ? 1 : 0; if (v.body3.isSleeping() && want > .1) v.body3.wakeUp();
     if (T.rev > 0) { T.rev -= dt; A.th = s > -2.2 ? -.4 : 0; A.br = 0; A.st *= -.6; } // two that stand nose to nose: one makes room
+    // two that wait for each other for good: this one goes on further down the street when nobody looks, or else makes room
+    T.jam = b && b.o !== 'you' && s < .4 && !(T.hail > 0) && !(T.sit > 0) ? (T.jam || 0) + dt : max(0, (T.jam || 0) - dt * 4); if (T.jam > 12 && !me) { const to = P.slice(bi + 6, bi + 24).find(p => !this.every.some(o => o !== T && hypot((o.rec.v?.pos || o.rec).x - p.x, (o.rec.v?.pos || o.rec).z - p.z) < 9)); if (to && hypot(x - W.player.p.x, z - W.player.p.z) > 22 && hypot(to.x - W.player.p.x, to.z - W.player.p.z) > 16 && !W.people?.seen(x, z, W.cam.position) && !W.people?.seen(to.x, to.z, W.cam.position)) { T.jam = 0; this.put(v, to); } else if (T.jam > 15) { T.jam = 6; T.rev = 2.2; T.avoid = [{ x: b.x, z: b.z, w: 1.2, l: 2.6, yaw: b.o.rec?.yaw || 0, till: W.t + 12 }]; this.shape(T, bi); } }
     // cannot get on: back to the street when nobody looks
-    T.stuck = want > 1 && s < .35 ? T.stuck + dt : bd > 5 ? T.stuck + dt : max(0, T.stuck - dt * 2); if (T.stuck > 3 && !me) { if (hypot(x - W.player.p.x, z - W.player.p.z) > 22 && !W.people?.seen(x, z, W.cam.position)) { T.stuck = 0; const p = P[min(P.length - 1, bi + 6)]; v.body3.setTranslation({ x: p.x, y: this.high(p.x, p.z) + .25, z: p.z }, true); v.body3.setRotation({ x: 0, y: sin(atan2(-p.dx, -p.dz) / 2), z: 0, w: cos(atan2(-p.dx, -p.dz) / 2) }, true); } else if (T.stuck > 3.2) { A.th = -.45; A.br = 0; A.st *= -1; if (T.stuck > 5.6) { T.stuck = 0; T.avoid.push({ x: x + fx * 3.4, z: z + fz * 3.4, w: .8, l: .8, till: W.t + 14 }); this.shape(T, bi); } } }
+    T.stuck = want > 1 && s < .35 ? T.stuck + dt : bd > 5 ? T.stuck + dt : max(0, T.stuck - dt * 2); if (T.stuck > 3 && !me) { if (hypot(x - W.player.p.x, z - W.player.p.z) > 22 && !W.people?.seen(x, z, W.cam.position)) { T.stuck = 0; this.put(v, P[min(P.length - 1, bi + 6)]); } else if (T.stuck > 3.2) { A.th = -.45; A.br = 0; A.st *= -1; if (T.stuck > 5.6) { T.stuck = 0; T.avoid.push({ x: x + fx * 3.4, z: z + fz * 3.4, w: .8, l: .8, till: W.t + 14 }); this.shape(T, bi); } } }
     this.sound(T, v, s, me);
   }
   horn(v) { this.W.sfx.play('horn', { p: [v.pos.x, v.pos.y + .7, v.pos.z], v: .7 }); }

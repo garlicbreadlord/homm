@@ -50,7 +50,7 @@ class Person{
   get p(){return undefined;} // pieces of the town have p; people do not
   get dead(){return this.hp<=0;}
   ent(part){return this.parts[part]||(this.parts[part]={t:'person',person:this,part,name:PART[part],snd:'fabric',hurt:(d,p,dir,pt,o)=>this.hurt(d,p,dir,pt??part,o)});}
-  go(from){const M=this.M;this.to=from||M.nav.near(this.x,this.z,30,n=>!n.off);this.from=null;}
+  go(from){const M=this.M;this.to=from||M.nav.near(this.x,this.z,30,n=>!n.off)||(this.afar?M.nav.near(this.x,this.z,160,n=>!n.off):null)/* put out of a car on a lonely road */;this.from=null;}
   // pick the way on: rather straight ahead than back, away from danger when afraid
   next(){const a=this.to,E=a?.adj;if(!E?.length)return this.go(null);const T=this.fear>0?this.threat:null,hx=this.from?a.x-this.from.x:-sin(this.yaw),hz=this.from?a.z-this.from.z:-cos(this.yaw),hl=hypot(hx,hz)||1;let b=null,bs=-1e9;
     for(const e of E){const n=e.n;if(n.off)continue;const dx=(n.x-a.x)/e.d,dz=(n.z-a.z)/e.d;let s=(dx*hx+dz*hz)/hl*1.6+random()*2.0-(n===this.from?4.5:0)-(e.cross?.5:0)+(n.main?.5:0)-(n.path&&n.lot!=null?2.6:0);if(T)s=(hypot(n.x-T.x,n.z-T.z)-hypot(a.x-T.x,a.z-T.z))/e.d*6+random()-(n===this.from?1:0);if(s>bs){bs=s;b=e;}}
