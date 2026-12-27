@@ -11,7 +11,7 @@ import {Track,Train} from './railcar.js';
 import {RAPIER,G} from './physics.js';
 import {U} from './shaders.js';
 import {SPEC} from './maps/index.js';
-import {has} from './hulls.js';
+import {has,DOWN} from './hulls.js';
 import {Bag,stationParts,tunnelPiece,placeMat,ROWS,NAMES,HUES,PL,BED,HALF,BOX,EDGE,WALL,FAR_W,HALL,FLIGHT,STEPS,RISE} from './metroplace.js';
 const V3=THREE.Vector3,{hypot,sin,cos,PI,min,max,abs,floor,ceil,sqrt,round,random}=Math,A=new V3(),B=new V3(),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),ONE=new V3(1,1,1),cl=(v,a=0,b=1)=>min(b,max(a,v)),damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
 export const OX=3000,Y=-45;
@@ -107,7 +107,7 @@ void main(){vec3 d=normalize(vP-vE),p=vP;const float W=.8,B=-2.,T=-.64,D=4.2;flo
     this.api.fade(async()=>{if(down){this.at(s,HALL+.9,PL,f.z,B);this.build(B,1);this.api.teleport(B.x,B.z,s.yaw-PI/2,B.y);this.wake();this.solid(P.p);W.phys.w.step();W.log.push(['metro','down',s.name]);}
       else{const[x,z]=this.street(e,0,1.15);this.api.teleport(x,z,e.yaw,e.y-2);W.scenery?.update();W.stream.solid([{x,y:e.y-1,z,r:7}],1e6);W.phys.w.step();this.api.teleport(x,z,e.yaw,e.y-2);this.sleep();W.log.push(['metro','up',s.name]);const c=this.api.cam;for(let i=0;i<9;i++)W.ter.update(c.position,W.fx_,W.fz_,6.3);await W.stream.settle(c,P.p,1300);}});return true;}
   wake(){if(this.on)return;this.on=true;for(const t of this.trains){this.move(t,0);t.settle();t.group.visible=true;}const d=this.api.dl;this.sky=U.uSkyT.value;U.uSkyT.value=this.grey||=grey();d.still=true;if(d.dome)d.dome.visible=false;}
-  sleep(){if(!this.on)return;this.on=false;this.clear();for(const t of this.trains){for(const c of t.cars)t.body(c,false);t.group.visible=false;}for(const o of[...this.stations,...this.pieces])if(o.mesh)o.mesh.visible=false;this.arms.visible=this.board.visible=this.eyes.visible=false;this.beam.on=0;for(const k in this.lp)this.lp[k]?.set({v:0});this.crowd(null);
+  sleep(){if(!this.on)return;this.on=false;this.clear();for(const t of this.trains){for(const c of t.cars)t.body(c,false);t.group.visible=false;}for(const o of[...this.stations,...this.pieces])if(o.mesh)o.mesh.visible=false;this.arms.visible=this.board.visible=this.eyes.visible=false;this.beam.on=0;DOWN.value=0;for(const k in this.lp)this.lp[k]?.set({v:0});this.crowd(null);
     const d=this.api.dl;U.uSkyT.value=this.sky;d.still=false;if(d.dome)d.dome.visible=true;d.dirty=1;d.jump=1;} // the sky works its light out again
 
   // ---- sixty times a second
@@ -168,7 +168,7 @@ void main(){vec3 d=normalize(vP-vE),p=vP;const float W=.8,B=-2.,T=-.64,D=4.2;flo
   // After the sky has had its say. Down there its light, haze, rain and snow do not count: what moves is lit by an even light from above, bright in the
   // halls and in the cars, dim in the tunnel. What stands still has its light worked out already (metroplace.js)
   light(dt){if(!this.on||!this.below)return;const W=this.W,P=W.player.p,hall=this.near(this.ts??0)<=0||this.hallAt(P.x,P.z),k=this.k=damp(this.k,W.aboard?.on?.85:hall?1:.13,W.riding?60:5,dt),F=this.api.post,f=F.fu;
-    U.uSunC.value.set(0,0,0);U.uSkyU.value.set(.74,.76,.76).multiplyScalar(k);U.uSkyS.value.set(.43,.435,.42).multiplyScalar(k);U.uGnd.value.set(.25,.245,.23).multiplyScalar(k);U.uAmb.value.setRGB(.2*k,.2*k,.2*k);U.uAmbIn.value.setRGB(.42*k,.42*k,.4*k);U.uCldR.value.set(.3*k,.3*k,.3*k);U.uFogS.value.set(0,0,0);U.uFogC.value.setRGB(.004,.0045,.005);U.uFogD.value=.004;
+    /* the tubes come from above, so faces and folds get a side that is brighter: one even beam without a shadow */U.uShd.value=0;U.uSunD.value.copy(LAMPD);U.uSunC.value.set(2.1,2.08,1.98).multiplyScalar(k);U.uSkyU.value.set(.80,.82,.81).multiplyScalar(k);U.uSkyS.value.set(.60,.60,.58).multiplyScalar(k);U.uGnd.value.set(.44,.43,.40).multiplyScalar(k);DOWN.value=1;U.uAmb.value.setRGB(.2*k,.2*k,.2*k);U.uAmbIn.value.setRGB(.42*k,.42*k,.4*k);U.uCldR.value.set(.3*k,.3*k,.3*k);U.uFogS.value.set(0,0,0);U.uFogC.value.setRGB(.004,.0045,.005);U.uFogD.value=.004;
     U.uSnow.value=U.uWet.value=U.uIndoor.value=U.uDay.value=U.uCsh.value=0;U.uLampK.value=1;U.uWinC.value.set(0,0,0);const w=W.fx.wm;w.visible=false;w.geometry.instanceCount=0;
     f.uDay.value=0;f.uExp.value=1.12;f.uSat.value=1;f.uVig.value=.16;f.uGrain.value=.01;f.uTint.value.set(1,1,1);const v=F.volU;v.uHaze.value=v.uHazeIn.value=0;v.uShaft.value.w=0;v.uGod.value.w=0;}
 
@@ -177,6 +177,6 @@ void main(){vec3 d=normalize(vP-vE),p=vP;const float W=.8,B=-2.,T=-.64,D=4.2;flo
     if(o&&this.trains.includes(o.t)){if(o.sit){const m=this.api.cam;m.getWorldDirection(B);c(B.multiplyScalar(.8).add(m.getWorldPosition(A)),'Stand up',()=>W.aboard.sit(null),.5,-.2);return;}const car=o.t.cars[o.i];for(const g of[-1,1])for(const[a,b]of SEATS){const z=cl(o.z,a+.3,b-.3);if(abs(z-o.z)>.9)continue;o.t.world(o.i,A.set(g*1.02,car.I.floor+.55,z),A);c(A,'Sit down',()=>W.aboard.sit({x:g*.98,z,yaw:g*PI/2,dy:0,eye:1.17}),.5);}return;}
     const s=this.station(P);for(const f of s.stairs)if(f.e){this.at(s,HALL-FLIGHT-1.5,PL+STEPS*RISE+1.2,f.z,A);if(hypot(A.x-P.x,A.z-P.z)<3.2)c(A.clone(),'Up to the street',()=>this.go(f.e,false),.8);}}
 }
-const SEATS=[[-7,-5.6],[-3.7,-.95],[.95,3.7],[5.6,7]],UP=new V3(0,1,0),Q2=new THREE.Quaternion(),TURN=new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),PI);
+const LAMPD=new V3(.42,.86,.29).normalize(),SEATS=[[-7,-5.6],[-3.7,-.95],[.95,3.7],[5.6,7]],UP=new V3(0,1,0),Q2=new THREE.Quaternion(),TURN=new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),PI);
 // what shiny things mirror down there in place of the sky: pale above, dark below
 function grey(){const w=8,h=16,d=new Uint16Array(w*h*4),H=THREE.DataUtils.toHalfFloat;for(let j=0;j<h;j++)for(let i=0;i<w;i++){const y=(j+.5)/h*2-1,k=y>0?.30+.42*y:.16+.1*y,o=(j*w+i)*4;d[o]=d[o+1]=H(k);d[o+2]=H(k*.98);d[o+3]=0;}const t=new THREE.DataTexture(d,w,h,THREE.RGBAFormat,THREE.HalfFloatType);t.wrapS=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;}

@@ -191,11 +191,13 @@ export function tunnelPiece(track,s0,s1,o,inside,near){
   for(const s of[-1,1]){const x=s*.7525;bar(x-.065,BED+.13,x+.065,BED+.16,PAINT,C('#5a4636'),{tun:0,ao:.8});bar(x-.012,BED+.16,x+.012,-.03,PAINT,C('#5a4636'),{tun:0,ao:.7});bar(x-.034,-.035,x+.034,0,PAINT,C('#c9cdd2'),{tun:0,ao:1.7});}
   bar(1.62,-.02,1.80,.03,PAINT,C('#c8a53a'),{tun:0});bar(1.67,-.1,1.75,-.03,PAINT,C('#7a7672'),{tun:0});
   // cables on the wall, and the rail one can hold on to
-  for(const[x,y,r,c]of[[2.13,1.35,.035,'#2a2c2e'],[2.13,1.5,.028,'#3a3230'],[2.13,1.66,.04,'#222426'],[2.12,1.85,.03,'#4a3a2a'],[-2.13,1.2,.03,'#7a7c7e'],[-2.12,2.2,.055,'#6a2a22']])pull(x>0?[[x+r,y-r,.7,-.7],[x-r,y-r,-.7,-.7],[x-r,y+r,-.7,.7],[x+r,y+r,.7,.7]]:[[x-r,y+r,-.7,.7],[x+r,y+r,.7,.7],[x+r,y-r,.7,-.7],[x-r,y-r,-.7,-.7]],PAINT,C(c));
+  for(const[x,y,r,c]of[[2.13,1.75,.035,'#6e7072'],[2.13,1.92,.028,'#7a6a58'],[2.13,2.07,.04,'#4c5052'],[2.12,2.24,.03,'#8a6a42'],[-2.13,1.2,.03,'#9a9c9e'],[-2.11,2.02,.055,'#a8402f'],[-2.12,2.18,.035,'#8f9496']])pull(x>0?[[x+r,y-r,.7,-.7],[x-r,y-r,-.7,-.7],[x-r,y+r,-.7,.7],[x+r,y+r,.7,.7]]:[[x-r,y+r,-.7,.7],[x+r,y+r,.7,.7],[x+r,y-r,.7,-.7],[x-r,y-r,-.7,-.7]],PAINT,C(c));
   const at=(s,x,y,sx,sy,sz,lay,c,ao=1,em=0,no='')=>{track.at(s,a);track.at(s+.6,f);track.at(s-.6,g);const l=hypot(f.x-g.x,f.z-g.z),tx=(f.x-g.x)/l,tz=(f.z-g.z)/l,rx=-tz,rz=tx,i0=b.P.length;b.box(-sx/2,-sy/2,-sz/2,sx/2,sy/2,sz/2,lay,c,{em,no,cell:9});
     for(let i=i0;i<b.P.length;i+=3){const X=b.P[i]+x,Y=b.P[i+1]+y,Z=b.P[i+2],q=b.N[i],w=b.N[i+2],k=i/3*4,e=glim(s-Z,X,Y,q,b.N[i+1],near)*ao;b.P[i]=a.x-o.x+rx*X-tx*Z;b.P[i+1]=Y;b.P[i+2]=a.z-o.z+rz*X-tz*Z;b.N[i]=rx*q-tx*w;b.N[i+2]=rz*q-tz*w;b.L[k]=e;b.L[k+1]=e*.93;b.L[k+2]=e*.8;}};
   for(let s=ceil(s0/.7)*.7;s<s1;s+=.7)at(s,0,BED+.065,2.3,.13,.25,LI.wood_worn,C('#6a5a4a'),.8,0,'y-');
-  for(let s=ceil(s0/2.4)*2.4;s<s1;s+=2.4)if(!inside)at(s,2.15,1.6,.06,.7,.05,PAINT,BLACK,1,0,'x+');
+  for(let s=ceil(s0/2.4)*2.4;s<s1;s+=2.4)if(!inside){at(s,2.15,2,.06,.7,.05,PAINT,BLACK,1,0,'x+');at(s,-2.15,2.08,.06,.42,.05,PAINT,BLACK,1,0,'x-');}
   for(let s=ceil(s0/LAMPS)*LAMPS;s<s1;s+=LAMPS)if(!inside&&near(s)>1){at(s,1.93,2.95,.1,.16,.7,PAINT,C('#ffe2b0'),1,5,'');at(s,2.02,2.95,.12,.24,.82,PAINT,BLACK,.6,0,'x-');}
+  // and between them others on the left, as high as one's eyes in a train
+  for(let s=ceil(s0/LAMPS-.5)*LAMPS+LAMPS/2;s<s1;s+=LAMPS)if(!inside&&near(s)>1){at(s,-2.02,2.62,.1,.14,.6,PAINT,C('#dfeeff'),1,5,'');at(s,-2.11,2.62,.12,.22,.72,PAINT,BLACK,.6,0,'x+');}
   return b.geo();}
-const glim=(s,x,y,nx,ny,near)=>{let e=.018;const s0=Math.round(s/LAMPS)*LAMPS;for(let k=-1;k<2;k++){const q=s0+k*LAMPS;if(near(q)<=1)continue;const dx=1.85-x,dy=2.9-y,d2=dx*dx+dy*dy+(q-s)**2,d=sqrt(d2);e+=1.15*max(0,(nx*dx+ny*dy)/d*.75+.25)/(d2+.7);}const d=near(s);if(d<16)e+=.45*((16-d)/16)**2;return e;};
+const glim=(s,x,y,nx,ny,near)=>{let e=.018;const s0=Math.round(s/LAMPS)*LAMPS;for(let k=-1;k<2;k++){const q=s0+k*LAMPS;if(near(q)<=1)continue;const dx=1.85-x,dy=2.9-y,d2=dx*dx+dy*dy+(q-s)**2,d=sqrt(d2);e+=1.6*max(0,(nx*dx+ny*dy)/d*.75+.25)/(d2+.7);}const s2=(floor(s/LAMPS)+.5)*LAMPS;for(let k=-1;k<2;k++){const q=s2+k*LAMPS;if(near(q)<=1)continue;const dx=-1.92-x,dy=2.6-y,d2=dx*dx+dy*dy+(q-s)**2,d=sqrt(d2);e+=1.3*max(0,(nx*dx+ny*dy)/d*.75+.25)/(d2+.7);}const d=near(s);if(d<16)e+=.45*((16-d)/16)**2;return e;};

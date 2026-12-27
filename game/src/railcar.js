@@ -11,7 +11,7 @@ import {RAPIER,G} from './physics.js';
 import {info,geo,skin,glass,has} from './hulls.js';
 const V3=THREE.Vector3,{hypot,atan2,sin,cos,PI,min,max,abs,floor}=Math,A=new V3(),B=new V3(),X=new V3(),Y=new V3(),Z=new V3(),UP=new V3(0,1,0),M=new THREE.Matrix4(),M2=new THREE.Matrix4(),L=new THREE.Matrix4(),Q=new THREE.Quaternion(),wrap=a=>atan2(sin(a),cos(a));
 // Lamps inside: half width, from, to, strength
-const LAMP={coach:{w:1.45,y0:1.2,y1:3.97,k:.5},metro:{w:1.31,y0:1.05,y1:3.4,k:1}};
+const LAMP={loco:{w:1.5,y0:1.56,y1:4.24,k:.10,z0:-5.16,z1:-2.74,day:1.1},coach:{w:1.45,y0:1.2,y1:3.97,k:.5},metro:{w:1.31,y0:1.05,y1:3.4,k:1}};
 // Where the middle of a walking person may be, in the car: x from, to, z from, to
 export const WALK={coach:[[-.28,.28,-10.7,10.7],[-1.15,1.15,-10.6,-9.15],[-1.15,1.15,9.7,10.6]],metro:[[-.52,.52,-7.6,7.6],[-1.05,1.05,-5.05,-4.25],[-1.05,1.05,-.4,.4],[-1.05,1.05,4.25,5.05]]};
 export const THROUGH={coach:1}; // cars one can walk through to the next of their kind

@@ -257,10 +257,10 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     this.$.prompt.hidden = !p; this.root.classList.toggle('can-use', !!p);
     if (p) { this.$.pkey.textContent = this.touch ? 'Tap' : p.key || 'E'; this.$.plabel.textContent = p.label; }
   }
-  setDriving(on) {
+  setDriving(on, own) { // own: tells its keys itself
     if (on === this.driving) return; this.driving = on; this.releaseAll();
     this.root.classList.toggle('driving', on); this.$.dash.hidden = !on; this.$.belt.hidden = on; if (!on && this.$.tip.dataset.for === 'drive') this.$.tip.hidden = true;
-    if (on && this.tip('drive', [['W A S D', 'drive'], ['Space', 'handbrake'], ['V', 'next view'], ['H', 'horn'], ['F', 'lights'], ['E', 'get out']])) { /* shown */ } else if (on) this.endTip();
+    if (on && own) this.endTip(); else if (on && this.tip('drive', [['W A S D', 'drive'], ['Space', 'handbrake'], ['V', 'next view'], ['H', 'horn'], ['F', 'lights'], ['E', 'get out']])) { /* shown */ } else if (on) this.endTip();
   }
   setSpeed(mph, gear = 'D', rpm = 0) {
     const s = Math.round(Math.abs(mph)); if (s !== this._spd) this.$.spd.textContent = this._spd = s;
