@@ -1,4 +1,5 @@
-// The Windows app: one window that runs the built game from its own files. Nothing here talks to the internet.
+// The Windows app: one window that runs the built game from its own files. It reaches the internet for one thing only: playing with friends (friends.js),
+// and only the servers in hosts.json, which build.mjs writes. Nothing is contacted before somebody joins a room.
 const { app, BrowserWindow, protocol, session, ipcMain, dialog, Menu, screen } = require('electron');
 const fs = require('node:fs'), path = require('node:path');
 
@@ -11,7 +12,9 @@ app.commandLine.appendSwitch('force_high_performance_gpu');
 app.commandLine.appendSwitch('ignore-gpu-blocklist');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 for (const s of ['disable-background-networking', 'disable-component-update', 'disable-domain-reliability', 'no-pings']) app.commandLine.appendSwitch(s); // nothing calls home
-app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
+const HOSTS = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'hosts.json'), 'utf8')); } catch { return { relays: [], stun: [] }; } })();
+const RELAY = /^ws:\/\/127\.0\.0\.1:\d+$/.test(process.env.HOMM_RELAY || '') ? process.env.HOMM_RELAY : ''; // friends_check.mjs tests with a relay of its own. *.local: friends in the same house find each other that way
+app.commandLine.appendSwitch('host-resolver-rules', ['MAP * ~NOTFOUND', 'EXCLUDE *.local', ...[...HOSTS.relays, ...HOSTS.stun].map(h => 'EXCLUDE ' + h), ...(RELAY ? ['EXCLUDE 127.0.0.1'] : [])].join(' , '));
 Menu.setApplicationMenu(null); // also drops Ctrl+W and Ctrl+R: Ctrl is crouch and W is forward
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'game', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
@@ -52,7 +55,7 @@ function open() {
   win = new BrowserWindow({
     title: 'HŌMM Town', width: state.width, height: state.height, minWidth: 800, minHeight: 500, useContentSize: true, fullscreen: state.full, backgroundColor: '#0f1a22', show: false,
     ...(process.platform !== 'win32' && { icon: path.join(__dirname, 'icon.png') }),
-    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, devTools: !app.isPackaged || !!process.env.HOMM_DEV },
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, ...(RELAY && { additionalArguments: ['--homm-relay=' + RELAY] }), devTools: !app.isPackaged || !!process.env.HOMM_DEV },
   });
   const wc = win.webContents;
   win.once('ready-to-show', () => { win.show(); win.focus(); });
@@ -78,7 +81,8 @@ else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(() => {
     const s = session.defaultSession; s.setSpellCheckerEnabled(false); s.setSpellCheckerLanguages([]); s.setSpellCheckerDictionaryDownloadURL('game://none/'); /* it would fetch a dictionary */ protocol.handle('game', serve);
-    s.webRequest.onBeforeRequest((d, go) => go({ cancel: !/^(game|blob|data|devtools):/.test(d.url) }));
+    const friend = u => { try { const q = new URL(u); return (q.protocol === 'wss:' && !q.port && HOSTS.relays.includes(q.hostname)) || (!!RELAY && q.origin === RELAY); } catch { return false; } };
+    s.webRequest.onBeforeRequest((d, go) => go({ cancel: !/^(game|blob|data|devtools):/.test(d.url) && !friend(d.url) }));
     const may = p => p === 'pointerLock' || p === 'fullscreen' || p === 'keyboardLock';
     s.setPermissionRequestHandler((w, p, go) => go(may(p))); s.setPermissionCheckHandler((w, p) => may(p));
     const mine = e => !!win && e.sender === win.webContents;

@@ -16,7 +16,7 @@ const num = (v, a, b, d = 0) => (typeof v === 'number' && v === v ? min(b, max(a
 const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, hash = s => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return Math.abs(h); };
 const Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler(), S = new V3(), UP = new V3(0, 1, 0), X = new V3(1, 0, 0);
 const VIEWS = { time: ['day', 'morning', 'dusk', 'night', 'dawn'], weather: ['clear', 'rain', 'snow'] };
-const word = () => { const a = ['maple', 'lagoon', 'diner', 'willow', 'copper', 'sparrow', 'cedar', 'harbor', 'lantern', 'meadow'], r = new Uint32Array(2); crypto.getRandomValues(r); return `${a[r[0] % a.length]}-${100 + r[1] % 900}`; };
+const word = () => { const a = ['maple', 'lagoon', 'diner', 'willow', 'copper', 'sparrow', 'cedar', 'harbor', 'lantern', 'meadow'], r = new Uint32Array(3); crypto.getRandomValues(r); return `${a[r[0] % a.length]}-${a[r[1] % a.length]}-${1000 + r[2] % 9000}`; }; // long enough that nobody guesses it
 
 export class Net {
   constructor(W, scene, api) {

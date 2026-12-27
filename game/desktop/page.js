@@ -1,4 +1,5 @@
-// What the app adds to the game's own menus: quitting, full screen, and a plain word about playing with friends.
+// What the app adds to the game's own menus: quitting, full screen, and a room for friends (friends.js).
+import './friends.js';
 // It works on the finished menus from outside, so the game's own files need no change. build.mjs checks that the hooks are still there.
 const at = s => document.querySelector(s), D = window.desktop;
 const el = (t, p = {}, ...c) => { const e = Object.assign(document.createElement(t), p); e.append(...c); return e; };
@@ -34,11 +35,8 @@ const keep = () => { try { window.W_?.worlds?.keep(); } catch (e) { reportError(
 addEventListener('beforeunload', keep);
 
 function add() {
-  const mm = at('.mm'), pause = at('[data-r=quit]'), set = at('section[data-p=graphics]'), fr = at('section[data-mp=friends]'), frb = at('[data-pg=friends]'), G = graphics();
-  // with Quit game the menu is longer than a low window: smaller there, then in two columns, so nothing falls off the bottom
-  document.head.append(el('style', { textContent: `@media (max-height:900px){.title{padding-block:24px}.tin{gap:14px}.title h1{font-size:clamp(34px,7.5vh,56px);white-space:nowrap}.title h1 br{display:none}.ui .mm{gap:0}.ui .mm button{min-height:38px;padding-block:3px;font-size:19px}.mm small{font-size:13px}}
-    @media (max-height:680px){.ui .mm{grid-template-columns:auto auto;column-gap:18px}}` }));
-  mm.append(el('button', { textContent: 'Quit game', id: 'app-quit', onclick: quit }));
+  const links = at('.title .links'), pause = at('[data-r=quit]'), set = at('section[data-p=graphics]'), fr = at('section[data-mp=friends] .fnote'), G = graphics();
+  links.append(el('button', { textContent: 'Quit game', id: 'app-quit', onclick: quit }));
   pause.after(el('button', { className: 'btn', textContent: 'Quit game', id: 'app-quit2', onclick: quit }));
   const box = el('input', { type: 'checkbox', id: 'app-full', onchange: () => D.setFull(box.checked) }); box.setAttribute('role', 'switch');
   set.prepend(el('label', { className: 'row' }, el('span', { textContent: 'Full screen (F11)' }), box));
@@ -48,10 +46,9 @@ function add() {
   if (!at('[data-r=card]')) set.append(el('div', { className: 'row' }, el('span', { textContent: 'Graphics card' }), el('span', { textContent: G.name })));
   else if (G.soft && W_.perf?.tell) { const tell = W_.perf.tell.bind(W_.perf); W_.perf.tell = () => { tell(); at('[data-r=card]').textContent = `No graphics card in use (${G.name}). Update the graphics driver, then open the game again.`; }; W_.perf.tell(); }
   D.isFull().then(v => { box.checked = v; }); D.onFull(v => { box.checked = v; });
-  if (frb) frb.append(el('small', { textContent: 'Not in the app yet' }));
-  if (fr) fr.replaceChildren(el('h2', { textContent: 'Play with friends' }), el('p', { textContent: 'This does not work in the Windows app yet. The app runs only on this PC and has no way to reach other players.' }), el('p', { textContent: 'Story and Free play work in full without it.' }));
-  if (G.soft) mm.parentElement.append(el('p', { id: 'app-soft', textContent: 'Windows is not letting the game use your graphics card, so it will run very slowly. Updating the graphics driver usually fixes this.', style: 'max-width:34ch;margin-top:18px;color:#ffd95e;font-size:15px' }));
+  if (fr) fr.textContent = 'Your friends need this Windows app too, and the same map. Public servers introduce you to each other, then your PCs talk directly, so everyone in the room can see everyone else\u2019s internet address. Share the room word only with friends. Creatures and people walking about are each player\u2019s own.';
+  if (G.soft) links.after(el('p', { id: 'app-soft', textContent: 'Windows is not letting the game use your graphics card, so it will run very slowly. Updating the graphics driver usually fixes this.', style: 'position:absolute;left:24px;bottom:18px;max-width:44ch;margin:0;padding:10px 14px;background:#fffdf6;color:#1c1b1a;font-size:14px;line-height:1.35;z-index:4' }));
 }
 // The menus are made while the game loads
-const ready = () => at('.mm') && at('[data-r=friends]')?.childElementCount && window.W_?.ready;
+const ready = () => at('.title .links') && at('[data-r=friends]')?.childElementCount && window.W_?.ready;
 const t = setInterval(() => { if (!ready()) return; clearInterval(t); add(); }, 60);

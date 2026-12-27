@@ -10,6 +10,7 @@ if (location.protocol === 'game:') {
 }
 
 contextBridge.exposeInMainWorld('desktop', {
+  relays: process.argv.filter(a => a.startsWith('--homm-relay=')).map(a => a.slice(13)), // only in tests
   quit: () => { dispatchEvent(new Event('pagehide')); ipcRenderer.send('quit'); },
   setFull: on => ipcRenderer.send('full', !!on),
   isFull: () => ipcRenderer.invoke('is-full'),
