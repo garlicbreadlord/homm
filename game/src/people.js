@@ -110,7 +110,7 @@ export class People{
   update(dt){const W=this.W,P=W.drive?W.drive.pos:W.player.p,cam=W.cam.position;this.t+=dt;
     if(!W.drive&&W.player.noise>.93&&W.t-this.gun>.25){this.gun=W.t;this.alarm(P,48);}
     this.nt-=dt;if(this.nt<0){this.nt=.22;this.density(P,cam);}
-    const L=this.list,cars=this.cars||(this.cars=[]);cars.length=0;for(const v of W.cars){if(v.frozen||!v.body3)continue;const l=v.body3.linvel(),s=hypot(l.x,l.z);if(s<.5&&v!==W.drive)continue;cars.push({v,x:v.pos.x,z:v.pos.z,vx:l.x,vz:l.z,s,w:v.size[0]/2,l:v.size[2]/2,c:cos(v.yaw=atan2(-(-2*(v.q.x*v.q.z+v.q.w*v.q.y)),-(-(1-2*(v.q.x*v.q.x+v.q.y*v.q.y))))),n:sin(v.yaw)});}
+    const L=this.list,cars=this.cars||(this.cars=[]);cars.length=0;W.rail?.movers(cars);for(const v of W.cars){if(v.frozen||!v.body3)continue;const l=v.body3.linvel(),s=hypot(l.x,l.z);if(s<.5&&v!==W.drive)continue;cars.push({v,x:v.pos.x,z:v.pos.z,vx:l.x,vz:l.z,s,w:v.size[0]/2,l:v.size[2]/2,c:cos(v.yaw=atan2(-(-2*(v.q.x*v.q.z+v.q.w*v.q.y)),-(-(1-2*(v.q.x*v.q.x+v.q.y*v.q.y))))),n:sin(v.yaw)});}
     this.tick=(this.tick||0)+1;for(let i=L.length-1;i>=0;i--){const q=L[i];this.step(q,dt,P,cars,i);if(q.gone)this.remove(q);}
   }
   density(P,cam){const W=this.W;if(((this.gt=(this.gt||0)+1)%5)===1||this.goal==null){let main=0,n=0,all=this.around=[];for(let i=floor((P.x-75)/CELL);i<=floor((P.x+75)/CELL);i++)for(let j=floor((P.z-75)/CELL);j<=floor((P.z+75)/CELL);j++)for(const a of this.nav.grid.get(i*4096+j)||[]){if(a.off)continue;const d=hypot(a.x-P.x,a.z-P.z);if(d>78)continue;n++;if(a.main)main++;all.push(a);}this.goal=n<8?0:min(25,3+n*.022+main*.14)*(TOWN.crowd||1);}
@@ -215,7 +215,7 @@ export class People{
     if(dp<2.6&&!W.drive&&q.state==='walk'&&!(q.greet>0)&&T-(q.gt||-99)>50&&random()<.05){q.gt=T;q.greet=1.7;} // a wave in passing
   }
   traffic(q,a,cars){for(const c of cars){if(c.s<1.5)continue;const mx=(q.x+a.x)/2-c.x,mz=(q.z+a.z)/2-c.z,d=hypot(mx,mz);if(d<5+c.s*2.8&&(mx*c.vx+mz*c.vz)>0)return true;}return false;}
-  cars_(q,cars,dt){for(const c of cars){const ex=q.x-c.x,ez=q.z-c.z;if(ex*ex+ez*ez>16||abs(c.v.pos.y-q.y)>1.6)continue;const lx=ex*c.c-ez*c.n,lz=ex*c.n+ez*c.c,ox=c.w+.24-abs(lx),oz=c.l+.22-abs(lz);if(ox<=0||oz<=0)continue;
+  cars_(q,cars,dt){for(const c of cars){const ex=q.x-c.x,ez=q.z-c.z;if(ex*ex+ez*ez>(c.r||16)||abs(c.v.pos.y-q.y)>1.6)continue;const lx=ex*c.c-ez*c.n,lz=ex*c.n+ez*c.c,ox=c.w+.24-abs(lx),oz=c.l+.22-abs(lz);if(ox<=0||oz<=0)continue;
       if(c.s>2.6){if(c.v===this.W.drive)this.W.favors?.wrong(q,c.s>10);const e=c.s*c.s*.9,d=a3.set(c.vx/c.s,0,c.vz/c.s).clone(),s=c.s;q.hp-=max(0,e-9);if(q.hp<=0)q.died=this.W.t;const pt=new V3(q.x-d.x*.12,q.y+.55,q.z-d.z*.12);this.W.sfx.impact('fabric',.9,{p:q.pos});this.W.sfx.play('flesh_thud',{p:q.pos,v:cl(s/9,.4,1)});
         // the bumper takes the legs along, the rest lags behind and comes down on the hood; the faster, the higher
         const at=(i,P,o)=>{const h=cl((P.y-q.y)/1.6),k=s<5?.95-.35*h:1.04-.62*h;o.x+=c.vx*k;o.z+=c.vz*k;o.y+=s<5?.3:min(5.2,.35+s*.24)*(1.12-.35*h);};q.fall({x:-q.vx*.5,y:0,z:-q.vz*.5},null,null,0,{at,spin:R(-1.5,1.5),tone:q.hp>0?.5:.15});
