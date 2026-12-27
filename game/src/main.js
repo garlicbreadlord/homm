@@ -1,7 +1,7 @@
 // Game loop: puts the town, lights, player, weapons, vehicles, weather and sound together.
 import{CLIMATE,ERA}from'./body.js';import{GLOVES}from'./handmodel.js';
 import{horizon}from'./horizon.js';
-import{Taxis}from'./robotaxi.js';
+import{Traffic as Taxis}from'./traffic.js';
 import {KNOWN} from './known.js';
 import {Posts} from './posts.js';
 import {mapFile,MAP_ID,SPEC as LAND,WORLD} from './maps/index.js';
@@ -358,7 +358,7 @@ function findUse(){
   const o=cam.getWorldPosition(tv).clone(),d=cam.getWorldDirection(new V3());let b=null,bs=1e9;const h=W.phys.ray(o,d,2.6,null),lim=(h?h.t:2.4)+.35;
   const c=(p,label,act,rad=.35,bias=0)=>{const x=p.x-o.x,y=p.y-o.y,z=p.z-o.z,t=x*d.x+y*d.y+z*d.z;if(t<0||t>lim+rad*.5||t>2.8)return;const off=Math.sqrt(Math.max(0,x*x+y*y+z*z-t*t));if(off>rad+.12)return;const s=off/rad+t*.25+bias;if(s<bs){bs=s;b={label,act};}};
   if(h?.e?.t==='door'&&h.t<2.3){const D=h.e;b={label:D.locked?'Locked':D.to?'Close door':'Open door',act:()=>setDoor(D,!D.to)};bs=.35;}
-  if(h?.e?.t==='car'&&h.t<2.6&&!h.e.v.wreck&&!h.e.v.remote){const v=h.e.v,di=v.doorAt?v.doorAt(h.p):-1;b=di>0?{label:v.doors[di].to?'Close door':'Open door',act:()=>{W.wakeCar(v);v.useDoor(di);}}:{label:v.auto?'Get in, it drives itself':`${v.rotor?'Fly':'Drive'} ${lowName(v.kind)}`,act:()=>enterCar(v)};bs=.1;}
+  if(h?.e?.t==='car'&&h.t<2.6&&!h.e.v.wreck&&!h.e.v.remote){const v=h.e.v,di=v.doorAt?v.doorAt(h.p):-1;b=di>0?{label:v.doors[di].to?'Close door':'Open door',act:()=>{W.wakeCar(v);v.useDoor(di);}}:{label:v.auto?v.rec.man?'Throw the driver out':'Get in, it drives itself':`${v.rotor?'Fly':'Drive'} ${lowName(v.kind)}`,act:()=>enterCar(v)};bs=.1;}
   if(h?.e?.t==='person'&&!h.e.person.rag){const e=h.e;b=W.story?.uses(c,h)||(W.talk.q===e.person||W.royale?.on?null:{label:'Talk',act:()=>W.talk.hello(e.person)});bs=.1;}else{W.story?.uses(c,h);W.favors?.uses(c);W.home?.uses(c);W.cookout?.uses(c);W.stone?.uses(c);W.fish?.uses(c);W.ladder?.uses(c);W.paper?.uses(c);W.animals?.uses(c);W.flat?.uses(c);W.royale?.uses(c);W.dial?.uses(c,h);W.lost?.uses(c);W.ball?.uses(c);W.sled?.uses(c);W.horses?.uses(c);}
   for(const B of W.near){for(const u of B.uses)if(!u.dead&&u.t!=='staff'&&!(u.grp&&(u.t==='drawer'||u.t==='fridge')&&W.store.has(B,u.grp)))c(u.wp,u.label&&u.t!=='tv'?u.label+(u.on?' (stop)':''):(u.on?'Turn off ':'')+(LAB[u.t]||'Use'),()=>W.store.till(u)||useIt(u),u.r?Math.min(.55,u.r):.4);
     for(const l of B.lights)if(!l.dead&&l.sw)c(l.sw,l.on?'Light off':'Light on',()=>toggleLight(l),.22,-.1);

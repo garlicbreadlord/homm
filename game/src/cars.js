@@ -15,7 +15,7 @@ function shell(v,cell){ // merge vertices that share a small cube, drop what col
 const farMat=()=>{const m=patch(new THREE.MeshStandardMaterial({color:0xffffff,roughness:.43,metalness:.22,side:THREE.DoubleSide}),'plain',{CARFAR:1},{},{key:'carfar',vp:'attribute vec4 aCol;attribute vec3 aTone;varying vec4 vCar;\n',vert:'vCar=vec4(mix(aCol.rgb,aTone,aCol.a),aCol.a);\n',fp:'varying vec4 vCar;\n',nrm:'diffuseColor.rgb=vCar.rgb;gMetal*=vCar.a;\n'});return m;};
 export class Cars{
   // make(v,rec) gives a vehicle its body; drop(v) takes it away; adopt(group) prepares its materials
-  constructor(W,scene,list,adopt,make,drop){Object.assign(this,{W,scene,make,drop,adopt});this.R=W.q.low?34:58;this.far=W.q.low?120:300;this.mid=W.q.low?45:95;this.pool={};this.kinds={};this.paint=new Map();this.busy=false;
+  constructor(W,scene,list,adopt,make,drop){Object.assign(this,{W,scene,make,drop,adopt});this.R=W.q.low?34:58;this.Rm=W.q.low?34:48;/* the traffic costs more than a parked car */this.far=W.q.low?120:300;this.mid=W.q.low?45:95;this.pool={};this.kinds={};this.paint=new Map();this.busy=false;
     this.recs=list.map((c,i)=>({...c,i,v:null}));for(const r of this.recs)r.hex=r.color;}
   *warm(){const low=this.W.q.low,used=new Set(this.recs.map(r=>r.kind));for(const k of VEHICLE_KINDS){const v=makeVehicle(k);yield;if(!v)continue;this.adopt(v.group);v.hex0??='#'+v.meshes.paint.material.color.getHexString();(this.pool[k]=[]).push(v);if(!used.has(k))continue;const Y=this.alt?.[k],sv=v.plain&&!Y?v.plain():v,X=Y?{geo:Y.geo(),mat:Y.mat}:v.far?.(),a=X?X.geo:shell(sv,low?.2:.115);yield;const b=X?X.geo.clone():shell(sv,.3);yield;
       const n=this.recs.filter(r=>r.kind===k).length+12,mt=X?X.mat:this.mat||(this.mat=farMat()),mk=(g,cast,m=mt)=>{const i=new THREE.InstancedMesh(g,m,n);i.instanceMatrix.setUsage(THREE.DynamicDrawUsage);i.frustumCulled=false;i.castShadow=cast;i.receiveShadow=true;i.count=0;i.visible=false;if(cast)i.layers.set(1);else g.setAttribute('aTone',i.tone=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3));this.scene.add(i);return i;};
@@ -27,7 +27,7 @@ export class Cars{
   color(v,hex){if(v.setPaint)return v.setPaint(hex);const m=v.meshes.paint;hex=hex||v.hex0;if(v.tint)return v.tint(hex);const k=v.kind+hex;let q=this.paint.get(k);if(!q){q=m.material.clone();q.color.set(hex);patch(q,'plain',{});this.paint.set(k,q);}m.material=q;for(const o of v.more||[])o.material=q;}
   get(kind,hex){const v=this.pool[kind]?.pop()||(()=>{const v=makeVehicle(kind);this.adopt(v.group);v.hex0??=this.pool[kind]?.hex0||'#'+v.meshes.paint.material.color.getHexString();return v;})();this.color(v,hex);return v;}
   add(r){const old=r.v0;r.v0=null;const v=old||this.get(r.kind,r.hex);r.v=v;v.rec=r;if(v.tint)r.tint=v.tint;this.make(v,r);return v;}
-  leave(v){const r=v.rec;const t=v.body3.translation(),q=v.body3.rotation();r.x=t.x;r.y=t.y;r.z=t.z;r.q={x:q.x,y:q.y,z:q.z,w:q.w};r.hp=v.hp;r.v=null;this.drop(v);if(v.hp<299||v.wreck||v.on)r.v0=v;else(this.pool[v.kind]||(this.pool[v.kind]=[])).push(v);}
+  leave(v){const r=v.rec;const t=v.body3.translation(),q=v.body3.rotation();r.x=t.x;r.y=t.y;r.z=t.z;r.q={x:q.x,y:q.y,z:q.z,w:q.w};r.hp=v.hp;r.v=null;this.drop(v);if(r.man)v.on=false;/* from the traffic: the next one is parked */if(v.hp<299||v.wreck||v.on)r.v0=v;else(this.pool[v.kind]||(this.pool[v.kind]=[])).push(v);}
   // takes a car, or its record
   remove(v){const r=v.rec||v,i=this.recs.indexOf(r);if(r.v)this.leave(r.v);if(i>=0)this.recs.splice(i,1);}
   // Every dented, burnt or drowned car as new, and back on its wheels
@@ -35,8 +35,8 @@ export class Cars{
       if(v.burnt){r.v0=null;v.group.traverse(o=>{if(o.isMesh)o.geometry.dispose();});}else{v.fix();v.hp=300;v.wreck=0;v.flood=0;v.fuse=v.fire=0;if(v!==W.drive){v.on=false;r.v0=null;const p=this.pool[v.kind]||(this.pool[v.kind]=[]);if(!p.includes(v))p.push(v);}} /* a tipped car without a dent is back in the pool already, and must not be there twice */
       r.hp=300;if(r.hue&&v!==W.drive)r.bl=1;if(up<.8&&v!==W.drive){const f=new THREE.Vector3(0,0,-1).applyQuaternion(v.q);r.yaw=Math.atan2(-f.x,-f.z);r.q=null;r.y=W.ter.h(r.x,r.z)+.15;}}}
   update(cam,fx,fz,cone,ahead){const P=this.W.drive?this.W.drive.pos:this.W.player.p;let best=null,bd=1e9,ch=0;for(const k in this.kinds)for(const l of this.kinds[k].l)l.length=0;
-    for(const r of this.recs){if(r.v){const p=r.v.pos;if(r.v!==this.W.drive&&hyp(p.x-P.x,p.z-P.z)>this.R+14&&clear(p,ahead))this.leave(r.v);continue;}
-      let d=hyp(r.x-P.x,r.z-P.z);for(const a of ahead)d=Math.min(d,hyp(r.x-a.x,r.z-a.z)+14);if(d<this.R&&d<bd){bd=d;best=r;}
+    for(const r of this.recs){if(r.v){const p=r.v.pos;if(r.v!==this.W.drive&&hyp(p.x-P.x,p.z-P.z)>(r.man?this.Rm+8:this.R+14)&&clear(p,ahead))this.leave(r.v);continue;}
+      let d=hyp(r.x-P.x,r.z-P.z);for(const a of ahead)d=Math.min(d,hyp(r.x-a.x,r.z-a.z)+14);if(d<(r.man?this.Rm:this.R)&&d<bd){bd=d;best=r;}
       const dx=r.x-cam.x,dz=r.z-cam.z,e=hyp(dx,dz);if(e<this.far&&(e<25||(dx*fx+dz*fz)/e>cone-3/e)&&!(e>30&&this.W.stream?.masked(r.x,r.z,2.6,r.y+(/bus|truck/.test(r.kind)?3.2:1.8))))this.kinds[r.kind]?.l[e<this.mid?0:1].push(r);}
     if(best){this.add(best);this.W.prims.fresh=1;}
     for(const k in this.kinds){const K=this.kinds[k];for(let q=0;q<2;q++){const L=K.l[q],x=K.m[q];let key=L.length;for(const r of L)key=(Math.imul(key,31)+(r.id||(r.id=++ID))*4+(r.v0?.wreck?2:0)+(r.q?1:0)+(r.bl?0:7)+(r.tick||0)*8)|0;if(key!==K.key[q]){K.key[q]=key;L.forEach((r,i)=>{x.setMatrixAt(i,this.mtx(r));C0.set(r.v0?.wreck?'#0a0a0a':r.tint||r.hex||K.base).toArray(x.tone.array,i*3);});this.up(x,L.length);x.tone.needsUpdate=true;}}}}
