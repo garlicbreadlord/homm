@@ -3,7 +3,7 @@
 import sys, math, numpy as np
 from hull import *
 MATS.update(bucketo=('#ea6a1c', .36, 0, 0, .04, .05), buckety=('#f5ad22', .36, 0, 0, .04, .05), woodp=('#7d5636', .42, 0, 0, .16, .08), beige=('#cbbfa4', .45, 0, 0, .05, .05), roll=('#101112', .4, 0, 0, .02, .02))
-STOPS = ('14 St', '72 St', 'River Av', 'Canal St'); LINE = 'H'; LINEC = '#e8641b' # the metro's stations in the order of its trains, its letter and colour. The same as NAMES in src/metroplace.js
+STOPS = ('4 St', '7 St', '2 Av', '1 St'); LINE = 'H'; LINEC = '#e8641b' # the metro's stations in the order of its trains, its letter and colour. The same as NAMES in src/metroplace.js
 R = .46
 def ends(k, key, prof, z, face, paint, mat, part, hole=None, cols=None, back=None, inner=0): # flat end wall across the whole hull. hole(x0, x1, y0, y1): open there
     P0 = prof(z); ys = [p[1] for p in P0]; W = max(p[0] for p in P0); H = ys[-1] - ys[0]; ch = k.chart(key, 2 * W, H, mat, paint); X = cols or [-1, -.5, 0, .5, 1]; k.part = part; rows = [p for p in P0]
