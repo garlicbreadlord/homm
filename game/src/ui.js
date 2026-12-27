@@ -172,7 +172,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     <button class="print p-royale" data-r="royale">${shot('royale')}<b>Battle royale</b></button>
     <button class="print p-worlds" data-pg="worlds">${shot('worlds')}<b>My worlds</b></button>
     ${this.h.friends ? `<button class="print p-friends" data-pg="friends">${shot('friends')}<b>With friends</b></button>` : ''}
-    <button class="print p-player" data-r="player" hidden>${shot('player')}<b>Your player</b></button>
+    <button class="print p-player" data-r="player">${shot('player')}<b>Your player</b></button>
     <button class="print p-map" data-pg="maps">${mapShot(MAP_ID)}<b>Map: ${HERE}</b></button>
     <button class="note goon" data-r="goon" hidden><b>Continue</b><span data-r="goonT"></span></button>
     <nav class="links" aria-label="More"><button data-r="flat">Flat world</button><button data-r="topts">Settings</button><button data-pg="controls">Controls</button><button data-pg="credits">Credits</button></nav></div>
@@ -242,7 +242,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     this.$.mpx.onclick = () => this.page(null); this.$.mp.onclick = e => { if (e.target === this.$.mp) this.page(null); };
     this.$.resume.onclick = () => this.resume();
     this.$.opts.onclick = () => { this.setPaused(false); this.openMenu('settings'); };
-    this.$.topts.onclick = () => this.openMenu('settings'); if (this.$.costs) this.$.costs.onclick = () => { if (!this.playing) return this.toast('Start playing first, then run the test where it feels slow'); this.closeMenu(); this.h.onCosts?.(); };
+    this.$.player.onclick = () => this.h.onWardrobe?.('edit'); this.$.topts.onclick = () => this.openMenu('settings'); if (this.$.costs) this.$.costs.onclick = () => { if (!this.playing) return this.toast('Start playing first, then run the test where it feels slow'); this.closeMenu(); this.h.onCosts?.(); };
     this.$.flat.onclick = () => this.start('flat');
     this.$.royale.onclick = () => this.start('royale');
     this.$.quit.onclick = () => this.toTitle();
@@ -505,7 +505,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   }
 
   // ---------- input shared by keyboard, mouse and touch
-  get live() { return this.playing && !this.menuOpen && !this.paused && !this.over && !this.mapOpen && !this.craftOpen && !this.sheet; }
+  get live() { return this.playing && !this.menuOpen && !this.paused && !this.over && !this.mapOpen && !this.craftOpen && !this.wardOpen && !this.sheet; }
   btn(name, down) {
     if (down === this.held.has(name) || (down && !this.live)) return;
     down ? this.held.add(name) : this.held.delete(name);
@@ -533,6 +533,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       const typing = e.target.matches?.('input[type=search]');
       if (this.mapOpen) { if (/^(Escape|KeyM|Tab)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) this.h.onMap?.(false); } return; }
       if (this.sheet) { if (/^(Escape|KeyF|KeyJ|Tab)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) this.sheet.close(); } return; } // something to read in the hand
+      if (this.wardOpen) { if (e.code === 'Escape') { e.preventDefault(); if (!e.repeat) this.h.onWardrobe?.(null); } return; }
       if (this.craftOpen) { if (/^(Escape|KeyK|Tab)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) this.h.onCraft?.(false); } return; }
       if (e.code === 'KeyK' && !e.repeat && this.live) { e.preventDefault(); this.h.onCraft?.(true); return; }
       if (e.code === 'KeyM' && !e.repeat && this.live) { e.preventDefault(); this.h.onMap?.(true); return; }

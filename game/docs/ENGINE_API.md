@@ -240,3 +240,15 @@ Look at it: `node tools/figure.mjs out script.js` with `clip:[number,frame]` for
 - Food: a piece with `lb` `LB.crust`, `apple`, `orange`, `sandwich` or `cake` (code `k` 0, the kind in the upper bits) is painted by `food()` in shaders.js, with the piece's own colour as the main one.
 - Sitting: `legs()` in body.js picks how the legs lie (one foot ahead, ankles crossed, apart, drawn back, one leg over the other on benches only) and lets the body settle now and then. To see one: `seat:[hands,legs]` in tools/figure.mjs.
 - `SOFTSUN`: `sFar()` is compiled only for ground, layers and prims, `rowOf()` not for glass, so the other shaders stay short. `MOSSY` is a plain switch, how much is `uMossy`.
+
+## The player's look (`src/wardrobe.js`, `W.wardrobe`)
+Who the player is, their hair and their clothes. One look for all worlds, in localStorage `homm-look-1`; friends in a room get it with the presence (`packLook`, checked by `unpackLook`). It is worn by the third-person body, the arms and hands, and the legs one sees looking down. On the old maps only the head is one's own.
+- `open('edit'|'clothes'|'barber', done)` pauses the game, puts the player where they stand and films them on the game's canvas instead of the usual view. False when it cannot open. `edit` is free and offers everything; the shops offer their own things, for money.
+- `kinds()` gives the rows to draw: `[{id, n, g, value, options:[{id, n, p, own, color, pic}]}]`. `p` is what it costs now (0 when it is owned), `color` a swatch, `pic` a small face (only `who`, empty without the private files). Ask again after every `set`: rows come and go (`coatC` only with a jacket). Ids: who, cut, trim, dye, top, topC, coatC, pat, bottom, botC, shoeC, hat, scarf, hatC.
+- `set(id, value)`, `shuffle()`; `onChange` is called after either. `bill()` is `{sum, cash, short, lines:[{n, p, k}]}`.
+- `close(true)` pays, keeps and saves; it returns false and stays open when the money is short. `close(false)` puts the old look back. `done` is called after closing.
+- `rect = {x, y, w, h}`, fractions of the window: where the player should stand in the picture. The canvas lies below the page, so leave a hole there. `turn(radians)`, `frame('head'|'body'|'feet'|null)`; null follows what was changed last.
+- `W.fit` (`wardrobeui.js`) is a plain page for it, `W.fit.open(mode)`. Shops call it (`DRESS` in shops.js), and "Your player" in the title menu.
+- Hair: `cut` 1 to 9 is whose hair, 99 a buzz cut, 0 one's own; `trim` 1, .75, .5; `dye` a colour. Any person can have them (`lookOf`). `node tools/heads.mjs out script.js` draws close heads with them.
+- Building plan `clothes` (9 wide, 11 deep, like `books`), with `F.fitting` for the booths. `barber` and `thrift` open the wardrobe too.
+- Tests: `node tools/play.mjs wardrobe`; pictures with `PAGE=1 node tools/play.mjs wardrobe_pics`.

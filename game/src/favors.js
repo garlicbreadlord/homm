@@ -16,8 +16,8 @@ import { SPEC, saveKey } from './maps/index.js';
 import { still } from './creatures.js';
 import { makeAerial, startAerial, stepAerial, stopAerial, useAerial } from './aerial.js';
 const V3 = THREE.Vector3, { hypot, sin, cos, atan2, max, min, abs, round, PI, random } = Math, SAVE = saveKey('homm-favors-1'), pick = a => a[random() * a.length | 0], up1 = s => s.replace(/^./, c => c.toUpperCase());
-const THE = /^(diner|library|police|bank|church|bar|clinic|cafe|school|workshop|pharmacy|laundry|grocery|barber|bookshop|bakery|post office|hardware|town hall|gas station|motel|barn|farm|lake|fire station|thrift|toy shop)$/;
-const called = n => ({ police: 'the police station', hardware: 'the hardware store', thrift: 'the thrift store', grocery: 'the grocery store', bar: 'the bar', barber: 'the barber' }[n] || (THE.test(n) ? 'the ' + n : up1(n)));
+const THE = /^(diner|library|police|bank|church|bar|clinic|cafe|school|workshop|pharmacy|laundry|grocery|barber|clothes shop|bookshop|bakery|post office|hardware|town hall|gas station|motel|barn|farm|lake|fire station|thrift|toy shop)$/;
+const called = n => ({ police: 'the police station', hardware: 'the hardware store', thrift: 'the thrift store', grocery: 'the grocery store', bar: 'the bar', barber: 'the barber', clothes: 'the clothes shop' }[n] || (THE.test(n) ? 'the ' + n : up1(n)));
 // what somebody may be short of: [thing, how many, in words, what for, where to look]
 const WANTS = [
   ['wood', 3, 'three logs', 'The stove is cold and my back is worse. Could you bring me three logs?', 'Chop down a tree with an axe'], ['battery', 1, 'batteries', 'My radio died in the middle of the ball game. Do you have any batteries?', 'Drawers and desks, or the pharmacy sells them. K makes them, too'],

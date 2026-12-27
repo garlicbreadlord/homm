@@ -24,6 +24,7 @@ const FOOD = { food: 1 }, SHOPS = {
   gas: { top: '#a8281e', late: 1, hi: ['Pump two sticks. Kick it.', 'Hey. Just the gas?'], life: 'Cars come in, cars go out. Once a tank came in. I did not ask.', sell: [it('battery', 4), it('lighter', 2), it('soda', 2), it('tape', 3), it('ammo_pistol', 10)], buy: { fire: 1, chem: 1, metal: 1 } },
   books: { top: '#3f5a54', hi: ['Oh! A customer. Come in, come in.', 'Hello. No, we do not sell phone cards.'], life: 'I read under the counter. Between us, I also buy odd things. Things from behind the arches.', sell: [it('book', 6), it('notebook', 3), it('cards', 3), it('candle', 2)], buy: { paper: 2, essence: 1.4 } },
   thrift: { top: '#6a3f7a', hi: ['Everything here had a life before you.', 'Second chances, first prices.'], life: 'One day somebody will bring in a treasure. So far, lamps.', sell: [it('watch', 20), it('jeans', 6), it('shirt', 4), it('towel', 3), it('pan', 5), it('glasses', 4)], buy: { cloth: 1.5, glass: 1, plastic: 1, metal: .7, paper: .8, bone: 1, feather: 1, watch: 1 } },
+  clothes: { top: '#2f3a4c', hi: ['Welcome. The mirror is at the back, and it is a kind one.', 'Hello! Tell me if you need another size.'], life: 'People come in for socks and leave as somebody else. I love this job.', sell: [it('socks', 1), it('shirt', 6), it('jeans', 9), it('shoes', 12), it('towel', 3)], buy: { cloth: 1.2 } },
   barber: { top: '#d0d4d8', hi: ['Next! That is you.', 'Just a trim? They all say just a trim.'], life: 'Nobody lies in a barber\'s chair. You would be amazed.', sell: [it('soap', 2), it('towel', 3), it('toothpaste', 2)], buy: { cloth: 1 } },
   laundry: { top: '#4a86a8', late: 1, hi: ['Machine four eats socks. You have been warned.', 'Hello. Colors left, whites right.'], life: 'I have three hundred single socks. Ask me anything.', sell: [it('socks', 1), it('soap', 2), it('cleaner', 3), it('towel', 3)], buy: { cloth: 1.3 } },
   workshop: { top: '#3a4a5c', hi: ['If it still drives, it is not broken enough.', 'Watch the oil.'], life: 'You should see what people do to their cars. I think some of them do it on purpose.', sell: [it('wrench', 4), gun('crowbar', 'Crowbar', 14), it('scrap', 2), it('tape', 3), it('battery', 4)], buy: { metal: 1.6, plastic: 1 } },
@@ -48,6 +49,8 @@ const CAP = {}; for (const S of Object.values(SHOPS)) for (const g of S.sell) if
 const APRON = { grocery: '#2f6f4a', hardware: '#7c5a34', bakery: '#e8dcc4', cafe: '#4a3428', diner: '#b03028', bar: '#1f2226', barber: '#26303a', workshop: '#5a4a34', tavern_m: '#5a4028', th_bake: '#e8dcc4', smithy_m: '#3e2f24' }, UNIFORM = { police: 'police', firestation: 'fire' };
 const wear = k => /^ma_/.test(k) ? { costume: 'kimono', hat: false, top: SHOPS[k].top } : APRON[k] ? { work: 'apron', outer: APRON[k], top: pick(['#e9e6de', '#b9d0d8', '#8a8f94', '#c9b48a', '#5f7fa3']) } : UNIFORM[k] ? { work: UNIFORM[k] } : { top: SHOPS[k].top };
 const NEAR = 30, FAR = 42, THEFT = ['Hey! Hands out of my register!', 'I saw that! Put it back!'];
+// where one can change: what one says for it, and the mode of wardrobe.js
+const DRESS = { clothes: ['I would like to try something on', 'clothes'], thrift: ['I would like to try something on', 'clothes'], barber: ['A haircut, please', 'barber'] };
 const hash = s => { let h = 7; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 
 export class Shops {
@@ -101,12 +104,13 @@ export class Shops {
   hello(q) {
     const W = this.W, T = W.talk, o = q.job; W.people.greet(q.ent(1)); T.tell(q, pick(o.S.hi), 3200); T.open(q);
   }
-  opts(q) { const S = q.job.S, L = []; if (S.sell.length) L.push(['What do you have?', 'shop:sell']); if (S.buy) L.push(['I have something to sell', 'shop:buy']); return [...L, ['How is work?', 'shop:life'], ['Seen anything strange lately?', 'odd'], ['How do I get to...', 'way'], ['Goodbye', 'bye']]; }
+  opts(q) { const S = q.job.S, L = []; const D = DRESS[q.job.L.l.plan]; if (D) L.push([D[0], 'shop:' + D[1]]); if (S.sell.length) L.push(['What do you have?', 'shop:sell']); if (S.buy) L.push(['I have something to sell', 'shop:buy']); return [...L, ['How is work?', 'shop:life'], ['Seen anything strange lately?', 'odd'], ['How do I get to...', 'way'], ['Goodbye', 'bye']]; }
   show(q, list) { const T = this.W.talk; T.q = q; T.list = [...list, ['Something else', 'back']]; T.draw(); }
   menu(q) { this.show(q, q.job.S.sell.filter(g => !(g.once && q.job.had)).map(g => { const p = this.price(g); return [`${g.n || NAME(g.id)}, ${p ? '$' + p : 'free'}`, 'shop:get', g]; })); }
   wants(q) { const L = this.wares(q.job.S); this.show(q, L.map(([id, n, v]) => [`${NAME(id)}${n > 1 ? ' ×' + n : ''}, $${v}`, 'shop:give', id])); return L.length; }
   say(q, k, x) {
     if (!q.job || typeof k !== 'string' || !k.startsWith('shop:')) return false; const W = this.W, T = W.talk, S = q.job.S, st = W.store, tell = (t, ms) => T.tell(q, t, ms);
+    if (k === 'shop:clothes' || k === 'shop:barber') { tell(pick(k === 'shop:barber' ? ['Sit down. Who are we today?', 'Have a seat. What will it be?'] : ['Try on what you like. The mirror does not lie.', 'Take your time. You pay for what you keep on.'])); W.fit?.open(k.slice(5)); return true; }
     if (k === 'shop:life') { tell(S.life, 4600); T.open(q); }
     if (k === 'shop:sell') { tell(`You have $${st.cash}.`, 5000); this.menu(q); }
     if (k === 'shop:buy') { const n = this.wants(q); tell(n ? 'Let me see. I can give you this much.' : `Nothing in your pockets for me. I pay for ${this.kinds(S)}.`, 4600); if (!n) T.open(q); }

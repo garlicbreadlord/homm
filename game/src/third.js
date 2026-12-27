@@ -5,16 +5,17 @@ import { seats } from './rider.js';
 const V3 = THREE.Vector3, { min, max, sin, cos, atan2, abs, hypot, PI } = Math, wrap = a => atan2(sin(a), cos(a));
 const E = new V3(), D = new V3(), R = new V3(), G = new V3(), T = new V3(), S = new V3(), MODES = ['Through your eyes', 'Behind you', 'Facing you'];
 export class Third {
-  constructor(W, cam, api) { this.W = W; this.cam = cam; this.api = api; this.mode = 0; this.who = 0; this.d = 0; this.side = 0; this.far = 12; this.me = { body: null, item: '', pitch: 0, sw: 0 }; this.p = new V3(); this.q = new THREE.Quaternion(); this.em = new THREE.Matrix4(); this.shown = false; this.yaw = 0; this.n = 0; }
+  constructor(W, cam, api) { this.W = W; this.cam = cam; this.api = api; this.mode = 0; this.d = 0; this.side = 0; this.far = 12; this.me = { body: null, item: '', pitch: 0, sw: 0 }; this.p = new V3(); this.q = new THREE.Quaternion(); this.em = new THREE.Matrix4(); this.shown = false; this.yaw = 0; this.n = 0; }
   next() { this.set((this.mode + 1) % 3); }
   set(m) { this.mode = m; this.d = 0; this.W.ui?.toast(MODES[m], 1200); }
-  face(i) { this.who = i; if (this.me.body) { this.W.people.remove(this.me.body); this.me.body = null; } }
+  face(i) { const D = this.W.wardrobe; D.set('who', i); D.save(); }
+  get who() { return this.W.wardrobe?.look.who || 0; }
   // Is the player drawn from outside in this frame?
   get on() { const W = this.W; return this.mode > 0 && W.play && !W.tour && !W.drive && !W.scope?.on && !W.creative?.spec && !!W.people?.crowd; }
   body(dt, a) {
     const W = this.W, P = W.player, M = W.people, m = this.me; if (m.body && (!M.list.includes(m.body) || m.body.rag)) m.body = null;
     const x = P.pp.x + (P.p.x - P.pp.x) * a, z = P.pp.z + (P.p.z - P.pp.z) * a, y = P.ey ?? P.p.y;
-    if (!m.body) { const on = M.on, q = M.spawn(P.p.x, P.p.z, { ...this.look, who: this.who, still: 1, yaw: P.yaw, y: P.p.y, tall: 1, plaid: 1 }); M.on = on; if (!q) return null; q.me = 1; this.look = q.L; /* the same clothes every time */ q.net = 'me'; q.pup = { x, y: P.p.y, z, yaw: P.yaw, v: 0 }; m.body = q; this.yaw = P.yaw; }
+    if (!m.body) { const on = M.on, q = M.spawn(P.p.x, P.p.z, { ...this.look, ...W.wardrobe?.body(), still: 1, yaw: P.yaw, y: P.p.y, tall: 1 }); M.on = on; if (!q) return null; q.me = 1; this.look = q.L; /* the same clothes every time */ q.net = 'me'; q.pup = { x, y: P.p.y, z, yaw: P.yaw, v: 0 }; m.body = q; this.yaw = P.yaw; }
     // with a tool in the hands the body faces where the player looks, otherwise where it walks
     const q = m.body, u = q.pup, sp = P.sp || 0, vx = P.p.x - P.pp.x, vz = P.p.z - P.pp.z, id = W.item?.id, arm = id && id !== 'hands' || m.sw > 0 || W.in.aim && !W.horses?.on; let to = this.yaw;
     if (arm || this.mode === 2 && sp < .3) to = P.yaw; else if (sp > .4 && hypot(vx, vz) > .002) to = atan2(-vx, -vz); else if (abs(wrap(P.yaw - this.yaw)) > 1.1) to = P.yaw;
@@ -31,7 +32,7 @@ export class Third {
   // At the wheel: the body sits in the car, whichever way the camera looks
   sit(v) {
     const W = this.W, M = W.people, m = this.me; if (m.body && (!M.list.includes(m.body) || m.body.rag)) m.body = null; S.fromArray(v.seat).applyMatrix4(v.group.matrixWorld);
-    if (!m.body) { const on = M.on, q = M.spawn(S.x, S.z, { ...this.look, who: this.who, still: 1, y: S.y - 1.2, tall: 1, plaid: 1 }); M.on = on; if (!q) return; q.me = 1; this.look = q.L; /* the same clothes every time */ q.net = 'me'; q.pup = { v: 0 }; m.body = q; }
+    if (!m.body) { const on = M.on, q = M.spawn(S.x, S.z, { ...this.look, ...W.wardrobe?.body(), still: 1, y: S.y - 1.2, tall: 1 }); M.on = on; if (!q) return; q.me = 1; this.look = q.L; /* the same clothes every time */ q.net = 'me'; q.pup = { v: 0 }; m.body = q; }
     const q = m.body, u = q.pup, f = D.set(0, 0, -1).applyQuaternion(v.group.quaternion); u.car = v; u.turn = W.views.turn; u.x = S.x; u.y = S.y - 1.2; u.z = S.z; u.yaw = atan2(-f.x, -f.z); u.v = u.arm = 0; q.duck = 0; q.hp = 100; m.item = ''; W.net?.tool(m);
   }
   // After the view through the eyes is made: step back from it

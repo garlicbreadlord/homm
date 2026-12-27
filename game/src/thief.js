@@ -4,8 +4,8 @@
 //   W.thief = new Thief(W)   update(dt)   start(lot)   opts(q)   say(q, k)   on: {q, L, step: 'run' | 'mine', sum}
 import * as THREE from 'three';
 const { hypot, sin, cos, min, max, random, round } = Math, V3 = THREE.Vector3, pick = a => a[random() * a.length | 0];
-const TILL = { grocery: 60, hardware: 60, bakery: 40, cafe: 45, diner: 55, bar: 60, pharmacy: 55, gas: 70, books: 35, thrift: 35, barber: 30, laundry: 30, bank: 120, postoffice: 40 };
-const NAMED = { grocery: 'grocery store', hardware: 'hardware store', books: 'bookshop', thrift: 'thrift store', gas: 'gas station', barber: 'barber shop', postoffice: 'post office' }, FIRST = 260, GAP = [300, 520], CHASE = 80, KEEP = 170;
+const TILL = { grocery: 60, hardware: 60, bakery: 40, cafe: 45, diner: 55, bar: 60, pharmacy: 55, gas: 70, books: 35, thrift: 35, barber: 30, clothes: 50, laundry: 30, bank: 120, postoffice: 40 };
+const NAMED = { grocery: 'grocery store', hardware: 'hardware store', books: 'bookshop', thrift: 'thrift store', gas: 'gas station', barber: 'barber shop', clothes: 'clothes shop', postoffice: 'post office' }, FIRST = 260, GAP = [300, 520], CHASE = 80, KEEP = 170;
 
 export class Thief {
   constructor(W) { this.W = W; this.t = FIRST; this.on = null; }
