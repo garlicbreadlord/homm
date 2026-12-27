@@ -1,1 +1,0 @@
-return W.stream.props.filter(p=>p.p.src?.k==='trainsign').map(p=>[p.x,p.z,p.yaw,p.p.src.txt,p.p.src.mi,W.rail.L.halts.map(h=>{const q=W.rail.L.at(h.s);return h.id+Math.round(Math.hypot(q.x-p.x,q.z-p.z))}).join()].join(' '));
