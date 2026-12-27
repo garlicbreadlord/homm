@@ -12,7 +12,7 @@ const SAVE = 'homm-town-ui-2';
 const file = n => globalThis.__EMBED?.[`models/${n}.webp`] || `models/${n}.webp`, PRINTS = ['free', 'story', 'royale', 'worlds', 'friends', 'player'];
 const shot = n => { const i = PRINTS.indexOf(n); return `<i class="im" style="background-image:url(${file('prints')});background-size:300% 200%;background-position:${i % 3 * 50}% ${(i / 3 | 0) * 100}%"></i>`; };
 const mapShot = id => `<i class="im" style="background-image:url(${file('map_' + id)})"><s></s></i>`, HERE = MAPS.find(m => m.id === MAP_ID).name;
-const MODES = { free: 'Free play', story: 'Story', flat: 'Flat world', royale: 'Battle royale', friends: 'With friends' };
+const MODES = { free: 'Free play', story: 'Story', flat: 'Flat world', royale: 'Battle royale', friends: 'With friends', player: 'Your player' };
 const ic = (d, x = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" ${x}>${d}</svg>`;
 const ICON = {
   jump: ic('<path d="M12 20V5M5.500 11.500 12 5l6.500 6.500"/>'),
@@ -36,18 +36,20 @@ const ICON = {
   close: ic('<path d="M5 5l14 14M19 5 5 19"/>'),
   search: ic('<circle cx="10.500" cy="10.500" r="6"/><path d="m15 15 5 5"/>'),
 };
-const TABS = [['weapons', 'Weapons'], ['vehicles', 'Vehicles'], ['props', 'Furniture'], ['street', 'Street'], ['plants', 'Plants'], ['build', 'Building'], ['houses', 'Houses'], ['people', 'People'], ['creatures', 'Creatures'], ['world', 'Weather'], ['graphics', 'Graphics'], ['settings', 'Settings']];
+const TABS = [['weapons', 'Weapons'], ['vehicles', 'Vehicles'], ['props', 'Furniture'], ['street', 'Street'], ['plants', 'Plants'], ['drugs', 'Drugs'], ['build', 'Building'], ['houses', 'Houses'], ['people', 'People'], ['creatures', 'Creatures'], ['world', 'Weather'], ['graphics', 'Graphics'], ['settings', 'Settings']];
 const FORMS = { world: 1, graphics: 1, settings: 1 };
 // the thing whose picture stands for a drawer of the toolbox; the first in it when there is none of these
-const FACE = { weapons: 'shotgun', vehicles: 'pickup', props: 'f_armchair', street: 's_hydrant', plants: 't_oak', build: 'b_win_brick', houses: 'h_craft_bung', people: 'p_walk', creatures: 'cr_deer' };
+const FACE = { weapons: 'shotgun', vehicles: 'pickup', props: 'f_armchair', street: 's_hydrant', plants: 't_oak', drugs: 'd_joint', build: 'b_win_brick', houses: 'h_craft_bung', people: 'p_walk', creatures: 'cr_deer' };
 // How the weapons lie in their drawer. What no list and no rule knows comes under More, so nothing new is ever missing
 const RACK = [['Hand tools', 'hands hammer axe crowbar flashlight'], ['Blades', 'sword greatsword katana rapier star'], ['Pistols', 'pistol revolver magnum'], ['Long guns and bow', 'rifle lever sniper shotgun double smg assault bow'], ['Heavy and explosive', 'lmg minigun flamer launcher glauncher grenade'], ['Far-out', 'ray plasma rail tesla saber portal gravity blackhole sofa sky'], ['Magic', 'wand'], ['More', '']].map(([n, l]) => [n, l.split(' ')]);
 const rackOf = (it, g) => { const i = RACK.findIndex(([, l]) => l.includes(it.id)); if (i >= 0) return i; const a = it.aka || ''; return /sci-fi/.test(a) ? 5 : /magic|spell/.test(a) ? 6 : /blade|sword/.test(a) ? 1 : g?.melee ? 0 : 7; };
 // One plain line on each
 const ABOUT = { hands: 'Nothing held. Click to punch, hold for a heavy one', hammer: 'Slow and heavy. Brings walls down', axe: 'Fells trees and splits doors', crowbar: 'Quick in one hand', flashlight: 'Metal, so it also hits', pistol: 'Light and easy to keep on target', revolver: 'Six rounds that hit hard', magnum: 'A big pistol with a big kick', rifle: 'One careful shot at a time', lever: 'Eight rounds, worked by the lever', sniper: 'Looks through a scope. The bullet takes time to arrive and drops', shotgun: 'A wide spread, best up close', double: 'Two barrels and then a reload', smg: 'Small and very fast', assault: 'Steady at any distance', bow: 'Hold to draw, let go to shoot', lmg: 'A long belt and a slow reload', minigun: 'The barrels have to spin up first', flamer: 'A stream of burning fuel. Sets things alight', launcher: 'One rocket, one large hole', glauncher: 'Lobs shells that go off where they land', grenade: 'Goes off a few seconds after the throw',
   ray: 'Turns whatever it finishes off into glowing dust', plasma: 'Fast glowing bolts', rail: 'Hold to charge. Goes through everything until it meets the ground', tesla: 'Lightning that jumps from one to the next', saber: 'Cuts clean through things. R changes its color', portal: 'Left and right click make two doorways that lead to each other', gravity: 'Hold to lift something and carry it. Let go to throw it', blackhole: 'Pulls in everything around it', sofa: 'Fires real furniture', sky: 'Marks a place. Two seconds later a beam comes down', star: 'Thrown, and they stay where they hit', wand: 'Ten spells. R goes to the next one', sword: 'A straight knight\u2019s blade', greatsword: 'Two hands, slow, very heavy', katana: 'Fast and sharp', rapier: 'The longest reach for a light blade' };
+// Two things lie in a second drawer as well
+const ALSO = { growbox: 'drugs', labtable: 'drugs' }, lies = (i, t) => i.tab === t || ALSO[i.id] === t;
 const KIND = { vehicles: 'Put it down outdoors, then press F to get in', props: 'Furniture and things for the house', street: 'For the street or the yard', plants: 'Grows where you put it', build: 'A piece to build with', houses: 'A whole building to walk into', people: 'Somebody for the town', creatures: 'It lives, and it may not like you' };
-const about = it => ABOUT[it.id] || (it.tab === 'people' ? it.person === 'still' ? 'Stays where you put them' : 'Walks about the town' : /^cr_(deer|doe|rabbit|turkey|boar|horse)/.test(it.id) ? 'An animal of the woods and fields' : it.snap ? 'Snaps to the pieces beside it' : KIND[it.tab] || '');
+const about = it => ABOUT[it.id] || (it.drug ? it.d + '. Click to take it' : '') || (it.tab === 'people' ? it.person === 'still' ? 'Stays where you put them' : 'Walks about the town' : /^cr_(deer|doe|rabbit|turkey|boar|horse)/.test(it.id) ? 'An animal of the woods and fields' : it.snap ? 'Snaps to the pieces beside it' : KIND[it.tab] || '');
 // How far those reach that do not fire a common bullet (see flame() in shots.js and the rays in bonkers.js), in metres
 const FAR = { flamer: 11, tesla: 26, gravity: 34, portal: 160, ray: 260, rail: 420, sky: 420 };
 const num = v => v.toLocaleString('en-US');
@@ -210,7 +212,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   showTitle() {
     const first = !this.up, w = this.want; this.up = true; this.want = null; this.$.title.hidden = false; this.root.classList.add('at-title'); this.h.onTitle?.(true); if (!first) return;
     for (const p of this.late || []) { const [s, k] = p.split('.'); (s === 'world' ? this.h.onWorld : this.h.onSetting)?.(k, this[s][k]); } this.late = null;
-    if (w) { if (performance.now() - w.t < 4000) this.start(w.mode, w.arg); else this.ready(w); } this.$.load.hidden = true;
+    if (w) { if (w.mode === 'player') this.h.onWardrobe?.('edit'); else if (performance.now() - w.t < 4000) this.start(w.mode, w.arg); else this.ready(w); } this.$.load.hidden = true;
   }
   // ---------- worlds of the player's own (worlds.js)
   // What was picked before the page had to load again. One click is needed: only then may the page have the mouse and make sound
@@ -242,7 +244,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     this.$.mpx.onclick = () => this.page(null); this.$.mp.onclick = e => { if (e.target === this.$.mp) this.page(null); };
     this.$.resume.onclick = () => this.resume();
     this.$.opts.onclick = () => { this.setPaused(false); this.openMenu('settings'); };
-    this.$.player.onclick = () => this.h.onWardrobe?.('edit'); this.$.topts.onclick = () => this.openMenu('settings'); if (this.$.costs) this.$.costs.onclick = () => { if (!this.playing) return this.toast('Start playing first, then run the test where it feels slow'); this.closeMenu(); this.h.onCosts?.(); };
+    this.$.player.onclick = () => (this.up ? this.h.onWardrobe?.('edit') : this.hold('player')); this.$.topts.onclick = () => this.openMenu('settings'); if (this.$.costs) this.$.costs.onclick = () => { if (!this.playing) return this.toast('Start playing first, then run the test where it feels slow'); this.closeMenu(); this.h.onCosts?.(); };
     this.$.flat.onclick = () => this.start('flat');
     this.$.royale.onclick = () => this.start('royale');
     this.$.quit.onclick = () => this.toTitle();
@@ -342,7 +344,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   }
   // A photograph of the real thing where there is one, or else the picture it brought along
   icon(it) {
-    const s = document.createElement('span'); s.className = 'ico'; if (!it) return s; const p = it.tab !== 'people' && pic(it.id); if (p) { s.append(p); return s; }
+    const s = document.createElement('span'); s.className = 'ico'; if (!it) return s; const p = it.tab !== 'people' && pic(it.photo || it.id); if (p) { s.append(p); return s; }
     s.classList.add('drawn'); if (it.lazy) { (this.todo ||= []).push([it, s]); if (this.todo.length === 1) requestAnimationFrame(() => this.drawIcons()); return s; }
     this.fillIcon(it, s); return s;
   }
@@ -377,7 +379,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   drawSlots() {
     this.tiles(this.$.slots); this.tiles(this.$.mslots, true); const it = this.slots[this.sel];
     this.$.pname.textContent = it ? it.name : 'Pick an item to put it in this slot';
-    this.$.place.hidden = !it || it.tab === 'weapons'; if (this.menuOpen) { this.marks(); this.show(this.over_ || it, 1); }
+    this.$.place.hidden = !it || it.tab === 'weapons' || !!it.drug; if (this.menuOpen) { this.marks(); this.show(this.over_ || it, 1); }
   }
   selectSlot(i, quiet) {
     i = (i + 9) % 9; this.sel = i; this.drawSlots(); this.save();
@@ -448,7 +450,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   // The drawers at the side: a picture of something in each and how much there is
   drawRail() {
     this.root.querySelectorAll('[data-tab]').forEach(b => {
-      if (FORMS[b.dataset.tab]) return; const L = this.items.filter(i => i.tab === b.dataset.tab), it = L.find(i => i.id === FACE[b.dataset.tab]) || L[0]; b.lastChild.textContent = L.length || '';
+      if (FORMS[b.dataset.tab]) return; const L = this.items.filter(i => lies(i, b.dataset.tab)), it = L.find(i => i.id === FACE[b.dataset.tab]) || L[0]; b.lastChild.textContent = L.length || '';
       if (it && b._it !== it) { b._it = it; b.firstChild.replaceWith(this.icon(it)); }
     });
   }
@@ -456,7 +458,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     const q = this.$.q.value.trim().toLowerCase(), out = [], T = this.tileOf ||= new WeakMap(), groups = [];
     if (q) for (const [k, n] of TABS) groups.push([n, this.items.filter(i => i.tab === k && (i.name + ' ' + (i.aka || '')).toLowerCase().includes(q))]);
     else if (this.tab === 'weapons') { const at = i => { const k = RACK[rackOf(i, this.h.gun?.(i.id))][1].indexOf(i.id); return k < 0 ? 99 : k; }; for (const i of this.items) if (i.tab === 'weapons') { const k = rackOf(i, this.h.gun?.(i.id)); (groups[k] ||= [RACK[k][0], []])[1].push(i); } for (const g of groups) g?.[1].sort((a, b) => at(a) - at(b)); }
-    else groups.push(['', this.items.filter(i => i.tab === this.tab)]);
+    else groups.push(['', this.items.filter(i => lies(i, this.tab))]);
     for (const g of groups) {
       if (!g?.[1].length) continue; if (g[0]) { const h = document.createElement('h3'); h.textContent = g[0]; out.push(h); }
       for (const it of g[1]) {
@@ -513,6 +515,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     if (name === 'next') { if (down) this.cycle(1); return; }
     if (name === 'menu') { if (down) { this.held.delete(name); this.openMenu(); } return; }
     const it = this.held_;
+    if (it?.drug && !this.driving && (name === 'fire' || name === 'aim')) { if (down && name === 'fire') this.h.onTake?.(it.drug); return; }
     if (name === 'fire' && !this.driving && it && it.tab !== 'weapons') { if (down) { this.h.onSpawn?.(it); return; } }
     this.h.onButton?.(name, down);
   }

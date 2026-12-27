@@ -217,7 +217,7 @@ All invented: no real recipe, amount or method belongs in here. `W.garden.wild`:
 to stand; never in a yard, on a road or under a tree), back ten minutes after picking. `growbox` and `labtable` are toolbox things and recipes (K). A grow box keeps
 `T.grow = {k, g, w}` (kind, grown 0..1, water 0..1), saved with worlds (`g`) and with the home (three more numbers in a row). Dry plants wait, they do not die. The lab
 is watching a color: `COOK` has the seconds in which it is right (2), before that 1, after that 0, and the flask blows up. `W.high.use(id)`, `STUFF` is the table of what
-each does, `W.high.clear()` ends everything (death, leaving). `W.trip.want` is what the picture shows, `W.trip.k` its strength (Settings). Stash: O. Not in the story and
+each does, `W.high.clear()` ends everything (death, leaving). `W.trip.want` is what the picture shows, `W.trip.k` its strength (Settings). Stash: O. In the toolbox they lie in the drawer Drugs (`drugItems()`, `it.drug`): in hand, a click takes one, `use(id, 1)`, and the stash is left alone. Not in the story and
 the battle royale. Tests: `node tools/play.mjs garden`, and `tools/worlds_check.mjs` for the save. Pictures: `tools/greens_sheet.mjs`, `tools/trip_sheet.mjs`.
 
 ## Stored room light (`src/bake.js`, `src/roomlight.js`)
