@@ -252,3 +252,11 @@ Who the player is, their hair and their clothes. One look for all worlds, in loc
 - Hair: `cut` 1 to 9 is whose hair, 99 a buzz cut, 0 one's own; `trim` 1, .75, .5; `dye` a colour. Any person can have them (`lookOf`). `node tools/heads.mjs out script.js` draws close heads with them.
 - Building plan `clothes` (9 wide, 11 deep, like `books`), with `F.fitting` for the booths. `barber` and `thrift` open the wardrobe too.
 - Tests: `node tools/play.mjs wardrobe`; pictures with `PAGE=1 node tools/play.mjs wardrobe_pics`.
+
+## Compressed pictures
+
+Colour and normal pictures of half a million pixels or more (`_c`, `_n` in `dist/models`) are turned into KTX2 by `tools/ktx.mjs` during the build and stay compressed on the graphics card, at an eighth of the memory. Main Street in our software renderer: 2,014 MB before, 1,275 MB after.
+- Load pictures through `src/late.js` only: `soon`, `later` or `picture`, always by the `.webp` name. It knows from `__KTX__` which ones arrive compressed. A plain `TextureLoader` finds no file.
+- They travel as `.png` (see `src/blob.js`) or inside `smalls.png`; the decoder is `basis.png`. It runs without `eval`, see `noEval` in `tools/build.mjs`.
+- The first build compresses about 220 pictures, some 10 minutes on 4 cores; after that they come from `node_modules/.cache/ktx`. `KTX_CACHE` names another folder. `NOKTX=1` skips it all for a quick trial build.
+- Roughness and mask pictures stay WebP: ETC1S smears their channels, UASTC is ten times the download.
