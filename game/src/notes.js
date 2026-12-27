@@ -24,7 +24,7 @@ export class Notes {
   todo() {
     const W = this.W, H = W.home, F = W.favors, got = H?.save.got || {}, cash = W.store.cash, cheap = H?.sales.length ? min(...H.sales.map(q => q.price)) : 0, r = W.realm?.nearest(W.player.p.x, W.player.p.z)?.r, lost = W.lost?.n || 0, all = THINGS && NAMES.length, wall = H?.n || 0;
     return [
-      { id: 'favor', t: 'Do somebody a favor', done: F?.save.n > 0, h: 'Walk up to anybody and press E' },
+      { id: 'favor', t: 'Do somebody a favor', done: F?.save.n > 0, h: 'Walk up to anybody and press F' },
       { id: 'home', t: 'Have a house of your own', done: !!H?.lot, h: `They start at $${cheap}. You have $${cash}. Favors pay, shops buy what you find` },
       { id: 'hunt', t: 'Bring something home from the woods', done: !!(got.deer || got.rabbit || got.turkey || got.boar), h: 'Crouch, and do not make noise. The diner pays for fresh meat' },
       ...(W.horses?.wilds ? [{ id: 'horse', t: 'Ride a wild horse', done: !!this.flags.horse, h: `Three of them graze in the open, in the ${side(W.horses.wilds)}. Crouch, or they are gone` }] : []),

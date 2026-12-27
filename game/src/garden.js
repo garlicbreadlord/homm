@@ -81,7 +81,7 @@ export class Garden {
     if (o.g >= 1) W.log.push(['ripe', o.k]);
   }
 
-  // ---------- what E does
+  // ---------- what F does
   give(id, n) { this.W.store.add(id, n); return NAME(id) + (n > 1 ? ' ×' + n : ''); }
   reap(k, at, extra) {
     const W = this.W, K = CROPS[k], got = [this.give(K.got, few(K.c)), this.give('seed_' + k, extra ?? 1 + (random() < .5))]; this.save.n++; this.keep(); W.sfx.play(k === 'frost' ? 'mg_ice_break' : 'branch_snap', { p: at, v: .45, rate: 1.4 }); W.sfx.play('bush_brush', { p: at, v: .9 }); W.sfxRaw.play('pickup', {}); W.fx.dust(at, 3, .25, [.24, .18, .1], .5); W.ui.toast(got.join(', '), 3400); W.store.list(5); W.log.push(['harvest', k]);

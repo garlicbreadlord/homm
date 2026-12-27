@@ -9,7 +9,7 @@ import {ren} from './scatter.js';
 import {patch} from './shaders.js';
 import {G,RAPIER} from './physics.js';
 import {box as wingBox,PLANES} from './planes.js';
-import {FRIENDS} from './figure.js';
+import {FRIENDS} from './figure.js';import {NAMES} from './names.js';
 import {toolboxItems,nameFor} from './toolbox.js';
 const V3=THREE.Vector3,Q=THREE.Quaternion,UP=new V3(0,1,0),ONE=new V3(1,1,1),PI=Math.PI,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),STRUCT={found:1,wall:1,floor:1,roof:1};
 const v1=new V3(),v2=new V3(),q1=new Q(),e1=new THREE.Euler(),m1=new THREE.Matrix4(),m2=new THREE.Matrix4(),PL=lin('#b4b4b4')[0];
@@ -41,7 +41,7 @@ export class Creative{
     this.items=toolboxItems(W);const g=new THREE.BufferGeometry().setFromPoints([[0,0],[1,0],[1,1],[0,1]].flatMap(([a,b],i,l)=>{const[c,d]=l[(i+1)%4];return[[a,0,b],[c,0,d],[a,1,b],[c,1,d],[a,0,b],[a,1,b]].map(p=>new V3(p[0]-.5,p[1]-.5,p[2]-.5));}));
     const line=this.line=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:new THREE.Color(1.2,1.25,1.3),transparent:true,opacity:.75,depthWrite:false}));line.visible=false;line.frustumCulled=false;line.renderOrder=9;line.matrixAutoUpdate=false;W.scene.add(line);}
   // The people of the town, once whoever makes them has said so: W.people.spawn(x,z,{y,yaw,sex,still}) and remove(person); W.people.kinds [{id,name,icon,opt}] if it wants a list of its own
-  addPeople(){this.ppl=1;FRIENDS?.forEach((f,i)=>{const F=__FACES__[i];this.items.push({id:'face_'+(i+1),person:'still',opt:{who:i,still:1},name:'Person '+(i+1),tab:'people',still:1,icon:F?`<img alt="" style="width:100%;height:100%;object-fit:cover" src="${F}">`:''},{id:'facew_'+(i+1),person:'walk',opt:{who:i},name:'Person '+(i+1)+', walking',tab:'people',still:1,icon:F?`<img alt="" style="width:100%;height:100%;object-fit:cover" src="${F}">`:''});});const ic=k=>`<img alt="" style="width:100%;height:100%" src="data:image/webp;base64,${PICS[k]||PICS.walk}">`;for(const k of this.W.people?.kinds||[{id:'walk',name:'Person out walking'},{id:'woman',name:'Woman',opt:{sex:'woman'}},{id:'man',name:'Man',opt:{sex:'man'}},{id:'still',name:'Person standing still',opt:{still:1}},WIZ[0],WIZ[1]]){const o=typeof k==='string'?{id:k,name:k.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase())}:k;if(!this.items.some(i=>i.id==='p_'+o.id))this.items.push({id:'p_'+o.id,person:o.id,opt:o.opt,name:o.name,tab:'people',still:1,icon:o.icon||ic(o.id)});}}
+  addPeople(){this.ppl=1;FRIENDS?.forEach((f,i)=>{const F=__FACES__[i];this.items.push({id:'face_'+(i+1),person:'still',opt:{who:i,still:1},name:NAMES[i],tab:'people',still:1,icon:F?`<img alt="" style="width:100%;height:100%;object-fit:cover" src="${F}">`:''},{id:'facew_'+(i+1),person:'walk',opt:{who:i},name:NAMES[i]+', walking',tab:'people',still:1,icon:F?`<img alt="" style="width:100%;height:100%;object-fit:cover" src="${F}">`:''});});const ic=k=>`<img alt="" style="width:100%;height:100%" src="data:image/webp;base64,${PICS[k]||PICS.walk}">`;for(const k of this.W.people?.kinds||[{id:'walk',name:'Person out walking'},{id:'woman',name:'Woman',opt:{sex:'woman'}},{id:'man',name:'Man',opt:{sex:'man'}},{id:'still',name:'Person standing still',opt:{still:1}},WIZ[0],WIZ[1]]){const o=typeof k==='string'?{id:k,name:k.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase())}:k;if(!this.items.some(i=>i.id==='p_'+o.id))this.items.push({id:'p_'+o.id,person:o.id,opt:o.opt,name:o.name,tab:'people',still:1,icon:o.icon||ic(o.id)});}}
   toast(s,ms){this.W.ui.toast(s,ms);}
   get aloft(){return this.spec||this.flying;}
 
@@ -49,8 +49,8 @@ export class Creative{
   setMode(m,quiet){const W=this.W,P=W.player;if(W.drive&&m==='spectator')this.api.exitCar();const was=this.spec;if(!was&&m==='spectator')this.back=this.on?'creative':'survival';this.on=m==='creative';this.spec=m==='spectator';W.god=m!=='survival'||!!this.godKeep;if(!this.on){if(this.flying)W.soft=1;this.flying=false;}if(this.spec){this.drop();this.api.setView(null);}
     if(!W.drive)P.col.setEnabled(!this.spec);this.snap();P.v.set(0,0,0);
     if(was&&!this.spec){const f=this.floorBelow(P.p);if(!this.on)this.jumpTo(P.p.x,f,P.p.z);else this.flying=P.p.y>f+1;const it=W.ui.slots?.[W.ui.sel];if(it){this.api.setView(it);this.select(it);}}
-    const tip=m==='creative'?W.ui.tip?.('creative',[['Space twice','fly'],['Q','toolbox'],['X','delete'],['Middle click','copy'],['U','undo'],['G','back to normal']]):m==='spectator'?W.ui.tip?.('spectator',[['W A S D','fly where you look'],['Space, Ctrl','up, down'],['Wheel','speed'],['B','back']]):W.ui.endTip?.();
-    if(!quiet)this.toast(tip?{creative:'Creative mode',spectator:'Spectator mode'}[m]:{creative:'Creative mode. Double Space to fly, Q for the toolbox',spectator:'Spectator mode. Fly anywhere, walls let you through',survival:'Back to normal play'}[m],2600);W.ui.setMode?.(m);this.hint();}
+    const tip=m==='creative'?W.ui.tip?.('creative',[['Space twice','fly'],['E','toolbox'],['X','delete'],['Middle click','copy'],['U','undo'],['G','back to normal']]):m==='spectator'?W.ui.tip?.('spectator',[['W A S D','fly where you look'],['Space, Ctrl','up, down'],['Wheel','speed'],['B','back']]):W.ui.endTip?.();
+    if(!quiet)this.toast(tip?{creative:'Creative mode',spectator:'Spectator mode'}[m]:{creative:'Creative mode. Double Space to fly, E for the toolbox',spectator:'Spectator mode. Fly anywhere, walls let you through',survival:'Back to normal play'}[m],2600);W.ui.setMode?.(m);this.hint();}
   toggleFly(v=!this.flying){this.flying=v;this.snap();this.W.player.v.y=0;if(v&&!this.spec)this.W.ui.tip?.('fly',[['Space','up'],['Ctrl','down'],['Shift','faster'],['Wheel','speed'],['Space twice','stop flying']]);this.hint();}
   snap(){const c=this.W.phys.cc;if(this.aloft)c.disableSnapToGround();else c.enableSnapToGround(.32);}
   floorBelow(p){const h=this.W.phys.ray(new V3(p.x,p.y+.5,p.z),{x:0,y:-1,z:0},400,null);return h?h.p.y+.05:this.W.ter.h(p.x,p.z)+.05;}
@@ -162,9 +162,9 @@ export class Creative{
   // ---- keys and mouse. True when the press was used up here
   key(e){const W=this.W,c=e.code,H=this.held;if(W.ui.over||e.ctrlKey&&/^Key[XU]$/.test(c))return false;if(W.drive&&!/^Key[GB]$/.test(c))return false;if(e.repeat&&/^Key[GBTXFZ]$/.test(c))return true;
     if(/^Key[GB]$/.test(c)&&W.worlds?.survival){this.toast('This is a survival world');return true;}if(c==='KeyG'){this.setMode(this.on?'survival':'creative');return true;}if(c==='KeyB'){this.setMode(this.spec?this.back||'survival':'spectator');return true;}if(W.drive)return false;
-    if(H&&c==='KeyR'){H.rot+=e.shiftKey?PI/36:H.it.snap?PI/2:PI/4;return true;}if(H&&c==='KeyF'){if(!H.T.ps)return true;H.phys=!H.phys;this.hint();this.toast(H.phys?'It will fall and roll':'It will stay where you put it',1300);return true;}
+    if(H&&c==='KeyR'){H.rot+=e.shiftKey?PI/36:H.it.snap?PI/2:PI/4;return true;}if(H&&c==='KeyQ'){if(!H.T.ps)return true;H.phys=!H.phys;this.hint();this.toast(H.phys?'It will fall and roll':'It will stay where you put it',1300);return true;}
     if(!this.on)return false;if(c==='KeyX'){H?this.empty():this.remove();return true;}if(c==='KeyU'){this.undoLast();return true;}
-    if(c==='KeyF'){const k=this.look(8);if(k&&(k.T?.ps||k.d)){const T=this.adopt(k);if(!T)return false;const on=k.d?false:!T.d;this.free(T,on);this.toast(on?T.name+': physics on':T.name+': fixed in place',1300);return true;}}
+    if(c==='KeyQ'){const k=this.look(8);if(k&&(k.T?.ps||k.d)){const T=this.adopt(k);if(!T)return false;const on=k.d?false:!T.d;this.free(T,on);this.toast(on?T.name+': physics on':T.name+': fixed in place',1300);return true;}}
     return false;}
   empty(){this.drop();const u=this.W.ui,i=u.slots?.findIndex(s=>s?.id==='hands')??-1;if(i>=0)u.selectSlot(i,true);}
   btn(n,down){if(!down)return false;/* a button let go is let go in every mode */if(n==='jump'&&down&&this.on&&!this.W.drive){const t=globalThis.event?.timeStamp||performance.now();if(t-(this.jt||-1e4)<350){this.jt=0;this.toggleFly();return false;}this.jt=t;}
@@ -172,7 +172,7 @@ export class Creative{
     if(this.held){if(n==='fire'){if(down)this.place();return true;}if(n==='aim'){if(down)this.empty();return true;}}return false;}
   wheel(e){const H=this.held,s=-Math.sign(e.deltaY||e.deltaX||0);if(this.W.drive||this.W.ui.held?.has('zoom'))return false;if(H){if(e.altKey){H.T.sc=clamp(H.T.sc*(s>0?1.1:1/1.1),H.T.plan||H.T.car?1:.15,H.T.plan||H.T.car?1:6);this.hint();}else H.up=clamp(H.up+s*(e.shiftKey?.02:.1),-4,30);return true;}if(this.aloft){this.speed=clamp(this.speed*(s>0?1.2:1/1.2),1.5,60);this.hint();return true;}return false;}
   hint(){const H=this.held,a=[];if(this.spec)a.push('Spectator · '+this.speed.toFixed(0)+' m/s');else if(this.on)a.push(this.flying?'Creative · flying '+this.speed.toFixed(0)+' m/s':'Creative');
-    this.W.ui.setCreative?.(a.join(''),H?[H.T.name+(H.T.sc!==1?' ×'+H.T.sc.toFixed(2):''),[['Click','place'],['R','turn'],['Wheel','height'],['Alt+wheel','size'],...(H.T.ps?[['F',H.phys?'physics on':'fixed']]:[]),['Right click','put away']]]:null);}
+    this.W.ui.setCreative?.(a.join(''),H?[H.T.name+(H.T.sc!==1?' ×'+H.T.sc.toFixed(2):''),[['Click','place'],['R','turn'],['Wheel','height'],['Alt+wheel','size'],...(H.T.ps?[['Q',H.phys?'physics on':'fixed']]:[]),['Right click','put away']]]:null);}
 
   // ---- each frame
   tick(dt){const W=this.W;for(const B of this.trash)this.leave(B);this.trash.length=0;if(this.held){if(W.drive)this.drop();else this.ghost();}else if(this.mark&&!this.mark.gone){this.pose(this.mark);this.outline(this.mark);}else this.line.visible=false;this.plants.update(dt);if(!this.ppl&&W.people?.spawn)this.addPeople();

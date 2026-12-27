@@ -1,15 +1,15 @@
 // People over for dinner. Whoever owns a house has a grill in the front yard, and everybody comes when asked.
 // The guests walk up from the street, stand around, talk and eat what the player hunted. In the end they
 // line up for a picture, taken by the player, which hangs on a wall at home and is in the next newspaper.
-//   W.cookout = new Cookout(W, scene)   update(dt)   uses(c)   friends(): [0..7]   start()   shoot(canvas), after a frame when `due`
+//   W.cookout = new Cookout(W, scene)   update(dt)   uses(c)   friends(): [0..8]   start()   shoot(canvas), after a frame when `due`
 //   on: {list: [{q, i, x, z, face, here}], step: 'come' | 'here' | 'line', fed}   save: {n, who, pic}
 import { saveKey } from './maps/index.js';
 import * as THREE from 'three';
 import { propPieces } from './world.js';
 import { lotAt, roadsAt } from './town.js';
-import { NAMES } from './lost.js';
+import { NAMES } from './names.js';
 const { hypot, sin, cos, atan2, min, max, random, PI, ceil, abs } = Math, V3 = THREE.Vector3, SAVE = saveKey('homm-cookout-1'), STAY = 300, AFTER = 60, pick = a => a[random() * a.length | 0], wrap = a => atan2(sin(a), cos(a));
-const HERE = ['I brought something, too. It is salad. I am sorry.', 'I came hungry. You should see my kitchen.', 'Nice house you have here. I counted the walls. All of them!', 'I would have brought a pie, but I had to walk.', 'I walked around the arch on the way here. All the way around.', 'I looked down the street before I left the house. Nothing there! I still ran.', 'I do not like standing outside. But with a grill it is all right.', 'Is it true that you hunted this yourself? No, do not tell me. I would like to eat it.'];
+const HERE = ['I brought something, too. It is salad. I am sorry.', 'I came hungry. You should see my kitchen.', 'Nice house you have here. I counted the walls. All of them!', 'I would have brought a pie, but I had to walk.', 'I walked around the arch on the way here. All the way around.', 'I looked down the street before I left the house. Nothing there! I still ran.', 'I do not like standing outside. But with a grill it is all right.', 'Is it true that you hunted this yourself? No, do not tell me. I would like to eat it.', 'I am only here for the food. And the company. But mostly the food.'];
 const YUM = ['That smells like when I was nine.', 'You caught this yourself? With those hands?', 'Is there more? I am asking for a friend. I am the friend.', 'Best thing I have eaten all week, and I own a cookbook.', 'Mine is a little black. I like it a little black.'];
 const CHAT = [['Did you bring anything?', 'Myself.', 'Again?'], ['Nice house.', 'It has all of its walls. In this town that is something.'], ['I did not know you two knew each other.', 'Everybody knows everybody. That is what is wrong with this place.'], ['Is that smoke normal?', 'It is a barbecue.', 'I know. I am asking.'], ['We should do this every week.', 'We say that every time.', 'This is the first time.'], ['I had a dream about this yard.', 'What happened?', 'This, more or less.'], ['Whose radio is that?', 'I thought it was yours.']];
 const read = () => { try { const s = JSON.parse(localStorage.getItem(SAVE) || '{}') || {}; return { n: max(0, s.n | 0), who: Array.isArray(s.who) ? s.who.filter(i => NAMES[i]) : [], pic: /^data:image\/jpeg;base64,/.test(s.pic) ? s.pic : null }; } catch { return { n: 0, who: [], pic: null }; } };
