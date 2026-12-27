@@ -12,6 +12,7 @@
     "three": "^0.188.0"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "ktx2-encoder": "^0.6.0"
   }
 }

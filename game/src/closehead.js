@@ -5,8 +5,9 @@ import * as THREE from 'three';
 import {patch} from './shaders.js';
 import {loadBytes,unstep} from './blob.js';
 import {HairSim,guides} from './hair.js';
+import {picture} from './late.js';
 import {FRIENDS,ERA,ROW,TW,HEAD,GLOB,LIT,FIN,PORES,HAT,carried,covered} from './figure.js';
-const url=p=>(globalThis.__EMBED&&globalThis.__EMBED[p])||p,V3=THREE.Vector3,MOST={near:3.4,most:2,keep:4},LOTS={near:5.6,most:4,keep:6};let hairPic=null; // on Ultra more faces at once, and from further off
+const V3=THREE.Vector3,MOST={near:3.4,most:2,keep:4},LOTS={near:5.6,most:4,keep:6};let hairPic=null; // on Ultra more faces at once, and from further off
 const VPC=`attribute vec3 aB;attribute vec3 aJ;attribute vec3 aT;attribute vec3 aC;attribute float aK;attribute vec4 aG;uniform vec3 uG[288];uniform vec4 uLid;uniform vec3 uE1;uniform vec3 uE2;
 varying vec2 vT;varying vec3 vR;varying vec3 vS;varying vec3 vC;flat varying float vK;varying vec3 vE;
 `;
@@ -33,14 +34,11 @@ const NRMC=`{gIn=step(.004+.99*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,
 }
 `;
 const breath=()=>new Promise(r=>requestAnimationFrame(()=>r()));
-// A picture that is unpacked before the game touches it: a plain image would be unpacked at the moment it goes to the card, and stop the game
-async function picture(src){const i=new Image();i.crossOrigin='anonymous';i.src=src;await i.decode();const x=new THREE.Texture(i);
-  try{x.image=await createImageBitmap(i,{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'});x.flipY=false;}catch{/* the plain image will do */}x.needsUpdate=true;return x;}
 async function load(n){const d=await loadBytes(`close_${n}.png`),l=new DataView(d.buffer,d.byteOffset).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(d.subarray(4,4+l))),b=d.subarray(4+l),v=unstep(b.subarray(0,h.n*h.s),h.s),D=new DataView(v.buffer),N=h.n,o=h.o,q=h.q;
   const P=new Float32Array(N*3),B=new Float32Array(N*3),J=new Float32Array(N*3),T=new Uint16Array(N*2),n8=new Int8Array(N*3),t8=new Int8Array(N*3),C=new Uint8Array(N*3),K=new Uint8Array(N),W=new Uint8Array(N*4);
   for(let i=0;i<N;i++){const a=i*h.s;for(let k=0;k<3;k++){P[i*3+k]=D.getInt16(a+k*2,true)/q+o[k];B[i*3+k]=D.getInt16(a+10+k*2,true)/q;J[i*3+k]=D.getInt16(a+16+k*2,true)/q;n8[i*3+k]=D.getInt8(a+22+k);t8[i*3+k]=D.getInt8(a+25+k);C[i*3+k]=v[a+28+k];}T[i*2]=D.getUint16(a+6,true);T[i*2+1]=D.getUint16(a+8,true);K[i]=v[a+31];if(h.s>32)for(let k=0;k<4;k++)W[i*4+k]=v[a+32+k];}
   const g=new THREE.BufferGeometry(),at=(n_,a,s,z=false)=>g.setAttribute(n_,new THREE.BufferAttribute(a,s,z));at('position',P,3);at('normal',n8,3,true);at('uv',T,2,true);at('aB',B,3);at('aJ',J,3);at('aT',t8,3,true);at('aC',C,3,true);at('aK',K,1);at('aG',W,4);g.setIndex(new THREE.BufferAttribute(new Uint16Array(unstep(b.subarray(h.n*h.s,h.n*h.s+h.i*2),2).buffer),1));
-  const t=(f,cs)=>picture(url(`models/${f}.webp`)).then(x=>{x.colorSpace=cs?THREE.SRGBColorSpace:THREE.NoColorSpace;x.anisotropy=8;return{value:x};}),[hC,hN,hM,hH,hE]=await Promise.all([t(`close_${n}_c`,1),t(`close_${n}_n`),t(`close_${n}_m`),hairPic||(hairPic=t('close_hair')),t(`close_${n}_e`,1)]);
+  const t=(f,cs)=>picture(`models/${f}.webp`).then(x=>{x.colorSpace=cs?THREE.SRGBColorSpace:THREE.NoColorSpace;x.anisotropy=8;return{value:x};}),[hC,hN,hM,hH,hE]=await Promise.all([t(`close_${n}_c`,1),t(`close_${n}_n`),t(`close_${n}_m`),hairPic||(hairPic=t('close_hair')),t(`close_${n}_e`,1)]);
   return{g,hair:h.hair,brow:h.brow,eyes:h.eyes,neck:h.neck,move:h.move?guides({...h.move,rest:new Float32Array(h.move.rest)}):null,uni:{hC,hN,hM,hH,hE}};}
 
 export class CloseHeads{

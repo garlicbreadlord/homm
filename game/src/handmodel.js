@@ -3,6 +3,7 @@
 // Every piece has its origin at the wrist, the fingers along -z, the forearm along +z and the palm facing down.
 import * as THREE from 'three';
 import {loadBytes,unstep} from './blob.js';
+import {soon} from './late.js';
 const url=p=>(globalThis.__EMBED&&globalThis.__EMBED[p])||p,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 export const HANDS=['relaxed','fist','grip','trigger','support','pinch'];
 
@@ -24,7 +25,7 @@ export async function loadHands(){
   const geo=(k,s)=>{if(s)k+=s>0?'.right':'.left';if(cache[k])return cache[k];const p=h.parts[k],v=unstep(d.subarray(p.v,p.v+p.n*14),14),D=new DataView(v.buffer),P=new Float32Array(p.n*3),N=new Float32Array(p.n*3),T=new Float32Array(p.n*2);
     for(let i=0;i<p.n;i++){const o=i*14;for(let a=0;a<3;a++){P[i*3+a]=D.getInt16(o+a*2,true)/32767*p.p;N[i*3+a]=D.getInt8(o+10+a)/127;}for(let a=0;a<2;a++)T[i*2+a]=D.getInt16(o+6+a*2,true)/32767;}
     const g=new THREE.BufferGeometry(),x=unstep(d.subarray(p.x,p.x+p.i*2),2);g.setAttribute('position',new A(P,3));g.setAttribute('normal',new A(N,3));g.setAttribute('uv',new A(T,2));g.setIndex(new A(new Uint16Array(x.buffer),1));g.computeBoundingSphere();if(p.b!=null)g.userData.b=unstep(d.subarray(p.b,p.b+p.n*3),3);return cache[k]=g;};
-  const tex=(f,cs,w='hands_')=>{const t=new THREE.TextureLoader().load(url('models/'+w+f+'.webp'));t.colorSpace=cs?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=8;return t;};
+  const tex=(f,cs,w='hands_')=>soon('models/'+w+f+'.webp',cs);
   const mat=new THREE.MeshStandardMaterial({map:tex('c',1),normalMap:tex('n'),roughnessMap:tex('r'),roughness:1,metalness:0});mat.name='hands';
   const hand=mat.clone();hand.name='hands';hand.after=gloved; // main.js calls it on its own copy
   const me=h.parts.me&&new THREE.MeshStandardMaterial({map:tex('c',1,'me_'),normalMap:tex('n',0,'me_'),roughnessMap:tex('r',0,'me_'),roughness:1,metalness:0});if(me)me.name='me';
