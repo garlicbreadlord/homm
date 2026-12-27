@@ -29,7 +29,7 @@ const SPEC={
     wheels:[[-1.22,.34,1.25],[1.22,.34,1.25],[0,.28,-4.1]],radii:[.34,.34,.28],seat:[0,2.66,-3.0,1.69,1.95],door:-3,head:[[-.3,1.3,-5.4],[.3,1.3,-5.4]],tail:[[0,4.8,6.1],[0,4.8,6.1]],ends:[[-4.68,1.9,1.4],[4.68,1.9,1.4],[0,4.95,6]],
     box:[['B',0,1.95,-3.4,.7,.7,4],['B',0,1.95,3.2,.9,.75,3.2],['W0',-2.9,1.92,1.2,1.9,.14,2],['W1',2.9,1.92,1.2,1.9,.14,2],['T',0,3,5.3,2.5,1.6,1]],
     hull:R=>[[.68,.6,2.6,0,1.95,-.1,7600],[.4,.42,2,0,1.9,-4.9,300],[.7,.55,1.9,0,1.95,4.2,300],[1.85,.1,1.6,-2.85,1.93,1.2,300],[1.85,.1,1.6,2.85,1.93,1.2,300],[2.5,.07,.9,0,1.88,5.6,150],[.07,1,1.1,0,3.7,5,50]]},
-  airliner:{mass:38000,armor:5,vs:30,up:36,vm:66,acc:3.6,drag:.85,bank:.76,load:1.9,wide:1.9,roll:.85,pitch:.6,as:.23,sink:6,hard:9.5,wing:240,soft:9,fuel:4000,eye:[17,4.5],spool:.55,fold:1,
+  airliner:{mass:38000,armor:5,vs:30,up:36,vm:66,acc:4,drag:.85,bank:.76,load:1.9,wide:1.9,roll:.85,pitch:.6,as:.23,sink:6,hard:9.5,wing:240,soft:9,fuel:4000,eye:[17,4.5],spool:.55,fold:1,
     wheels:[[-2.7,.5,1.4],[-2.1,.5,1.4],[2.1,.5,1.4],[2.7,.5,1.4],[-.18,.38,-11],[.18,.38,-11]],radii:[.5,.5,.5,.5,.38,.38],seat:[-.62,3.6,-11.86,2.35,2.89],door:-8.6,head:[[-1,1.7,-3.4],[1,1.7,-3.4]],tail:[[0,9.6,14.8],[0,9.6,14.8]],ends:[[-13.3,3.2,4.2],[13.3,3.2,4.2],[0,4.2,14.5]],
     box:[['B',0,3.15,0,1.6,1.6,14],['W0',-7.2,2.5,1.4,5.9,.6,2.4],['W1',7.2,2.5,1.4,5.9,.6,2.4],['T',0,6,12.2,4.9,3.4,2.2]],
     hull:R=>[[1.45,1.4,11.5,0,3.15,-1.2,33500],[.9,1,2,0,3.6,12.2,300],[2.9,.25,2.2,-4.1,2.35,.6,1500],[2.9,.25,2.2,4.1,2.35,.6,1500],[3.1,.15,1.1,-10,2.9,3.2,400],[3.1,.15,1.1,10,2.9,3.2,400],[4.8,.1,1.2,0,4.25,12.6,200],[.12,2.3,1.6,0,7.2,12.6,200]]},
@@ -132,9 +132,9 @@ export class Planes{
   // What the last step of the world did to it that the air did not: it ran into something
   blow(v,l,V,wh,p,dt){const a=v.A,W=this.W,s=v.fly,o=a.set;if(!o)return;const dx=l.x-o.x,dy=l.y-o.y+(s.gas?0:g0*dt),dz=l.z-o.z,d=hypot(dx,dy,dz),V0=hypot(o.x,o.y,o.z);a.wait=max(0,(a.wait||0)-dt);
     // wheels to the ground after a while in the air
-    if(wh&&!a.was&&a.air>.5&&!s.gas){const sink=max(0,-(a.vy||0));W.log.push(['touch',+sink.toFixed(1)]);W.sfxRaw.play('gear_touch',{p:A(p),v:clamp(.4+sink*.2,.4,1.4),rate:v.kind==='airliner'?.8:1});if(V0>12)for(const w of v.wheelPos){if(w[2]<-1)continue;t1.set(w[0],.1,w[2]).applyQuaternion(v.q).add(v.pos);for(let i=0;i<3;i++)W.fx.p(t1,{x:o.x*.3+rnd(.4),y:.6+Math.random(),z:o.z*.3+rnd(.4)},{size:.3,grow:3,life:.9,col:[.75,.75,.76],a:.3,drag:1});}
+    if(wh&&!a.was&&a.high>.5&&!s.gas){const sink=max(0,-(a.vy||0));W.log.push(['touch',+sink.toFixed(1)]);W.sfxRaw.play('gear_touch',{p:A(p),v:clamp(.4+sink*.2,.4,1.4),rate:v.kind==='airliner'?.8:1});if(V0>12)for(const w of v.wheelPos){if(w[2]<-1)continue;t1.set(w[0],.1,w[2]).applyQuaternion(v.q).add(v.pos);for(let i=0;i<3;i++)W.fx.p(t1,{x:o.x*.3+rnd(.4),y:.6+Math.random(),z:o.z*.3+rnd(.4)},{size:.3,grow:3,life:.9,col:[.75,.75,.76],a:.3,drag:1});}
       W.shake(clamp(sink*.07,.05,.5),v.pos);if(sink>s.hard)return this.crash(v,V0,new V3(o.x,o.y,o.z).normalize());if(sink>s.sink){this.sag(v);this.harm(v,90,p);}}
-    a.was=wh;a.vy=l.y;if(d<1.8||a.wait>0)return;a.wait=.12;const at=v.pos.clone().addScaledVector(t1.set(o.x,o.y,o.z).normalize(),s.gas?v.span*.5:v.size[2]*.3);if(!s.gas)at.y+=1.2;
+    a.high=wh?0:(a.high||0)+dt;a.was=wh;a.vy=l.y;if(d<(wh&&V0<10?3.2:1.8)||a.wait>0)return;/* a rut in the grass while it rolls is nothing */a.wait=.12;const at=v.pos.clone().addScaledVector(t1.set(o.x,o.y,o.z).normalize(),s.gas?v.span*.5:v.size[2]*.3);if(!s.gas)at.y+=1.2;
     if(s.gas){W.sfx.impact('fabric',clamp(d*.12,.2,1),{p:at,size:3});W.sfxRaw.play('tent_flap',{p:A(at),v:clamp(d*.2,.3,1)});if(v===W.drive)W.shake(clamp(d*.05),at);return;}
     if(!v.wreck&&d>s.hard*1.15&&V0>s.soft)return this.crash(v,V0,t1.set(o.x,o.y,o.z).normalize().clone());W.sfxRaw.crash(d*1.3,{p:A(at)});W.fx.sparks(at,min(20,d*2.5|0),5);if(v===W.drive){W.shake(clamp(d*.07),at);if(d>6)W.hurt((d-6)*.035,null,'The crash');}this.harm(v,(d-1.2)**1.55*7,at);}
   float(v,dt,{dr,my,mx,nose,run,l,w,p,h,q,V}){const a=v.A,W=this.W,b=v.body3,s=v.fly,go=run,low=h<.5;a.rpm=damp(a.rpm,go?.25+.75*max(abs(my),abs(nose)*.5,abs(mx)*.4):0,1.4,dt);a.thr=a.rpm*go;a.air=low?0:a.air+dt;
@@ -150,7 +150,7 @@ export class Planes{
   edge(v,x,z,p,r){const E=this.W.size/2+22-v.span*.5,o=L.set(x,0,z);for(const k of['x','z']){const d=E-abs(p[k]),out=o[k]*sign(p[k]);if(out>0&&d<14)o[k]*=clamp(d/14);if(d<0)o[k]=-sign(p[k])*min(6,-d);}return o;}
   home(v,V,p,turn){const a=v.A,E=this.W.size/2+22-v.span*.5,hs=hypot(D.x,D.z)*V,R=hs*hs/max(1,turn),W=this.W;if(!a.back){for(const k of['x','z']){const o=D[k]*V*sign(p[k]);if(o>1&&E-abs(p[k])<R*clamp(o/hs+.25,.35,1.2)+hs*.7)a.back=1;}if(a.back&&v===W.drive&&W.t-this.said>12){this.said=W.t;W.ui.toast('This is the edge of the map. Turning back',3500);}}
     if(a.back){const d=max(1,hypot(p.x,p.z));if((-D.x*p.x-D.z*p.z)/d>.72*hypot(D.x,D.z)&&E-abs(p.x)>hs*.8&&E-abs(p.z)>hs*.8||hypot(p.x,p.z)<E*.4)a.back=0;else return atan2(p.x,p.z);}return null;}
-  wings(v,dt,{dr,my,mx,nose,run,l,w,p,h,q,V,wh,fs,ls}){const a=v.A,W=this.W,b=v.body3,s=v.fly,off=v.off,I=W.in,wn=(off.W0?0:.5)+(off.W1?0:.5),lame=wn<1||off.T||v.wreck,belly=!wh&&h<(v.nogear?1.2:.3)&&abs(l.y)<1.5;
+  wings(v,dt,{dr,my,mx,nose,run,l,w,p,h,q,V,wh,fs,ls}){const a=v.A,W=this.W,b=v.body3,s=v.fly,off=v.off,I=W.in,wn=(off.W0?0:.5)+(off.W1?0:.5),lame=wn<1||off.T||v.wreck,belly=!wh&&h<(v.nogear?1.2:.3)&&abs(l.y)<1.5&&(v.nogear||U.y<.85||V<6);
     // throttle and engine
     if(dr&&!v.wreck){const burn=v.kind==='jet'&&I.sprint&&run;if(burn)a.thr=1;else a.thr=clamp(a.thr+my*dt*(my>0?.6:.85));a.on=burn;}else if(v.aloft){a.on=0;a.thr=damp(a.thr,.45,.2,dt);}else{a.thr=0;a.on=0;}
     const weak=v.hp<150?.55+.45*v.hp/150:1,goal=run?(.2+.8*a.thr)*(v.hp<110&&sin(W.t*9)*sin(W.t*2.3)>.55?.6:1):0;a.rpm+=clamp(goal-a.rpm,-s.spool*.5*dt,s.spool*.5*dt);a.burn=damp(a.burn,a.on&&a.rpm>.7?1:0,4,dt);const pw=clamp((a.rpm-.2)/.8)*weak,brk=dr&&my<0&&a.thr<.02;
@@ -169,6 +169,8 @@ export class Planes{
     let aR;a.x=damp(a.x,back===null?mx:0,5,dt);if(back===null&&abs(a.x)>.04){aR=a.x*most;if(dr){this.ay=yv-a.x*.3;}}else aR=clamp(-V*1.5*wrap(ay-yv),-most,most);
     // left alone and slow it lets the nose down in time; only who pulls up stalls it
     const slow=V/s.vs;if(ap<.16)ap=min(ap,lerp(-.16,.3,clamp((slow-1.1)/.4)));ap=min(ap,((s.roof??330)-p.y)*.012);if(h<26&&!a.stall&&ap<gam+.05&&ap>-.5&&V>s.vs*.95&&!lame){const c=(1.1+max(0,h-.4)*.42)/V;ap=max(ap,-asin(min(.9,c)));}
+    // while it turns back by itself it also climbs over the hills out there
+    if(back!==null&&!lame&&V>s.vs)for(const t of[1,2.4,4]){const g=W.ter.h(p.x+l.x*t,p.z+l.z*t)+9+v.span*.3;ap=max(ap,min(.24,(g-p.y)/(V*t)));}
     if(a.stall){ap=-.42;if(slow>1.32||h<4){a.stall=0;if(dr)this.ap=min(this.ap,.08);}}
     let aV=g0*cos(gam)+clamp(V*2.1*(ap-gam),-1.1*g0,(s.load-1)*g0);const need=hypot(aR/s.wide,aV);if(need>am){const k=am/max(.01,need);if(slow<1.35&&need>av*1.03&&!a.stall){a.ht+=dt;if(a.ht>.35&&h>4&&!lame){a.stall=1;a.ht=0;a.side=Math.random()<.5?-1:1;W.log.push(['stall',v.kind]);}}aR*=k;aV*=k;}else a.ht=max(0,a.ht-dt);
     a.warn=!v.wreck&&dr&&h>2&&(a.stall||slow<1.13&&al>s.as*.62);if(a.warn&&W.t>(a.horn||0)){a.horn=W.t+.85;W.sfxRaw.play('stall_horn',{v:W.camMode?.9:.6});}
@@ -203,6 +205,8 @@ export class Planes{
     // trunks
     const trees=[],cx=ox>>4,cz=oz>>4,rc=Math.ceil(reach/16);if(oy-W.ter.h(ox,oz)<16)for(let a=-rc;a<=rc;a++)for(let c=-rc;c<=rc;c++)for(const t of W.solidGrid.get((cx+a)+','+(cz+c))||[]){if(hypot(t.x-ox,t.z-oz)>reach)continue;const r=t.sz[0]*.5;for(let y=.6;y<=t.sz[1];y+=1){loc(t.x,t.y+y,t.z,o);const n=test(o[0],o[1],o[2],r);if(n){trees.push([n,t]);break;}}}
     for(const[n,t]of trees){if(!fast)break;const e=this.trunk(t);if(t.tree===undefined){if(n==='B'&&V>s.soft*1.4)body+=160;continue;}if(v.kind==='airliner'||v.wreck){W.army.fell(e,dir,V*.4);if(n==='B')body+=60;else w[n==='T'?2:+n[1]]+=55;}else if(n==='B')body+=240;else{w[n==='T'?2:+n[1]]+=130;W.fx.splinters(new V3(t.x,t.y+2,t.z),12,[.45,.33,.2],.5,5,dir);W.fx.chips(new V3(t.x,t.y+3,t.z),16,[.2,.3,.12],.06,4,dir);W.sfxRaw.crash(V*.6,{p:[t.x,t.y+2,t.z],mat:'tree'});}}
+    // the cacti of Dry Wash go over; its rocks do not
+    if(W.desert&&oy-W.ter.h(ox,oz)<8)for(const t of W.desert.things)if(!t.down&&t.n!=='rock'&&hypot(t.x-ox,t.z-oz)<reach){loc(t.x,t.y+min(1.2,t.h*.6),t.z,o);if(test(o[0],o[1],o[2],t.r+.2)){W.desert.topple(t,{x:dir.x,z:dir.z});light+=t.n==='bush'?1:18;}}
     // a house that is still only a picture stands in the way all the same
     if(!v.wreck&&fast)for(const x of W.stream.lots){if(x.off||x.gone||x.B?.ready||abs(x.x-ox)>x.r+4||abs(x.z-oz)>x.r+4||oy+1>x.y+x.h*.8)continue;const e=x.l.e,c=cos(x.yaw),a=sin(x.yaw),dx=ox-x.x,dz=oz-x.z,X=dx*c-dz*a,Z=dx*a+dz*c;if(e&&X>e.x0&&X<e.x1&&Z>e.z0&&Z<e.z1){body+=600;break;}}
     if(!body&&!light&&!w[0]&&!w[1]&&!w[2])return;const at=first?first.wp.clone():v.pos.clone();if(W.t-(v.lc||0)>.22){v.lc=W.t;W.sfxRaw.crash(m?V*.5:'s',{p:A(at),mat:m?first?.p.snd:null});if(m){W.fx.dust(at,10,1.8,[.56,.52,.46],1+V*.06);W.fx.splinters(at,10,[.42,.3,.18],1.4,3+V*.15,dir);W.shake(clamp(V*.02),at);}}
@@ -228,7 +232,7 @@ export class Planes{
   lose(i){const b=this.bits.splice(i,1)[0];if(!b)return;this.W.scene.remove(b.o);this.W.phys.kill(b.e);}
   crash(v,V,dir){if(v.wreck===2||!v.body3)return;if(v.fly.gas)return;const W=this.W,mine=v===W.drive,nose=v.pos.clone().addScaledVector(dir,v.size[2]*.32);nose.y=max(nose.y+.8,W.ter.h(nose.x,nose.z)+.4);v.hp=0;W.fuel.wreck(v,1);v.wreck=2;v.aloft=0;W.log.push(['crash',v.kind,V|0]);W.sfxRaw.play('craft_crash',{p:A(nose),v:1.3,rate:{plane:1.1,jet:.95,airliner:.75}[v.kind]});W.fx.sparks(nose,40,9);W.fx.dust(nose,16,2.6,[.5,.45,.38],2);
     if(V>16){for(const n of['W0','W1','T'])if(Math.random()<(n==='T'?.4:.75))this.snap(v,n,dir,V);v.fuse=v.fuse0=.12;const big={plane:1,jet:2,airliner:4}[v.kind];for(let i=1;i<big;i++)W.fuel.later(.16*i,()=>W.fuel.boom('fuel',(v.body3?v.pos:nose).clone().addScaledVector(dir,(i-big*.5)*4),big>3?8.5:6.5,1.35));}else v.fuse=v.fuse0=1.8;
-    if(mine)W.hurt(clamp((V-7)*.04,.1,2),null,'The crash');}
+    if(mine)W.hurt(clamp((V-7)*.04,.1,2)*(v.armor>1?v.armor*2:1),null,'The crash');}/* its armour is against shells, not against the ground */
   repair(){while(this.bits.length)this.lose(0);for(const r of this.W.fleet.recs){const v=r.v;if(v?.A){v.A.rounds=600;v.A.load=4;}}}
 
   // ---- the jet's guns and missiles
