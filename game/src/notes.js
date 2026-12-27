@@ -46,7 +46,7 @@ export class Notes {
       { id: 'film', t: 'See yourself in a film', done: !!this.flags.film, h: 'The Roxy shows the news. First be in it' },
       { id: 'queen', t: 'See what lives under Dry Wash', done: !!this.flags.queen, h: 'It is large. Bring more than an axe' },
       { id: 'wall', t: 'Fill the wall at home', n: `${wall} of ${TOTAL}`, done: wall >= TOTAL, h: 'A present from everybody, and one of everything you meet out there' },
-    ].filter(o => !SPEC || SPEC.todo.includes(o.id));
+    ].filter(o => !SPEC || SPEC.todo.includes(o.id) || o.id === 'grow');
   }
 
   // ---------- opening it
