@@ -29,7 +29,7 @@ function exits(r, dir, j, deep) {
   else { if (good(j.to, j.dir, j.ts, deep)) o.push({ r: j.to, dir: j.dir, s: j.ts }); if (good(r, dir, j.s, deep)) o.push({ r, dir, s: j.s, on: 1 }); }
   return o;
 }
-const lane = r => r.mark === 'double' ? (r.w / 2 - 2.25) / 2 : min(r.w / 4, 2.1);
+const lane = r => r.mark === 'bike' ? 1.95 : r.mark === 'double' ? (r.w / 2 - 2.25) / 2 : min(r.w / 4, 2.1);
 export const place = (r, dir, s) => { const p = along(r, s), dx = p.dx * dir, dz = p.dz * dir, o = lane(r); return { x: p.x - dz * o, z: p.z + dx * o, dx, dz, o, w: r.w, lim: LIMIT[r.kind] }; };
 
 class Way {
