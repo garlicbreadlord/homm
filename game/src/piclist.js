@@ -1,0 +1,2 @@
+// Written by tools/pack_pics.py: which photograph lies where in assets/icons/icons_<sheet>.webp
+export const SHEETS={"weapons":{"cols":6,"rows":7,"ids":["assault","axe","blackhole","bow","crowbar","double","flamer","flashlight","glauncher","gravity","greatsword","grenade","hammer","katana","launcher","lever","lmg","magnum","minigun","pistol","plasma","portal","rail","rapier","ray","revolver","rifle","saber","shotgun","sky","smg","sniper","sofa","star","sword","tesla","wand"]}};
