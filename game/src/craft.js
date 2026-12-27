@@ -4,14 +4,14 @@ import * as THREE from 'three';
 import {pic} from './pics.js';
 import './pockets.css';
 const V3=THREE.Vector3,R=Math.random,pick=a=>a[R()*a.length|0];
-export const MATS={wood:'Wood',cloth:'Cloth',metal:'Metal',paper:'Paper',glass:'Glass',plastic:'Plastic',food:'Food',chem:'Chemicals',fire:'Fire',bone:'Claw and bone',silk:'Silk',feather:'Feathers',essence:'Shadow essence'};
-const OF={cloth:'socks shirt jeans*2 towel*2 cloth sponge shoes bandage hide*2 rope*3',metal:'cutlery spatula opener pan*3 pot*3 tray*2 can keys coins watch wrench*2 screwdriver*2 pliers*2 nails*2 tuna scrap*2',paper:'letters cards photo notebook*2 folder book*3 paper cereal cash',glass:'glassw jar beer bulb glasses mugs bowls plates',plastic:'pens tape*2 soda',food:'flour*2 milk eggs*2 cheese butter apple lettuce leftovers*2 pie*3 meat*3 fish*2',chem:'pills cleaner*2 soap toothpaste battery*2',fire:'matches lighter*2 candle',wood:'wood*2',bone:'claw*2 antler*3',silk:'silk*2',feather:'feather',essence:'essence'};
+export const MATS={wood:'Wood',cloth:'Cloth',metal:'Metal',paper:'Paper',glass:'Glass',plastic:'Plastic',food:'Food',chem:'Chemicals',fire:'Fire',bone:'Claw and bone',silk:'Silk',feather:'Feathers',essence:'Shadow essence',weed:'Weed'};
+const OF={cloth:'socks shirt jeans*2 towel*2 cloth sponge shoes bandage hide*2 rope*3',metal:'cutlery spatula opener pan*3 pot*3 tray*2 can keys coins watch wrench*2 screwdriver*2 pliers*2 nails*2 tuna scrap*2',paper:'letters cards photo notebook*2 folder book*3 paper cereal cash',glass:'glassw jar beer bulb glasses mugs bowls plates',plastic:'pens tape*2 soda',food:'flour*2 milk eggs*2 cheese butter apple lettuce leftovers*2 pie*3 meat*3 fish*2',chem:'pills cleaner*2 soap toothpaste battery*2',fire:'matches lighter*2 candle',wood:'wood*2',bone:'claw*2 antler*3',silk:'silk*2',feather:'feather',essence:'essence',weed:'weed'};
 export const WORTH={};for(const m in OF)for(const s of OF[m].split(' ')){const[id,n]=s.split('*');WORTH[id]=[m,+(n||1)];}
 // Where to look for each, shown while something is short
-const WHERE={wood:'trees, with an axe',cloth:'dressers and wardrobes',metal:'tool chests, kitchen cupboards',paper:'desks, filing cabinets',glass:'kitchen cupboards',plastic:'desks, fridges',food:'fridges, shops, or hunt and fish',chem:'bathrooms, under sinks',fire:'kitchen drawers',feather:'wild turkeys in the woods',bone:'deer antlers, hounds and big creatures',silk:'Weavers',essence:'Shadow Realm creatures'};
+const WHERE={wood:'trees, with an axe',cloth:'dressers and wardrobes',metal:'tool chests, kitchen cupboards',paper:'desks, filing cabinets',glass:'kitchen cupboards',plastic:'desks, fridges',food:'fridges, shops, or hunt and fish',chem:'bathrooms, under sinks',fire:'kitchen drawers',feather:'wild turkeys in the woods',bone:'deer antlers, hounds and big creatures',silk:'Weavers',essence:'Shadow Realm creatures',weed:'grows wild at the edge of the woods'};
 // Photographs (pics.js): the usual thing for each material, and what each recipe makes, best first
-const MPIC={wood:'i_wood',cloth:'i_cloth',metal:'i_scrap',paper:'i_notebook',glass:'i_glassw',plastic:'i_tape',food:'i_apple',chem:'i_cleaner',fire:'i_matches',bone:'i_claw',silk:'i_silk',feather:'i_feather',essence:'i_essence'};
-const RPIC={meal:['i_pot'],roast:['i_meat'],bullets:['i_ammo_pistol'],shells:['i_ammo_shotgun'],rifle:['i_ammo_rifle'],arrows:['i_arrows','bow'],arrows2:['i_arrows2','i_feather','bow'],campfire:['s_campfire'],crate:['crate'],charm:['i_essence'],tonic:['i_beer']};
+const MPIC={wood:'i_wood',cloth:'i_cloth',metal:'i_scrap',paper:'i_notebook',glass:'i_glassw',plastic:'i_tape',food:'i_apple',chem:'i_cleaner',fire:'i_matches',bone:'i_claw',silk:'i_silk',feather:'i_feather',essence:'i_essence',weed:'i_weed'};
+const RPIC={meal:['i_pot'],roast:['i_meat'],bullets:['i_ammo_pistol'],shells:['i_ammo_shotgun'],rifle:['i_ammo_rifle'],arrows:['i_arrows','bow'],arrows2:['i_arrows2','i_feather','bow'],campfire:['s_campfire'],crate:['crate'],growbox:['growbox'],labtable:['labtable'],charm:['i_essence'],tonic:['i_beer']};
 const photo=r=>{for(const id of RPIC[r.id]||[r.item?'i_'+r.item:r.gun]){const p=pic(id);if(p)return p;}return null;};
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
 export const RECIPES=[
@@ -31,6 +31,10 @@ export const RECIPES=[
   {id:'bow',n:'Bow',d:'Silent, with eight arrows',need:{wood:4,cloth:2},gun:'bow',ammo:['bow',8]},
   {id:'campfire',n:'Campfire',d:'Set down in front of you',need:{wood:3,fire:1},place:'campfire'},
   {id:'crate',n:'Wooden crate',d:'To climb on or hide behind',need:{wood:4},place:'crate'},
+  {id:'joint',n:'Joint',d:'Press O for your stash',need:{weed:1,paper:1},item:'joint'},
+  {id:'dust',n:'Realm dust',d:'One foot on the other side. Press O for your stash',need:{essence:1,glass:1},item:'dust'},
+  {id:'growbox',n:'Grow box',d:'For seeds of your own. Set down in front of you',need:{wood:4},place:'growbox'},
+  {id:'labtable',n:'Lab table',d:'Turns Frostcap, Moonpetal and Snowleaf into something else',need:{wood:2,metal:3,glass:2},place:'labtable'},
   {id:'charm',n:'Shadow charm',d:'Creatures ignore you for one minute',need:{essence:2,silk:1},do:(W,c)=>{if(W.creatures)W.creatures.calm=Math.max(W.creatures.calm||0,W.t+60);c.say('The creatures cannot see you for a minute');}},
   {id:'tonic',n:'Bone tonic',d:'Run faster for a minute and a half',need:{bone:2,food:1,essence:1},do:(W,c)=>{W.player.swift=W.t+90;c.say('You feel light on your feet');}}
 ];

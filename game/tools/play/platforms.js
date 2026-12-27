@@ -1,0 +1,4 @@
+// Hollow Pine: people wait on the three platforms, on the boards and not under them, and stay when a train comes in.
+const bad=[],out=[],ok=(n,c,x)=>{if(!c)bad.push(n+' '+JSON.stringify(x??''));};W.ui.playing=true;W.god=true;W.creatures.max=0;GAME.setTime('day');GAME.setWeather('clear');
+for(const[n,x,y,z]of[['North Road',50,11.256,-719.5],['Hollow Pine',719.5,6.242,68],['Mill Road',0,10.082,719.5]]){GAME.teleport(x,z,0);await GAME.settleWorld();P.p.y=y+.1;for(let i=0;i<30;i++){step(60);await sleep(1);}const L=W.posts.list.filter(p=>p.rail&&p.q&&hyp(p.x-x,p.z-z)<70);out.push(n+': '+L.length+' wait');ok('some wait at '+n,L.length>=3,L.length);for(const p of L)ok('on the boards at '+n,Math.abs(p.q.y-y)<.15&&Math.abs(p.q.pos.y-y)<.3&&hyp(p.q.x-p.x,p.q.z-p.z)<.6,[p.q.y,p.q.pos.y,p.q.x-p.x,p.q.z-p.z,p.q.state]);}
+return{out,bad};

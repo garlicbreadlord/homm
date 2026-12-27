@@ -273,6 +273,9 @@
 .army .low .sh,.army .mlow .mg{color:#ff7a66}.army .many .sh svg{height:32px}
 .army .lring{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;fill:none;stroke:rgba(0,0,0,.45);stroke-width:3}.army .lring .k{stroke:#f2c14e;stroke-dasharray:100;transform:rotate(-90deg)}
 
+.alt{display:none}.dash.flying{grid-template-columns:auto auto}.dash.flying .gear{display:none}.dash.flying .alt{display:flex;align-items:baseline;gap:7px;grid-row:1;grid-column:2}.alt b{font-weight:200;font-size:52px;line-height:.9;font-variant-numeric:tabular-nums;min-width:2.3em;text-align:right}.alt span{color:var(--dim)}
+.air .warn{position:absolute;left:50%;top:26%;transform:translateX(-50%);font-size:22px;font-weight:600;color:#ff7a66;white-space:nowrap}.air .gunp{opacity:.85}.air [hidden]{display:none}
+
 .xyz{position:absolute;right:24px;top:calc(224px + var(--st));width:188px;text-align:center;white-space:pre;color:#fff;font-weight:600;font-size:13px;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000,0 0 5px rgba(0,0,0,.9),0 0 12px rgba(0,0,0,.6)}
 .xyz.up{top:calc(24px + var(--st))}
 .town .at{position:absolute;left:50%;top:18px;transform:translateX(-50%);white-space:pre;padding:5px 12px;border-radius:6px;background:rgba(11,13,15,.6);color:#fff;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;pointer-events:none}
@@ -376,7 +379,7 @@
 .wside{display:flex;align-items:center;gap:4px;padding-right:10px;font-size:14px}.ui .wside button{padding:0 9px;min-height:34px;font-size:14px;color:#cfd7dc;border-radius:3px}.ui .wside button:hover{background:rgba(238,241,243,.18)}.ui .wside .bad{color:#ff9d8a}
 .wside input,.wnew input,.wnew select{min-height:40px;padding:0 10px;font:inherit;font-size:16px;color:var(--w);background:rgba(8,10,12,.6);border:1px solid rgba(238,241,243,.28);border-radius:3px;user-select:text;-webkit-user-select:text}.wside input{width:170px;min-height:34px}.wnew select option{color:#111;background:#fff}
 .wnew{display:grid;gap:12px;margin-top:24px;padding-top:18px;border-top:1px solid rgba(238,241,243,.16)}.wnew h3{font-weight:500;font-size:18px;margin:0}.wnew label{display:grid;gap:5px}.wnew label span{font-size:14px;color:#aeb8be}.wnew .seg{justify-self:start}.ui .wnew .seg button{min-height:38px;padding:0 18px}.ui .wnew .btn.main{justify-self:start;margin-top:4px}
-.ready{position:absolute;inset:0;pointer-events:auto;z-index:30;display:grid;place-items:center;background:rgba(10,17,22,.72)}.ready[hidden]{display:none}.ready>div{display:grid;gap:8px;min-width:300px;text-align:center}.ready h2{font-weight:300;font-size:44px;margin:0}.ready p{margin:0 0 14px;color:#cfd7dc}.ui .ready button{min-height:46px;font-size:17px;border-radius:3px;color:#cfd7dc}.ui .ready .play{background:var(--w);color:#0a0c0e;font-weight:600}
+.ready:not(.shells){position:absolute;inset:0;pointer-events:auto;z-index:30;display:grid;place-items:center;background:rgba(10,17,22,.72)}.ready:not(.shells)[hidden]{display:none}.ready>div{display:grid;gap:8px;min-width:300px;text-align:center}.ready h2{font-weight:300;font-size:44px;margin:0}.ready p{margin:0 0 14px;color:#cfd7dc}.ui .ready button{min-height:46px;font-size:17px;border-radius:3px;color:#cfd7dc}.ui .ready .play{background:var(--w);color:#0a0c0e;font-weight:600}
 
 /* six things are as much as one carries in the battle royale */
 .in-royale .belt .slot:nth-child(n+7){display:none}

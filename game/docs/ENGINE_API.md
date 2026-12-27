@@ -211,3 +211,11 @@ On a frozen lake (`ice: 1`) there are holes instead of jetties (`spots` with `ic
 `across(W, from, to)` gives the way on foot round houses, fences and water, 2 m at a time, as corners: `{path, left}`, or null
 beyond about 70 m. `open(W, a, b)` says whether nothing stands in the straight line. Used by whoever follows the player
 (`people.follow`, state `tail`: friends, passengers, Officer Hale) and by the battle royale (`royale.cut`). Test: `follow`, on every map.
+
+## Drugs: growing, making, using (`garden.js`, `high.js`, `greens.js`, `trip.js`)
+All invented: no real recipe, amount or method belongs in here. `W.garden.wild`: about 60 wild plants at fixed places of each map (`CROPS` says where each kind likes
+to stand; never in a yard, on a road or under a tree), back ten minutes after picking. `growbox` and `labtable` are toolbox things and recipes (K). A grow box keeps
+`T.grow = {k, g, w}` (kind, grown 0..1, water 0..1), saved with worlds (`g`) and with the home (three more numbers in a row). Dry plants wait, they do not die. The lab
+is watching a color: `COOK` has the seconds in which it is right (2), before that 1, after that 0, and the flask blows up. `W.high.use(id)`, `STUFF` is the table of what
+each does, `W.high.clear()` ends everything (death, leaving). `W.trip.want` is what the picture shows, `W.trip.k` its strength (Settings). Stash: O. Not in the story and
+the battle royale. Tests: `node tools/play.mjs garden`, and `tools/worlds_check.mjs` for the save. Pictures: `tools/greens_sheet.mjs`, `tools/trip_sheet.mjs`.

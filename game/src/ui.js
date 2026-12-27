@@ -59,7 +59,7 @@ function facts(id, g, am) {
 const KEYS = [
   ['On foot', [['W A S D', 'Walk'], ['Shift', 'Run'], ['Space', 'Jump, climb, swim up'], ['Space on landing', 'Keep your speed'], ['A or D, and turn', 'Gain speed in the air'], ['Z or Ctrl', 'Crouch'], ['E', 'Use, open, say hello, get in'], ['Left click', 'Use what you hold, punch'], ['Right click', 'Aim'], ['Hold C', 'Zoom, the wheel changes it'], ['R', 'Reload'], ['F', 'Flashlight'], ['V', 'See yourself']]],
   ['Driving', [['W A S D', 'Drive'], ['Space', 'Handbrake'], ['H', 'Horn'], ['F', 'Headlights'], ['V', 'Next view'], ['E', 'Get out'], ['Tank', 'Left click cannon, right click gun'], ['Helicopter', 'Space up, Z down']]],
-  ['Your things', [['J', 'Notebook'], ['M', 'Town map'], ['I', 'Pockets'], ['K', 'Crafting'], ['Q or Tab', 'Toolbox'], ['1 to 9', 'Pick a slot']]],
+  ['Your things', [['J', 'Notebook'], ['M', 'Town map'], ['I', 'Pockets'], ['K', 'Crafting'], ['O', 'Stash'], ['Q or Tab', 'Toolbox'], ['1 to 9', 'Pick a slot']]],
   ['Making things', [['G', 'Creative mode'], ['Space twice', 'Fly, in creative mode'], ['X, U', 'Delete, undo'], ['T', 'Change what you look at'], ['B', 'Spectator mode'], ['/', 'Command line'], ['F3', 'Frame counter'], ['Enter', 'Chat with friends']]]];
 const keyList = L => `<dl class="how">${L.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`, keyPage = () => `<div class="keys">${KEYS.map(([n, L]) => `<section><h3>${n}</h3>${keyList(L)}</section>`).join('')}</div>`;
 const TOUCH = [['Left side', 'Drag to move, push far to run'], ['Right side', 'Drag to look'], ['Hand button', 'Use, open, get in'], ['Grid button', 'Item menu'], ['Slots', 'Tap to switch']];
@@ -74,7 +74,7 @@ export class UI {
     this.lookMode = this.touch ? 'touch' : 'lock';   // 'lock' | 'drag' | 'touch'
     this.playing = false; this.menuOpen = false; this.paused = false; this.driving = false;
     this.items = []; this.slots = Array(9).fill(null); this.sel = 0; this.tab = 'weapons';
-    this.settings = { quality: 'auto', volume: .8, sens: 1, invert: false, steer: 1, fov: 75, minimap: true, coords: true, bars: true, blood: true, creatures: true, music: true, law: true, fps: false, ...BLANK };
+    this.settings = { quality: 'auto', volume: .8, sens: 1, invert: false, steer: 1, trip: 1, fov: 75, minimap: true, coords: true, bars: true, blood: true, creatures: true, music: true, law: true, fps: false, ...BLANK };
     this.world = { time: 'day', weather: 'clear', fog: 0, slowmo: false, passing: false };
     this.held = new Set(); this.keys = {}; this.move = [0, 0];
     this.load();
@@ -151,7 +151,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
         ${CONTROLS.slice(1).map(([k, n, l]) => `<div class="row pick"><span>${n}</span>${seg(k, 'settings', l)}</div>`).join('')}
         <div class="row"><span>See which part slows this computer down</span><button class="btn" data-r="costs">Test it</button></div>`}</section>
       <section data-p="settings" class="form" hidden>
-                ${range('volume', 'settings', 0, 1, .05, 'Sound volume')}${range('sens', 'settings', .2, 3, .1, 'Look speed')}${range('steer', 'settings', .5, 2, .1, 'Car steering speed')}${range('fov', 'settings', 60, 100, 1, 'Field of view')}
+                ${range('volume', 'settings', 0, 1, .05, 'Sound volume')}${range('sens', 'settings', .2, 3, .1, 'Look speed')}${range('steer', 'settings', .5, 2, .1, 'Car steering speed')}${range('fov', 'settings', 60, 100, 1, 'Field of view')}${range('trip', 'settings', 0, 1, .05, 'Picture effects of drugs')}
         ${sw('invert', 'settings', 'Flip up and down look')}${sw('minimap', 'settings', 'Small map in the corner')}${sw('coords', 'settings', 'Coordinates')}${sw('bars', 'settings', 'Health bars')}${sw('blood', 'settings', 'Blood')}${sw('creatures', 'settings', 'Creatures')}${sw('music', 'settings', 'Music')}${sw('law', 'settings', 'Officer Hale comes when people get hurt')}${this.touch ? '' : sw('fps', 'settings', 'Frame counter (F3)')}</section>
     </div>
     <aside data-r="side"></aside>
@@ -284,10 +284,10 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     this.$.prompt.hidden = !p; this.root.classList.toggle('can-use', !!p);
     if (p) { this.$.pkey.textContent = this.touch ? 'Tap' : p.key || 'E'; this.$.plabel.textContent = p.label; }
   }
-  setDriving(on) {
+  setDriving(on, own) { // own: tells its keys itself
     if (on === this.driving) return; this.driving = on; this.releaseAll();
     this.root.classList.toggle('driving', on); this.$.dash.hidden = !on; this.$.belt.hidden = on; if (!on && this.$.tip.dataset.for === 'drive') this.$.tip.hidden = true;
-    if (on && this.tip('drive', [['W A S D', 'drive'], ['Space', 'handbrake'], ['V', 'next view'], ['H', 'horn'], ['F', 'lights'], ['E', 'get out']])) { /* shown */ } else if (on) this.endTip();
+    if (on && own) this.endTip(); else if (on && this.tip('drive', [['W A S D', 'drive'], ['Space', 'handbrake'], ['V', 'next view'], ['H', 'horn'], ['F', 'lights'], ['E', 'get out']])) { /* shown */ } else if (on) this.endTip();
   }
   setSpeed(mph, gear = 'D', rpm = 0) {
     const s = Math.round(Math.abs(mph)); if (s !== this._spd) this.$.spd.textContent = this._spd = s;

@@ -1,0 +1,19 @@
+// Pictures of the railway. PAGE=1 ARG='{"p":["station","gate"]}' node tools/play.mjs rail_pics 640 360
+const R=W.rail,L=R.L,[T1,T2]=R.trains,H=id=>L.halts.find(h=>h.id===id),on=s=>L.wrap(s),place=(t,s,v=0,w=0)=>{t.s=on(s);t.v=v;t.dwell=w;t.em=0;t.settle();R.plan(t);};if(W.people)W.people.on=0;
+const cam=async(s,x,h,ls,lx,lh)=>{const p=L.at(s),X=p.x-p.dz*x,Z=p.z+p.dx*x,y=Math.max(L.y(s),W.ter.h(X,Z))+h,q=L.at(ls),a=q.x-q.dz*lx-X,b=q.z+q.dx*lx-Z,c=L.y(ls)+lh-y-1.66;await GAME.go(X,Z,Math.atan2(-a,-b),y);P.p.y=y;W.creative.fly=1;GAME.look(Math.atan2(-a,-b),Math.atan2(c,hyp(a,b)));for(let i=0;i<14;i++){GAME.step(1/60,1,true);await sleep(90);P.p.set(X,y,Z);P.pp.copy(P.p);}for(let i=0;i<8;i++)R.show.update(W.cam.position);},shot=async n=>{GAME.step(1/60,1,true);await sleep(100);GAME.step(1/60,1,true);await snap('/tmp/pics/trains_'+n+'.png');};
+// a spot beside the line from which nothing stands before the place ls
+const spot=(ls,lx,r0,r1,h,side=1)=>{const T=W.scat.T.list,q=L.at(ls),a=q.x-q.dz*lx,b=q.z+q.dx*lx;let best=null;for(let r=r0;r<=r1;r+=2)for(let u=-r;u<=r;u+=2){const x=Math.sqrt(r*r-u*u);if(x<7)continue;const p=L.at(ls+u),X=p.x-p.dz*x*side,Z=p.z+p.dx*x*side,l=hyp(a-X,b-Z);let m=9;for(const t of T){const vx=t.x-X,vz=t.z-Z,k=Math.min(l,Math.max(0,(vx*(a-X)+vz*(b-Z))/l)),d=hyp(vx-(a-X)/l*k,vz-(b-Z)/l*k);if(d<m)m=d;if(m<1.5)break;}const g=m-Math.abs(u)*.01;if(!best||g>best[0])best=[g,ls+u,x*side];}return best;};
+const f={
+ async station(){const h=H('pine');place(T1,h.s+47.5,0,60);place(T2,3500);await cam(h.s0-6,10,1.8,h.s+10,1,1.5);await shot('station');},
+ async platform(){const h=H('pine');place(T1,h.s-250,0,60);place(T2,3500);await cam(h.s0+22,2.6,1.3,h.s0+34,4.6,2.6);await shot('platform');},
+ async board(){const h=H('pine');place(T1,h.s-120,0,60);place(T2,3500);await cam(h.s0+30,2.6,1.25,h.s0+30.2,4.9,2.7);await shot('board');},
+ async gate(){const c=L.pass.find(c=>c.road==='main'&&c.x>0);place(T1,c.s-55,3,0);place(T2,3500);await cam(c.s+5,19,.6,c.s-1,0,1.7);T1.s=on(c.s-30);T1.v=0;T1.dwell=99;R.trains[0].next=0;for(const x of R.cross)if(x.c===c){x.on=1;x.t=9;x.u=0;R.due=()=>true;R.pose(x);}await shot('gate');delete R.due;},
+ async coach(){const h=H('pine');place(T1,h.s+300,0,99);place(T2,3500);await cam(h.s+250,8,1,h.s+300,0,1);W.creative.fly=0;W.aboard.board(T1,1,0,7);P.yaw=T1.cars[1].yaw;P.pitch=-.05;for(let i=0;i<5;i++){GAME.step(1/60,1,true);await sleep(150);}await shot('coach');},
+ async cab(){place(T1,1750,0,0);place(T2,3500);await cam(1740,8,1,1760,0,1);W.creative.fly=0;R.board(T1,0,0,0,1);GAME.step(1/60,20);T1.v=14;for(let i=0;i<5;i++){GAME.step(1/60,1,true);await sleep(150);}await shot('cab');W.third.set(1);for(let i=0;i<5;i++){GAME.step(1/60,1,true);await sleep(150);}await shot('cab3');W.third.set(0);W.aboard.leave();},
+ async freight(){place(T2,2700,15);place(T1,5000);const b=spot(2675,0,14,34,1);say(b.join(' '));await cam(b[1],b[2],1.2,2675,0,2);place(T2,2705,15);await shot('freight');},
+ async bridge(){const s=L.spans[0];place(T2,s.s+40,0,99);place(T1,5000);const b=spot(s.s,0,16,34,1);say(b.join(' '));await cam(b[1],b[2],.6,s.s,0,-3);await shot('bridge');},
+ async bridge2(){const s=L.spans[1];place(T1,s.s+30,0,99);place(T2,3000);const b=spot(s.s,0,10,24,1);say(b.join(' '));await cam(b[1],b[2],.8,s.s,0,-1);await shot('bridge2');},
+ async track(){place(T1,5000);place(T2,3500);await cam(1200,1.2,.6,1230,0,0);await shot('track');},
+ async steps(){const h=H('pine');place(T1,h.s+47.5,0,60);place(T2,3500);await cam(h.s0+37,8,.3,h.s0+52,5.5,.6);await shot('steps');},
+ async map(){for(let i=0;i<80&&!W.map.ready;i++){GAME.step(1/60,1);await sleep(100);}W.map.toggle(true);await sleep(300);W.map.v.k=0;W.map.v.x=W.map.v.z=0;W.map.hold();W.map.draw();await sleep(300);await snap('/tmp/pics/trains_map.png');}};
+for(const n of ARG.p||Object.keys(f)){await f[n]();W.creative.fly=0;say(n);}

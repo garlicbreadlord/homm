@@ -63,7 +63,7 @@ export class Worlds {
   build(list) {
     const W = this.W, C = W.creative; for (const o of list) {
       if (!nums(o.p) || o.p.length !== 8) continue; const it = o.i ? C.items.find(i => i.id === o.i) : null; if (o.i && !it) continue; const [x, y, z, a, b, c, d, sc] = o.p;
-      try { const T = it ? C.fresh(it) : { it: null, name: o.n || 'Thing', ps: o.ps, lights: o.li || [], use: o.us || [], doors: [], q: new THREE.Quaternion() }; if (!it) T.bb = C.size(T.ps); Object.assign(T, { x, y, z, sc }); T.q.set(a, b, c, d).normalize(); if (o.b) T.box = o.b; C.build(T); if (o.l && T.ps) this.loose.push(T); } catch (e) { console.warn('worlds', e); }
+      try { const T = it ? C.fresh(it) : { it: null, name: o.n || 'Thing', ps: o.ps, lights: o.li || [], use: o.us || [], doors: [], q: new THREE.Quaternion() }; if (!it) T.bb = C.size(T.ps); Object.assign(T, { x, y, z, sc }); T.q.set(a, b, c, d).normalize(); if (o.b) T.box = o.b; if (o.g?.k) T.grow = { k: o.g.k, g: +o.g.g || 0, w: +o.g.w || 0 }; C.build(T); if (o.l && T.ps) this.loose.push(T); } catch (e) { console.warn('worlds', e); }
     }
     C.undo.length = 0;
   }
@@ -98,7 +98,7 @@ export class Worlds {
   }
   parked() {
     const F = this.W.fleet, at = r => { const p = r.v?.pos || r, q = r.v?.q || r.q; return { p, q }; }, mine = new Set(this.cars0.map(c => c.r)), moved = [], gone = [], cars = [], own = r => !r.wreck && ((r.v || r.v0)?.wreck || (r.v || r.v0)?.flat);
-    this.cars0.forEach(({ r, x, z }, i) => { if (/^waymo$/.test(r.kind)) return; if (!F.recs.includes(r) || own(r)) return gone.push(i); const { p, q } = at(r); if (q && hypot(p.x - x, p.z - z) > .6) moved.push([i, r2(p.x), r2(p.y), r2(p.z), r3(q.x), r3(q.y), r3(q.z), r3(q.w)]); }); // a burnt out wreck is towed away
+    this.cars0.forEach(({ r, x, z }, i) => { if (/^waymo$/.test(r.kind)) return; if (!F.recs.includes(r) && !r.hid || own(r)) return gone.push(i); const { p, q } = at(r); if (q && hypot(p.x - x, p.z - z) > .6) moved.push([i, r2(p.x), r2(p.y), r2(p.z), r3(q.x), r3(q.y), r3(q.z), r3(q.w)]); }); // a burnt out wreck is towed away
     const f = new THREE.Vector3(), t = new THREE.Quaternion(); for (const r of F.recs) { if (mine.has(r) || r.man || own(r) || r.kind === 'waymo' || cars.length >= CARS) continue; const { p, q } = at(r); let yaw = r.yaw || 0; if (q) { f.set(0, 0, -1).applyQuaternion(t.set(q.x, q.y, q.z, q.w)); yaw = atan2(-f.x, -f.z); } cars.push([r.kind, r.hex || null, r2(p.x), r2(p.y), r2(p.z), r2(yaw)]); }
     return { moved, gone, cars };
   }
@@ -107,11 +107,11 @@ export class Worlds {
       if (L.length >= ROOM) break; if (T.gone || T.ghost || T.nid || T.v || T.car || !T.it?.id && !T.ps) continue; if (T.ps && !T.B && !T.d) continue; if (T.B) { let n = 0; for (let i = 0; i < T.B.n; i++) n += !!T.B.isDead(i); if (n > T.B.n / 2) continue; } if (T.o && (T.o.dead || T.o.gone)) continue;
       C.pose(T); const w = T.o?.pos || T, o = { p: [r3(w.x), r3(T.o ? T.y : w.y), r3(w.z), ...['x', 'y', 'z', 'w'].map(k => r3(T.q[k])), r3(T.sc)] }; if (!nums(o.p)) continue;
       if (T.it?.id && T.it.id !== 'copy' && C.items.some(i => i.id === T.it.id)) o.i = T.it.id; else if (T.ps) { o.n = T.name; o.ps = T.ps; if (T.lights?.length) o.li = T.lights; if (T.use?.length) o.us = T.use; } else continue;
-      if (T.d || this.loose.includes(T)) o.l = 1; if (T.box) o.b = T.box; L.push(o);
+      if (T.d || this.loose.includes(T)) o.l = 1; if (T.box) o.b = T.box; if (T.grow) o.g = { k: T.grow.k, g: r3(T.grow.g), w: r2(T.grow.w) }; L.push(o);
     } return L;
   }
   keep() {
-    const W = this.W, u = W.ui, C = W.creative, P = W.player, st = W.store; if (!this.in || W.realm?.on || W.flat?.on || !W.ready) return; const c = W.drive?.pos || P.p, y = max(c.y, W.ter.h(c.x, c.z)); // the other side of an arch is not a place to come back to
+    const W = this.W, u = W.ui, C = W.creative, P = W.player, st = W.store; if (!this.in || W.realm?.on || W.flat?.on || !W.ready) return; const c = W.metro?.below ? W.metro.home() : W.drive?.pos || P.p, y = max(c.y ?? -99, W.ter.h(c.x, c.z)); // the other side of an arch is not a place to come back to
     this.s = { t: Date.now(), p: [r2(c.x), r2(y), r2(c.z), r2(P.yaw), r2(P.pitch)], hp: r2(P.hp), mode: C.on ? 'creative' : C.spec ? C.back || 'creative' : 'survival', fly: C.flying ? 1 : 0, slots: u.slots.map(i => (i && i.id !== 'copy' ? i.id : null)), sel: u.sel, am: Object.fromEntries(Object.entries(W.am).map(([k, a]) => [k, [a.c, a.s]])), bat: r2(W.bat),
       sky: { time: W.time, weather: u.world.weather, fog: u.world.fog, passing: u.world.passing }, ...this.broken(), trees: [...W.scat.gone], ...this.parked(), things: this.things() };
     const l = worldList(), w = l.find(w => w.id === this.id); if (!w) return; const ok = put(blob(this.id), JSON.stringify(this.s)); W.home?.keepPurse(); w.played = Date.now(); store(l);
