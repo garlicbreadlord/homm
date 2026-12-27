@@ -3,10 +3,10 @@
 //   W.posts = new Posts(W)   update(dt)   n: how many are out
 import { SPEC } from './maps/index.js';
 const { hypot, sin, cos, atan2, min, random } = Math, NEAR = 75, FAR = 95;
-const SAY = ['Move along.', 'The gate is open until dusk.', 'Nothing to see up here but the view.', 'I have been standing here since sunrise. My feet say longer.', 'Halt! No, go on. I just like saying it.'];
+const SAY = SPEC?.era === 'japan' ? ['Keep to the road. It is the only thing here that does.', 'The keep is open. Mind your head on the third stair.', 'If you see a man all in black: you did not see him.', 'The blossoms fall for ten days. I have swept for nine.', 'Do not go to the tomb. Or go, and run well.'] : ['Move along.', 'The gate is open until dusk.', 'Nothing to see up here but the view.', 'I have been standing here since sunrise. My feet say longer.', 'Halt! No, go on. I just like saying it.'];
 export class Posts {
   constructor(W) { this.W = W; this.t = 1; this.n = 0; this.list = (SPEC?.posts?.() || []).map(p => ({ ...p, q: null, wait: 0 })); }
-  get most() { const q = this.W.q; return q.low || q.lite ? 4 : q.dim ? 6 : 10; }
+  get most() { const q = this.W.q, k = (SPEC.postsMost || 10) / 10; return Math.round((q.low || q.lite ? 4 : q.dim ? 6 : 10) * k); }
   update(dt) {
     const W = this.W; if (!this.list.length) return;
     for (const p of this.list) if (p.q) this.tend(p, dt);
@@ -16,7 +16,7 @@ export class Posts {
     this.n = this.list.filter(p => p.q).length; if (off || this.n >= this.most) return;
     const p = this.list.filter(p => !p.q && p.d < NEAR && p.wait < W.t).sort((a, b) => a.d - b.d)[0]; if (!p) return;
     const q = W.people.spawn(p.x, p.z, { still: 1, mine: 1, y: p.y, yaw: p.yaw, costume: p.costume, ...(p.wizard ? { wizard: 1 } : {}) }); if (!q) return;
-    Object.assign(q, { brave: 1, post: p, asked: 1, about: p.say || SAY[random() * SAY.length | 0] }); if (p.y != null) Object.assign(q, { y0: p.y, y: p.y, fy: p.y, gf: () => p.y }); W.people.place(q); p.q = q; this.n++;
+    Object.assign(q, { brave: 1, post: p, asked: 1, about: p.clay ? '' : p.say || SAY[random() * SAY.length | 0] }); if (p.y != null) Object.assign(q, { y0: p.y, y: p.y, fy: p.y, gf: () => p.y }); W.people.place(q); p.q = q; this.n++;
   }
   // back to the post after a shove
   tend(p, dt) {

@@ -10,12 +10,11 @@ const mound=(x,z,M,rx,rz,out,sm)=>1-sm(0,out,hypot(max(0,abs(x-M.x)-rx),max(0,ab
 const nearTomb=(x,z)=>hypot(x-TOMB.x,z-TOMB.z);
 let horses=[];
 const CLAY=[];for(let i=0;i<3;i++)for(let k=0;k<5;k++)CLAY.push([-8+k*4,-5.2+i*4.4]); // where the clay soldiers stand in their hall
-const CLOTH=['#2f3f5e','#4a3a30','#5a5c60','#3c4f3c','#5b3a4c','#7a4a3a','#6a6248','#8a3a34','#3f6a72'];
 export const japan={
   id:'japan',name:'Sakuradani',about:'A white castle over a valley of cherry trees, samurai, ninjas and an army of clay',size:900,start:'main',spawn:{x:9,z:176,yaw:0},
   old:1,exact:1,noJetties:1,swap:{vinyl:'thatch',cedar:'tatami'},crowd:1,cherry:1,
   match:{x:0,z:-10,r:385,high:270},
-  era:'japan',folk:(x,z,r)=>cd(x,z)<30&&r()<.75||r()<.14?'samurai':{costume:'ninja',hat:false,top:CLOTH[floor(r()*CLOTH.length)],bottom:['#2a2c33','#3a3029','#40434a'][floor(r()*3)]}, // who wears what (COSTUME in body.js)
+  era:'japan',folk:(x,z,r)=>cd(x,z)<30&&r()<.75||r()<.14?'samurai':'kimono', // who wears what (COSTUME in body.js)
   rifts:[['Castle arch',140,-250],['Pagoda arch',-296,-40],['Tomb arch',-330,-250],['Shrine arch',330,-30],['River arch',-140,330]],
   homes:[[/^machi\/ma_narrow/,160,'The weaver’s house'],[/^machi\/ma_house/,280,'The town house'],[/^jp_farm/,140,'The thatched farmhouse']],
   todo:['favor','home','hunt','realm','dinner','six','thief','company','fish'],

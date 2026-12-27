@@ -30,7 +30,8 @@ void lodFade(){ float n=ignz(); if(uLod.y>0.&&n>smoothstep(uLod.x,mix(uLod.x,uLo
 vec3 treeTint(float r,float tone){ vec3 t=mix(vec3(.80,.92,.80),vec3(1.08,1.02,.84),r); t=mix(t,vec3(1.5,1.12,.55),smoothstep(.965,1.,fract(r*7.13))*.7); return t*mix(.80,1.22,tone); }
 `;
 // Blossom is no leaf: what is pink or white takes none of the green and gold of the trees, but the pink of the cherry, a little different on each
-const PINK=SPEC?.cherry?'float bl=smoothstep(.93,1.02,diffuseColor.b/max(diffuseColor.g,.001))*step(.22,diffuseColor.r); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b))*mix(vec3(1.02,.74,.81),vec3(1.05,.86,.89),fract(vRnd*5.3)),bl);':'';
+// (c is the picture's own colour, before any tint)
+const PINK=SPEC?.cherry?'float bl=smoothstep(.90,1.,c.b/max(c.g,.001))*step(.16,c.r); diffuseColor.rgb=mix(diffuseColor.rgb,min(max(max(c.r,c.g),c.b)*1.12,.94)*mix(vec3(1.,.55,.67),vec3(1.,.74,.81),fract(vRnd*5.3)),bl);':'';
 const LEAF=`{ vec4 c=texture2D(tLeaf,vQ); vec3 cx=dFdx(vWP),cy=dFdy(vWP),cn=normalize(cross(cx,cy)); // a spray seen from its edge would show as a streak: it thins out instead
   c.a*=smoothstep(.10,.34,abs(dot(cn,normalize(cameraPosition-vWP)))); float aa=(c.a-.42)/max(fwidth(c.a),.0001)+.5; if(aa<uCut)discard;
   diffuseColor=vec4(c.rgb*uTint*treeTint(vRnd,vCol.b)*1.5,clamp(aa,0.,1.)); gAO=vCol.r; gRough=1.; gUv=vQ; ${PINK} }`;

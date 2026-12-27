@@ -443,7 +443,7 @@ const PARKS=MP?MP.parks(areas):[[green,16,3],[areas.find(a=>a.k==='park'),26,3],
 // No street tree right before the door of a public building: the town hall and the church are there to be seen from the road
 if(MP?.fewer)for(let i=streetTrees.length;i--;){const t=streetTrees[i],v=sin(t.x*12.9898+t.z*78.233)*43758.5453;if(t.street&&v-floor(v)<MP.fewer){streetTrees.splice(i,1);const j=decals.findIndex(d=>d.k===5&&d.x===t.x&&d.z===t.z);if(j>=0)decals.splice(j,1)}}
 if(MP?.old)streetTrees.length=0;
-for(const t of MP?.trees?.()||[])streetTrees.push({k:t.k,x:f3(t.x),z:f3(t.z),s:t.s||f3(.55+r0()*.2),yaw:f3(r0()*6.28)});
+for(const t of MP?.trees?.()||[])if(!MP.cherry||!lotAt(t.x,t.z,1.4)&&!((roadsAt(t.x,t.z)[0]?.e??9)<.9)&&waterD(t.x,t.z)>.6)streetTrees.push({k:t.k,x:f3(t.x),z:f3(t.z),s:t.s||f3(.55+r0()*.2),yaw:f3(r0()*6.28)});
 for(const l of lots)if(/^(townhall|church|library|school|bank|police|postoffice|firestation|cinema|clinic)$/.test(l.plan))for(let i=streetTrees.length;i--;){const t=streetTrees[i],dx=t.x-l.x,dz=t.z-l.z,c=cos(l.yaw),n=sin(l.yaw),x=dx*c-dz*n,z=dx*n+dz*c;if(z>0&&z<l.e.z1+l.setback+9&&abs(x-(l.front||0))<5.5)streetTrees.splice(i,1)}
 for(const[a,n,k]of PARKS)for(let i=0,t=0;i<n&&t<n*12;t++){const x=(r0()-.5)*(a.w-5),z=(r0()-.5)*(a.d-5),[u,v]=toW(a,x,z);if(a===green&&hypot(x,z)<13||!okAt(u,v,3)||driveAt(u,v,1.6))continue;if(areaAt(u,v)?.k!==a.k)continue;hold(u,v,3.2);i++;streetTrees.push({k:k+floor(r0()*3),x:f3(u),z:f3(v),s:f3(.8+r0()*.35),yaw:f3(r0()*6.28)})}
 
