@@ -96,7 +96,7 @@ const H={
 const W=(type,style,o={})=>({type,style,...o});
 const O={
  row_brown:[['row'],'brick',5,W('row','brown')],row_greek:[['row'],'brick',5,W('row','greek')],row_federal:[['row'],'brick',5,W('row','federal')],row_ital:[['row'],'brick',5,W('row','italianate')],
- ...Object.fromEntries('grocery diner gas hardware bar books laundry thrift pharmacy police workshop church barn townhall school firestation library cafe bakery bank postoffice motel clinic cinema barber florist bandstand shed'.split(' ').map(k=>[k,[[k],k==='barn'?'barn':k==='church'?'farm':/cafe|bakery|florist|barber|books|thrift|hardware|motel|laundry|diner|gas/.test(k)?'shopw':k==='bank'?'bank':/townhall|school|firestation|library|bank|postoffice|police|clinic/.test(k)?'civic':/shed|bandstand/.test(k)?'farm':'shop',1,W(k)]]))
+ ...Object.fromEntries('grocery diner gas hardware bar books laundry thrift pharmacy police workshop church barn townhall school firestation library cafe bakery bank postoffice motel clinic cinema barber florist bandstand shed clothes'.split(' ').map(k=>[k,[[k],k==='barn'?'barn':k==='church'?'farm':/cafe|bakery|florist|barber|clothes|books|thrift|hardware|motel|laundry|diner|gas/.test(k)?'shopw':k==='bank'?'bank':/townhall|school|firestation|library|bank|postoffice|police|clinic/.test(k)?'civic':/shed|bandstand/.test(k)?'farm':'shop',1,W(k)]]))
 };
 // footprints with porches, steps and decks; written by tools/plan_ext.mjs
 const E={
@@ -176,6 +176,7 @@ const E={
  florist:{e:{x0:-3.8,x1:3.8,z0:-5.95,z1:6.2},front:0},
  bandstand:{e:{x0:-3.7,x1:3.7,z0:-3.7,z1:4.6},front:0},
  shed:{e:{x0:-1.7,x1:1.7,z0:-1.4,z1:1.7},front:0},
+ clothes:{e:{x0:-4.5,x1:4.5,z0:-6.7,z1:5.8},front:0},
  wu_deli:{e:{x0:-6.5,x1:6.5,z0:-9.45,z1:8.85},front:1.45},
  wu_pizza:{e:{x0:-5.5,x1:5.5,z0:-8.95,z1:8.35},front:1.45},
  wu_records:{e:{x0:-6,x1:6,z0:-9.45,z1:8.85},front:1.45},

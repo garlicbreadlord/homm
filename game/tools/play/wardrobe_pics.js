@@ -1,0 +1,7 @@
+// PAGE=1 node tools/play.mjs wardrobe_pics 1280 720   Pictures of the player editor and of what one wears through one's own eyes, into ARG.d
+document.getElementById('ui').style.visibility='';const D=W.wardrobe,d=ARG.d||'/tmp/w',tick=async n=>{for(let i=0;i<n;i++){GAME.step(1/60,1);if(i%6===5)await new Promise(r=>setTimeout(r,8));}},out=[];
+const draw=async(f,n=70)=>{await tick(n);GAME.render();await page(d+'/'+f+'.jpg');};
+if(!ARG.only||ARG.only==='edit'){W.ui.showTitle?.();await tick(5);W.fit.open('edit');await tick(20);for(let i=0;i<60&&!W.people.close?.used.length;i++)await tick(5);await draw('edit1');
+ for(const[k,v]of[['who',5],['top','jacket'],['coatC','cognac'],['pat','stripes'],['botC','khaki'],['shoeC','white']])D.set(k,v);D.turn(.5);await draw('edit2');D.set('who',0);D.set('cut',9);D.set('dye','blond');for(let i=0;i<40;i++)await tick(5);await draw('edit3',10);D.close(false);}
+if(!ARG.only||ARG.only==='eyes'){W.ui.start?.('free');W.play=true;W.paused=false;W.god=true;await tick(30);for(const[n,o]of[['red',{}],['blue',{topC:'blue'}],['tee',{top:'tee',topC:'white',pat:'stripes',bottom:'shorts',botC:'khaki',shoeC:'white'}],['knit',{top:'sweater',topC:'green',botC:'black',shoeC:'red'}],['puff',{top:'padded',coatC:'navy',who:5}]]){D.look={...D.constructor.LOOK0,...o};D.wear();W.arms.select('hands');P.pitch=-1.15;await draw('eyes_'+n+'_down',30);P.pitch=-.1;W.arms.punch(true);await draw('eyes_'+n+'_fist',9);await tick(40);}}
+return out;

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import {LI} from './texlist.js';
 import {SPEC} from './maps/index.js';
-const CLEAN=SPEC?.era==='japan'; // whitewash is renewed every spring there
+const CLEAN=SPEC?.era==='japan'||SPEC?.id==='city'; // whitewash is renewed every spring there
 
 export const NL=navigator.maxTouchPoints>1&&Math.min(screen.width,screen.height)<900?6:10;
 export const NW=NL<10?4:8;
@@ -137,7 +137,7 @@ centroid varying vec3 vOP; centroid varying vec3 vON; varying vec3 vOS; centroid
 flat varying vec4 fT; flat varying vec4 fI; flat varying vec4 fL; flat varying vec4 fO; flat varying vec3 fZ;
 #endif
 #if defined(M_LAYER)||defined(M_LEAF)
-varying vec2 vQ; varying vec3 vCol; varying float vRnd; uniform float uLayer; uniform vec3 uTint;
+varying vec2 vQ; varying vec3 vCol; varying float vRnd; uniform float uLayer,uMossy; uniform vec3 uTint;
 #endif
 #ifdef M_LEAF
 uniform sampler2D tLeaf;
@@ -174,7 +174,17 @@ void packet(vec2 q,vec2 fw,float s,inout vec3 c){ // front of a packet: name pan
   else if(t<.67){ float d=q.y+q.x*.35; o=mix(o,b,bnd(d,.42,.74,fw.y*1.4)); o=mix(o,a,bnd(q.y,.74,.88,fw.y)*words(vec2(q.x*3.8,.5),fw*3.8,s)*bnd(q.x,.1,.9,fw.x)); }
   else { o=mix(o,vec3(.80,.78,.72),bnd(q.y,.10,.52,fw.y)*bnd(q.x,.10,.90,fw.x)); o=mix(o,b,(1.-smoothstep(.9,1.05,length((q-vec2(.5,.72))/vec2(.36,.15))))); o=mix(o,vec3(.85),bnd(q.y,.68,.76,fw.y)*words(vec2(q.x*7.,.5),fw*7.,s)*bnd(q.x,.24,.76,fw.x)); }
   o=mix(o,a,.75*bnd(q.y,.06,.24,fw.y)*words(vec2(q.x*8.,q.y*26.),vec2(fw.x*8.,fw.y*26.),s)*bnd(q.x,.12,.88,fw.x)); c=o; }
-#if defined(M_PRIM)&&!defined(LODMESH)&&!defined(PRIM_ROUND)
+#if defined(M_PRIM)&&!defined(LODMESH)&&!defined(IS_GLASS)
+// Something to eat. n: 1 bread and rolls, 2 an apple, 3 an orange, 4 a sandwich, 5 a cake; its own colour stays the main one
+void food(float n,float s,vec3 lp){ vec3 c=gCol,o=c; float up=lp.y/vOS.y*2.,r=length(lp.xz/vOS.xz)*2.,a=atan(lp.z,lp.x),f1=vn(lp.xz*70.+lp.y*50.+s),f2=vn(lp.xz*230.+lp.y*190.+s),w=length(fwidth(lp));
+  if(n<1.5){ float bk=smoothstep(-.9,.9,up+(f1-.5)*.9); o=c*mix(vec3(1.45,1.40,1.25),vec3(.62,.46,.32),bk); float u=(lp.x+lp.z*.4)/.042+s,cut=(1.-smoothstep(.10,.17+w*20.,abs(fract(u)-.5)))*smoothstep(.15,.5,up); o=mix(o,vec3(.78,.58,.34),cut*.75); o=mix(o,vec3(.80,.76,.68),smoothstep(.62,.85,f1*.6+f2*.4)*smoothstep(.1,.8,up)*.6); gRough=.66; gNm+=vec2(f2-.5,f1-.5)*.35; }
+  else if(n<2.5){ o*=.70+.60*vn(vec2(a*8.,up*1.4+s)); o=mix(o,vec3(.50,.42,.10),.75*smoothstep(.62,.12,r)*step(0.,up)*(.5+f1)); o=mix(o,vec3(.75,.62,.36),smoothstep(.80,.90,f2)*.5); o=mix(o,vec3(.05,.03,.015),(1.-smoothstep(.08,.13,r))*step(0.,up)); gRough=.20; gNm=vec2(0.); }
+  else if(n<3.5){ o*=.92+.2*f1; gNm+=(vec2(vn(lp.xy*520.+s),vn(lp.zy*520.+s))-.5)*.5*smoothstep(.004,.001,w); o=mix(o,vec3(.10,.13,.03),(1.-smoothstep(.09,.14,r))*step(0.,up)); gRough=.40; }
+  else if(n<4.5){ float y=up*.5+.5+(vn(lp.xz*60.+s)-.5)*.10; vec3 br=vec3(.74,.60,.40)*(.82+.3*f2); if(abs(up)>.93)o=mix(vec3(.55,.33,.13),vec3(.30,.14,.045),f1*.8)*(.85+.3*f2); else o=y<.32||y>.66?mix(br,vec3(.42,.22,.08),smoothstep(.40,.47,abs(up*.5))):y<.44?vec3(.62,.24,.20):y<.51?vec3(.86,.58,.10):vec3(.16,.36,.06)*(.6+.9*f1); gRough=.7; gNm+=vec2(f2-.5,f1-.5)*.4; }
+  else { float dr=.30+.45*vn(vec2(a*3.4+s,3.)); vec3 sp=vec3(.58,.36,.15)*(.75+.5*f2); sp=mix(sp,vec3(.84,.76,.62),1.-smoothstep(.10,.14,abs(up+.25))); bool ic=up>1.-dr*1.5||up>.9; o=ic?c*(.94+.12*f1):sp; if(up>.9){ o=mix(o,c*.72,.6*(1.-smoothstep(.25,.4,abs(fract(a*1.91)-.5)))*step(.62,r)); o=mix(o,vec3(.52,.02,.03),1.-smoothstep(.20,.24,r)); } gRough=ic?.38:.8; }
+  gCol=o; }
+#endif
+#if defined(M_PRIM)&&!defined(LODMESH)&&!defined(PRIM_ROUND)&&!defined(IS_GLASS)
 vec3 gRn=vec3(0.); // a normal in view space that takes the place of the surface's own
 // A row of n tins (k 2) or bottles (12) looked at from near by: the ray goes on into the block and finds them round, one by one
 void rowOf(int k,float n,float s,vec3 c){ vec3 Z=normalize(fZ),Y=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz),X=cross(Y,Z),v=normalize(-vViewPosition),d=vec3(dot(v,X),dot(v,Y),dot(v,Z)),o=vOP-fO.xyz; o.y+=vOS.y*.5; float H=vOS.y,D=length(vViewPosition),px=length(fwidth(v))*D*.55,M=max(1.,floor(vOS.z*n/vOS.x+.35)); vec2 P=vec2(vOS.x/n,vOS.z/M),hs=vOS.xz*.5; float R=min(P.x,P.y)*(k==2?.47:.43); d.xz+=vec2(1e-5);
@@ -197,6 +207,11 @@ void rowOf(int k,float n,float s,vec3 c){ vec3 Z=normalize(fZ),Y=normalize((view
 #endif
 void deco(int lb,vec3 an){
   int k=lb&15; float n=float(lb>>4),s=h1(floor(fO.x*7.3)+floor(fO.z*5.1)*3.7+fO.y*2.1)*37.; vec3 lp=vOP-fO.xyz,d3=fwidth(vOP); vec3 c=gCol;
+  if(k==0){
+  #if !defined(LODMESH)&&!defined(IS_GLASS)
+  food(n,h1(floor(fO.x*31.)+floor(fO.z*37.)*3.7)*37.,lp);
+  #endif
+  return; }
   bool top=an.y>.6,side=an.x>.6; vec2 q=side?vec2(lp.z/vOS.z,lp.y/vOS.y)+.5:vec2(lp.x/vOS.x,lp.y/vOS.y)+.5,m=side?vOS.zy:vOS.xy,fw=(side?d3.zy:d3.xy)/m; if(!side&&vON.z<0.)q.x=1.-q.x;
   #ifdef PRIM_ROUND
   { float a=vQ.y/vOS.y+.5; fw=vec2(fwidth(vQ.x)/max(vOS.x,.01),d3.y/vOS.y);
@@ -210,7 +225,7 @@ void deco(int lb,vec3 an){
   #endif
   if(k==1||k==3){ if(top){gCol=c*.8;return;} float N=k==3&&!side?max(n,1.):1.; vec2 p=vec2(q.x*N,q.y); float e=fract(p.x),w=fw.x*N; packet(vec2(e,p.y),vec2(w,fw.y),s,c);
     if(N>1.5)c*=1.-.75*(1.-bnd(e,.03,.97,.015+w*.6)); c*=1.-.35*(1.-bnd(q.y,.012,.985,fw.y)); gCol=c; }
-  #if defined(M_PRIM)&&!defined(LODMESH)&&!defined(PRIM_ROUND)
+  #if defined(M_PRIM)&&!defined(LODMESH)&&!defined(PRIM_ROUND)&&!defined(IS_GLASS)
   else if((k==2||k==12)&&n>.5&&uFast<.5&&vOS.x>=vOS.z*.5&&dot(vViewPosition,vViewPosition)<30.){ rowOf(k,n,s,c); return; }
   #endif
   else if(k==2||k==12){ // a row of n tins (2) or bottles (12) on one block, each shaded round, the gaps dark
@@ -335,7 +350,7 @@ const FMAP=`
 #ifdef M_LAYER
 { gUv=vQ; vec4 c=texture(tC,vec3(gUv,uLayer),uBias); vec4 n=texture(tN,vec3(gUv,uLayer),uBias); diffuseColor.rgb=c.rgb*uTint*(.75+.5*vRnd); gAO=vCol.r; gNm=n.xy*2.-1.; gRough=n.b;
   #ifdef MOSSY
-  vec3 fN=normalize(cross(dFdx(vWP),dFdy(vWP))); float mk=smoothstep(.25,.75,vCol.b*.75+vn(vWP.xz*2.3+vWP.y)*.5-.1+fN.y*.12)*MOSSY; vec2 mu=vWP.xz/1.2; vec4 mc=texture(tC,vec3(mu,float(L_MOSS)));
+  vec3 fN=normalize(cross(dFdx(vWP),dFdy(vWP))); float mk=smoothstep(.25,.75,vCol.b*.75+vn(vWP.xz*2.3+vWP.y)*.5-.1+fN.y*.12)*uMossy; vec2 mu=vWP.xz/1.2; vec4 mc=texture(tC,vec3(mu,float(L_MOSS)));
   diffuseColor.rgb=mix(diffuseColor.rgb,mc.rgb*vec3(.85,1.,.7),mk*(1.-uSnow)); gRough=mix(gRough,.95,mk);
   #endif
 }
@@ -405,7 +420,7 @@ vec3 realm(vec3 col,vec3 alb,vec3 sun,vec3 n,float inn){ vec3 d=normalize(vWP-ca
 const FNORM=`
 #ifdef M_PRIM
 if(gLip!=0.)normal=nonPerturbedNormal=normalize(fZ)*gLip;
-#if defined(M_PRIM)&&!defined(LODMESH)&&!defined(PRIM_ROUND)
+#if defined(M_PRIM)&&!defined(LODMESH)&&!defined(PRIM_ROUND)&&!defined(IS_GLASS)
 if(dot(gRn,gRn)>.5)normal=nonPerturbedNormal=gRn;
 #endif
 #endif
@@ -547,7 +562,7 @@ const FLIGHTS=`
       directLight.color=sunIn*sunV*lit; directLight.direction=vm*uSunD; directLight.visible=true;
       RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight); } }
   #endif
-  vec3 am,V_=(vec4(geometryViewDir,0.)*viewMatrix).xyz; float fr=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),5.);
+  vec3 am,V_=(vec4(geometryViewDir,0.)*viewMatrix).xyz; float fr=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),5.); if(gSoft>.5)fr=min(fr,.16); /* no white line round a face */
   if(ins){
     vec3 vq; float vw=uVk>0.?uVk*volIn(wp,vq):0.; am=vec3(0.);
     if(vw<1.){ am=uAmbIn*(1.-.18*wN.y);
@@ -560,14 +575,22 @@ const FLIGHTS=`
       // the same light keeps bouncing round the room
       am+=uWinC*uW4[i].rgb*(A*in_*wt*uW4[i].w)*(1.-.30*wN.y)*.92/(1.+d2*.055);
       if(gThin>0.)am+=uWinC*diffuseColor.rgb*(gThin*wt*in_*.62*A/(A+d2*1.6)*smoothstep(-.2,.5,dot(gN,uW1[i].xyz)));
-      vec3 hv=normalize(l+V_); float sp=pow(saturate(dot(wN,hv)),mix(90.,6.,gRough)); reflectedLight.directSpecular+=uWinC*(A/(d2+A)*sp*in_*wt*(1.-gRough)*(.10+fr));
+      vec3 hv=l+V_; float hl=length(hv),sp=1.; hv/=max(hl,1e-3);
+      #ifdef PEOPLE
+      sp=smoothstep(.55,1.2,hl); /* a window right behind somebody drew a dotted white line along the jaw */
+      #endif
+      sp*=pow(saturate(dot(wN,hv)),mix(90.,6.,gRough)); reflectedLight.directSpecular+=uWinC*(A/(d2+A)*sp*in_*wt*(1.-gRough)*(.10+fr));
     }
     #ifndef VIEWMODEL
     ct*=under(wp,gN);
     #endif
     }
-    if(vw>0.){ vec3 vd; float vo; vec3 e=vol(vq,gN,wN,vd,vo)*mix(.50,1.06,smoothstep(.12,.72,vo))*VUNDER; float vl=length(vd); if(gSoft>.5){ float s_=smoothstep(-.75,.9,dot(vd,wN)/max(vl,1e-4)); e*=mix(vec3(1.),mix(vec3(.72,.63,.57),vec3(1.24),s_),saturate(vl*3.2)); } /* a head stands free in the room: a bright side and a warm shaded one */ float vo2=mix(.35,1.,smoothstep(.10,.85,vo)); vec3 hv=normalize(vd/max(vl,1e-4)+V_);
-      reflectedLight.directSpecular+=e*vw*(pow(saturate(dot(wN,hv)),mix(90.,6.,gRough))*(1.-gRough)*(.10+(gSoft>.5?min(fr,.12):fr))*saturate(vl*2.2)*2.);
+    if(vw>0.){ vec3 vd; float vo; vec3 e=vol(vq,gN,wN,vd,vo)*mix(.50,1.06,smoothstep(.12,.72,vo))*VUNDER; float vl=length(vd); if(gSoft>.5){ float s_=smoothstep(-.75,.9,dot(vd,wN)/max(vl,1e-4)); e*=mix(vec3(1.),mix(vec3(.72,.63,.57),vec3(1.24),s_),saturate(vl*3.2)); } /* a head stands free in the room: a bright side and a warm shaded one */ float vo2=mix(.35,1.,smoothstep(.10,.85,vo)); vec3 hv=vd/max(vl,1e-4)+V_; float hk=1.;
+      #ifdef PEOPLE
+      hk=smoothstep(.55,1.2,length(hv));
+      #endif
+      hv/=max(length(hv),1e-3);
+      reflectedLight.directSpecular+=e*vw*(pow(saturate(dot(wN,hv)),mix(90.,6.,gRough))*(1.-gRough)*(.10+(gSoft>.5?min(fr,.12):fr))*saturate(vl*2.2)*2.*hk);
       if(gThin>0.)e+=e*diffuseColor.rgb*gThin*.8;
       // am is multiplied by ct further down: the light of the grid has its corners in it already
       float c2=mix(ct,vo2,vw); am=mix(am*ct,e,vw)/max(c2,.01); ct=c2; }
@@ -617,12 +640,13 @@ float s9(sampler2DShadow m,vec3 c,float N){ if(uFast>.5)return S4(m,c,1.15/N); v
   #define T9(U,W,Y,X) r+=(W)*(X)*texture(m,vec3(b+vec2(U,Y)/N,c.z));
   T9(u0.x,w0.x,u0.y,w0.y)T9(u1.x,w1.x,u0.y,w0.y)T9(u2.x,w2.x,u0.y,w0.y)T9(u0.x,w0.x,u1.y,w1.y)T9(u1.x,w1.x,u1.y,w1.y)T9(u2.x,w2.x,u1.y,w1.y)T9(u0.x,w0.x,u2.y,w2.y)T9(u1.x,w1.x,u2.y,w2.y)T9(u2.x,w2.x,u2.y,w2.y) return r/144.; }
 float edge(vec3 c){ vec2 a=abs(c.xy-.5); return smoothstep(.5,.43,max(a.x,a.y))*step(c.z,1.); }
-#ifndef LOWQ
+#if !defined(LOWQ)&&(defined(M_TERRAIN)||defined(M_LAYER)||defined(M_PRIM))
+#define SOFTSUN
 // A shadow is sharp where it touches what throws it and soft far from it. Four looks towards the sun, each from further up, tell how far that is; then a ring as wide as the sun makes it
 float sFar(sampler2DShadow m,mat4 M,vec3 c,vec3 n,float N,float wide){ vec3 X=vec3(M[0].x,M[1].x,M[2].x),Z=vec3(M[0].z,M[1].z,M[2].z); float W=1./length(X),D=length(Z); vec3 t1=normalize(cross(n,abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),t2=cross(n,t1),a=mat3(M)*t1,b=mat3(M)*t2; float e=a.x*b.y-a.y*b.x; vec2 g=abs(e)*W*W>.12?vec2(a.z*b.y-b.z*a.y,b.z*a.x-a.z*b.x)/e:vec2(0.); // g: how the surface itself falls away on the map
   float an=6.2832*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))),h=0.,l0=0.; vec2 r0=vec2(cos(an),sin(an));
-  for(int i=0;i<4;i++){ float l=i==0?.35:i==1?1.6:i==2?5.:13.,o=0.; for(int j=0;j<4;j++){ vec2 q=(j==0?r0:j==1?-r0:j==2?vec2(-r0.y,r0.x):vec2(r0.y,-r0.x))*max(l*.007,1.5*W/N)*(j<2?1.:.5)/W; o+=1.-texture(m,vec3(c.xy+q,c.z+dot(g,q)-l*D)); } h+=(l-l0)*o*.25; l0=l; }
-  float R=clamp(h*.011/W,wide/N,.16/W),s=0.; mat2 ro=mat2(r0.x,r0.y,-r0.y,r0.x); for(int i=0;i<20;i++){ float k=sqrt((float(i)+.5)/20.)*R,u=float(i)*2.39996; vec2 q=vec2(cos(u),sin(u))*k; if(R*N>5.)q=ro*q; s+=texture(m,vec3(c.xy+q,c.z+dot(g,q)-R*W*D*.25)); } return s*.05; }
+  for(int i=0;i<4;i++){ float l=i==0?.35:i==1?1.6:i==2?5.:13.,o=0.; for(int j=0;j<4;j++){ vec2 q=(j==0?r0:j==1?-r0:j==2?vec2(-r0.y,r0.x):vec2(r0.y,-r0.x))*max(l*.007,1.5*W/N)*(j<2?1.:.5)/W; o+=1.-textureLod(m,vec3(c.xy+q,c.z+dot(g,q)-l*D),0.); } h+=(l-l0)*o*.25; l0=l; }
+  float R=clamp(h*.011/W,wide/N,.16/W),s=0.; mat2 ro=mat2(r0.x,r0.y,-r0.y,r0.x); for(int i=0;i<20;i++){ float k=sqrt((float(i)+.5)/20.)*R,u=float(i)*2.39996; vec2 q=vec2(cos(u),sin(u))*k; if(R*N>5.)q=ro*q; s+=textureLod(m,vec3(c.xy+q,c.z+dot(g,q)-R*W*D*.25),0.); } return s*.05; }
 #endif
 float sunSh(vec3 p,vec3 n){ if(uShd<.5)return gIn>.25?0.:
   #ifdef M_PLAIN
@@ -640,14 +664,14 @@ float sunSh(vec3 p,vec3 n){ if(uShd<.5)return gIn>.25?0.:
     #if NUM_DIR_LIGHT_SHADOWS>2
     if(eb<1.){ vec3 c=(uCsm[2]*vec4(p+n*uCsmR.z*(1.+1.2*sl),1.)).xyz; float ec=edge(c); if(ec>0.){c.z-=bz*2.;r=mix(1.,S4(directionalShadowMap[2],c,1./directionalLightShadows[2].shadowMapSize.x),ec);} }
     #endif
-    if(eb>0.){ b.z-=bz; r=mix(r,uSoft>.5?sFar(directionalShadowMap[1],uCsm[1],b,n,directionalLightShadows[1].shadowMapSize.x,1.4):s9(directionalShadowMap[1],b,directionalLightShadows[1].shadowMapSize.x),eb); } }
-  if(uSoft>.5){ if(ea>0.){ a.z-=bz*.5; r=mix(r,sFar(directionalShadowMap[0],uCsm[0],a,n,directionalLightShadows[0].shadowMapSize.x,
-    #ifdef CLOSE
-    2.6
-    #else
-    1.4
+    if(eb>0.){ b.z-=bz; float t_;
+    #ifdef SOFTSUN
+    if(uSoft>.5)t_=sFar(directionalShadowMap[1],uCsm[1],b,n,directionalLightShadows[1].shadowMapSize.x,1.4); else
     #endif
-    ),ea); } return r; }
+    t_=s9(directionalShadowMap[1],b,directionalLightShadows[1].shadowMapSize.x); r=mix(r,t_,eb); } }
+  #ifdef SOFTSUN
+  if(uSoft>.5){ if(ea>0.){ a.z-=bz*.5; r=mix(r,sFar(directionalShadowMap[0],uCsm[0],a,n,directionalLightShadows[0].shadowMapSize.x,1.4),ea); } return r; }
+  #endif
   #ifdef CLOSE
   // the detailed heads: the nose's shadow is a texel or two of the map, so its edge is spread wide enough not to show steps
   if(ea>0.){ a.z-=bz; float q=0.; int M=uFast>.5?8:16; for(int i=0;i<M;i++){ float k=sqrt((float(i)+.5)/float(M))*2.6,g=float(i)*2.39996; q+=texture(directionalShadowMap[0],vec3(a.xy+vec2(cos(g),sin(g))*k/directionalLightShadows[0].shadowMapSize.x,a.z)); } r=mix(r,q/float(M),ea); }

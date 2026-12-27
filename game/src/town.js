@@ -156,7 +156,7 @@ export const areaAt=(x,z,m=0)=>{let b=null;for(const a of ag.get(cellOf(x,z))||N
 // ------------------------------------------------------------------ lots
 const lots=[],lg=new Map(),byKey=Object.keys(PLANS),tagged={};for(const k of byKey)for(const t of PLANS[k].area)(tagged[t]||(tagged[t]=[])).push(k);
 const anyHome=byKey.filter(k=>PLANS[k].spec.type==='house'&&!PLANS[k].area.some(t=>t==='cabin'||t==='lodge'));
-const FALL={townhall:['police','church'],school:['police','townhall','library'],library:['books','police'],firehouse:['workshop','police'],bank:['pharmacy','books'],bakery:['laundry','books'],cafe:['diner','bar'],motel:['police'],clinic:['pharmacy'],barber:['laundry'],toys:['books'],theater:['bar'],post:['police'],greenhouse:['workshop'],suburb:['colonial'],bandstand:[]};
+const FALL={townhall:['police','church'],school:['police','townhall','library'],library:['books','police'],firehouse:['workshop','police'],bank:['pharmacy','books'],bakery:['laundry','books'],cafe:['diner','bar'],motel:['police'],clinic:['pharmacy'],barber:['laundry'],toys:['books'],clothes:['books'],theater:['bar'],post:['police'],greenhouse:['workshop'],suburb:['colonial'],bandstand:[]};
 const plansFor=t=>{if(tagged[t])return tagged[t];if(MP?.exact&&PLANS[t])return[t];for(const f of FALL[t]||[])if(tagged[f])return tagged[f];return/^[a-z]+$/.test(t)&&FALL[t]?tagged.shop||anyHome:anyHome};
 const hit=(A,B)=>{for(const P of[A,B])for(let i=0;i<2;i++){const a=P[i],b=P[i+1],nx=b[1]-a[1],nz=a[0]-b[0];let p0=1e9,p1=-1e9,q0=1e9,q1=-1e9;for(const p of A){const d=p[0]*nx+p[1]*nz;p0=min(p0,d);p1=max(p1,d)}for(const q of B){const d=q[0]*nx+q[1]*nz;q0=min(q0,d);q1=max(q1,d)}if(p1<=q0||q1<=p0)return false}return true};
 const boxOf=c=>{let a=1e9,b=-1e9,d=1e9,e=-1e9;for(const p of c){a=min(a,p[0]);b=max(b,p[0]);d=min(d,p[1]);e=max(e,p[1])}return[a,b,d,e]};
@@ -196,7 +196,7 @@ one('orchard',sAt('orchard',100,388),1,'school',{set:16,gap:6,back:4,in:'schooly
 one('court',sAt('court',-90,-345),1,'church',{set:10,gap:4});one('orchard',sAt('orchard',10,388),-1,'church',{set:12,gap:4});
 one('mill',sAt('mill',-104,50),1,'firehouse',{set:9,gap:3});
 // Main Street shopfronts stand shoulder to shoulder at the pavement
-const SHOPS=['bakery','hardware','diner','books','bar','pharmacy','thrift','cafe','laundry','grocery','barber','toys'];
+const SHOPS=['bakery','hardware','diner','books','bar','pharmacy','thrift','cafe','laundry','grocery','barber','clothes'];
 let sh=0;const shops=(id,side,a,b,n,o={})=>fill(id,side,a,b,SHOPS.slice(sh=(sh+5)%12).concat(SHOPS),{set:3.05,gap:.35,back:5,reach:8,count:n,...o});
 shops('main',1,mx(-92),mx(-4),9);shops('main',1,mx(4),mx(108),9);shops('main',1,mx(130),mx(178),4);shops('main',-1,mx(-182),mx(-78),7);shops('main',-1,mx(76),mx(180),8);
 fill('main',1,mx(-190),mx(-122),'row',{set:4.6,gap:.06,back:8,reach:7});fill('main',-1,mx(188),mx(240),'row',{set:4.6,gap:.06,back:8,reach:7});
@@ -356,7 +356,7 @@ for(const[x,side,k]of[[-30,1,'phonebox'],[40,1,'postbox'],[-48,-1,'newsbox'],[52
   if(eat){const u=rm()<.7?1:0,v=floor(rm()*4);put('cafetable',L,{v,u},.62,0,.95);put('cafetable',Rr,{v,u},.62,0,.95);if(w>9)put('cafetable',L+2.3,{v,u},.62,0,.95)}
   if(rm()<.62)put('aframe',l.front+(rm()<.5?1.95:-1.95),{txt:eat?AF[floor(rm()*2)*3%4]:AF[rm()<.5?2:4]},.42,PI/2,1.5)||put('aframe',l.front-2.1,{txt:AF[4]},.42,PI/2,1.7);
   if(/grocery/.test(l.tag)){put('crates',L+.2,{},.8,0,.45);put('crates',Rr-.2,{},.8,0,.45)}
-  if(/hardware|thrift|toys/.test(l.tag)){put('bike',L+.2,{c:BK[floor(rm()*3)]},.6,.04,.32);if(l.tag==='hardware'){put('wheelbarrow',Rr,{},.6,PI/2,.6);put('mower',Rr-1.4,{},.55,.4,.7)}}
+  if(/hardware|thrift|clothes/.test(l.tag)){put('bike',L+.2,{c:BK[floor(rm()*3)]},.6,.04,.32);if(l.tag==='hardware'){put('wheelbarrow',Rr,{},.6,PI/2,.6);put('mower',Rr-1.4,{},.55,.4,.7)}}
   if(/books|laundry|barber|pharmacy/.test(l.tag)&&rm()<.7)put('bench',rm()<.5?L+.2:Rr-.2,{},.9,0,.45);
   // out at the back: bins, pallets
   const bk=(k,x,o,rad)=>{const[u,v]=toW(l,x,l.e.z0-1.1);return!lotAt(u,v,.55)&&!busy(u,v,rad)&&!((roadsAt(u,v)[0]?.e??9)<1)&&prop(k,u,v,l.yaw+PI,{force:1,...o},rad)};if(rm()<.62)bk('dumpster',(L+Rr)/2+(rm()-.5)*2,{c:rm()<.5?'#2f5140':'#4a4f56'},1.1);if(rm()<.4)bk('pallets',Rr,{},.75)}
