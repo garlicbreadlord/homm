@@ -70,7 +70,7 @@ export class Horses {
   sit(c) {
     const W = this.W, P = W.player, h = this.of(c); if (this.on || W.drive) return; this.call = null; c.lead = 0; c.led = null; c.trail = 0; c.rider = 1; c.set('ride'); c.vx = c.vz = 0; h.c = c; this.mine = h; this.on = { h, c, v: 0, st: 0, up: 0, from: P.p.clone(), eye: P.eye, d: 0, wild: c.K.wild && !h.broke ? R(5, 7) : 0, was: P.p.clone() };
     W.band?.on && W.band.stop('Bandage put away'); W.fish?.on && W.fish.stop?.(); W.sfx.play('cloth', { v: 2 }); W.sfx.play('settle_fabric', { v: 1 }); W.log.push(['horse', 'on', c.kind]);
-    if (this.on.wild) { c.play('rear', .12); c.say('alert'); W.ui.toast('Hold on', 1800); } else if (!this.told) { this.told = 1; W.ui.toast('W goes, Shift gallops, S holds back, Space jumps. E gets you down, X calls it back', 5200); }
+    if (this.on.wild) { c.play('rear', .12); c.say('alert'); W.ui.toast('Hold on', 1800); } else if (!this.told) { this.told = 1; W.ui.toast('W goes, Shift gallops, S holds back, Space jumps. F gets you down, X calls it back', 5200); }
   }
   // hard: thrown off
   off(hard) {

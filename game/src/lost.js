@@ -80,7 +80,7 @@ export class Lost {
     const o = this.near; if (!o) return; const D = W.dial, reach = D && !D.on && D.at === o.h && !D.hurt(o.q); o.up = max(0, min(1, o.up + (reach ? dt / 1.6 : -dt / .5)));
     if (reach && !o.was && o.up < .1) W.sfxRaw?.play?.('rift_open', { p: [o.x, o.y, o.z], v: .25, rate: 1.6 }); o.was = reach;
     if (o.up > 0) { this.show(o); const k = o.up * o.up * (3 - 2 * o.up), g = this.g; g.position.set(o.x, o.y - .3 + k * 1.3 + sin(W.t * 1.4) * .03, o.z); g.rotation.set(-.12, Math.atan2(P.x - o.x, P.z - o.z) + sin(W.t * .8) * .6, sin(W.t * .5) * .1, 'YXZ'); /* it shows itself to whoever has come */ } else if (this.g) this.hide();
-    if (this.d < 30 && !o.up && W.play) W.ui.tip?.('lost', [['The spark', 'something lies under the ground there. Only a shadow can reach it'], ['E', 'on the sundial turns the sun']]);
+    if (this.d < 30 && !o.up && W.play) W.ui.tip?.('lost', [['The spark', 'something lies under the ground there. Only a shadow can reach it'], ['F', 'on the sundial turns the sun']]);
     if ((this.sp = (this.sp || 0) - dt) < 0) { this.sp = o.up ? .22 : .06; const a = random() * 6.28, r = random() * .35; W.fx.p(v.set(o.x + cos(a) * r, o.y + .08, o.z + sin(a) * r), { x: 0, y: .7 + random() * .8, z: 0 }, { size: .06 + random() * .06, grow: 0, life: 1.2 + random() * .9, col: [.80, .10, .005], a: 1, g: -.05 }); }
   }
 }

@@ -79,7 +79,7 @@ export class Flat {
       yield;
     }
   }
-  // A weapon lies on a stand of its own; E takes it in hand
+  // A weapon lies on a stand of its own; F takes it in hand
   gun(T) {
     const m = this.api.makeWeapon(T.gun), g = m.group, A = this.api, box = new THREE.Box3(); A.adopt(g); g.updateMatrixWorld(true); box.setFromObject(g); const c = box.getCenter(new V3()), H = .95;
     const st = this.W.creative.build({ it: null, name: 'Stand', sc: 1, x: T.x, y: TOP, z: T.z, q: new Q(), bb: [-.62, 0, -.22, .62, H, .22], ps: [{ k: 'box', m: 'painted_wood', c: '#e6e2d8', s: [1.24, .05, .44], p: [0, H - .025, 0], hp: 40, snd: 'wood' }, { k: 'box', m: 'painted_wood', c: '#55595f', s: [1.1, H - .05, .32], p: [0, (H - .05) / 2, 0], hp: 60, snd: 'wood' }], lights: [], use: [], doors: [] });

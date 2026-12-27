@@ -71,7 +71,7 @@ export class Animals {
     for (let i = 0; i < 6; i++) { const a = R(-PI, PI), small = ANIMALS[k].r < .3, d = small ? R(26, 48) : R(52, 95), x = P.x + sin(a) * d, z = P.z + cos(a) * d; if (!this.fits(k, x, z)) continue; if (W.people?.seen(x, z, W.cam.position) && d < (small ? 40 : 70)) continue;
       const pack = [], c = this.put(k, x, z, { pack }); if (!c) return; pack.push(c); for (const h of ANIMALS[k].herd) { if (random() < .35 || L.filter(c => !c.dead).length >= this.most) continue; const hx = x + R(-5, 5), hz = z + R(-5, 5); if (!this.fits(h, hx, hz)) continue; const q = this.put(h, hx, hz, { pack }); if (q) pack.push(q); } this.hold = R(12, 30); return; }
   }
-  // E on a body
+  // F on a body
   uses(add) { const P = this.W.player.p; for (const c of this.W.creatures?.list || []) if (c.K.animal && !c.K.hoof && c.dead && !c.gone && c.st > .8 && hypot(c.x - P.x, c.z - P.z) < 3) add(c.pos, `Take the ${/rabbit|turkey/.test(c.kind) ? c.K.name.toLowerCase().replace('wild ', '') : 'meat and hide'}`, () => this.take(c), .6); }
   take(c) {
     if (c.gone || c.taken) return; c.taken = 1; const W = this.W, got = []; for (const [id, a, b] of c.K.loot) { const n = a + (random() * (b - a + 1) | 0); if (n) { W.store.add(id, n); got.push(NAME(id) + (n > 1 ? ' ×' + n : '')); } }
