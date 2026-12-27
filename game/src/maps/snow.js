@@ -39,7 +39,7 @@ export const snow={
     one('main',M(-86),-1,'church',{set:9,gap:3});one('lodge',150,-1,'lodge',{set:7,gap:4,back:4});one('lodge',46,1,'townhall',{set:8,gap:3,back:4});one('main',M(-150),1,'police',{set:4,gap:2});one('main',M(-168),-1,'firestation',{set:6,gap:2});
     one('main',M(186),1,'gas',{set:5,gap:3});one('main',M(168),-1,'workshop',{set:6,gap:2});one('main',M(-322),-1,'motel',{set:12,gap:4});one('ridge',L('ridge')-60,1,'school',{set:9,gap:3,back:3});
     fill('main',-1,M(-64),M(-24),['bakery','hardware','postoffice'],S);fill('main',-1,M(2),M(112),['grocery','bar','books','pharmacy','cafe','clinic','thrift'],S);
-    fill('main',1,M(-10),M(104),['diner','florist','bar','cafe','laundry','hardware','barber'],S);fill('main',1,M(-134),M(-90),['cafe','books'],S);fill('main',-1,M(-148),M(-112),['thrift','library'],S);
+    fill('main',1,M(-10),M(104),['diner','florist','bar','cafe','laundry','hardware','barber'],S);fill('main',1,M(-134),M(-90),['cafe','clothes'],S);fill('main',-1,M(-148),M(-112),['thrift','library'],S);
     // cabins and houses along the lanes, each with room round it
     const CAB=['cabin','log_cabin','cabin','cottage','cabin','farm'],K={set:9,vary:6,gap:9,back:12,reach:20},t=a=>a;
     for(const[id,n]of[['ridge',26],['shore',26],['larch',7]])for(const sd of[1,-1])fill(id,sd,24,-20,t(CAB),{...K,count:Math.ceil(n/2)});

@@ -163,7 +163,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   <div class="tin"><h1>HŌMM <br>TOWN</h1>
     <nav class="mm" aria-label="Main menu"><button data-r="goon" hidden>Continue story<small data-r="goonT"></small></button>
       ${SPEC ? '' : '<button data-pg="story">Story</button>'}<button class="play" data-r="play">Free play</button><button data-r="royale">Battle royale</button><button data-pg="worlds">My worlds<small>Survival and creative</small></button><button data-pg="maps">Map<small>${MAPS.find(m => m.id === MAP_ID).name}</small></button><button data-r="flat">Flat world</button>${this.h.friends ? '<button data-pg="friends">Play with friends</button>' : ''}
-      <button data-r="topts">Settings</button><button data-pg="controls">Controls</button><button data-pg="credits">Credits</button></nav></div>
+      <button data-r="tward">Your character</button><button data-r="topts">Settings</button><button data-pg="controls">Controls</button><button data-pg="credits">Credits</button></nav></div>
   <div class="mp" data-r="mp" hidden>
     <section data-mp="story" hidden><h2>The Other Town</h2><p>Wren went out before sunrise and never came back. The town is as sunny as ever, but somebody has been seeing a second one.</p><div class="chs" data-r="chs"></div></section>
     <section data-mp="worlds" hidden><h2>My worlds</h2><p>Each world is saved by itself. In survival you start with empty hands, in creative you have everything.</p><div data-r="wlist"></div>
@@ -220,7 +220,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
     this.$.play.onclick = () => this.start();
     this.$.resume.onclick = () => this.resume();
     this.$.opts.onclick = () => { this.setPaused(false); this.openMenu('settings'); };
-    this.$.topts.onclick = () => this.openMenu('settings'); if (this.$.costs) this.$.costs.onclick = () => { if (!this.playing) return this.toast('Start playing first, then run the test where it feels slow'); this.closeMenu(); this.h.onCosts?.(); };
+    this.$.tward.onclick = () => this.h.onWardrobe?.('edit'); this.$.topts.onclick = () => this.openMenu('settings'); if (this.$.costs) this.$.costs.onclick = () => { if (!this.playing) return this.toast('Start playing first, then run the test where it feels slow'); this.closeMenu(); this.h.onCosts?.(); };
     this.$.flat.onclick = () => this.start('flat');
     this.$.royale.onclick = () => this.start('royale');
     this.$.quit.onclick = () => this.toTitle();
@@ -481,7 +481,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
   }
 
   // ---------- input shared by keyboard, mouse and touch
-  get live() { return this.playing && !this.menuOpen && !this.paused && !this.over && !this.mapOpen && !this.craftOpen && !this.sheet; }
+  get live() { return this.playing && !this.menuOpen && !this.paused && !this.over && !this.mapOpen && !this.craftOpen && !this.wardOpen && !this.sheet; }
   btn(name, down) {
     if (down === this.held.has(name) || (down && !this.live)) return;
     down ? this.held.add(name) : this.held.delete(name);
@@ -509,6 +509,7 @@ ${this.touch ? `<div class="touch" data-r="touch" hidden>
       const typing = e.target.matches?.('input[type=search]');
       if (this.mapOpen) { if (/^(Escape|KeyM|Tab)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) this.h.onMap?.(false); } return; }
       if (this.sheet) { if (/^(Escape|KeyF|KeyJ|Tab)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) this.sheet.close(); } return; } // something to read in the hand
+      if (this.wardOpen) { if (e.code === 'Escape') { e.preventDefault(); if (!e.repeat) this.h.onWardrobe?.(null); } return; }
       if (this.craftOpen) { if (/^(Escape|KeyK|Tab)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) this.h.onCraft?.(false); } return; }
       if (e.code === 'KeyK' && !e.repeat && this.live) { e.preventDefault(); this.h.onCraft?.(true); return; }
       if (e.code === 'KeyM' && !e.repeat && this.live) { e.preventDefault(); this.h.onMap?.(true); return; }
