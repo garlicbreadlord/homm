@@ -22,6 +22,7 @@ export const U={
   uNL:{value:NL}, // how many lamps may be lit
   uRm:{value:Array.from({length:12},()=>new THREE.Vector4())},uRmN:{value:0}, // the rooms near by (rooms.js)
   uShd:{value:1}, // 0: no sun shadows
+  uSoft:{value:0}, // 1: shadows grow softer with the distance from what throws them
   uCut:{value:.03}, // a leaf's edge: soft where edges are smoothed as they are drawn, else cut in its middle, or every leaf comes out too fat
   uBias:{value:0}, // below 0 when the picture is drawn smaller than the screen: surfaces keep the detail the screen could show
   uFast:{value:0}, // 1: leave out what is only seen up close (quality low and ultra low)
@@ -150,7 +151,7 @@ varying vec2 vSt; uniform sampler2D tSpA; uniform sampler2D tSpB;
 float gIn=0.; float gRough=.8; float gMetal=0.; vec2 gNm=vec2(0.); vec2 gUv=vec2(0.); float gEm=0.; float gAO=1.; float gShade=0.; float gSpec=1.; float gSoft=0.; float gFleck=0.; float gLip=0.; float gWetA=0.; float gThin=0.; float gFlat=0.; float gSnL=1.,gSn=1.; vec3 gGlow=vec3(0.);
 float mTile(float l){return TILES;}
 mat3 tbnOf(vec3 p,vec3 N,vec2 uv){vec3 q0=dFdx(p),q1=dFdy(p);vec2 s0=dFdx(uv),s1=dFdy(uv);vec3 a=cross(q1,N),b=cross(N,q0);vec3 T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y;float d=max(dot(T,T),dot(B,B));float s=d<1e-18?0.:inversesqrt(d);return mat3(T*s,B*s,N);}
-uniform sampler2D tVn; uniform float uFast; uniform float uBias; uniform float uCut; uniform float uShd; uniform int uNL;
+uniform sampler2D tVn; uniform float uFast; uniform float uBias; uniform float uCut; uniform float uShd; uniform float uSoft; uniform int uNL;
 float vn(vec2 p){vec2 i=floor(p),f=p-i;return textureLod(tVn,(i+f*f*(3.-2.*f)+.5)*0.00390625,0.).r;}
 #if NUM_SPOT_LIGHTS>0
 float vx(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1,0),vec2(127.1,311.7)),dot(i+vec2(0,1),vec2(127.1,311.7)),dot(i+vec2(1,1),vec2(127.1,311.7))))*43758.5453);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);} // the same worked out in full, for shapes that are measured from pixel to pixel
@@ -565,8 +566,8 @@ const FLIGHTS=`
     ct*=under(wp,gN);
     #endif
     }
-    if(vw>0.){ vec3 vd; float vo; vec3 e=vol(vq,gN,wN,vd,vo)*mix(.50,1.06,smoothstep(.12,.72,vo))*VUNDER; float vl=length(vd),vo2=mix(.35,1.,smoothstep(.10,.85,vo)); vec3 hv=normalize(vd/max(vl,1e-4)+V_);
-      reflectedLight.directSpecular+=e*vw*(pow(saturate(dot(wN,hv)),mix(90.,6.,gRough))*(1.-gRough)*(.10+fr)*saturate(vl*2.2)*2.);
+    if(vw>0.){ vec3 vd; float vo; vec3 e=vol(vq,gN,wN,vd,vo)*mix(.50,1.06,smoothstep(.12,.72,vo))*VUNDER; float vl=length(vd); if(gSoft>.5){ float s_=smoothstep(-.75,.9,dot(vd,wN)/max(vl,1e-4)); e*=mix(vec3(1.),mix(vec3(.72,.63,.57),vec3(1.24),s_),saturate(vl*3.2)); } /* a head stands free in the room: a bright side and a warm shaded one */ float vo2=mix(.35,1.,smoothstep(.10,.85,vo)); vec3 hv=normalize(vd/max(vl,1e-4)+V_);
+      reflectedLight.directSpecular+=e*vw*(pow(saturate(dot(wN,hv)),mix(90.,6.,gRough))*(1.-gRough)*(.10+(gSoft>.5?min(fr,.12):fr))*saturate(vl*2.2)*2.);
       if(gThin>0.)e+=e*diffuseColor.rgb*gThin*.8;
       // am is multiplied by ct further down: the light of the grid has its corners in it already
       float c2=mix(ct,vo2,vw); am=mix(am*ct,e,vw)/max(c2,.01); ct=c2; }
@@ -616,6 +617,13 @@ float s9(sampler2DShadow m,vec3 c,float N){ if(uFast>.5)return S4(m,c,1.15/N); v
   #define T9(U,W,Y,X) r+=(W)*(X)*texture(m,vec3(b+vec2(U,Y)/N,c.z));
   T9(u0.x,w0.x,u0.y,w0.y)T9(u1.x,w1.x,u0.y,w0.y)T9(u2.x,w2.x,u0.y,w0.y)T9(u0.x,w0.x,u1.y,w1.y)T9(u1.x,w1.x,u1.y,w1.y)T9(u2.x,w2.x,u1.y,w1.y)T9(u0.x,w0.x,u2.y,w2.y)T9(u1.x,w1.x,u2.y,w2.y)T9(u2.x,w2.x,u2.y,w2.y) return r/144.; }
 float edge(vec3 c){ vec2 a=abs(c.xy-.5); return smoothstep(.5,.43,max(a.x,a.y))*step(c.z,1.); }
+#ifndef LOWQ
+// A shadow is sharp where it touches what throws it and soft far from it. Four looks towards the sun, each from further up, tell how far that is; then a ring as wide as the sun makes it
+float sFar(sampler2DShadow m,mat4 M,vec3 c,vec3 n,float N,float wide){ vec3 X=vec3(M[0].x,M[1].x,M[2].x),Z=vec3(M[0].z,M[1].z,M[2].z); float W=1./length(X),D=length(Z); vec3 t1=normalize(cross(n,abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),t2=cross(n,t1),a=mat3(M)*t1,b=mat3(M)*t2; float e=a.x*b.y-a.y*b.x; vec2 g=abs(e)*W*W>.12?vec2(a.z*b.y-b.z*a.y,b.z*a.x-a.z*b.x)/e:vec2(0.); // g: how the surface itself falls away on the map
+  float an=6.2832*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))),h=0.,l0=0.; vec2 r0=vec2(cos(an),sin(an));
+  for(int i=0;i<4;i++){ float l=i==0?.35:i==1?1.6:i==2?5.:13.,o=0.; for(int j=0;j<4;j++){ vec2 q=(j==0?r0:j==1?-r0:j==2?vec2(-r0.y,r0.x):vec2(r0.y,-r0.x))*max(l*.007,1.5*W/N)*(j<2?1.:.5)/W; o+=1.-texture(m,vec3(c.xy+q,c.z+dot(g,q)-l*D)); } h+=(l-l0)*o*.25; l0=l; }
+  float R=clamp(h*.011/W,wide/N,.16/W),s=0.; mat2 ro=mat2(r0.x,r0.y,-r0.y,r0.x); for(int i=0;i<20;i++){ float k=sqrt((float(i)+.5)/20.)*R,u=float(i)*2.39996; vec2 q=vec2(cos(u),sin(u))*k; if(R*N>5.)q=ro*q; s+=texture(m,vec3(c.xy+q,c.z+dot(g,q)-R*W*D*.25)); } return s*.05; }
+#endif
 float sunSh(vec3 p,vec3 n){ if(uShd<.5)return gIn>.25?0.:
   #ifdef M_PLAIN
   1.-uIndoor*step(distance(p,cameraPosition),7.)*.9;
@@ -632,7 +640,14 @@ float sunSh(vec3 p,vec3 n){ if(uShd<.5)return gIn>.25?0.:
     #if NUM_DIR_LIGHT_SHADOWS>2
     if(eb<1.){ vec3 c=(uCsm[2]*vec4(p+n*uCsmR.z*(1.+1.2*sl),1.)).xyz; float ec=edge(c); if(ec>0.){c.z-=bz*2.;r=mix(1.,S4(directionalShadowMap[2],c,1./directionalLightShadows[2].shadowMapSize.x),ec);} }
     #endif
-    if(eb>0.){ b.z-=bz; r=mix(r,s9(directionalShadowMap[1],b,directionalLightShadows[1].shadowMapSize.x),eb); } }
+    if(eb>0.){ b.z-=bz; r=mix(r,uSoft>.5?sFar(directionalShadowMap[1],uCsm[1],b,n,directionalLightShadows[1].shadowMapSize.x,1.4):s9(directionalShadowMap[1],b,directionalLightShadows[1].shadowMapSize.x),eb); } }
+  if(uSoft>.5){ if(ea>0.){ a.z-=bz*.5; r=mix(r,sFar(directionalShadowMap[0],uCsm[0],a,n,directionalLightShadows[0].shadowMapSize.x,
+    #ifdef CLOSE
+    2.6
+    #else
+    1.4
+    #endif
+    ),ea); } return r; }
   #ifdef CLOSE
   // the detailed heads: the nose's shadow is a texel or two of the map, so its edge is spread wide enough not to show steps
   if(ea>0.){ a.z-=bz; float q=0.; int M=uFast>.5?8:16; for(int i=0;i<M;i++){ float k=sqrt((float(i)+.5)/float(M))*2.6,g=float(i)*2.39996; q+=texture(directionalShadowMap[0],vec3(a.xy+vec2(cos(g),sin(g))*k/directionalLightShadows[0].shadowMapSize.x,a.z)); } r=mix(r,q/float(M),ea); }
