@@ -109,7 +109,7 @@ export class Planes{
       if(r.kind==='blimp')g.ellipse(x,y,9,4,0,0,7);else{g.moveTo(x,y-8);for(const[a,b]of[[1.5,-3],[9,1],[9,3],[1.5,1.6],[1.2,5],[4,7],[4,8.4],[-4,8.4],[-4,7],[-1.2,5],[-1.5,1.6],[-9,3],[-9,1],[-1.5,-3]])g.lineTo(x+a,y+b);g.closePath();}g.stroke();g.fill();g.strokeStyle='rgba(250,245,230,.92)';g.lineWidth=3.4;g.strokeText(n,x,y+17);g.fillStyle='#3a352b';g.fillText(n,x,y+17);}g.restore();}
   get free(){const W=this.W;return !W.realm?.on&&!W.royale?.on&&!W.story?.on;}
   // so that the first plane does not wait for its shaders
-  warm(on){const v=this.W.fleet.pool.plane?.[0],j=this.W.fleet.pool.jet?.[0];for(const x of[v,j]){if(!x)continue;if(on){x.group.visible=false;this.W.scene.add(x.group);}else{this.W.scene.remove(x.group);x.group.visible=true;}}}
+  warm(on){const v=this.W.fleet.pool.plane?.[0],j=this.W.fleet.pool.jet?.[0];for(const x of[v,j]){if(!x)continue;if(on){x.group.visible=false;x.group.userData.later=1;this.W.scene.add(x.group);}else{this.W.scene.remove(x.group);x.group.visible=true;}}}
   adopt(v,r){const W=this.W;v.ent=W.phys.map.get(v.cols[0].handle);v.wheelPos.forEach((p,i)=>v.ctl.setWheelRadius(i,v.wheelRadii[i]));v.A={thr:0,rpm:0,air:0,down:1,set:null,stall:0,ht:0,x:0,y:0,burn:0,gun:0,load:4,re:0,rounds:600,spin:0,fold:0,late:0,n:1};v.aloft=0;v.gone=0;v.rpm=0;if(v.nogear)this.sag(v);v.body3.setLinearDamping(0);v.body3.setGravityScale(v.fly.gas?.12:1,true);}
   now(v){const q=v.q;return atan2(2*(q.x*q.z+q.w*q.y),1-2*(q.x*q.x+q.y*q.y));} // the way its nose points
   enter(v){this.v=v;this.ay=this.now(v);this.ap=0;this.cy=null;this.D=null;v.aloft=0;v.A.late=0;const ui=this.W.ui;if(v.kind==='plane')this.W.delay.push([.9,()=>{if(this.W.drive===v&&!v.wreck)this.W.sfxRaw.play('prop_start',{p:A(v.pos)});}]);

@@ -152,7 +152,7 @@ export class Army{
   constructor(W,api){Object.assign(this,{W,api,sh:[],felled:[],mode:0,ay:0,ap:0});
     this.bolt=new THREE.InstancedMesh(new THREE.CylinderGeometry(.05,.02,1,6).rotateX(PI/2),new THREE.MeshBasicMaterial({color:new THREE.Color(7,3.4,1.1)}),24);this.bolt.count=0;this.bolt.visible=false;this.bolt.frustumCulled=false;W.scene.add(this.bolt);this.hud();}
   // so that the first look at a tank does not wait for its shaders
-  warm(on){for(const k in ARMY){const v=this.W.fleet.pool[k]?.[0];if(!v)continue;if(on){v.group.visible=false;this.W.scene.add(v.group);}else{this.W.scene.remove(v.group);v.group.visible=true;}}}
+  warm(on){for(const k in ARMY){const v=this.W.fleet.pool[k]?.[0];if(!v)continue;if(on){v.group.visible=false;v.group.userData.later=1;this.W.scene.add(v.group);}else{this.W.scene.remove(v.group);v.group.visible=true;}}}
   adopt(v,r){const s=r.arms;v.ent=this.W.phys.map.get(v.cols[0].handle);if(v.tur){Object.assign(v.tur,{yaw:s?.yaw||0,pitch:s?.pitch||0,vy:0,vp:0,rc:0});v.arms=s||(r.arms={shells:v.main.n,rounds:v.mg.n,load:0,yaw:0,pitch:0});v.mgT=0;this.pose(v);}
     if(v.track){v.ts=0;v.wd=v.wheelPos.map(()=>0);}if(v.rotor){v.rotor.w=0;v.body3.setGravityScale(1,true);}if(v.flat)this.squash(v);}
   engine(v){const S=this.W.sfxRaw;if(!v.sound)return null;S.preload?.(v.tur?['gun_cannon','tail_cannon','gun_heavy','tail_heavy','breech_open','breech_shell','breech_close','turret_motor','track_run','tank_hatch','gun_autocannon']:['rotor']);
