@@ -1,7 +1,7 @@
 // Pictures of the aircraft. PAGE=1 ARG='{"p":["side_plane","cab_jet"]}' node tools/play.mjs planes_pics 640 360   (kinds: ARG.k)
 const T=W.planes,D=ARG.dir||'/tmp/pics/air_',K=ARG.k||['plane','jet','airliner','blimp'],X0=ARG.x??288,Z0=ARG.z??-502,Y0=4.97;W.ui.playing=true;W.play=true;W.god=true;if(W.people)W.people.on=0;GAME.setTime(ARG.time||'day');for(const h of document.querySelectorAll('.hud'))h.style.opacity=1;
-const fx=-Math.sin(Y0),fz=-Math.cos(Y0),keep=()=>Object.assign(W.in,{mx:0,my:0,lx:0,ly:0,jump:0,handbrake:0,crouch:0,sprint:0,aim:0});
-const draw=async(n=6,hold)=>{for(let i=0;i<n;i++){hold?.();GAME.step(1/60,1,true);await sleep(120);}},shot=async(n,ui)=>{await snap(D+n+'.png');if(ui)await page(D+n+'_ui.jpg');say(n);};
+const fx=-Math.sin(Y0),fz=-Math.cos(Y0),ui=document.getElementById('ui'),keep=()=>Object.assign(W.in,{mx:0,my:0,lx:0,ly:0,jump:0,handbrake:0,crouch:0,sprint:0,aim:0});
+const draw=async(n=6,hold)=>{for(let i=0;i<n;i++){hold?.();GAME.step(1/60,1,true);await sleep(120);}},shot=async(n,u)=>{await snap(D+n+'.png');if(u){ui.style.visibility='';await page(D+n+'_ui.jpg');ui.style.visibility='hidden';}say(n);};
 // from an eye at a, b metres beside and ahead of the aircraft to a point t of its own
 const eye=async(v,a,b,h,t)=>{const c=Math.cos(Y0),s=Math.sin(Y0),q=(x,z)=>[v.pos.x+x*c+z*s,v.pos.z-x*s+z*c],[x,z]=q(a,-b),[u,w]=q(t[0],t[2]),y=Math.max(W.ter.h(x,z),0*v.pos.y)+h-1.66,hold=()=>{P.p.set(x,y,z);P.pp.copy(P.p);P.v.set(0,0,0);};hold();W.creative.fly=1;GAME.look(Math.atan2(-(u-x),-(w-z)),Math.atan2(v.pos.y+t[1]-y-1.66,hyp(u-x,w-z)));await draw(7,hold);W.creative.fly=0;};
 const stand=async k=>{await GAME.go(X0-30,Z0,Y0);const v=GAME.addCar(k,null,X0+20*fx,Z0+20*fz,Y0,W.ter.h(X0+20*fx,Z0+20*fz)+.15);step(80);return v;},off=v=>{keep();if(W.drive)GAME.exitCar();step(2);T.land();W.fleet.remove(v);};
