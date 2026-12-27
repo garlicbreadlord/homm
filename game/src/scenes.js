@@ -69,15 +69,16 @@ export const KIND = {
 // what a map is known for, near the places where people pass; found spots between them get one of `any`
 const Q = (k, x, z, yaw = 0) => [k, x, z, yaw];
 const SITES = {
-  town: { any: ['coffee', 'sweeper', 'busker', 'catch', 'coffee', 'picture', 'painter', 'juggler', 'tourists'], at: [Q('busker', 0, -22, PI), Q('catch', -28, -45), Q('taichi', 28, -58), Q('painter', -16, -66, .6), Q('coffee', 14, -30), Q('picture', 0, -36), Q('catch', -190, 262, 1.5), Q('busker', -178, 226, 2), Q('coffee', 74, 284), Q('catch', 100, 240)] },
+  town: { any: ['coffee', 'sweeper', 'busker', 'catch', 'coffee', 'picture', 'painter', 'juggler', 'tourists'], at: [Q('busker', 0, -22, PI), Q('catch', -28, -45), Q('taichi', 28, -58), Q('painter', -16, -66, .6), Q('coffee', 14, -30), Q('picture', 0, -36), Q('catch', -186, 288, 1.5), Q('busker', -178, 226, 2), Q('coffee', 74, 284), Q('catch', 100, 240)] },
   city: { any: ['coffee', 'busker', 'tourists', 'coffee', 'sweeper', 'juggler', 'drums', 'picture', 'carriers'], at: [Q('drums', 80, 28, 0), Q('busker', 56, 37, PI / 2), Q('taichi', 106, 48, 0), Q('tourists', 82, 47, 0), Q('juggler', 101, 36, -PI / 2), Q('coffee', 66, 24), Q('picture', 80, 58, PI), Q('catch', -113, 40, 1.5), Q('painter', -122, 10, PI / 2), Q('taichi', -110, -40, PI / 2), Q('busker', -112, -14, -PI / 2)] },
   snow: { any: ['coffee', 'shovel', 'warm', 'snowfight', 'coffee', 'shovel', 'picture'], at: [Q('warm', 6, 26), Q('snowfight', -8, 20), Q('busker', 14, 22, PI), Q('picture', 0, 14), Q('coffee', 22, 30)] },
-  harbor: { any: ['coffee', 'carriers', 'busker', 'sweeper', 'tourists', 'painter'], at: [Q('fishers', -150, 183, PI), Q('fishers', -28, 175, PI), Q('fishers', -108, 191, PI), Q('busker', -70, 130, 0), Q('painter', -50, 134, PI), Q('carriers', -140, 130, PI / 2), Q('carriers', -40, 131, PI / 2), Q('coffee', -98, 128), Q('tourists', -84, 132, PI)] },
+  harbor: { any: ['coffee', 'carriers', 'busker', 'sweeper', 'tourists', 'painter'], at: [Q('fishers', -150, 175.6, PI), Q('fishers', -28, 175.6, PI), Q('fishers', -108, 175.6, PI), Q('busker', -70, 130, 0), Q('painter', -50, 134, PI), Q('carriers', -140, 130, PI / 2), Q('carriers', -72, 124, PI / 2), Q('coffee', -98, 128), Q('tourists', -84, 132, PI)] },
   medieval: { any: ['coffee', 'sweeper', 'chop', 'juggler', 'carriers', 'piper', 'coffee'], at: [Q('minstrel', -6, 48, 0), Q('juggler', 8, 46, 0), Q('piper', -20, 52, .8), Q('coffee', 4, 38), Q('spar', 38, -186, 0), Q('archers', 50, -183, PI), Q('carriers', 24, -176, 0), Q('warm', 31, -198), Q('coffee', 58, -190)] },
-  japan: { any: ['coffee', 'sweeper', 'shamisen', 'coffee', 'carriers', 'reed', 'catch', 'chop'], at: [Q('taiko', 30, 90, 0), Q('shamisen', 22, 76, PI), Q('sweeper', 9, 120, 0), Q('spar', 38, -216, 0), Q('archers', 48.5, -215, PI), Q('prayer', -214, -50, 0), Q('sweeper', -206, -52, 0), Q('reed', -228, -58, -1), Q('prayer', 290, 45, -PI / 2), Q('painter', 0, 160, .6), Q('picture', 8, 184, 0)] }
+  japan: { any: ['coffee', 'sweeper', 'shamisen', 'coffee', 'carriers', 'reed', 'catch', 'chop'], at: [Q('taiko', 30, 90, 0), Q('shamisen', 22, 76, PI), Q('sweeper', 9, 120, 0), Q('spar', 38, -216, 0), Q('archers', 48.5, -215, PI), Q('prayer', -214, -50, 0), Q('sweeper', -206, -52, 0), Q('reed', -228, -58, -1), Q('prayer', 290, 45, -PI / 2), Q('painter', -10, 190, .6), Q('picture', 8, 184, 0)] }
 }[MAP_ID] || { any: ['coffee'], at: [] };
 const PROPS = { marketstall: 'stall', fishstall: 'stall', busstop: 'bus' };
-const CHAT = { short: 1 };
+// how much room big things take up; what is small is known to people.js
+const BIG = { gazebo: 4.2, picnic: 1.7, statue: 1.9, well: 1.5, pillory: 1.8, oldcart: 2, haystack: 2, teaseat: 1.5, marketstall: 2, fishstall: 1.7, markethall: 9, bench: 1.1, planter: .9, netrack: 2.3, lobsterpots: 1.1, woodcrates: .9, stocks_logs: 1.9, townsign: 1.6, playset: 4, swing: 2.2, torii: .8, toro: .6, incense: 1.1, brazier: .7, archery: .9, busstop: 1.9, woodpile: 1.3, tent: 2, campfire: 1, hitchrail: 1.6, woodtrough: 1.1, cutpost: .5, nobori: .4, standard: .4, bikerack: 1.2, cafetable: 1.2 };
 const hash = (a, b, c = 0) => { const v = sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - floor(v); };
 
 export class Scenes {
@@ -87,15 +88,16 @@ export class Scenes {
     for (const p of TOWN.streetProps) { const k = PROPS[p.k]; if (k) this.list.push({ k, x0: p.p[0], z0: p.p[2], y: p.p[1], yaw0: p.yaw, fixed: 1 }); }
     // along the walks: one place in every square of the map, unless a better one is close
     const best = new Map(); for (const a of W.people?.nav.N || []) { if (a.off || a.lot != null) continue; const i = floor(a.x / CELL), j = floor(a.z / CELL), h = hash(a.x, a.z) + (a.main ? .6 : 0), b = best.get(i + ',' + j); if (!b || b.h < h) best.set(i + ',' + j, { a, h, i, j }); }
-    let last = ''; for (const { a, i, j } of best.values()) { if (MAP_ID === 'town' && max(abs(a.x), abs(a.z)) > (TOWN.size || 1600) / 2 - 60) continue; /* the railway */ if (this.list.some(s => hypot(s.x0 - a.x, s.z0 - a.z) < (s.fixed ? 16 : 34))) continue; let k = SITES.any[floor(hash(i, j, 3) * SITES.any.length)]; if (k === last) k = SITES.any[(SITES.any.indexOf(k) + 1) % SITES.any.length]; last = k; this.list.push({ k, x0: a.x, z0: a.z, yaw0: hash(i, j, 5) * 6.28, found: 1 }); }
+    this.big = new Map(); for (const p of TOWN.streetProps) { const r = BIG[p.k] ?? (/^cov|barrier|pallet|crates|container|dumpster|rowboat/.test(p.k) ? 1.8 : (p.w || 0) > 1 ? p.w / 2 : 0); if (!r) continue; const x = p.p[0], z = p.p[2]; for (let i = floor((x - r - 1) / 8); i <= floor((x + r + 1) / 8); i++) for (let j = floor((z - r - 1) / 8); j <= floor((z + r + 1) / 8); j++) { const k = i + ',' + j; (this.big.get(k) || this.big.set(k, []).get(k)).push([x, z, r]); } }
+    let last = ''; for (const { a, i, j } of best.values()) { if (MAP_ID === 'town' && max(abs(a.x), abs(a.z)) > (TOWN.size || 1600) / 2 - 60) continue; /* the railway */ if (![[0, 0], [16, 0], [-16, 0], [0, 16], [0, -16], [11, 11], [-11, 11], [11, -11], [-11, -11]].some(([u, v]) => lotAt(a.x + u, a.z + v, 4))) continue; /* nobody plays for the trees */ if (this.list.some(s => hypot(s.x0 - a.x, s.z0 - a.z) < (s.fixed ? 16 : 34))) continue; let k = SITES.any[floor(hash(i, j, 3) * SITES.any.length)]; if (k === last) k = SITES.any[(SITES.any.indexOf(k) + 1) % SITES.any.length]; last = k; this.list.push({ k, x0: a.x, z0: a.z, yaw0: hash(i, j, 5) * 6.28, found: 1 }); }
   }
   get off() { const W = this.W, w = W.time; return !W.people?.on || W.people.max != null || W.story?.on || W.royale?.on || W.realm?.on || W.flat?.on || W.net?.on || W.weather === 'rain' || w === 'night'; }
   get most() { const q = this.W.q; return q.low || q.lite ? 5 : q.dim ? 11 : 22; }
 
   // ---------- where there is room
-  free(x, z, y, m = .32) { const W = this.W; if (lotAt(x, z, m) || W.people.hitOb(x, z, m) || waterD(x, z) < .6 && !bridgeAt(x, z, -.3)) return false; if (!OLD && roadsAt(x, z).some(o => o.e < .25)) return false; return y == null || abs(W.people.floor(x, z) - y) < .42; }
+  free(x, z, y, m = .32) { const W = this.W; if (lotAt(x, z, m) || W.people.hitOb(x, z, m) || this.big.get(floor(x / 8) + ',' + floor(z / 8))?.some(o => hypot(o[0] - x, o[1] - z) < o[2] + .3) || waterD(x, z) < .6 && !bridgeAt(x, z, -.3)) return false; if (!OLD && roadsAt(x, z).some(o => o.e < .25)) return false; return y == null || abs(W.people.floor(x, z) - y) < .42; }
   fits(k, x, z, yaw) {
-    const K = KIND[k], P = this.W.people, y = P.floor(x, z), c = cos(yaw), s = sin(yaw), ok = (u, v, m) => this.free(x + u * c + v * s, z - u * s + v * c, y, m); if (!ok(0, 0)) return 0;
+    const K = KIND[k], P = this.W.people, y = P.floor(x, z), c = cos(yaw), s = sin(yaw), ok = (u, v, m) => this.free(x + u * c + v * s, z - u * s + v * c, y, m); if (!ok(0, 0) || k === 'sweeper' && /grass|dirt|leaves/.test(P.under(x, z)) && !JP) return 0;
     for (const p of [...K.who(), ...(K.things || []).map(t => ({ x: t[1], z: t[2] }))]) if (!ok(p.x, p.z)) return 0; const L = K.long || (K.wide ? 13 : 0); for (let d = 2; d <= L; d += 1) if (!ok(0, -d, .5) || K.wide && !(ok(-1.2, -d) && ok(1.2, -d))) return 0;
     if (K.ball || K.snow) for (let d = -3; d <= 3; d += .75) if (!ok(d, 0)) return 0; if (K.wide) return 1;
     const a = new V3(x, y + 1, z), d = new V3(); for (const p of K.who()) { const u = p.x * c + p.z * s, v = -p.x * s + p.z * c, l = hypot(u, v); if (l < .3) continue; const h = this.W.phys.ray(a, d.set(u / l, 0, v / l), l + .2, null); if (h && h.e?.t !== 'person' && h.e?.t !== 'player') return 0; } return 1;
@@ -103,18 +105,19 @@ export class Scenes {
   // the nearest spot with room for the group, near where it was meant to be
   place(S) {
     if (S.x != null) return S.x !== false; const K = KIND[S.k], P = this.W.people; S.tries = (S.tries || 0) + 1; if (S.fixed) { S.x = S.x0; S.z = S.z0; S.yaw = S.yaw0; return true; }
-    if (K.deck) { const y = this.deck(S.x0, S.z0); if (y == null) { if (S.tries > 6) S.x = false; return false; } S.x = S.x0; S.z = S.z0; S.yaw = S.yaw0; return true; }
+    if (K.deck) { const y = this.deck(S.x0, S.z0); if (y == null) return false; /* not built up yet, from this far */ S.x = S.x0; S.z = S.z0; S.yaw = S.yaw0; return true; }
     const far = S.found ? 7 : 13; for (let r = 0; r <= far; r += 1.1) for (let i = 0, n = r ? 5 + floor(r * 1.6) : 1; i < n; i++) { const a = i / n * 2 * PI + r, x = S.x0 + sin(a) * r, z = S.z0 + cos(a) * r; if (!this.free(x, z)) continue; for (const t of S.found ? [0, 1.57, 3.14, -1.57] : K.wide ? [0] : [0, .5, -.5, 1.57, -1.57, 3.14]) if (this.fits(S.k, x, z, S.yaw0 + t)) { S.x = x; S.z = z; S.yaw = S.yaw0 + t; return true; } }
-    if (S.found && S.k !== 'coffee' && S.k !== 'sweeper') { S.k = hash(S.x0, S.z0, 9) < .6 ? 'coffee' : COLD ? 'shovel' : 'sweeper'; return false; } S.x = false; return false;
+    if (S.found && S.k !== 'coffee') { S.k = COLD && hash(S.x0, S.z0, 9) > .6 ? 'shovel' : 'coffee'; return false; } S.x = false; return false;
   }
-  deck(x, z) { const h = this.W.phys.ray(new V3(x, this.W.ter.h(x, z) + 6, z), new V3(0, -1, 0), 9, null); return h && h.e?.t !== 'person' ? h.p.y : null; }
+  // the planks of a pier; the ground there is the bottom of the sea
+  deck(x, z) { const W = this.W, y0 = W.ter.h(x, z), w = max(0, W.wet(x, y0 + .05, z) || 0), h = W.phys.ray(new V3(x, y0 + w + 4, z), new V3(0, -1, 0), w + 6, null); return h && h.e?.t !== 'person' && h.p.y > y0 + w + .1 ? h.p.y : null; }
 
   // ---------- coming and going
   open(S) {
     const W = this.W, M = W.people, K = KIND[S.k], c = cos(S.yaw), s = sin(S.yaw), Y = K.deck ? this.deck(S.x, S.z) : null; S.on = 1; S.who = []; S.clock = R(0, 20); S.beat = 0; S.i = 0; S.rest = R(0, 3); S.next = R(.5, 2); S.turn = 0; S.y = Y ?? M.floor(S.x, S.z); S.chat = 0; S.ends = null;
     for (const p of K.who()) {
-      if (M.crowd.free.length < 6) break; const x = S.x + p.x * c + p.z * s, z = S.z - p.x * s + p.z * c; if (p.buyer && !this.free(x, z, null)) continue; const y = Y != null ? this.deck(x, z) : null; if (Y != null && (y == null || abs(y - Y) > .3)) continue;
-      const q = M.spawn(x, z, { still: 1, mine: 1, yaw: wrap(S.yaw + (p.yaw || 0)), ...(p.costume ? { costume: p.costume, hat: p.hat } : {}), ...(y != null ? { y } : {}), ...(K.arms || p.act === 'shovel' ? { sex: 'man' } : {}) }); if (!q) break;
+      if (M.crowd.free.length < 6) break; const x = S.x + p.x * c + p.z * s, z = S.z - p.x * s + p.z * c; if (p.buyer && (lotAt(x, z, .3) || W.people.hitOb(x, z, .3))) continue; const y = Y != null ? this.deck(x, z) : null; if (Y != null && (y == null || abs(y - Y) > .3)) continue;
+      const q = M.spawn(x, z, { still: 1, mine: 1, yaw: wrap(S.yaw + (p.yaw || 0)), ...(p.costume ? { costume: p.costume, hat: p.hat } : OLD && S.k !== 'warm' && p.act !== 'lean' ? { costume: JP ? 'kimono' : 'tunic' } : {}), ...(y != null ? { y } : {}), ...(K.arms || p.act === 'shovel' ? { sex: 'man' } : {}) }); if (!q) break;
       const act = p.act === 'mug_' ? 'drink' : p.act; q.act = { k: act, tool: p.tool || (act === 'drink' ? CUP : act === 'carry' ? K.tool : undefined), v: p.v, big: p.big, o: R(0, 6), t: R(0, 3), role: p }; q.scene = S; q.home_ = { x, z, yaw: q.yaw }; q.asked = 1; if (K.arms && p.act !== 'clap' && p.act !== 'lean' && p.act !== 'cheer') q.arms = { arm: 1, gun: K.arms, aim: 0, pitch: 0, sw: 0 };
       q.about = pick(K.say); if (y != null) Object.assign(q, { y0: y, y, fy: y, gf: () => y }); if (CLOSED.has(act) || q.act.tool && act !== 'carry') M.crowd.grip(q.slot, 1); M.place(q); S.who.push(q);
     }
@@ -141,6 +144,7 @@ export class Scenes {
   play(S, dt) {
     const W = this.W, K = KIND[S.k], who = S.who; if (!who.length) { this.close(S); S.wait = W.t + 60; return; }
     for (const q of who) if (q.gone || q.rag || q.hp <= 0 || q.fear > 0 || q.war?.foe || q.state === 'run' || q.state === 'cower' || q.state === 'crawl') { this.close(S); S.wait = W.t + 200; return; }
+    for (const q of who) if (!q.led && q.state === 'stand') { const h = q.home_, dx = h.x - q.x, dz = h.z - q.z, d = hypot(dx, dz); if (d > .06) { const k = min(1, dt * .8 / d); q.x += dx * k; q.z += dz * k; } else q.yaw += wrap(h.yaw - q.yaw) * min(1, dt * 3); } /* back to the spot after a shove */
     S.clock += dt; const P = W.player.p, near = hypot(S.x - P.x, S.z - P.z), lead = who.find(q => q.act?.role.lead) || who[0];
     if (K.tune || who.some(q => q.act.role.drum)) this.music(S, K, dt, lead);
     // two or three in conversation: one speaks at a time, the others look there
