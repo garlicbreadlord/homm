@@ -7,8 +7,8 @@ import * as THREE from 'three';
 import { patch, U } from './shaders.js';
 import { G, RAPIER } from './physics.js';
 
-export const FAR = 2000;
-const V3 = THREE.Vector3, Q = THREE.Quaternion, X0 = 4000, TOP = 60, WIDE = 136, DEEP = 14, FRONT = 9, AISLE = 5, GAP = .7, LANE = 1.9, { min, max, PI } = Math;
+export const FAR = 2000, MID = 4000; // from FAR on it is the flat world, whose middle is at MID
+const V3 = THREE.Vector3, Q = THREE.Quaternion, X0 = MID, TOP = 60, WIDE = 136, DEEP = 14, FRONT = 9, AISLE = 5, GAP = .7, LANE = 1.9, { min, max, PI } = Math;
 const PARTS = [['weapons', 'Weapons'], ['props', 'Furniture and props'], ['people', 'People'], ['build', 'Building parts'], ['vehicles', 'Vehicles'], ['creatures', 'Creatures and animals'], ['plants', 'Plants'], ['street', 'Street and yard'], ['houses', 'Buildings']];
 const LONG = { sandworm: [5, 7], wormqueen: [12, 16], leviathan: [5, 9], weaver: [4, 4] };
 const CELL = [512, 32], COLS = 4, ROWS = 128, INK = '#23262b';

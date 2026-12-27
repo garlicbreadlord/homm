@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import {patch} from './shaders.js';
 import {G} from './physics.js';
+import {FAR,MID} from './flat.js';
 import {MAP_ID} from './maps/index.js';
 import {EXTRA,VEHICLE_KINDS} from './vehicles.js';
 import {canopy} from './jumpers.js';
@@ -53,7 +54,10 @@ function parts(k){if(PART[k])return PART[k];const g=geo(k),P=g.attributes.positi
   for(let i=0;i<ix.length;i+=3){par[find(ix[i])]=find(ix[i+1]);par[find(ix[i+1])]=find(ix[i+2]);}const B=new Map();for(const i of ix){const r=find(i);let b=B.get(r);if(!b)B.set(r,b=[1e9,1e9,1e9,-1e9,-1e9,-1e9]);const p=[P.getX(i),P.getY(i),P.getZ(i)];for(let a=0;a<3;a++){b[a]=min(b[a],p[a]);b[a+3]=max(b[a+3],p[a]);}}
   const I={B:[],W0:[],W1:[],T:[],G:[],Y0:[],Y1:[],whole:[]},f=SORT[k];for(let i=0;i<ix.length;i+=3){const a=ix[i],b=ix[i+1],c=ix[i+2],to=f(B.get(find(a)),(P.getX(a)+P.getX(b)+P.getX(c))/3);I[to].push(a,b,c);if(to!=='G'&&to[0]!=='Y')I.whole.push(a,b,c);}
   const o=PART[k]={};for(const p in I){if(!I[p].length)continue;const q=new THREE.BufferGeometry();for(const a in g.attributes)q.setAttribute(a,g.attributes[a]);q.setIndex(new THREE.BufferAttribute(new ix.constructor(I[p]),1));const s=new THREE.Box3(),v=new V3();for(const i of I[p])s.expandByPoint(v.fromBufferAttribute(P,i));q.boundingBox=s;q.boundingSphere=s.getBoundingSphere(new THREE.Sphere());o[p]=q;}return o;}
-const discMat=()=>discMat.m||=keep(new THREE.MeshBasicMaterial({color:0x16181a,transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false})),keep=m=>{m.userData.keep=1;return m;};
+// A propeller in two pieces: the hub stays, the blades fade into the disc when they turn fast
+const BLADE={};function blades(k,r){if(BLADE[k])return BLADE[k];const g=geo(k,'prop'),P=g.attributes.position,ix=g.index.array,H=[],B=[];for(let i=0;i<ix.length;i+=3){let d=0;for(let j=0;j<3;j++)d+=hypot(P.getX(ix[i+j]),P.getY(ix[i+j]))/3;(d>r*.21?B:H).push(ix[i],ix[i+1],ix[i+2]);}return BLADE[k]=[H,B].map(l=>{const q=new THREE.BufferGeometry();for(const a in g.attributes)q.setAttribute(a,g.attributes[a]);q.setIndex(l);q.boundingSphere=new THREE.Sphere(new V3(),r+.3);return q;});}
+const discMat=()=>discMat.m||=keep(new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'varying vec2 p;void main(){float r=length(p)/.95,a=atan(p.y,p.x),s=.5+.5*sin(a*2.+.6);float k=(.13+.16*s*s*s)*smoothstep(1.,.97,r);vec3 c=mix(vec3(.045),vec3(.55,.40,.04),smoothstep(.86,.89,r));gl_FragColor=vec4(c,k*(r>.86?1.15:1.));}'})),keep=m=>{m.userData.keep=1;return m;};
 const flameMat=()=>flameMat.m||=keep(new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{k:{value:0},t:{value:0}},vertexShader:'varying vec3 p;varying vec3 n;varying vec3 e;void main(){p=position;vec4 m=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;e=-m.xyz;gl_Position=projectionMatrix*m;}',
   fragmentShader:'uniform float k,t;varying vec3 p;varying vec3 n;varying vec3 e;void main(){float z=p.z,f=pow(abs(dot(normalize(n),normalize(e))),1.6),d=.65+.35*sin(z*34.-t*60.);vec3 c=mix(vec3(.55,.75,1.6),vec3(2.4,.9,.35),smoothstep(0.,.5,z));gl_FragColor=vec4(c*f*k*(1.-z)*(1.-z)*(z<.5?d:1.)*2.2,1.);}'}));
 const LAMPS={};function lampGeo(k){if(LAMPS[k])return LAMPS[k];const P=[],C=[],I=[],s=new THREE.SphereGeometry(k==='airliner'?.09:.055,8,6),c=[[6,.25,.15],[.2,5,.6],[5,5,5]];SPEC[k].ends.forEach((e,j)=>{const o=P.length/3,p=s.attributes.position;for(let i=0;i<p.count;i++){P.push(p.getX(i)+e[0],p.getY(i)+e[1],p.getZ(i)+e[2]);C.push(...c[j]);}for(const i of s.index.array)I.push(i+o);});
@@ -64,7 +68,7 @@ function make(k,hex){const s=SPEC[k],[w,h,l]=info(k).size,P=parts(k),g=new THREE
   const gear=mesh(P.G,'gear');g.add(gear);paints.push(gear);
   const H=HOLD[k],hold=[];for(const n of['Y0','Y1'])if(P[n]){const c=new THREE.Group(),m=mesh(P[n],'steer');m.position.set(...H[n]).negate();c.add(m);c.position.set(...H[n]);g.add(c);hold.push(c);paints.push(m);}
   const gl=mesh(geo(k,'glass'),'glass',glass(k==='jet'?.26:.34));gl.renderOrder=2;g.add(gl);
-  const props=[];if(has(k+'.prop')||k==='plane'||k==='blimp')for(const p of k==='plane'?[[0,1.36,-2.52]]:[[-2.05,1.97,2.9],[2.05,1.97,2.9]]){const r=k==='plane'?.95:.92,m=mesh(geo(k,'prop'),'prop'),d=new THREE.Mesh(new THREE.RingGeometry(r*.12,r,40),discMat());paints.push(m);m.position.set(...p);d.position.set(p[0],p[1],p[2]+(k==='plane'?-.07:.05));d.visible=false;d.renderOrder=3;d.name='disc';g.add(m,d);props.push({m,d,r,p});}
+  const props=[];if(has(k+'.prop')||k==='plane'||k==='blimp')for(const p of k==='plane'?[[0,1.36,-2.52]]:[[-2.05,1.97,2.9],[2.05,1.97,2.9]]){const r=k==='plane'?.95:.92,[hub,bl]=blades(k,r),m=mesh(hub,'prop'),b=mesh(bl,'blades'),d=new THREE.Mesh(new THREE.RingGeometry(r*.12,r,40),discMat());m.add(b);paints.push(m,b);m.position.set(...p);d.position.set(p[0],p[1],p[2]+(k==='plane'?-.07:.05));d.visible=false;d.renderOrder=3;d.name='disc';g.add(m,d);props.push({m,b,d,r,p});}
   let flame=null;if(k==='jet'){flame=new THREE.Mesh(new THREE.CylinderGeometry(.34,.06,1,20,6,true).rotateX(-PI/2).translate(0,0,.5),flameMat());flame.position.set(0,1.95,6.3);flame.visible=false;flame.frustumCulled=false;flame.renderOrder=3;flame.name='flame';g.add(flame);}
   const mis=[];if(k==='jet')for(const x of[-2.2,2.2,-1.75,1.75]){const m=mesh(geo(k,'missile'),'missile');m.position.set(x,abs(x)>2?1.5:1.62,abs(x)>2?1.6:1.9);g.add(m);mis.push(m);paints.push(m);}
   const lamps=new THREE.Mesh(lampGeo(k),lampMat());lamps.visible=false;lamps.name='lamps';g.add(lamps);
@@ -77,10 +81,10 @@ function make(k,hex){const s=SPEC[k],[w,h,l]=info(k).size,P=parts(k),g=new THREE
   if(H.stick){v.steerR=.02;v.steerM=new THREE.Matrix4().makeTranslation(0,2.12,-3.62);v.grips=(d,turn,o)=>d>0?o.set(0,.3,0).applyQuaternion(hold[0].quaternion).add(hold[0].position):o.set(-.40,2.0,-3.24-.1*(v.A?.thr||0));} // right hand on the stick, left on the throttle
   v.fix();return v;}
 // Seen from afar. Which part is painted is in the picture; for the small pictures of the toolbox the colours are given by corner
-const FAR={};function farOf(k){if(FAR[k])return FAR[k];const g=geo(k,'far').clone(),P=g.attributes.position,N=g.attributes.normal,n=P.count,C=new Float32Array(n*4).fill(1),dark=[.07,.08,.09];
+const AFAR={};function farOf(k){if(AFAR[k])return AFAR[k];const g=geo(k,'far').clone(),P=g.attributes.position,N=g.attributes.normal,n=P.count,C=new Float32Array(n*4).fill(1),dark=[.07,.08,.09];
   for(let i=0;i<n;i++){const x=abs(P.getX(i)),y=P.getY(i),z=P.getZ(i);let c=null;if(k==='plane')c=y<.5?dark:y>1.5&&y<2.1&&z>-1.05&&z<1.9&&x<.6&&N.getY(i)<.7?dark:z<-2.4?dark:x<1.2||z>3.5&&y>2.3?null:[.86,.85,.80];else if(k==='jet')c=y<.6?dark:y>2.3&&z>-5&&z<-1.75&&x<.5?dark:z>6.1&&y<2.6?dark:null;
     else if(k==='airliner')c=y<1&&x<3?dark:z>8&&y>5||x>3.4&&x<5.3&&y<2.6&&z<.7&&z>-3.1||x>13?null:y>3.1&&y<4&&z<-11.7&&x>.4?dark:[.93,.93,.92];else c=y<.6?dark:y<3.1&&x<1.3?[.5,.1,.08]:null;if(c)C.set([...c,0],i*4);}
-  g.setAttribute('aCol',new THREE.BufferAttribute(C,4));const m=skin(k,'#ffffff',null,2);return FAR[k]={geo:g,mat:m};}
+  g.setAttribute('aCol',new THREE.BufferAttribute(C,4));const m=skin(k,'#ffffff',null,2);return AFAR[k]={geo:g,mat:m};}
 export function preparePlanes(){for(const k in PLANES){if(!has(k))continue;EXTRA[k]=hex=>make(k,hex);if(!VEHICLE_KINDS.includes(k))VEHICLE_KINDS.push(k);}}
 
 // ================================================================ flying
@@ -118,7 +122,7 @@ export class Planes{
   fall(dt){const J=this.jump;if(!J||J===1)return false;const W=this.W,P=W.player,I=W.in,c=cos(P.yaw),s=sin(P.yaw),up=P.p.y-W.ter.h(P.p.x,P.p.z);if(W.drive||W.creative?.aloft){this.land();return false;}P.pp.copy(P.p);P.eye+=(1.66-P.eye)*min(1,10*dt);J.t+=dt;
     if(!J.open&&(J.t>.9||I.jump&&J.t>.3||up<30)){J.open=.01;W.sfxRaw.play('cloth',{v:1.6});W.shake(.4);this.chute.visible=true;}if(J.open)J.open=min(1,J.open+dt*1.7);
     const k=J.open?9:16,l=max(1,hypot(I.mx,I.my)),vx=(I.mx*c-I.my*s)/l*k,vz=(-I.mx*s-I.my*c)/l*k,q=min(1,dt*(J.open?1.7:.5));J.vx+=(vx-J.vx)*q;J.vz+=(vz-J.vz)*q;J.v+=((J.open?5.5-1.2*clamp(1-up/12):38)-J.v)*min(1,dt*(J.open?2.8:.55));
-    let mx=J.vx*dt,mz=J.vz*dt;const h=hypot(mx,mz);if(h>1e-4){const w=W.phys.ray(t1.set(P.p.x,P.p.y+.9,P.p.z),t2.set(mx/h,0,mz/h),h+.4,null);if(w){mx=mz=0;J.vx*=-.2;J.vz*=-.2;}}const E=W.size/2+24;P.p.x=clamp(P.p.x+mx,-E,E);P.p.z=clamp(P.p.z+mz,-E,E);
+    let mx=J.vx*dt,mz=J.vz*dt;const h=hypot(mx,mz);if(h>1e-4){const w=W.phys.ray(t1.set(P.p.x,P.p.y+.9,P.p.z),t2.set(mx/h,0,mz/h),h+.4,null);if(w){mx=mz=0;J.vx*=-.2;J.vz*=-.2;}}const E=W.size/2+24;{const m=P.p.x>FAR?MID:0;P.p.x=clamp(P.p.x+mx,m-E,m+E);}P.p.z=clamp(P.p.z+mz,-E,E);
     const dy=J.v*dt,w=W.phys.ray(t1.set(P.p.x,P.p.y+1,P.p.z),t2.set(0,-1,0),1.05+max(0,dy),null),gy=W.ter.h(P.p.x,P.p.z),y=P.p.y-dy,to=w&&w.p.y>gy?w.p.y:gy;P.p.y=max(y,to);P.body.setNextKinematicTranslation({x:P.p.x,y:P.p.y+.9,z:P.p.z});P.v.set(J.vx*.5,0,J.vz*.5);P.sp=0;P.gr=false;P.air=0;P.swim=false;
     const m=this.chute;m.position.set(P.p.x,P.p.y+2.62-.62*(.3+.7*J.open),P.p.z);m.rotation.set(-J.vz*.012,P.yaw,J.vx*.012);m.scale.set(.25+.75*J.open,.3+.7*J.open,.25+.75*J.open);this.wind||=W.sfxRaw.loop('amb_wind',{v:.8});this.wind.set({v:clamp(J.v/30,.15,1)});
     if(y<=to+.01||W.wet(P.p.x,P.p.y,P.p.z)>.2){this.land();P.gr=true;W.sfx.step?.('grass',{run:1});if(J.v>14)W.hurt((J.v-12)*.04,null,'The ground');}return true;}
@@ -163,8 +167,8 @@ export class Planes{
     a.p=damp(a.p||0,clamp((l.y)*.045+ax*.05,-.2,.2),.7,dt);a.r=damp(a.r||0,clamp(a.yr*fw*.02,-.12,.12),.8,dt);const want=q2.setFromEuler(e1.set(a.p+sin(t*.55)*.014,yaw,a.r+sin(t*.43+1)*.022,'YXZ')),r=want.multiply(q.clone().invert());if(r.w<0){r.x*=-1;r.y*=-1;r.z*=-1;}
     b.setAngvel({x:w.x+(r.x*3.2-w.x*1.7)*dt,y:w.y+(a.yr-w.y)*min(1,dt*3),z:w.z+(r.z*3.2-w.z*1.7)*dt},true);this.water(v,dt,p);}
   // Near the last hill it turns round by itself; nothing ever reaches the wall behind it
-  edge(v,x,z,p,r){const E=this.W.size/2+22-v.span*.5,o=L.set(x,0,z);for(const k of['x','z']){const d=E-abs(p[k]),out=o[k]*sign(p[k]);if(out>0&&d<14)o[k]*=clamp(d/14);if(d<0)o[k]=-sign(p[k])*min(6,-d);}return o;}
-  home(v,V,p,turn){const a=v.A,E=this.W.size/2+22-v.span*.5,hs=hypot(D.x,D.z)*V,R=hs*hs/max(1,turn),W=this.W;if(!a.back){for(const k of['x','z']){const o=D[k]*V*sign(p[k]);if(o>1&&E-abs(p[k])<R*clamp(o/hs+.25,.35,1.2)+hs*.7)a.back=1;}if(a.back&&v===W.drive&&W.t-this.said>12){this.said=W.t;W.ui.toast('This is the edge of the map. Turning back',3500);}}
+  edge(v,x,z,p,r){const E=this.W.size/2+22-v.span*.5,o=L.set(x,0,z);p=here(p);for(const k of['x','z']){const d=E-abs(p[k]),out=o[k]*sign(p[k]);if(out>0&&d<14)o[k]*=clamp(d/14);if(d<0)o[k]=-sign(p[k])*min(6,-d);}return o;}
+  home(v,V,p,turn){p=here(p);const a=v.A,E=this.W.size/2+22-v.span*.5,hs=hypot(D.x,D.z)*V,R=hs*hs/max(1,turn),W=this.W;if(!a.back){for(const k of['x','z']){const o=D[k]*V*sign(p[k]);if(o>1&&E-abs(p[k])<R*clamp(o/hs+.25,.35,1.2)+hs*.7)a.back=1;}if(a.back&&v===W.drive&&W.t-this.said>12){this.said=W.t;W.ui.toast('This is the edge of the map. Turning back',3500);}}
     if(a.back){const d=max(1,hypot(p.x,p.z));if((-D.x*p.x-D.z*p.z)/d>.72*hypot(D.x,D.z)&&E-abs(p.x)>hs*.8&&E-abs(p.z)>hs*.8||hypot(p.x,p.z)<E*.4)a.back=0;else return atan2(p.x,p.z);}return null;}
   wings(v,dt,{dr,my,mx,nose,run,l,w,p,h,q,V,wh,fs,ls}){const a=v.A,W=this.W,b=v.body3,s=v.fly,off=v.off,I=W.in,wn=(off.W0?0:.5)+(off.W1?0:.5),lame=wn<1||off.T||v.wreck,belly=!wh&&h<(v.nogear?1.2:.3)&&abs(l.y)<1.5&&(v.nogear||U.y<.85||V<6);
     // throttle and engine
@@ -269,7 +273,7 @@ export class Planes{
     const on=this.free&&!W.flat?.on;if(this.town&&on!==this.shown){this.shown=on;const Fl=W.fleet;for(const r of this.town){const i=Fl.recs.indexOf(r);if(on&&i<0&&r.hid){r.hid=0;Fl.recs.push(r);}else if(!on&&i>=0&&!(r.v&&r.v===W.drive)){r.hid=1;Fl.remove(r);}}}}
 
   // ---- drawn every frame
-  draw(v,dt){const a=v.A,g=v.group,W=this.W;if(!a)return;const live=!v.burnt;a.spin+=dt*(a.rpm*a.rpm*46+a.rpm*8);const wind=!a.rpm&&v.vel>14&&!v.fly.gas?v.vel*.12:0;a.spin+=wind*dt;v.props.forEach((o,i)=>{o.m.rotation.z=(i?-1:1)*a.spin;o.d.visible=live&&a.rpm>.3;});
+  draw(v,dt){const a=v.A,g=v.group,W=this.W;if(!a)return;const live=!v.burnt;a.spin+=dt*(a.rpm*a.rpm*46+a.rpm*8);const wind=!a.rpm&&v.vel>14&&!v.fly.gas?v.vel*.12:0;a.spin+=wind*dt;v.props.forEach((o,i)=>{o.m.rotation.z=(i?-1:1)*a.spin;o.d.visible=live&&a.rpm>.16;o.b.visible=!live||a.rpm<.42;});
     if(v.fly.fold&&live&&!v.nogear){const up=a.h>16&&a.air>1.5&&!v.wreck?1:0;a.fold=clamp(a.fold+(up?dt:-dt)*.8);const k=a.fold,o=v.kind==='jet'?1.35:1.9;v.legs.visible=k<1;v.legs.scale.y=1-k*.92;v.legs.position.y=k*o*.96;}
     // stick and wheel follow what it does
     const w=v.body3?.angvel()||ZERO,q=g.quaternion,tx=t1.set(w.x,w.y,w.z).applyQuaternion(q2.copy(q).invert());a.sx=damp(a.sx||0,clamp(-tx.z*(v.kind==='airliner'?1.1:.55)+(a.air?0:W.drive===v?W.in.mx*.5:0),-1,1),9,dt);a.sy=damp(a.sy||0,clamp(tx.x*.9+(a.n-1)*.12,-1,1),9,dt);if(v.fly.gas){a.sx=damp(a.sx,W.drive===v?W.in.mx:0,3,dt);}
@@ -310,4 +314,6 @@ export class Planes{
   // From the toolbox: beside the player where there is room, otherwise a word about it
   put(kind,color,add){const W=this.W,P=W.player,b=box(kind),r=b[5]+3,s=this.spot(kind,P.p.x-sin(P.yaw)*r,P.p.z-cos(P.yaw)*r,P.yaw);if(!s){W.ui.toast(`No room for the ${PLANES[kind].toLowerCase()} here. Try an open field or a wide road`,4200);return null;}const v=add(kind,color,s.x,s.z,s.yaw,s.y+.15),d=hypot(s.x-P.p.x,s.z-P.p.z);if(d>b[5]+16){const a=wrap(atan2(-(s.x-P.p.x),-(s.z-P.p.z))-P.yaw),w=abs(a)<.6?'ahead':abs(a)>2.4?'behind you':a>0?'to your left':'to your right';W.ui.toast(`It stands ${Math.round(d*3.281/10)*10} ft ${w}, where there is room`,4200);}return v;}
 }
-const LOC=[0,0,0];
+const LOC=[0,0,0],AT={x:0,y:0,z:0};
+// a place counted from the middle of the world it lies in: the town, or the flat world far east of it
+const here=p=>{AT.x=p.x>FAR?p.x-MID:p.x;AT.y=p.y;AT.z=p.z;return AT;};
