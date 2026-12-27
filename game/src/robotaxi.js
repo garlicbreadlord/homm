@@ -10,7 +10,8 @@ const { hypot, abs, min, max, atan2, atan, sin, cos, sqrt, floor, random, PI } =
 export const ROADS = TOWN.roads;
 const STEP = 2, HALF = .97, KEEP = 1.25; // metres between points of a way, half a car, half a car and some air
 const LIMIT = { main: 11, avenue: 10.5, av: 10.5, st: 9, street: 8.5, drive: 7.5, lane: 8, road: 13, dock: 8, hill: 7 };
-export const usable = r => LIMIT[r.kind] && !r.disc && r.w > 5.5;
+const SHUT = { harbor: /^(quay|freight|light)$/ }[TOWN.id]; // the docks with their barriers and the narrow way to the lighthouse
+export const usable = r => LIMIT[r.kind] && !r.disc && r.w > 5.5 && !SHUT?.test(r.id);
 // Every place where a road can be left or joined: on road r at s, onto road to at ts; end: r ends here
 const joins = new Map();
 for (const r of ROADS) joins.set(r, []);
