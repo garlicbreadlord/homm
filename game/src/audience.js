@@ -29,7 +29,7 @@ export class Audience {
     this.queue = S.filter(s => s !== o).sort((a, b) => hypot(b.x - o.x, b.z - o.z) - hypot(a.x - o.x, a.z - o.z));
   }
   bring(s) {
-    const M = this.W.people, x = s.x + s.dx * .47, z = s.z + s.dz * .47, y = s.y + TOP - .46; let q; for (let k = 0; k < 5; k++) { if (!M.crowd.free.length) return; q = M.spawn(x, z, { still: 1, y, yaw: s.yaw, who: s.who, ...(abs(s.lx) < .7 && s.lz < this.open.lz ? { tall: .9 } : {}), /* nobody tall in front of the player */ sex: random() < .5 ? 'woman' : 'man' }); if (!q) return; if (!(q.L.bits & 16)) break; M.remove(q); q = null; } if (!q) return; // skirts do not fold well
+    const M = this.W.people, x = s.x + s.dx * .47, z = s.z + s.dz * .47, y = s.y + TOP - .46; let q; for (let k = 0; k < 5; k++) { if (!M.crowd.free.length) return; q = M.spawn(x, z, { still: 1, y, yaw: s.yaw, who: s.who, ...(abs(s.lx) < .7 && s.lz < this.open.lz ? { tall: .9 } : {}), /* nobody tall in front of the player */ sex: random() < .5 ? 'woman' : 'man' }); if (!q) return; if (!(q.L.bits & 16)) break; M.remove(q); q = null; } if (!q) { this.queue.unshift(s); return; } // skirts do not fold well
     if (q.L.bits & BIT.sunhat) { q.L.bits &= ~BIT.sunhat; M.crowd.dress(q.slot, q.L); } // hats off, please
     const e = this.eyes ||= [0, 0]; Object.assign(q, { y0: y, y, fy: y, guest: 1, extra: 1, state: 'sit', sy: s.yaw, sx: x, sz: z, till: 1e9, gf: () => y, about: pick(ABOUT), inT: 1e9, inR: 1, scr: wrap(atan2(-(e[0] - x), -(e[1] - z)) - s.yaw) }); q.pose.sit = 1; q.pose.t = random() * 50; M.place(q); this.list.push({ q, s });
   }
