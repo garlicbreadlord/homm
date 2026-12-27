@@ -57,7 +57,7 @@ export const city={
     one('main',sAt('main',80,0),-1,'tw_glass',{set:2.2,gap:.1,back:0});one('st4',sAt('st4',108,73),1,'tw_deco',{set:2.2,gap:.1,back:.4});one('st4',sAt('st4',54,73),1,'tw_hotel',{set:2.2,gap:.1,back:.4});
     one('st2',sAt('st2',190,-73),-1,'tw_conc',{set:2.4,gap:.4,back:.4});one('main',sAt('main',-24,0),1,'tw_deco',{set:2.6,gap:.1,back:.4});one('st5',sAt('st5',190,147),1,'tw_hotel',{set:2.2,gap:.1,back:.4});
     // public buildings and the big plots
-    one('dock0',sAt('dock0',WEST,-24),-1,'barber',W);one('main',sAt('main',60,0),-1,'barber',W);one('st2',sAt('st2',60,-73),1,'thrift',W);one('dock1',sAt('dock1',WEST,24),-1,'thrift',W);one('st4',sAt('st4',-40,73),1,'barber',W);
+    one('dock0',sAt('dock0',WEST,-24),-1,'barber',W);one('main',sAt('main',60,0),-1,'barber',W);one('st2',sAt('st2',60,-73),1,'thrift',W);one('dock1',sAt('dock1',WEST,24),-1,'thrift',W);one('st4',sAt('st4',-40,73),1,'barber',W);one('dock0',sAt('dock0',WEST,-46),-1,'clothes',W);one('st5',sAt('st5',40,147),-1,'clothes',W);one('st1',sAt('st1',160,-147),-1,'clothes',W);
     airLots(putLot);oldLots({byId,tryLot,putLot,along});one('dock1',sAt('dock1',WEST,40),1,'site',{set:4.5,gap:1.5,back:1});
     one('st1',sAt('st1',188,-147),1,'garage',{set:3.4,gap:.5,back:.4});one('st1',sAt('st1',78,-147),1,'site',{set:3.6,gap:1,back:.4});
     one('st5',sAt('st5',84,147),-1,'cinema',{set:3.2,gap:.1,back:.4});one('st1',sAt('st1',-24,-147),-1,'library',{set:3.4,gap:1,back:.5});one('st4',sAt('st4',-28,73),-1,'police',{set:3.3,gap:.3,back:.4});one('main',sAt('main',190,0),1,'bank',{set:3.2,gap:.1,back:.4});
@@ -79,7 +79,7 @@ export const city={
     const plug=(id,sd,a,b)=>{for(const t of['hr_walk','hr_narrow','hr_sliver','wu_pawn'])fill(id,sd,a,b,t,{...W,reach:1.2})}; // what is left between two of them is closed with the widest that goes in
     const wall=(id,sd,a,b,L)=>{fill(id,sd,a,b,L,W);plug(id,sd,a,b)};
     const Q=(id,sd,a,b,q,n)=>{if(q==='tower')return wall(id,sd,a,b,row[n%4]);const P=POOL[q];fill(id,sd,a,b,P.map((_,j)=>P[(j+n)%P.length]),W);for(const t of THIN[q])fill(id,sd,a,b,t,{...W,reach:1.2});plug(id,sd,a,b)};
-    ST.forEach((z,i)=>{const id=i===3?'main':'st'+i;for(const sd of[1,-1])for(let k=0;k<3;k++){Q(id,sd,sAt(id,AV[k]+4,z),sAt(id,AV[k+1]-4,z),quarter(k,rowOf(i,sd,id)),i+k+(sd>0))}});
+    ST.forEach((z,i)=>{const id=i===3?'main':'st'+i;for(const sd of[1,-1])for(let k=0;k<3;k++){const edge=k===0&&(i===0||i===6)&&(sd*along(byId[id],20).dx>0)===(i===6);Q(id,sd,sAt(id,AV[k]+(edge?12.5:4),z),sAt(id,AV[k+1]-4,z),quarter(k,rowOf(i,sd,id)),i+k+(sd>0))}});
     for(let i=0;i<6;i++){const id='av3_'+i;for(const sd of[-1,1])Q(id,sd,-8,byId[id].len+8,quarter(2,i),i)}
     // gaps along the avenues, where the alleys come out
     for(let k=0;k<4;k++)for(let i=0;i<6;i++)for(const sd of[1,-1]){const q=quarter(sd*along(byId['av'+k+'_'+i],20).dz>0?k-1:k,i);fill('av'+k+'_'+i,sd,0,0,q==='tower'?['florist','barber']:THIN[q],{...W,reach:3,count:1})}
