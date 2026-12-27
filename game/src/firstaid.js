@@ -15,7 +15,7 @@ export class FirstAid {
   update(dt) {
     const W = this.W, P = W.player, I = W.in;
     if (this.on) {
-      if (P.hp <= 0 || !W.store) this.stop(); else if (W.drive || P.swim || W.item !== this.item) this.stop('Bandage put away'); else if (W.trig || I.sprint && I.my > .2) this.stop('Bandage put away');
+      if (P.hp <= 0 || !W.store) this.stop(); else if (W.drive || P.swim || W.item !== this.item) this.stop('Bandage put away'); else if (W.trig || I.sprint && I.my > .2 && !W.horses?.on) this.stop('Bandage put away');
       else {
         this.t += dt; const n = Math.floor((this.t - .55) / .6); if (n >= 0 && n >= this.turn && n < 3) { this.turn = n + 1; W.sfxRaw.play('cloth', { v: 1.1, rate: 1.15 + n * .06 }); }
         if (this.t >= TIME) { this.t = -1; W.store.add('bandage', -1); P.hp = Math.min(1, P.hp + HEAL); this.worn = W.t + 40; W.log.push(['bandage']); W.sfxRaw.play('cloth', { v: 1.4, rate: .9 }); W.ui.toast(this.count ? `Bandaged. ${this.count} left` : 'Bandaged. That was the last one'); }

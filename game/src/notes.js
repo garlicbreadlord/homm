@@ -6,12 +6,12 @@ import { SPEC } from './maps/index.js';
 import { NAMES, THINGS } from './lost.js';
 import { TOTAL } from './home.js';
 import { NEWS } from './paper.js';
-const { min } = Math, SAVE = 'homm-notes-1', FEW = 8;
+const { min } = Math, SAVE = 'homm-notes-1', FEW = 8, side = ([x, z]) => (Math.abs(z) > Math.abs(x) * .45 ? z < 0 ? 'north' : 'south' : '') + (Math.abs(x) > Math.abs(z) * .45 ? x < 0 ? 'west' : 'east' : '');
 
 export class Notes {
   constructor(W) {
     this.W = W; this.t = 9; this.seen = new Set(); let s = null; try { s = JSON.parse(localStorage.getItem(SAVE)); } catch { /* storage may be blocked */ } this.flags = { ...(s?.flags && typeof s.flags === 'object' ? s.flags : {}) }; if (Array.isArray(s?.seen)) this.seen = new Set(s.seen); else this.fresh = 1;
-    const L = W.log, push = L.push; L.push = (...a) => { for (const e of a) { const k = e?.[0] === 'dial' ? 'dial' : e?.[0] === 'creature' && e[1] === 'wormqueen' ? 'queen' : e?.[0] === 'thief caught' ? 'thief' : e?.[0] === 'law' && e[1] === 'broke' ? 'cell' : e?.[0] === 'company' && e[1] === 'won' ? 'company' : e?.[0] === 'film' && e[1] ? 'film' : null; if (k && this.free && !this.flags[k]) { this.flags[k] = 1; this.keep(); } } return push.apply(L, a); };
+    const L = W.log, push = L.push; L.push = (...a) => { for (const e of a) { const k = e?.[0] === 'dial' ? 'dial' : e?.[0] === 'horse' && e[1] === 'broke' ? 'horse' : e?.[0] === 'creature' && e[1] === 'wormqueen' ? 'queen' : e?.[0] === 'thief caught' ? 'thief' : e?.[0] === 'law' && e[1] === 'broke' ? 'cell' : e?.[0] === 'company' && e[1] === 'won' ? 'company' : e?.[0] === 'film' && e[1] ? 'film' : null; if (k && this.free && !this.flags[k]) { this.flags[k] = 1; this.keep(); } } return push.apply(L, a); };
     const root = W.ui?.root; if (!root?.nodeType) return; const e = this.el = document.createElement('div'); e.className = 'courier'; e.hidden = true; e.onclick = () => this.close(); root.append(e);
   }
   keep() { try { localStorage.setItem(SAVE, JSON.stringify({ flags: this.flags, seen: [...this.seen] })); } catch { /* storage may be blocked */ } }
@@ -27,6 +27,7 @@ export class Notes {
       { id: 'favor', t: 'Do somebody a favor', done: F?.save.n > 0, h: 'Walk up to anybody and press E' },
       { id: 'home', t: 'Have a house of your own', done: !!H?.lot, h: `They start at $${cheap}. You have $${cash}. Favors pay, shops buy what you find` },
       { id: 'hunt', t: 'Bring something home from the woods', done: !!(got.deer || got.rabbit || got.turkey || got.boar), h: 'Crouch, and do not make noise. The diner pays for fresh meat' },
+      ...(W.horses?.wilds ? [{ id: 'horse', t: 'Ride a wild horse', done: !!this.flags.horse, h: `Three of them graze in the open, in the ${side(W.horses.wilds)}. Crouch, or they are gone` }] : []),
       { id: 'fish', t: 'Catch a fish', done: W.fish?.save.n > 0, h: SPEC?.sea || SPEC?.ice ? W.fish?.where : 'A rod stands on every jetty. The lake is in the southwest' },
       ...(W.fish?.save.n > 2 ? [SPEC?.sea ? { id: 'walter', t: 'Meet the Harbormaster', done: !!W.fish.met, h: 'It has never paid for a berth. Off the end of the pier, for those who have caught a few others' } : SPEC?.ice ? { id: 'walter', t: 'Meet Grandmother', done: !!W.fish.met, h: 'Under the ice, for those who have caught a few others. She is larger than the hole' } : { id: 'walter', t: 'Meet Old Walter', done: !!W.fish.met, h: 'Older than the jetty. Far out in the lake, for those who have caught a few others' }] : []),
       ...(W.sled ? [{ id: 'sled', t: 'Be the fastest on the sled run', n: W.sled.standing, done: W.sled.best > 0 && W.sled.first, h: 'From the peak in the northeast down to the lodge. Go through the gates' }] : []),
