@@ -28,6 +28,7 @@ function arm(P, R, s, ua, wrist, pole) { // shoulder, elbow, wrist; what cannot 
 }
 const T0 = new V(), N0 = new V(), sinp = x => Math.sin(min(1, x) * Math.PI);
 const gun = new QT(), at = new V(), low = new QT(), to = new V(), wr = new V(), wl = new V(), pole = new V(), g1 = new V();
+export { hand, arm, bone }; // for acts.js: hands that work
 export function stance(q, u) {
   const L = LONG[u.gun], S = SHORT[u.gun]; if (q.rag) { q.gunIn = null; return false; } if (!L && !S) return other(q, u); if (u.sw > 0) { q.gunIn = null; return false; } const o = q.pose, P = o.P, R = o.R, s = q.s, h = q.gunIn || (q.gunIn = { k: u.aim === 0 ? 0 : 1, t: o.t, p: new V(), r: new QT(), w: new V() });
   h.k += ((u.aim === 0 ? 0 : 1) - h.k) * (1 - exp(-9 * min(.2, max(0, o.t - h.t)))); h.t = o.t; const k = h.k * h.k * (3 - 2 * h.k), pitch = max(-.9, min(.9, u.pitch || 0)); YAW.setFromAxisAngle(Y, q.yaw);

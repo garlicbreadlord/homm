@@ -28,7 +28,7 @@ export class Hear{
     // a car over a kerb or landing on its wheels
     if(D?.body3&&W.play){const y=D.body3.linvel().y,k=y-(this.vy??y);this.vy=y;if(k>1.1&&sp>1&&W.t-(this.kt||-9)>.22&&W.t-(D.lc||-9)>.3){this.kt=W.t;s.play('car_thump',{p:[D.pos.x,D.pos.y,D.pos.z],v:clamp(k*.3,.25,1.3)});}}else this.vy=null;
     if((this.t-=dt)>0)return;this.t=.5;
-    const B=W.inB;let vol=60;if(B?.b.rooms){const l=B.local(c);for(const r of B.b.rooms)if(l[0]>r.min[0]&&l[0]<r.max[0]&&l[2]>r.min[2]&&l[2]<r.max[2]&&l[1]>r.min[1]-.2&&l[1]<r.max[1]+.3){vol=(r.max[0]-r.min[0])*(r.max[2]-r.min[2])*(r.max[1]-r.min[1]);break;}}s.room(vol);
+    const B=W.inB;let vol=W.metro?.on?900:60;if(B?.b.rooms){const l=B.local(c);for(const r of B.b.rooms)if(l[0]>r.min[0]&&l[0]<r.max[0]&&l[2]>r.min[2]&&l[2]<r.max[2]&&l[1]>r.min[1]-.2&&l[1]<r.max[1]+.3){vol=(r.max[0]-r.min[0])*(r.max[2]-r.min[2])*(r.max[1]-r.min[1]);break;}}s.room(vol);
     // leaves right above: the wind is heard from the nearest crown, not only from everywhere
     let b=196,t=null;for(let a=-1;a<2;a++)for(let e=-1;e<2;e++)for(const u of W.solidGrid.get(((c.x>>4)+a)+','+((c.z>>4)+e))||[]){if(u.tree===undefined&&u.k!=='tree')continue;const d=(u.x-c.x)**2+(u.z-c.z)**2;if(d<b){b=d;t=u;}}
     const g=W.scape?.gust||.3,v=t&&!(W.snow>.5)?(.35+g*1.5)*(W.play?1:0):0;if(!this.tree&&v)this.tree=s.loop('amb_leaves',{v:0,p:[t.x,t.y+5,t.z]});if(this.tree){if(t)this.tree.set({p:[t.x,t.y+5,t.z],v,rate:1.06,occl:(W.indoor||0)*.7});else this.tree.set({v:0});}}

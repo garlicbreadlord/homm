@@ -14,7 +14,7 @@ export function cover(spec,{along,fields=[],spots=[],wrecks=4,seed=1},T){const{b
   for(const[k,x,z,yaw]of spots)put(k,x,z,yaw);
   for(const[x,z,w,d,c]of fields)for(let i=0,g=0,l=[];i<400&&g<c;i++){const u=x+(r()-.5)*w,v=z+(r()-.5)*d,a=floor(r()*4)*PI/2+(r()-.5)*.3;if(l.some(o=>Math.hypot(o[0]-u,o[1]-v)<max(9,Math.sqrt(w*d/c)*.6)))continue;
     if(!put(g%3===2?'cov_pallets':'cov_barrier',u,v,a))continue;l.push([u,v]);g++;const t=a+PI/2,e=g%2?[2.1,1.5]:[1.5,-2.1],X=u+sin(a)*e[0]+cos(a)*e[1],Z=v+cos(a)*e[0]-sin(a)*e[1];put(g%2?'cov_pallets':'cov_barrier',X,Z,t+(r()-.5)*.3)}
-  let side=1,i=0;for(const[id,a,b,step]of along){const R=byId[id];if(!R)continue;for(let s=max(a,14)+r()*6;s<Math.min(b,R.len-14);s+=step*(.8+r()*.4)){side=-side;const p=at(R,s),yaw=atan2(p.dx,p.dz),q=o=>sideAt(R,s,side,-o);if(crossAt(R,s,9)||bridgeAt(p.x,p.z,6)||driveAt(q(1).x,q(1).z,2.4)&&!driveAt(q(1).x,q(1).z,2.4).path)continue;
+  let side=1,i=0;for(const[id,a,b,step]of along){const R=byId[id];if(!R)continue;for(let s=max(a,14)+r()*6;s<Math.min(b,R.len-14);s+=step*(.8+r()*.4)){side=-side;const p=at(R,s),yaw=atan2(p.dx,p.dz),q=o=>sideAt(R,s,side,-o);if(crossAt(R,s,18)||bridgeAt(p.x,p.z,6)||driveAt(q(1).x,q(1).z,2.4)&&!driveAt(q(1).x,q(1).z,2.4).path)continue;
     const j=i++%6,c=q(1.85);if(R.w<8){const e=q(-1);if(j===2&&(n.cov_wreck||0)<wrecks&&put('cov_wreck',q(-1.6).x,q(-1.6).z,yaw+(r()-.5)*.5,.22))continue;put(j%3?'cov_barrier':'cov_pallets',e.x,e.z,yaw+(r()-.5)*.2,.25);continue}
 if(j===2&&(n.cov_wreck||0)<wrecks&&put('cov_wreck',c.x,c.z,yaw+.5*side+(r()<.5?PI:0)+(r()-.5)*.3))continue;
     if(j===4&&put('cov_dumpster',q(1.2).x,q(1.2).z,yaw-PI/2*side))continue;
