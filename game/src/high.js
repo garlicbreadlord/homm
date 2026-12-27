@@ -15,6 +15,9 @@ export const STUFF = {
   coke: { n: 'Coke', d: 'Blows hurt half as much and you run faster. It does not last', t: 45, eff: 'coke', load: 2.4, at: [.012, 0], run: 1.22, tough: 1, tire: 1, after: [28, .6], say: 'You have never had a better idea than this one', end: 'It was not such a good idea' },
   dust: { n: 'Realm dust', d: 'One foot on the other side. Its creatures take you for one of them', t: 75, eff: 'dust', load: 1.8, at: [.012, 0], hide: 1, say: 'Something over there nods at you', end: 'You are all here again' } };
 
+/** The same six as things of the toolbox. One lies in the hand like a tool, a click takes it, and there is always another */
+export const drugItems = () => Object.entries(STUFF).map(([id, S]) => ({ id: 'd_' + id, name: S.n, tab: 'drugs', drug: id, photo: 'i_' + id, d: S.d, aka: 'drug' }));
+
 export class High {
   constructor(W, api) {
     this.W = W; this.api = api; this.on = {}; this.load = 0; this.low = null; this.act = null; this.k = 0; this.out = 0; this.run = this.fall = this.punch = 1; const root = W.ui?.root; if (!root?.nodeType) return;
@@ -34,13 +37,15 @@ export class High {
   }
 
   // ---------- using it
-  use(id) {
-    const W = this.W, S = STUFF[id]; if (!S || this.act || this.out || !this.has(id) || W.drive || W.player.swim || W.band?.on || W.climb?.on) return false; if (!this.endless) W.store.add(id, -1); this.act = { id, t: 0, n: 0, len: id === 'joint' ? 4.4 : 2.2 }; W.log.push(['use', id]); W.sfxRaw?.play('cloth', { v: .8 }); this.shape(id); return true;
+  // free: it came from the toolbox, not from the stash
+  use(id, free) {
+    const W = this.W, S = STUFF[id]; if (!S || this.act || this.out || !free && !this.has(id) || !this.free || W.drive || W.player.swim || W.band?.on || W.climb?.on) return false; if (!free && !this.endless) W.store.add(id, -1); this.act = { id, t: 0, n: 0, len: id === 'joint' ? 4.4 : 2.2 }; W.log.push(['use', id]); W.sfxRaw?.play('cloth', { v: .8 }); this.shape(id); return true;
   }
   shape(id) { const A = this.W.arms; this.mat ||= makeMat(this.W, { VIEWMODEL: 1 }); (this.geo ||= {})[id] ||= itemGeo(id); if (!this.m) { this.m = new THREE.Mesh(this.geo[id], this.mat); this.m.frustumCulled = false; A.rig.add(this.m); } this.m.geometry = this.geo[id]; }
   // up to the mouth, there for a moment, and down again. Whatever was in the hands is put away meanwhile
   hand(V, dt) {
-    const a = this.act, k = this.k += ((a ? 1 : 0) - this.k) * (1 - Math.exp(-11 * dt)); if (this.m) this.m.visible = !!a && !a.gone && k > .15; if (k < .02) return; if (V.cur) V.cur.g.visible = k < .35; const id = a?.id || this.was, S = STUFF[id]; if (!S || !this.m) return; this.was = id;
+    const it = this.act || this.out ? null : this.W.ui.held_?.drug, idle = it && this.free && !this.W.drive && !this.W.player.swim && !this.W.band?.on && !this.W.climb?.on; if (idle && this.was !== it) { this.was = it; this.shape(it); }
+    const a = this.act, k = this.k += ((a || idle ? 1 : 0) - this.k) * (1 - Math.exp(-11 * dt)); if (this.m) this.m.visible = (a ? !a.gone : !!idle) && k > .15; if (k < .02) return; if (V.cur) V.cur.g.visible = k < .35; const id = a?.id || this.was, S = STUFF[id]; if (!S || !this.m) return; this.was = id;
     const smoke = id === 'joint', t = a ? a.t : 9, up = smoke ? max(bump(t, .7, 1.1, 1.75, 2.1), bump(t, 2.5, 2.8, 3.45, 3.8)) : bump(t, .85, 1.25, 1.6, 2), { R, L } = V, p = v0.set(.115, -.115, -.37).lerp(v1.set(.018, -.115, -.2), up); p.y -= (1 - k) * .32; const q = q0.setFromEuler(e0.set(-.35 - up * (smoke ? 1.05 : .2), .25 - up * .15, .35 + up * .25)); this.m.position.copy(p); this.m.quaternion.copy(q);
     R.pose('pinch'); R.rod(p, q, S.at[0] / 2, 1, .1); R.solve(); if (V.cur) { L.wp.y -= k * .4; L.solve(); } if (this.mat.userData.glow) this.mat.userData.glow.value = smoke ? .3 + up * 2.4 : 1;
   }
