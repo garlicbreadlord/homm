@@ -6,7 +6,7 @@ import {cover} from './maps/cover.js';
 import {PLANS,buildPlan} from './plans.js';
 import {layLine} from './railline.js';
 import {SPEC as MP} from './maps/index.js'; // null in Hollow Pine; another map brings its own streets, land and lots
-const PI=Math.PI,SIZE=MP?MP.size:1500,HALF=SIZE/2,KS=SIZE/1500,{min,max,abs,hypot,floor,atan2,cos,sin}=Math;
+const PI=Math.PI,SIZE=MP?MP.size:1500,HALF=SIZE/2,KS=SIZE/1500,{min,max,abs,floor,atan2,cos,sin,sqrt}=Math,hypot=(a,b)=>sqrt(a*a+b*b); // much faster than Math.hypot, and the land is asked millions of times
 export const mul=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const sm=(a,b,x)=>{const t=min(1,max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
 const hash=(i,j)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
@@ -169,10 +169,10 @@ function tryLot(r,s,side,plan,o){const P=PLANS[plan],p=along(r,s),nx=side*-p.dz,
   // the parcel: house, side yards, back yard and the front down to the pavement
   l.pz={x0:P.e.x0-gap,x1:P.e.x1+gap,z0:P.e.z0-back,z1:o.front!=null?P.e.z1+o.front:P.e.z1+o.set-(r.walk?r.walk[0]+r.walk[1]:.8)};
   const C=cornersE(l,l.pz),B=boxOf(C);if(B[0]<-HALF+30||B[1]>HALF-30||B[2]<-HALF+30||B[3]>HALF-30)return null;
+  const seen=new Set();for(let u=floor(B[0]/CELL);u<=floor(B[1]/CELL);u++)for(let v=floor(B[2]/CELL);v<=floor(B[3]/CELL);v++)for(const k of lg.get(key(u,v))||NONE){if(seen.has(k))continue;seen.add(k);if(hit(C,k.C))return null}
   for(let i=0;i<=6;i++)for(let j=0;j<=6;j++){const[x,z]=toW(l,l.pz.x0+(l.pz.x1-l.pz.x0)*i/6,l.pz.z0+(l.pz.z1-l.pz.z0)*j/6);const q=roadsAt(x,z)[0];if(q&&q.e<(q.r===r?-.4+(r.walk&&j===6?0:0):(q.r.walk?q.r.walk[0]+q.r.walk[1]-.3:.8)))return null;if(waterD(x,z)<(o.wd??5))return null;const a=areaAt(x,z,1);if(a&&a.k!==o.in)return null}
   // the building itself keeps its distance even on the inside of a bend
   for(const[x,z]of cornersE(l,P.e,.2)){const q=roadsAt(x,z)[0];if(q&&q.e<(q.r===r?o.set*.55:3.2))return null}
-  const seen=new Set();for(let u=floor(B[0]/CELL);u<=floor(B[1]/CELL);u++)for(let v=floor(B[2]/CELL);v<=floor(B[3]/CELL);v++)for(const k of lg.get(key(u,v))||NONE){if(seen.has(k))continue;seen.add(k);if(hit(C,k.C))return null}
   if(o.dry)return l;l.C=C;gridAdd(lg,B[0]-9,B[1]+9,B[2]-9,B[3]+9,l);l.id='b'+lots.length;lots.push(l);used[plan]=(used[plan]||0)+1;l.pi=(used[plan]*3+floor(R0()*2))%P.pals.length;l.pal=P.pals[l.pi];l.seed=1000+lots.length*37;return l}
 // fill one side of a street with neighbours that share side boundaries
 let mute=!!MP; // Hollow Pine's own lines below place nothing on another map
